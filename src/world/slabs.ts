@@ -1,4 +1,5 @@
 import * as T from 'three'
+import jungbu from '../../data/overrides/jungbu-plans.json'
 import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
 import type { Building, Point } from '../model'
@@ -11,7 +12,7 @@ import type { Dwellings } from './dwellingGlass'
 
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
-const shapes: Record<string, Form> = { ...yangju, ...cheong }
+const shapes: Record<string, Form> = { ...yangju, ...cheong, ...jungbu }
 const chalk = 0xf6f4ed,
   stone = 0xbab5ad,
   zinc = 0xa3aeb1,
@@ -21,6 +22,9 @@ const liveries: Record<string, number[]> = {
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
   ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
   cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
+  yard: [0xf8f2dc, 0xdab399, 0xd4cec0, 0xe7dbc3, 0x9e927d, 0x985c47],
+  jung: [0xf7f3e7, 0xd8c5ab, 0xdec193, 0xdee4e7, 0x9c6c56, 0x90624e],
+  ipark: [0xf3ebe2, 0xafa192, 0xceb98e, 0xe1e9ed, 0xa26756, 0x866150],
   blue: [0xfaf9f5, 0xe8e5df, 0xf3f3ef, 0xedeae8, 0xc6d4d2, 0xa2473e],
 }
 
@@ -64,7 +68,7 @@ function landing(
     u = f.mid
   const entrance = Math.min(w - 0.584, 2.69)
   const { theme } = shapes[b.home!.key]
-  const stepped = theme === 'cheong' || theme === 'ssang'
+  const stepped = ['cheong', 'ssang', 'ipark', 'jung'].includes(theme)
   const top = b.h + (roof ? 3.46 : 3.11)
   k.bar(f, u, (top + lo) * 0.5, -0.032, f.w - 0.092, top - lo, 0.275, flank)
   k.bar(f, u, (top + b.h) * 0.5, -3.08, f.w, top - b.h + 0.1, 6.19, coat)
@@ -208,7 +212,25 @@ function windows(
     g.stack(f, mid - r, mid + r, off, lo, lo + unit * lower, lower, base, kind, rand)
     g.stack(f, mid - r, mid + r, off, lo + unit * lower, h, levels - lower, col, kind, rand)
     if (front || !small) {
-      const col2 = a % 3 === 0 && easy ? flank : coat
+      const col2 = a % 3 === 0 && (easy || theme === 'jung' || theme === 'ipark') ? flank : coat
+      if ((theme === 'ipark' || theme === 'jung') && !front && a % 2 === 0) {
+        const palette = [0x98bbc8, 0xd19c63, 0xc9a474, 0xa7baca]
+        k.bar(f, mid - r + 0.245, (h + lo) * 0.5, 0.206, 0.723, h - lo, 0.282, flank)
+        for (let j = 1; j < levels; j++) {
+          const y = lo + (j + 0.113) * unit
+          const index = Math.floor((j + 3 * (a % 5)) / 3) % palette.length
+          patch(
+            k.detail,
+            f,
+            mid - r + 0.604,
+            mid + r - 0.15,
+            y - unit * 0.166,
+            y + unit * 0.173,
+            0.305,
+            palette[index],
+          )
+        }
+      }
       k.bar(f, mid - r - 0.063, (h + lo) * 0.5, 0.173, a % 3 === 0 ? 0.243 : 0.148, h - lo, 0.445, col2)
     }
   }
@@ -262,7 +284,32 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
       patch(k.detail, f, 0, w * 0.192, plinth, h - 0.12, 0.09, flank)
       patch(k.detail, f, w * 0.833, w, plinth, h - 0.12, 0.09, band)
       const sign = k.name(num, '', '#454243', 107, 51)
-      if (theme === 'ssang') {
+      if (theme === 'ipark' || theme === 'jung') {
+        const c = theme === 'ipark' ? 0xbeb09e : 0xded5c0
+        patch(k.detail, f, 0.01, w - 0.01, lo + 2 * floor, h - 0.2, 0.101, c)
+        patch(k.detail, f, 0.01, w - 0.01, h - 12.62, h - 10.34, 0.117, 0x96baca)
+        patch(k.detail, f, 0.01, w - 0.01, h - 15.56, h - 12.62, 0.118, 0xe2aa74)
+        patch(k.detail, f, 0.01, w - 0.01, h - 10.39, h - 8.04, 0.119, 0xeee8dd)
+        patch(
+          k.name(num, '', '#fff4e1', 108, 52),
+          f,
+          mid - 2.48,
+          mid + 2.48,
+          h - 14.53,
+          h - 12.13,
+          0.141,
+        )
+        patch(
+          k.name('I PARK', '', '#604b4e', 138, 47),
+          f,
+          mid - 2.69,
+          mid + 2.69,
+          h - 6.47,
+          h - 4.5,
+          0.14,
+        )
+        patch(k.detail, f, mid - 0.638, mid + 0.638, h - 4.47, h - 3.425, 0.121, 0xad4a46)
+      } else if (theme === 'ssang') {
         patch(
           k.name('쌍용', '', '#223358', 119, 62),
           f,
@@ -279,7 +326,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
         for (let j = 1; j < b.levels; j++)
           patch(k.detail, f, 0, w, lo + j * floor - 0.018, lo + j * floor + 0.018, 0.104, 0xcfcfc9)
       }
-      if (theme === 'easy' || theme === 'blue')
+      if (['easy', 'blue', 'ipark', 'jung'].includes(theme))
         patch(sign, f, mid - 1.33, mid + 1.33, lo + 2 * floor + 0.41, lo + 2 * floor + 1.62, 0.11)
     } else if (w > 1.65 && (role || w > 4.28)) {
       windows(k, g, b, f, lo, role || 'service', colors, rand)

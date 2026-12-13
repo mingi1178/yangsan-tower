@@ -413,7 +413,7 @@ export function residences(
       if (b.group === 11) courtBlock(k, g, b)
       else if (b.group === 12) modernBlock(k, g, b)
       else districtBlock(k, g, b)
-    } else if (b.group === 13 && b.finish) neighbourhoodWing(k, b)
+    } else if (b.group === 13 && b.finish) neighbourhoodWing(k, b.outer ? { ...b, rings: b.outer } : b)
     else if (b.group === 12 && b.finish) southernFacilities(k, b)
     else if (b.group === 11 && b.finish) residentsHall(k, b)
   }

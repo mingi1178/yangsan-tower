@@ -681,7 +681,14 @@ def test_district_slabs():
         poly = sh.Polygon(building["rings"][0])
         assert poly.is_valid and poly.area > 1, key
         if "pad" in row:
-            assert poly.hausdorff_distance(surveyed_shape(row)) < 0.009, key
+            expected = surveyed_shape(row)
+            if "outer" in building:
+                assert (
+                    sh.Polygon(building["outer"][0]).hausdorff_distance(expected)
+                    < 0.009
+                ), key
+                expected = expected.intersection(sh.box(-1000, -1000, 1000, 1000))
+            assert poly.hausdorff_distance(expected) < 0.009, key
         if "home" not in row:
             continue
         assert not len(roads.query(poly, predicate="intersects")), key
@@ -694,6 +701,7 @@ def test_district_slabs():
         ("신도시쌍용", 101, [15] * 10),
         ("현대롯데청어람", 101, [15] * 4 + [21] * 2 + [20] * 2 + [15] * 4),
         ("현대롯데청어람", 201, [15] * 4 + [14] + [15] * 7),
+        ("뜰안채", 101, [15] * 6),
         ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
         ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
     ]:
@@ -707,6 +715,26 @@ def test_district_slabs():
         assert names == {
             f"{prefix} {j}동": floor for j, floor in enumerate(floors, start)
         }, prefix
+
+
+def test_northern_boundary():
+    by_id = {b["id"]: b for b in city["buildings"]}
+    assert by_id["672501173"]["name"] == "뜰안채 105동"
+    assert by_id["877336791"]["name"] == "뜰안채 104동"
+    assert by_id["659266395"]["name"] == "중부현대 110동"
+    for key in ["672501171", "672501174", "yard-commons", "yard-hall"]:
+        b = by_id[key]
+        assert sh.Polygon(b["rings"][0]).bounds[1] == -1000
+        assert sh.Polygon(b["outer"][0]).bounds[1] < -1000
+    homes = {
+        b["name"]: b["levels"]
+        for b in by_id.values()
+        if "home" in b and b["name"].startswith("중부현대")
+    }
+    assert homes == {
+        f"중부현대 {i}동": 24 if i >= 111 else 15
+        for i in [103, 104, 108, 110, 111, 112, 113]
+    }
 
 
 def test_yangju_road_sides():
@@ -734,7 +762,7 @@ def test_district_parking_access():
     spaces = [
         (x, z, yaw) for x, z, yaw in city["bays"] if stalls.contains(sh.Point(x, z))
     ]
-    assert len(spaces) >= 626
+    assert len(spaces) >= 850
     for x, z, yaw in spaces:
         car = rotate(
             sh.box(x - 2.42, z - 1.14, x + 2.42, z + 1.14),

@@ -1,5 +1,6 @@
 import type { Building } from '../model'
 import { type Kit, type Wall, patch, steel, shade, chalk } from './buildingKit'
+import { grassNursery } from './nursery'
 import { doorPair } from './commerce'
 
 function arch(k: Kit, f: Wall, u: number, y: number, r: number) {
@@ -26,6 +27,7 @@ function arch(k: Kit, f: Wall, u: number, y: number, r: number) {
 }
 
 export function community(k: Kit, b: Building) {
+  if (b.id === '659818695') return grassNursery(k, b)
   const style = b.finish!.style,
     church = style === 'chapel',
     hall = style === 'library',
@@ -39,7 +41,7 @@ export function community(k: Kit, b: Building) {
     return
   }
   const churchDoor = 1
-  const main = church ? churchDoor : kindergarten ? 10 : hall ? 2 : b.id === '659818695' ? 6 : 1
+  const main = church ? churchDoor : kindergarten ? 10 : hall ? 2 : 1
   for (const f of walls) {
     if (f.w < 0.717) continue
     bar(f, f.mid, top - 0.107, 0.042, f.w + 0.16, 0.303, 0.329, kindergarten ? 0xe2b84b : 0xdad9d0)
