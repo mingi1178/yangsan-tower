@@ -182,7 +182,7 @@ export function tower(parent: T.Object3D, group: T.Group) {
   const ring = (y: number, r: number, h: number, c: number, r2 = r) =>
     ledges.cylinder(0, y, 0, r, h, c, 96, r2, false)
   // The two narrow, dark rows are staggered with the seams of the outer skin.
-  for (const a of [Math.PI - 0.176, -0.176]) {
+  for (const a of [2.48399317 - Math.PI / 2, 2.48399317 + Math.PI / 2]) {
     for (let i = 0; i < 12; i++) {
       const y = 44.8 + i * 5.07
       ledges.box(...polar(5.819, a, y), 0.105, 4.45, 1.42, 0x909a9e, a)

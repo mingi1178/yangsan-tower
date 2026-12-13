@@ -4,7 +4,7 @@ import { Batch, TAU, pick, random, local, surface } from './batch'
 import { label } from './signs'
 import { strip } from './transport'
 
-export function grounds(parent: T.Scene, data: Data, plant: T.Group) {
+export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Group) {
   const pavers = new Batch(),
     garden = new Batch(),
     fixtures = new Batch(),
@@ -42,33 +42,70 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group) {
         )
     }
   }
-  pavers.box(0, 0.075, 12.09, 27, 0.225, 11.12, brick)
-  pavers.box(0, 0.115, 15.97, 32, 0.18, 2.65, stone)
-  pavers.box(46, 0.078, 11.38, 65, 0.22, 6.17, 0xb39882)
-  for (let i = 0; i < 19; i++) {
-    pavers.box(-13 + i * 1.45, 0.191, 11.1, 0.022, 0.008, 6.4, 0x996c57)
+  const path = new Batch()
+  path.box(46, 0.062, 8.25, 72, 0.157, 3.14, 0xbba991)
+  path.box(7, 0.061, 8.28, 9.34, 0.15, 3.26, 0xbba991)
+  path.add(plant, surface(), 'service-walk')
+  // Entry axis extends to the north east. The parking row lies along the
+  // river-facing side of the access lane, the plaza spans its inner end.
+  pavers.box(-2.96, 0.071, 22.45, 23.52, 0.221, 22.08, brick)
+  pavers.box(-2.83, 0.092, 32.8, 23.74, 0.209, 1.64, stone)
+  pavers.box(-9.6, 0.07, 36.99, 9.88, 0.219, 7.72, brick)
+  for (let j = 0; j < 12; j++) {
+    const z = 11.48 + j * 1.835
+    pavers.box(-2.87, 0.184, z, 23.3, 0.008, 0.045, 0xd1a078)
+    for (let i = 0; i < 14; i++) {
+      const x = -13.82 + i * 1.677
+      pavers.box(x, 0.184, z + 0.922, 0.042, 0.007, 1.79, 0xa77358)
+      pavers.box(
+        x + 0.84,
+        0.191,
+        z + 0.855,
+        0.646,
+        0.01,
+        0.32,
+        pick([0xc9956d, 0xbe896c, 0xcc9c7d], rand()),
+      )
+    }
   }
-  for (let i = 0; i < 9; i++) pavers.box(0, 0.193, 8 + i * 0.85, 26, 0.009, 0.022, 0x946855)
-  for (const side of [-1, 1]) {
-    bed(side * 10, 10.12, 5.92, 1.63)
-    pavers.box(side * 8.8, 0.29, 13.3, 3.36, 0.18, 1.19, 0x64534a)
-    for (let j = 0; j < 5; j++)
-      pavers.box(side * 8.8, 0.58, 12.8 + j * 0.21, 3.52, 0.13, 0.17, 0xba8e60)
-    for (const f of [-1, 1]) pavers.box(side * 8.8 + f * 1.3, 0.34, 13.3, 0.23, 0.6, 1.05, 0x465459)
-    for (let i = 0; i < 5; i++)
-      pavers.box(side * 6.45, 1.26 - i * 0.2, 10.5 - i * 0.79, 0.31, 1.02, 0.29, stone)
+  for (const s of [-1, 1]) {
+    const u = s < 0 ? -11.55 : 6.96
+    bed(u, 26.53, 3.23, 1.56)
+    pavers.box(u, 0.31, 25.21, 3.26, 0.252, 0.85, 0x574536)
+    for (let j = 0; j < 4; j++) pavers.box(u, 0.59, 24.83 + j * 0.205, 3.52, 0.13, 0.163, 0xbd9160)
+    for (const f of [-1, 1]) pavers.box(u + 1.27 * f, 0.38, 25.15, 0.24, 0.44, 0.92, 0x46535a)
   }
-  // The small heart at the foot of the entry stair appears in the ground-level reference.
+  bed(-9.55, 16.14, 5.81, 1.64)
+  bed(9.77, 19.21, 2.05, 14.1)
+  bed(-9.5, 29.3, 5.42, 1.38)
+  bed(-10.4, 21.08, 3.62, 1.52)
+  // The red sculpture sits left of the stair as seen from the approach.
   const heart = (a: number): Point => [
-    -5.4 + 1.67 * Math.sin(a) ** 3,
-    2.06 + 0.1 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)),
-    11.63,
+    -4.82 + 1.52 * Math.sin(a) ** 3,
+    1.82 + 0.09 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)),
+    18.42,
   ]
-  for (let i = 0; i < 44; i++)
-    pavers.beam(heart((i * TAU) / 44), heart(((i + 1) * TAU) / 44), 0.32, 0xc63735, 0.29, true)
-  for (let i = 0; i < 5; i++) bed(20 + i * 12, 7.31, 2.19, 1.12)
-  pavers.add(plant, surface(), 'entry-court')
-  garden.add(plant, surface(), 'planting')
+  for (let j = 0; j < 48; j++)
+    pavers.beam(heart((j * TAU) / 48), heart(((j + 1) * TAU) / 48), 0.313, 0xd03431, 0.273, true)
+  pavers.box(-4.82, 0.288, 18.41, 1.86, 0.251, 0.59, 0xb72625)
+  // Kerbs and the short approach road. The final bays at the south-west
+  // end give way to the forecourt. Leave enough room for the through lane.
+  pavers.box(0.99, 0.055, 46.48, 11.83, 0.142, 39.02, 0x777d80)
+  for (const x of [-4.68, 6.81]) pavers.box(x, 0.214, 46.57, 0.23, 0.22, 38.66, 0xc7c5b7)
+  for (let j = 0; j <= 14; j++) pavers.box(3.91, 0.14, 27.87 + j * 2.625, 5.36, 0.017, 0.097, 0xf1efdf)
+  pavers.box(1.17, 0.135, 46.1, 0.106, 0.02, 36.79, 0xe4e3cf)
+  pavers.box(-0.24, 0.11, 29.92, 2.85, 0.17, 5.81, 0xbca184)
+  for (const x of [-8.62, 9.56]) {
+    for (const z of [19.8, 28.79, 36.92, 54.48]) {
+      pavers.cylinder(x, -0.1, z, 0.106, 4.36, 0x51595e, 9, 0.081)
+      pavers.cylinder(x, 4.19, z, 0.248, 0.41, 0xf8e3bb, 10, 0.309)
+      pavers.cylinder(x, 4.61, z, 0.36, 0.113, 0x4a5054, 10, 0.107)
+    }
+  }
+  label(entry, [5.62, 1.62, 28.51], 1.65, 1.53, 0, '양산타워', 'ENTRANCE', '#233d64')
+  pavers.box(5.62, 1.37, 28.436, 1.72, 2.34, 0.135, 0x506372)
+  pavers.add(entry, surface(), 'entry-court')
+  garden.add(entry, surface(), 'planting')
   // Sports equipment on the surveyed courts and a double white stripe along the red oval.
   const point = (x: number, z: number, dy = 0): Point => [x, data.height(x, z) + dy, z]
   const oval = [
@@ -145,14 +182,21 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group) {
   label(parent, [-103.7, 5.46, -121], 12.5, 2.51, 1.355, '남부유수지체육공원', '', '#26746b')
   fixtures.add(parent, surface(), 'sports-park')
   const lines = new Batch()
-  for (const [x, z, a] of data.city.bays) {
-    const y = data.height(x, z)
+  const forecourt: Point[] = []
+  for (let j = 0; j < 14; j++) {
+    const [x, , z] = local(0, 0, 0, 2.48399317, -29.183 - j * 2.625, 2.15)
+    forecourt.push([x, z, 2.48399317 + Math.PI / 2])
+  }
+  const other = data.city.bays.filter(([x, z]) => Math.hypot(x, z) > 69)
+  for (const [x, z, a] of [...other, ...forecourt]) {
+    const nearby = Math.hypot(x, z) < 68
+    const y = nearby ? 0.13 : data.height(x, z)
     const car = (u: number, h: number, v: number) => local(x, y + h, z, a, u, v)
     for (const side of [-1, 1]) {
       const p = car(0, 0, side * 1.29)
       lines.box(p[0], data.height(p[0], p[2]) + 0.124, p[2], 4.98, 0.022, 0.094, 0xebe9dd, a)
     }
-    if (rand() < 0.42 && Math.hypot(x, z) > 100) continue
+    if (rand() < (nearby ? 0.51 : 0.42) && (nearby || Math.hypot(x, z) > 100)) continue
     const color = pick(
       [0x424855, 0x8596a4, 0xd1d3d4, 0xf2f0e8, 0xfafaf7, 0x535658, 0xb65947, 0x435d76, 0x4b525e],
       rand(),

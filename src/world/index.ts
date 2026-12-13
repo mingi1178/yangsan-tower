@@ -51,7 +51,7 @@ export function buildWorld(data: Data, low: boolean) {
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low)
   const plant = recoveryCentre(scene)
-  grounds(scene, data, plant.group)
+  grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
   return {
     tiles,

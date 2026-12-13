@@ -1,7 +1,9 @@
 import { launch, open, shot } from './browser.mjs'
 const view = {
   plant: [-24, 22, 38, 235, 24, 242],
-  entrance: [0, 18, 0, 331, 12, 84],
+  entrance: [7, 15.5, -5, 59, 15, 61],
+  entryplan: [9, 1, -4, 180, 90, 162],
+  creeksign: [0, 19, 7, 331, 12, 95],
   towerhead: [0, 123, 0, 257, 8, 64],
   stationfront: [-440, 13, 120, 274, 5, 236],
   park: [-31, 1, -189, 219, 42, 333],
