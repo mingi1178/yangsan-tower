@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, stops, tower_site
-from .profiles import GEUMO_SITE, SAP_SITE, SINJU_SITE, TERMINAL, YANGJU_SITE
+from .profiles import GEUMO_SITE, GOK, SAP_SITE, SINJU_SITE, TERMINAL, YANGJU_SITE
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -667,6 +667,8 @@ def landscape(d, t, roads, buildings, dest, walks):
     excluded = sh.union_all(
         [
             *housing.clearances(),
+            sh.Point(GOK["center"][::2]).buffer(19.52),
+            sh.LineString([(509.4, 857.2), (494.2, 844.0)]).buffer(4.77),
             # Keep both waiting areas and the view of the crossing signals
             # clear at Namyangsan Station, including crowns above the kerb.
             sh.LineString([(-463.0, 25.6), (-465.0, 41.5)]).buffer(3.7),

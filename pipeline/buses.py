@@ -47,9 +47,9 @@ LEGS = (
     ("11", "sapb sap-west sap-out", (4526,)),
     ("순환40", "yangsan-s turn-w west-out", (3408,)),
     ("순환40-1", "west-in turn-n yangsan-n", (3409,)),
-    ("23", "north1 north2 north3", (1429,)),
-    ("23", "south1 south2 south3", (2808,)),
-    ("1100", "south1 south2 south3", (5139,)),
+    ("23", "village-n gok-link north1 north2 north3", (4413, 1429)),
+    ("23", "south1 south2 south3 gok-left village-s", (2808, 2861)),
+    ("1100", "south1 south2 south3 daero-s", (5139,)),
 )
 
 
@@ -59,6 +59,9 @@ def locate(axis, rd, stop):
     # Retain extra clearance in inset bays for the tail swing of a 9.74 m
     # body. Near-side running boards bridge part of this during boarding.
     inset = 1.57 if stop["bay"] else 1.47
+    # The departure from Seoksan bends right almost at the stop.
+    if rd["id"] == 170417858:
+        inset = 1.57 if stop["side"] < 0 else 1.53
     target = centre + side * right * (rd["width"] * 0.5 + stop["bay"] - inset)
     s = axis.project(sh.Point(target))
     p, u, n = frame(axis, s)

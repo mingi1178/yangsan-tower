@@ -17,7 +17,7 @@ const served = new Set(net.buses!.flatMap((s) => s.calls.map((c) => c.id)))
 
 test('service follows the right-hand platform and keeps both ends inside the kerb', () => {
   const sim = new Traffic(net, 0)
-  assert.equal(served.size, 48)
+  assert.equal(served.size, 50)
   const bands = new Map(
     (city.roads as Street[]).map((r) => [r.id, { centre: new Path(r.points), width: r.width * 0.5 }]),
   )
@@ -140,5 +140,40 @@ test('passengers cross the threshold only while the corresponding leaves are cle
     assert.equal(queue.arrival, undefined)
     assert.ok(crossed.has(serial))
     assert.equal(crossed.size, queue.passenger < 0 ? 1 : 2)
+  }
+})
+
+test('both 23 services skirt the roundabout island with their full wheelbase', () => {
+  const site = JSON.parse(readFileSync('data/overrides/seoksan-circle.json', 'utf8'))
+  const sim = new Traffic(net, 0)
+  const [cx, y, cz] = site.center
+  const circle = city.roads.find((r: Street) => r.id === site.way)
+  const line = new Path(circle.points)
+  const legs = net.buses!.filter((b) => b.line === '23')
+  assert.equal(legs.length, 2)
+  for (const b of legs) {
+    const v = new Vehicle(1, sim.lanes.get(b.path[0])!, 3, 0, 1, () => 0.5, b)
+    let nearest = Infinity
+    let turns = 0
+    for (let d = 0; d < v.total; d += 0.29) {
+      const [x, h, z] = v.at(d)
+      if (Math.hypot(x - cx, z - cz) > 17.2) continue
+      assert.ok(Math.abs(y - h) < 0.24)
+      const [u, , w] = v.direction(d)
+      // In the east/south basis the centre is to the driver's left.
+      const side = u * (z - cz) - w * (x - cx)
+      assert.ok(side > 0)
+      const along = (cx - x) * u + (cz - z) * w
+      const reach = Math.max(0, Math.abs(along) - v.half)
+      nearest = Math.min(nearest, Math.hypot(reach, side - 1.28) - site.radius - 0.41)
+      if (side > 9 && Math.abs(along) < 4.65) {
+        const [a, , c] = line.at(line.project(x, z))
+        assert.ok(Math.hypot(a - x, c - z) < circle.width / 2 - 1.3)
+        turns++
+      }
+    }
+    assert.ok(turns > 13)
+    assert.ok(nearest > 1.4)
+    console.log({ near: b.path[0], nearest, turns })
   }
 })

@@ -21,6 +21,13 @@ const relative = new Set([
   'aerial',
 ])
 const sites = {
+  'gok-top': [1440, 900, 526, 142, 935, -0.438337, -1.10894, 845],
+  'gok-wheel': [1440, 900, 526, 19.6, 896, -0.827557, -0.60208, 825],
+  'gok-cut': [1440, 900, 555.3, 37.1, 822.6, -1.589171, -0.517753, 1123],
+  'gok-west': [1440, 900, 492.2, 1.126, 869.14, 1.995672, -0.048942, 927],
+  'city-top': [1440, 900, 861, 179, -836, 1.246527, -0.959685, 1093],
+  'city-signal': [1440, 900, 904, 5.43, -867, 1.634203, -0.063753, 899],
+  'city-hall': [1440, 900, 950, 14.97, -918, 2.056917, -0.299225, 852],
   'sinju-air': [1440, 900, -629, 91, -599, -0.690943, -0.916647, 897],
   'sinju-arm': [1440, 900, -706.34, 5.68, -680.15, 2.307523, 0.032557, 944],
   'sinju-approach': [1440, 900, -722.5, 5.32, -597.5, 0.799751, 0.00406, 1140],
@@ -482,17 +489,24 @@ try {
     w.terrain.base.visible = false
   })
   if (process.env.TURN) {
-    await p.evaluate((id) => {
-      const w = ys.world
-      w.sim.paused = true
-      for (let i = 0; i < 13000; i++) {
-        if (w.traffic.active.some((v) => v.bus && v.lane.id === id && v.s >= v.lane.length * 0.46))
-          return
-        w.sim.update(0.05)
-        w.sim.elapsed += 0.05
-      }
-      throw new Error('해당 구간을 통과하는 버스가 없습니다.')
-    }, process.env.TURN)
+    await p.evaluate(
+      ([id, distance]) => {
+        const w = ys.world
+        w.sim.paused = true
+        for (let i = 0; i < 13000; i++) {
+          if (
+            w.traffic.active.some(
+              (v) => v.bus && v.lane.id === id && v.s >= (distance || v.lane.length * 0.46),
+            )
+          )
+            return
+          w.sim.update(0.05)
+          w.sim.elapsed += 0.05
+        }
+        throw new Error('해당 구간을 통과하는 버스가 없습니다.')
+      },
+      [process.env.TURN, Number(process.env.TURN_AT)],
+    )
   }
   if (process.env.CROSSING) {
     await p.evaluate((elapsed) => {

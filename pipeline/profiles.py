@@ -86,6 +86,7 @@ WALKS = (
 RIVERSIDE = WALKS + CYCLEWAYS
 GEUMO_SITE = json.loads((SCHEDULES / "geumo-road.json").read_text())
 YANGJU_SITE = json.loads((SCHEDULES / "yangju-road.json").read_text())
+GOK = json.loads((SCHEDULES / "seoksan-circle.json").read_text())
 SINJU_SITE = json.loads((SCHEDULES / "sinju-road.json").read_text())
 SAP_SITE = json.loads((SCHEDULES / "sapnyang-road.json").read_text())
 TERMINAL = json.loads((SCHEDULES / "terminal.json").read_text())
@@ -100,7 +101,11 @@ OTHER = (
     255562454,
     255562453,
     914949136,
-    170417858,
+    GOK["south"],
+    *GOK["down"],
+    *GOK["up"],
+    GOK["way"],
+    GOK["slip"],
     664947823,
     GEUMO,
     130211214,
@@ -147,6 +152,10 @@ def dim(i, width, n):
         return 11.8, 4
     if i == GEUMO:
         return 13.2, 4
+    if i in (1181783505, 1181783506, 661315099):
+        return 7.68, 2
+    if i == GOK["way"]:
+        return GOK["width"], 2
     if i in (229543651, 672601505):
         return 12.9, 4
     if i in (1500221270, 473814346, 305952962):
@@ -417,6 +426,7 @@ def profile_links(roads, t):
         (468186412, 957203199, 0),
         (892218808, 957203199, 0),
         (892218808, 1500221266, -1),
+        (915405647, 170417855, -1),
         (892218809, 1500221269, 0),
         (229395187, 37377942, -1),
     ]:
@@ -449,6 +459,7 @@ def profile_links(roads, t):
         ([672601505, 659444612], (-714.71, -97.83)),
         ([SINJU_SITE["way"], 130211348], (-670.87, -648.69)),
         ([GEUMO, 279969682], (-220.4, 602.43)),
+        ([1500221266, 170417855, 1181783505], (490.58, 825.18)),
         ([130211214, 170472141], (435, -920)),
         (
             [130211214, 800631677, 800631678, 170417862, 488866617, 275735653],
@@ -465,6 +476,21 @@ def profile_links(roads, t):
                 (56 - np.linalg.norm(p[:, [0, 2]] - center, axis=1)) / 24, 0, 1
             )
             roads[i]["points"] = p.round(3).tolist()
+
+    # Keep the short approaches and the circulating carriageway on a
+    # common plane. Transition from the higher northbound mainline.
+    for i in (*GOK["down"], *GOK["up"], GOK["way"], GOK["slip"], GOK["south"]):
+        p = np.array(roads[i]["points"])
+        f = np.clip(np.minimum((p[:, 2] - 834) / 33, (941 - p[:, 2]) / 27), 0, 1)
+        if i == GOK["way"]:
+            p[:, 1] = GOK["center"][1]
+        elif i == GOK["down"][0]:
+            # Carry the short crossing level beyond the edge of the
+            # northbound carriageway before descending into the circle.
+            p[:, 1] = np.interp(p[:, 2], [844, 864], [p[0, 1], GOK["center"][1]])
+        else:
+            p[:, 1] += (GOK["center"][1] - p[:, 1]) * f
+        roads[i]["points"] = p.round(3).tolist()
 
     # The mapped footway on the Gangbyeon-ro cantilever wandered between
     # 4.2 and 7.1 m from the road centre. Maintain a separate clear width on
@@ -547,6 +573,17 @@ def exclusions(roads, tracks):
                             sh.line_locate_point(g, loc[hit]), steps[j], paths[j][:, 1]
                         )
                         flags[hit[abs(y - sy[hit]) < 1.75]] &= ~bit
+        # The two Yangsan-daero ways span the IC ramps a few hundred
+        # metres north but are at grade here. Open the median through
+        # the left-turn pocket and both edges of the crossing.
+        if key == 1500221266:
+            flags[(m[:, 1] > 802) & (m[:, 1] < 836)] &= ~1
+        if key == 170417855:
+            flags[(m[:, 1] > 817) & (m[:, 1] < 851)] &= ~3
+        if key in (170417855, 1500221266):
+            # A single crosswalk spans both carriageways and the refuge.
+            distance = (m - [483.8, 858.7]) @ [0.346, -0.938]
+            flags[np.abs(distance) < 6.6] &= ~11
         if key == 461217749:
             u, _ = station.frame(*m.T)
             flags[(u > 63) & (u < 96)] &= ~2
@@ -566,6 +603,8 @@ def exclusions(roads, tracks):
             ((-967.76, -367.97), 14.03),
             ((-670.84, -648.66), 20.22),
             ((-453.55, 34.87), 12.8),
+            ((489.4, 829.28), 21.22),
+            ((509.18, 877.76), 18.85),
         ]:
             flags[np.linalg.norm(m - pos, axis=1) < radius] &= ~8
         if (flags != 15).any():

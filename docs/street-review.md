@@ -35,7 +35,7 @@
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
-- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [신주로를 포함한 48곳](#4차--신주로와-삽량로)의 승하차를 확인했다.
+- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [석산마을까지 50곳](#5차--석산마을)의 승하차를 확인했다.
 - [x] **M04 도시철도 · 부산 2호선** — [전동차](../src/world/train.ts), [운행](../src/sim/train.ts), [남양산역](../src/world/railway.ts). 6량, 칸당 중심 간격 17.5 m다. 전두부와 후미, 띠 색, 행선 표시, 출입문과 대차, 연결부와 지붕 설비를 비교한다. 곡선 선로, 역 진입·정차·재출발, 승강장 간격과 야간 조명, 편성이 밖으로 나갈 때의 추적 해제를 확인한다.
 
 ### 이동수단 검수 방법
@@ -124,3 +124,9 @@
 - [기존 교차로](verification/m4-before-sinju-air.webp)에서 노면의 흰색 정지선과 파란색 정차 구획을 비교했다. 4484의 구획이 선을 넘어가서 모델의 [정류장](verification/m4-post-bus-top.webp)을 신주로 시점 쪽으로 2.9 m 옮겼다. [학교 앞 도로](verification/m4-sinju-schoolbus.webp)의 보도, 노면과 승하차 구획, 중앙선을 눈으로 확인했다. [야간](verification/m4-night-sinju-air.webp)에는 [신호등과 횡단보도](verification/m4-night-sinju-arm.webp)가 함께 보이도록 조명 위치를 잡았다.
 - [신주로 좌회전](verification/m4-sinju-left-sinju-air.webp)·[우회전](verification/m4-sinju-right-sinju-air.webp), [삽량로 좌회전](verification/m4-sap-left-sinju-air.webp)·[우회전](verification/m4-sap-right-sinju-air.webp)과 [지상 시야](verification/m4-sap-right-sinju-approach.webp)를 확인했다. `TURN=sinju-left node tests/facility.mjs sinju-air`로 모의 운행에서 회전 중인 버스를 찾는다. [정지선과 신호](../pipeline/sinju_flow.py)의 간격과 현시는 추정했다.
 - 신호가 황색일 때 앞차가 비켜도 멈춰 있던 차는 출발하지 않도록 보정했다. [8시간 모의 운행](verification/m4-sinju-flow.json)은 이 교차로에서 6,668회, 전체 131,573회 통과했다. 순간 최대 422대와 최장 정지 61.6초를 기록했고 급제동과 신호 위반은 없었다. [승하차](../tests/buses.test.ts) 219회, [버스 경로](../tests/bus-routes.mjs) 810,018구간과 [차량 추적](../tests/chase.mjs) 636,434시점도 확인했다.
+
+### 5차 · 석산마을
+
+- [양산대로와 곡리3길](verification/m4-before-gok-top.webp)의 [지도상 회전교차로](https://www.openstreetmap.org/way/661315098)를 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)에서 대조했다. 중앙에 [나무가 자라던 구간](verification/m4-before-gok-wheel.webp)을 [낮은 중앙섬과 바깥쪽 포장](verification/m4-down-gok-wheel.webp)으로 바꾸고 일방통행 화살표, 양쪽 횡단보도와 양보 표시를 넣었다. 섬의 색상과 낮은 잔디, 개별 등기구와 신호 주기는 추정이다.
+- 23번의 [남행](verification/m4-secv-bus-kerb.webp) 2808→2861과 [북행](verification/m4-secw-bus-kerb.webp) 4413→1429를 연결했다. 5139도 이름이 같지만 본선에 있는 다른 지점이다. 남행은 [방호벽을 끊은 좌회전](verification/m4-out-gok-cut.webp)과 [서쪽 호](verification/m4-down-gok-west.webp), 북행은 [동쪽 호](verification/m4-up-gok-wheel.webp)와 길이 약 138 m의 합류로를 지난다. [곡리3길 앞 정류장](verification/m4-secw-bus-top.webp) 보도는 이면도로 입구 직전에 끝난다. [전체 동선](verification/m4-down-gok-top.webp)과 높이를 함께 확인했다.
+- [주행선](../pipeline/village_flow.py)은 곡선 양끝의 진행 방향에 맞춰 보간했다. [23번 차체](../tests/buses.test.ts)와 중앙섬 포장 사이의 최소 여유는 북행 2.90 m, 남행 3.17 m였다. 50곳 승하차 227회, 경로 811,449구간, 승객 450구간, 추적 120,177시점과 [8시간 운행](verification/m4-gok-flow.json)을 검사했다. 양산대로 좌회전 교차로 6,652회와 북행 합류 4,363회를 포함해 총 144,203회 통과했다. 최장 정지는 61초이고 급제동과 신호 위반은 없었다.

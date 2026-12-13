@@ -21,6 +21,8 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
   // pavement on each side, even when those two distances differ by metres.
   const limit = (direction: number) => {
     const bit = side < 0 ? 1 : 2
+    // The east kerb at Seoksan ends at the mouth of Gokri 3-gil.
+    if (stop.id === 4413 && direction > 0) return 6.38
     const boundary = river ? 18 : 8.31
     if (r.id === sapMain || !r.edge) return boundary
     let best = Infinity
@@ -158,11 +160,12 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
   // Driver reads the two painted glyphs along the direction of travel.
   const tag = (u: number, v: number, h = 0.092) => at(sM + u * side, side * (wing + bay - 1.494 + v), h)
   if (r.id !== sapMain || !bay) {
+    const start = stop.id === 4413 ? -5.96 : -6.85
     for (const v of [-1.336, 1.332])
       for (let i = -3; i <= 3; i++) {
-        k.detail.line(tag(2 * i - 0.83, v), tag(2 * i + 0.83, v), 0.122, 0, 0x549dc5)
+        k.detail.line(tag(Math.max(start, 2 * i - 0.83), v), tag(2 * i + 0.83, v), 0.122, 0, 0x549dc5)
       }
-    for (const u of [-6.85, 6.85]) k.detail.line(tag(u, -1.32), tag(u, 1.32), 0.112, 0, 0x549dc5)
+    for (const u of [start, 6.85]) k.detail.line(tag(u, -1.32), tag(u, 1.32), 0.112, 0, 0x549dc5)
   }
   const ink = (u: number, v: number) => tag(u, v, 0.109)
   art.stencil(ink(-1.647, -0.761), ink(1.647, -0.761), ink(1.647, 0.761), ink(-1.647, 0.761))

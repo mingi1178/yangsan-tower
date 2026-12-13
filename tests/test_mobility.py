@@ -502,7 +502,7 @@ def test_bus_service_sources():
         for c in codes:
             assert line in BIS["stops"][str(c)]["lines"]
     assert {4544, 4737, 3393, 3396} <= visited
-    assert len(visited) == 48
+    assert len(visited) == 50
 
 
 def test_gangbyeon_footway_and_motor_bridge_landings():
@@ -550,3 +550,31 @@ def test_sinju_junction():
     assert SINJU_SITE["crossings"][3] - 4.826 - 0.212 > outer
     for gate in moves.values():
         assert set(gate["conflicts"]) == {g["id"] for g in moves.values() if g != gate}
+
+
+def test_seoksan_village_links():
+    from pipeline.profiles import GOK
+    from pipeline.streets import road_line
+
+    roads = {r["id"]: r for r in city["roads"]}
+    circle = roads[GOK["way"]]
+    assert circle["one"] and circle["drive"]
+    assert np.allclose(np.array(circle["points"])[:, 1], GOK["center"][1])
+    for lane in ("village-s", "village-n"):
+        # The short roundabout chords should never cause a sudden reversal.
+        xy = np.array(lines[lane].coords)
+        d = np.diff(xy, axis=0)
+        angles = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+        ds = np.linalg.norm(d, axis=1)
+        assert np.max(np.abs(np.diff(angles)) / ((ds[1:] + ds[:-1]) * 0.5)) < 0.13
+    west = next(q for q in routes["junctions"] if q["id"] == "gok")
+    assert {g["enter"] for g in west["movements"]} == {"daero-n", "south3"}
+    assert paths["gok-link"]["next"] == paths["daero-n"]["next"] == ["north1"]
+    assert paths["south3"]["next"] == ["daero-s", "gok-left"]
+    # The pad ends before the side street starts on the northbound side.
+    village = roads[GOK["south"]]
+    sign = next(p for p in village["platforms"] if p["id"] == 4413)
+    edge = road_line(village).offset_curve(-village["width"] / 2)
+    junction = road_line(roads[661315095])
+    end = edge.interpolate(sign["sM"] + 6.38)
+    assert junction.distance(end) > roads[661315095]["width"] / 2

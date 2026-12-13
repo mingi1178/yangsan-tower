@@ -1,3 +1,4 @@
+import { circulatingIsland, gokCircle, gokStripes, leftPocket } from './gokCircle'
 import { crossings } from './crosswalk'
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
@@ -137,6 +138,11 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (!r.drive || r.tunnel) continue
+    gokStripes(mark, r)
+    if (r.id === gokCircle) {
+      circulatingIsland(curb, mark, r)
+      continue
+    }
     if (r.id === 229418558) sideStreet(curb, r, data.height)
     if (r.id === sinjuRoad) {
       sinjuWalk(curb, poles, r, data.height, obs, lamp)
@@ -220,6 +226,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
   }
   // Each mast and its stop bar are located on the same directed lane as the controller.
+  leftPocket(mark, traffic)
   for (const gate of traffic.gates.values()) {
     if (!gate.signal) continue
     const lane = traffic.lanes.get(gate.enter)!
@@ -232,28 +239,31 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const sap = lane.id.startsWith('sap')
     const sinju = lane.id === 'sinju-se'
     const sinjuSite = gate.zone === 'sinju'
+    const gok = gate.zone === 'gok'
     const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
     const zebra = traffic.crossings.find((w) => w.gate === gate)
-    const [span, centre] = sinjuSite
-      ? sinju
-        ? [8.34, 2.345]
-        : [8.961, 2.435]
-      : zebra
-        ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
-        : beomeo
-          ? [5.98, -0.819]
-          : schoolArm
-            ? [5.83, 1.045]
-            : bank
-              ? [4.9, 0.135]
-              : local
-                ? [5.55, 1.36]
-                : commercial
-                  ? [9.74, 0.12]
-                  : sap
-                    ? [9.43, 3.112]
-                    : [6.56, -1.64]
+    const [span, centre] = gok
+      ? [9.74, 0]
+      : sinjuSite
+        ? sinju
+          ? [8.34, 2.345]
+          : [8.961, 2.435]
+        : zebra
+          ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
+          : beomeo
+            ? [5.98, -0.819]
+            : schoolArm
+              ? [5.83, 1.045]
+              : bank
+                ? [4.9, 0.135]
+                : local
+                  ? [5.55, 1.36]
+                  : commercial
+                    ? [9.74, 0.12]
+                    : sap
+                      ? [9.43, 3.112]
+                      : [6.56, -1.64]
     // The dedicated street models already paint these stop bars.
     if (!sinju && (!beomeo || gate.zone !== 'beomeo'))
       mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
@@ -305,7 +315,14 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
                       ? 6.086
                       : centre + span / 2 + 0.65
     const stand =
-      commercial || beomeo || shopping || sap || sinju || zebra || gate.zone.startsWith('yangju-')
+      commercial ||
+      beomeo ||
+      shopping ||
+      sap ||
+      sinju ||
+      gok ||
+      zebra ||
+      gate.zone.startsWith('yangju-')
         ? 1.774
         : 5.29
     const q = a(stand, 0, u)
@@ -313,19 +330,19 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
     poles.beam(
       a(stand, 6.31, u),
-      a(stand, 6.31, commercial ? -4.72 : sap || sinju ? -1.856 : centre - 2.55),
+      a(stand, 6.31, commercial || gok ? -4.72 : sap || sinju ? -1.856 : centre - 2.55),
       0.144,
       steel,
     )
-    if (zebra || sinjuSite) {
+    if (zebra || sinjuSite || gok) {
       // A downlight fixed to the arm throws a pool on the crossing.
-      const foot = zebra ? -zebra.offset : 1.92
+      const foot = zebra ? -zebra.offset : gok ? 0 : 1.92
       poles.beam(a(stand, 6.31, foot), a(3.74, 6.15, foot), 0.096, steel)
       poles.box(...a(3.77, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
       lights.box(...a(3.77, 6.033, foot), 0.609, 0.044, 0.394, 0xfff4cf, ang)
       lamps.push({ bulb: a(3.77, 6.033, foot), height: 6.033 })
     }
-    for (const mid of commercial
+    for (const mid of commercial || gok
       ? [-2.966, 2.86]
       : sinjuSite
         ? [0.02, 4.91]
@@ -365,7 +382,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     ['east', 1045, '양산시청   ↑', 'City Hall'],
     ['sapa', 1052.3, '양산역   ↶', 'Yangsan Station'],
     ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
-    ['north1', 380, '남양산IC   ↗', 'Nam-Yangsan'],
+    ['north1', 142.5, '남양산IC   ↗', 'Nam-Yangsan'],
   ]
   for (const [key, s, text, sub] of boards) {
     const lane = traffic.lanes.get(key)

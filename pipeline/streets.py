@@ -41,7 +41,11 @@ def dimensions(w):
 def way_dimensions(way_id, t):
     kind = t["highway"]
     n = int(t.get("lanes", "0")) if t.get("lanes", "").isdigit() else 0
-    one = t.get("oneway", "") in ("yes", "-1", "1") or kind.startswith("motorway")
+    one = (
+        t.get("oneway", "") in ("yes", "-1", "1")
+        or kind.startswith("motorway")
+        or ("oneway" not in t and t.get("junction") == "roundabout")
+    )
     width = WIDTHS[kind]
     if kind == "motorway":
         n = 3

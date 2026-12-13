@@ -12,6 +12,7 @@ from . import (
     seoksan_flow,
     sinju_flow,
     tower_site,
+    village_flow,
 )
 from .lanes import bend, clean, connect, corner, cut, project
 from .profiles import (
@@ -155,6 +156,10 @@ def build_network(d, rows, rail):
     yids = (1500221270, 473814346, 305952962)
     n = connect(route(NORTH), route(yids, 4.35))
     s = connect(route(tuple(-i for i in yids[::-1]), 4.35), route(SOUTH))
+    tail = project(s, point(892218808)[-1])
+    n = village_flow.village(
+        d, route, add, entry, zone, n, cut(s, tail), NORTH + yids, yids + SOUTH
+    )
     for p, key, ids, ex, join, turn, label in [
         (n, "north", NORTH + yids, 37377942, 468186412, "exit-n", "양산대로 북행"),
         (s, "south", yids + SOUTH, 892218809, 892218808, "exit-s", "양산대로 남행"),
@@ -163,8 +168,10 @@ def build_network(d, rows, rail):
         b = project(p, point(join)[-1])
         add(key + "1", cut(p, b=a), ids, 15, [key + "2", turn], label)
         add(key + "2", cut(p, a, b), ids, 15, [key + "3"], label)
-        add(key + "3", cut(p, b), ids, 15, [], label)
-        entry(key + "1", 8.8)
+        if key == "north":
+            add("north3", cut(p, b), ids, 15, [], label)
+        else:
+            entry("south1", 8.8)
 
     # Explicit ramp split references are from shared OSM nodes.
     def ramp(key, ids, to, start=None, end=None, speed=12):
