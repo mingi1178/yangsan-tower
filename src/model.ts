@@ -11,7 +11,7 @@ export interface Building {
   group?: number
   finish?: { style: string; axis: number; roof: string; front?: number[]; accent?: number }
   estate?: 'honors' | 'royal' | 'eg' | 'ubora'
-  ridge?: XZ[]
+  home?: { key: string; origin: XZ; axis: number }
   h: number
   base: number
   name: string

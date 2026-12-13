@@ -14,7 +14,7 @@
 - [x] **08 장례식장과 관공서** · 양산장례식장, 근로복지공단, 고용노동부, 통합관제센터, 도로공사
 - [x] **09 역세권 공공·상업 시설** · 물금변전소, 국민연금공단, 나래타워, 푸드빌딩 등
 - [x] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
-- [ ] **11 북쪽 아파트** · 붉은 지붕, 계단실, 동별 층수와 색 배치
+- [x] **11 북쪽 아파트** · 붉은 지붕, 계단실, 동별 층수와 색 배치
 - [ ] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
 - [ ] **13 그 밖의 아파트와 주거지** · 동별 지붕과 단지 외곽, 층수 오분류
 - [ ] **14 도로변 상업 시설** · 동면 교차로, 휴게·차량 시설, 단독 매장
@@ -137,3 +137,18 @@
 
 - [운동장 10곳](../data/overrides/playfields.json)은 같은 좌표로 지면·골대·수목 제외 구역을 계산한다. 운동장 규격과 색, 차양·골대·조명의 수량은 모형용이다. [야간](verification/m4-night-school-glass.webp) · [모바일 가로 화면](verification/m4-touch-school-gate.webp)
 - 2 km 구역에서 도로, 지형, 보행 충돌과 집계 면은 그대로 자른다. 경계의 세 동은 그리기 전용 전체 외곽을 보존하고 원경 건물과의 교차를 검사한다. 창틀이 사선에서 유리를 덮던 현상도 [수정 전](verification/m4-repro-sc-jung.webp)과 [후](verification/m4-school-jung.webp)를 대조해 해결했다.
+
+## 11 북쪽 아파트
+
+[대장 29동](review/inventory.md#11-북쪽-아파트--29개) · [주거동 배치](../data/overrides/11-north.json) · [공통 평면 8종](../data/overrides/home-plans.json) · [단지 부속 시설 및 중복 제외](../data/overrides/11-services.json)
+
+- 양주로 16의 [상록경남아너스빌 현장 사진](https://yangsan.land119.co.kr/entry/양산-상록경남아너스빌-아파트-소개관리비매매시세전세시세사진등-정보제공)과 [동 배치](https://m.richgo.ai/realty/danji/a0McMXr)를 대조했다. 서쪽에서 101~104동은 25층, 105~108동은 21층이다. ㄱ자의 양 날개에 박공이 닿고 안쪽에 계단실이 솟아 있다. 동쪽 109~113동은 15층이고 뒤편에 현관과 계단실이 세 곳씩 있다. 113동 뒤 [자전거 보관대와 화단](verification/m4-north-chairs.webp), [북문 기둥과 주차장 덮개](verification/m4-north-gate.webp)는 현장 사진에 맞춰 별도 모델링했다.
+- 양주로 32의 [동원로얄듀크 사진](https://yangsan.land119.co.kr/entry/양산-아파트-양산-동원로얄듀크1차-아파트-양산신도시-남부동-소재한-동원로얄듀크1차-아파트-소개)과 [동 배치](https://m.richgo.ai/realty/danji/a5UhOHS)를 대조했다. 103·104·108·109동은 14층, 나머지 7개 주거동은 15층이다. 106동의 세 갈래와 111동의 긴 날개를 구별했다. [박공 현관과 색 띠](verification/m4-north-royal-door.webp), 옥상 기계실의 짧은 기둥과 덮개를 적용했다. 촬영 시기별로 외벽 도장과 간판은 달라질 수 있다.
+- 1~2층 부속 시설 5개에는 양주로 18·32-1의 상가 두 동, 아너스빌 관리동, 동원 113동 경로당·주민공동시설과 114동 문고·보육시설이 포함된다. Overture에서 기존 건물 일부가 조각나거나 독립 지붕 확인이 안 되는 작은 상자 11개는 제외했다. 상가 앞 빈 공간으로 남긴 1곳은 영상의 짙은 그림자로 이용 상태를 확정할 수 없다.
+- 건물 위치와 계단실 폭을 확인할 때 [국토교통부·국토지리정보원 연속수치지형도 건물](https://www.data.go.kr/data/15125047/fileData.do)을 표시한 [아너스빌 수치지도](https://land.wardenstone.com/단지/경상남도/양산시/A62676305)와 [동원 수치지도](https://land.wardenstone.com/단지/경상남도/양산시/A62676203)를 참조했다. 지도상 상대 길이와 방향을 미터로 환산하고 반복되는 동은 공통 평면에 맞춰 단순화했다. [건축물대장 표제부](https://www.data.go.kr/data/15044720/fileData.do)에서 동 명칭, 층수와 높이 29건을 확인했다. 등록 높이를 주 벽체 상단에 두고 옥상 설비와 지붕 높이는 사진 비례로 더했다. 각 단지의 101동은 인접 동과 등록 면적 차이가 크다. 면적을 맞추려고 외벽을 넓히지 않았다.
+- [단지 내부](verification/m4-north-edge.webp)와 [주차 줄](verification/m4-north-court.webp)은 Esri World Imagery의 통로와 주차 차량, OSM 내부 도로와 보행로를 대조했다. 동원 180면과 아너스빌 상가 5면은 보이는 곳에 맞춘 추정 배치다. 지하 공간과 실제 주차 정원은 재현 범위에서 제외했다. 정문, 경비실, 아치 덮개, 자전거 보관대와 휴게 시설은 면별 사진을 참고한 근사 위치다.
+
+| 비교 기준 | 확인 화면 |
+|---|---|
+| 타워 높이에서 북쪽 붉은 지붕과 계단실 비교 | [수정 전](verification/m4-before-north-terrace.webp) · [수정 후](verification/m4-north-terrace.webp) · [모바일 가로](verification/m4-touch-north-terrace.webp) |
+| 발코니 간격, 반사, 조명과 층별 난간 | [남면 상세](verification/m4-north-balcony.webp) · [야간 전망](verification/m4-night-north-terrace.webp) · [현관 야간](verification/m4-night-north-chairs.webp) |

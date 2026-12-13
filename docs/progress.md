@@ -277,3 +277,9 @@
 - [검수 10](building-review.md#10-학교와-생활-시설) 전체 33개를 대조했다. 앞서 완료한 공원 2개에 건물 31개를 더했다. 체육관과 별관 6개를 분리하고 차양·지붕 중복 5개를 제외해 누적 147 / 657개다. 표제부 92건, 등록 높이를 직접 쓴 윤곽 83개다.
 - `HOUR=14.51 node tests/facility.mjs school-south school-geum school-seok school-fence school-jung school-sap school-edge school-kind`로 촬영한다. `MOBILE=1 DPR=2 HOUR=16.47 PREFIX=touch-`로 844×390 가로 기기를 재현한다. `HOUR=21 PREFIX=night-`는 야간이다.
 - 지리 32건, 시뮬레이션 18건, 경로 검사와 도시철도 표기 검사 통과. 10개 운동장의 지면 최대 편차는 1 cm다. 3개 경계 건물과 외곽 단순 건물의 겹침은 0건이다. 다음은 11 북쪽 아파트부터 단지별 동수, 대장, 창·지붕과 사용자가 준 전망대 사진을 다시 맞춘다.
+
+### M4 · 11 북쪽 아파트
+
+- [검수 11](building-review.md#11-북쪽-아파트)에서 주거동 24개와 부속 시설 5개를 확인했다. 기존 중복·미확인 윤곽 11개를 제외해 누적 176 / 646개다. 주거동은 같은 평면 자료로 지형, 충돌, 외벽과 지붕을 만든다. 창은 세로 한 줄을 한 면으로 묶고 유리·커튼·난간과 야간 조명은 32개 층에 걸쳐 다르게 그린다.
+- `HOUR=14.52 node tests/facility.mjs north-terrace north-balcony north-edge north-court north-gate north-chairs north-royal-door`. 야간은 `HOUR=20.8 PREFIX=night-`, 모바일 가로는 `MOBILE=1 W=844 H=390 DPR=2`로 확인했다.
+- 지리 34건과 시뮬레이션 18건, 전망대 북·북동 확대, 보행 28,650개 표본과 유리 검사를 통과했다. 두 단지 24동 모두 도로와 겹치지 않는다. 노면 주차 줄·출입 통로의 수목 겹침은 0건이다. 다음은 12 남쪽 이지더원 리버포레·반도유보라 5차다.

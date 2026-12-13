@@ -20,6 +20,7 @@ import { recoveryCentre } from './plant'
 import { tower } from './tower'
 import { architecture } from './architecture'
 import { railway } from './railway'
+import { residences } from './housing'
 import { createTrain } from './train'
 import { TrainRun } from '../sim/train'
 import { Simulation } from '../sim/path'
@@ -70,7 +71,7 @@ export function buildWorld(data: Data, low: boolean) {
   const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low, bikeLights)
   const fleet = cars(scene, traffic, data)
-  const furniture = streetKit(scene, data, traffic, obstacles)
+  const furniture = streetKit(scene, data, traffic, obstacles, low)
   const fountain = musicPark(scene, data, obstacles, low)
   furniture.lamps.push(...sports.lamps, ...fountain.lamps)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
@@ -90,6 +91,7 @@ export function buildWorld(data: Data, low: boolean) {
   eastDistrict(buildings, data, obstacles, facades)
   stationDistrict(buildings, data, obstacles, facades)
   schoolDistrict(buildings, data, obstacles, facades)
+  residences(buildings, data, obstacles, facades, low)
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low, terrain.seasonMix)
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)

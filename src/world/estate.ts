@@ -1,27 +1,10 @@
-import * as T from 'three'
-import type { Building, Point } from '../model'
+import type { Building } from '../model'
 import { Batch, local } from './batch'
 
 export const residentialColor = (b: Building, side: number, windowed: boolean) => {
   if (b.estate === 'eg') return windowed ? 0xf4f7ff : 0xf6f8f7
   if (b.estate === 'ubora') return side % 3 === 2 ? 0xb7b4b1 : windowed ? 0xe8e4df : 0xd5d2c7
   return b.estate === 'royal' ? 0xfffcf4 : 0xf0efeb
-}
-
-/** The two older complexes use matching brick-coloured hipped roofs.
- * Triangulate the valley between the plan and an inward offset. */
-export function pitchedRoof(b: Building, roof: Batch, points: T.Vector2[], color: number) {
-  const ridge = b.ridge!.map((p) => new T.Vector2(...p))
-  const all = [...points, ...ridge]
-  const top = b.h + 2.39
-  const at = (i: number): Point => [all[i].x, i < points.length ? b.h + 0.275 : top, all[i].y]
-  const faces = T.ShapeUtils.triangulateShape(points, [ridge])
-  for (const [i, j, k] of faces) roof.tri(at(i), at(k), at(j), color)
-  const offset = points.length
-  for (const [i, j, k] of T.ShapeUtils.triangulateShape(ridge, []))
-    roof.tri(at(i + offset), at(k + offset), at(j + offset), color)
-  for (let i = 0; i < ridge.length; i++)
-    roof.beam(at(i + offset), at(((i + 1) % ridge.length) + offset), 0.147, 0x613b39, 0.144)
 }
 
 export function apartmentBays(
@@ -36,27 +19,6 @@ export function apartmentBays(
     h = b.h - b.base
   const bar = (s: number, y: number, w: number, height: number, d: number, c: number, front = 0.107) =>
     trim.box(...local(x, y, z, angle, s, -front), w, height, d, c, angle, 0.79)
-  const southern = b.estate === 'ubora' || b.estate === 'eg'
-  if (!southern) {
-    bar(len / 2, b.h - 0.18, len + 0.35, 0.28, 0.55, 0xfbf8f1)
-    bar(len / 2, b.h + 0.06, len + 0.61, 0.21, 0.85, 0x894945)
-    const spans = Math.max(1, Math.round(len / 11.9))
-    // Service rooms straddle the ridge, along a single side of each wing.
-    if (Math.cos(angle) < -0.14 && len > 14)
-      for (let j = 0; j < spans; j++) {
-        const s = ((j + 0.5) * len) / spans
-        if (j % 2 === 0) {
-          bar(s, b.h + 1.8, 3.15, 3.86, 3.49, 0xf8f4e8, -4.5)
-          bar(s, b.h + 3.78, 3.38, 0.21, 3.76, 0x773c3a, -4.5)
-          bar(s, b.h + 2.77, 1.97, 0.44, 0.075, 0x465762, -2.72)
-        }
-        bar(s, b.base + h * 0.5, 0.272, h, 0.4, 0xfdfdf9)
-      }
-    if (len > 19) {
-      for (let j = 1; j < spans; j++) bar((len * j) / spans, b.base + h * 0.5, 0.17, h, 0.28, 0xced0ce)
-    }
-    return
-  }
   const warm = b.estate === 'ubora'
   const gray = warm ? 0x8f8682 : 0x5c7791,
     white = warm ? 0xe2d9cb : 0xf7f9f7

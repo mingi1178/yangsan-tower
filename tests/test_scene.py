@@ -555,3 +555,56 @@ def test_complete_school_shells_clear_background():
         for x, z, w, d, _, a, _ in skyline[nearby]:
             rect = sh.box(x - w * 0.5, z - d * 0.5, x + w * 0.5, z + d * 0.5)
             assert p.disjoint(rotate(rect, a, use_radians=True))
+
+
+def test_north_homes():
+    from pipeline.survey import read_survey, surveyed_shape, HOMES
+    from pipeline.streets import road_line
+
+    rows = read_survey()
+    north = [v for v in city["buildings"] if v.get("group") == 11]
+    high = [v for v in north if "home" in v]
+    assert len(high) == 24 and len(north) == 29
+    assert all(v["method"] == "register" for v in north)
+    assert all(v["levels"] <= 2 for v in north if "home" not in v)
+    roads = sh.union_all(
+        [
+            road_line(r).buffer(r["width"] * 0.5)
+            for r in city["roads"]
+            if not r["raised"] and not r["tunnel"]
+        ]
+    )
+    for estate, levels in (
+        ("honors", [25] * 4 + [21] * 4 + [15] * 5),
+        ("royal", [15, 15, 14, 14, 15, 15, 15, 14, 14, 15, 15]),
+    ):
+        items = sorted(
+            [b for b in high if b["estate"] == estate], key=lambda b: b["name"]
+        )
+        for n, v in enumerate(items, 101):
+            assert v["name"].endswith(f" {n}동")
+        assert [b["levels"] for b in items] == levels
+    for v in high:
+        row = rows[v["id"]]
+        p = sh.Polygon(v["rings"][0])
+        assert p.is_valid and p.disjoint(roads)
+        assert p.hausdorff_distance(surveyed_shape(row)) < 0.009
+        plan = HOMES[row["home"]]
+        assert sh.Polygon([q[:2] for q in plan["outline"]]).exterior.is_ccw
+        assert "stair" in [q[-1] for q in plan["outline"]]
+        for run in plan["runs"]:
+            for a, b in zip(run, run[1:]):
+                strip = sh.Polygon([a[:2], a[2:], b[2:], b[:2]])
+                assert strip.is_valid and strip.area > 30
+
+
+def test_apartment_yards():
+    from pipeline import housing
+
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    mask = sh.union_all(housing.clearances())
+    assert not sh.contains_xy(mask, trees[:, 0] / 10, trees[:, 2] / 10).any()
+    stalls = sh.union_all([p for p, _ in housing.bays()])
+    assert sum(stalls.contains(sh.Point(x, z)) for x, z, _ in city["bays"]) >= 174

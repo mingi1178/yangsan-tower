@@ -46,14 +46,7 @@ def estate_parts(d, g):
     for i, project in ESTATES.items():
         if not d.areas[i].shape.contains(g.centroid):
             continue
-        info = {"estate": project}
-        if project in ("honors", "royal"):
-            # A narrow, elevated top polygon gives each hip roof a level
-            # ridge. Retain the folds of the L- and V-shaped wings.
-            ridge = g.buffer(-4.45, join_style="mitre")
-            if not ridge.is_empty and ridge.geom_type == "Polygon":
-                info["ridge"] = np.array(ridge.exterior.coords[:-1]).round(2).tolist()
-        return info
+        return {"estate": project}
     return {}
 
 
@@ -112,6 +105,8 @@ def building_data(d, t, roads):
             continue
         add = w in d.extra
         shape = tower_site.footprint() if w.id == PLANT else w.shape
+        if add:
+            shape = surveyed_shape(row, shape)
         if row and row.get("add"):
             taken = sh.union_all([*existing, forbidden])
             if shape.intersection(taken).area > max(0.05, shape.area * 0.025):

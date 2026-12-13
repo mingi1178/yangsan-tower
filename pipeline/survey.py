@@ -6,7 +6,11 @@ import numpy as np
 import shapely as sh
 from shapely.affinity import rotate, translate
 
-from .ledger import DATA, schedules
+from .ledger import DATA, SCHEDULES, schedules
+
+# One metre-based footprint per apartment type, including the stair cores.
+# The facade roles use the same edge order when rendered in Three.js.
+HOMES = json.loads((SCHEDULES / "home-plans.json").read_text())
 
 
 def read_survey():
@@ -36,6 +40,8 @@ def surveyed_shape(row, original=None):
     if size:
         w, d = size
         outline = sh.box(-w / 2, -d / 2, w / 2, d / 2)
+    elif "home" in row:
+        outline = sh.Polygon([p[:2] for p in HOMES[row["home"]]["outline"]])
     else:
         outline = sh.Polygon(row["plan"])
     if not outline.is_valid or outline.area < 1:
@@ -64,6 +70,12 @@ def apply_survey(building, row, samples):
             if row.get("photo")
             else "estimated"
         )
+    if "home" in row:
+        b["home"] = {
+            "key": row["home"],
+            "origin": row["pad"],
+            "axis": round(np.deg2rad(row["degrees"]), 6),
+        }
     if "style" in row:
         b["finish"] = {
             "style": row["style"],

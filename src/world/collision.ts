@@ -30,7 +30,7 @@ export class Obstacles {
   constructor(data: Data) {
     this.height = data.height
     for (const b of data.city.buildings.flatMap(volumes)) {
-      const h = b.use === 'plant' ? 33 : b.h
+      const h = b.use === 'plant' ? 33 : b.h + (b.home ? 2.54 : 0)
       const outline = b.rings[0]
       for (let j = 0; j < outline.length; j++) {
         const a = outline[j],

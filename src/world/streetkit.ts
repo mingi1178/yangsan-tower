@@ -1,3 +1,4 @@
+import { courtyard } from './courtyard'
 import { cheongun, cheongunWalk } from './boulevard'
 import { tollGate } from './toll'
 import { screens } from './screens'
@@ -15,7 +16,7 @@ const steel = 0x6a7479,
   ink = 0x273033,
   al = 0xacaea7
 
-export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Obstacles) {
+export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Obstacles, low: boolean) {
   const poles = new Batch(),
     lights = new Batch(),
     mark = new Batch(),
@@ -72,6 +73,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       park.box(...move(p, ang, 0.82 * s, 0.647, 0.317), 0.065, 0.79, 0.081, ink, ang)
     }
   }
+  courtyard(parent, data, obs, curb, park, bench, lamp, low)
   for (const r of data.city.roads) {
     const p = r.points,
       w = r.width

@@ -450,10 +450,15 @@ def landscape(d, t, roads, buildings, dest):
     growth[islands] = 0.86
     keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
     keep &= ~paving[cz, cx] & ~academy[cz, cx]
-    from . import downtown
+    from . import downtown, housing
 
     civic_lots = draw_grid(
-        civic.courts() + downtown.courts() + fountain.courts() + playfields.courts(), n
+        civic.courts()
+        + downtown.courts()
+        + fountain.courts()
+        + playfields.courts()
+        + housing.courts(),
+        n,
     )
     open_yard = (civic_lots > 0) & (street == 0) & (walkmask == 0)
     grass_yard = open_yard & (civic_lots == 3)
@@ -529,6 +534,7 @@ def landscape(d, t, roads, buildings, dest):
     for u, v, ht, k in (
         *civic.planting(),
         *downtown.planting(),
+        *housing.planting(),
         *fountain.planting(),
         *playfields.planting(),
     ):
@@ -583,6 +589,11 @@ def landscape(d, t, roads, buildings, dest):
         a, b, y, k = np.array(extra).T
         cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
+    # All passes, including hand-placed courtyard trees, keep a margin
+    # around marked stalls. Test the final cell centres, not jitter seeds.
+    bay_mask = sh.union_all(housing.clearances())
+    keep = ~sh.contains_xy(bay_mask, cx - 999.5, cz - 999.5)
+    cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)

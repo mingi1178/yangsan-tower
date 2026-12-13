@@ -1,6 +1,6 @@
 import { paleBlock, volumes, stationBays } from './frontage'
 import * as T from 'three'
-import { apartmentBays, pitchedRoof, residentialColor } from './estate'
+import { apartmentBays, residentialColor } from './estate'
 import { hasCustomShell } from './plantLayout'
 import { Batch, ink, local, pick, random, surface } from './batch'
 import type { Building, Point } from '../model'
@@ -161,19 +161,16 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
     const top = b.h,
       base = b.base
     const center = new T.Box2().setFromPoints(points).getCenter(new T.Vector2())
-    const redRoof = !!b.ridge || (apart && b.levels <= 21 && center.y < -260 && center.x > 0)
+    const redRoof = apart && b.levels <= 21 && center.y < -260 && center.x > 0
     const color = redRoof
-      ? b.ridge
-        ? 0x833d37
-        : 0x935247
+      ? 0x935247
       : apart
         ? pick([0xdedbce, 0xe3e5dd, 0xbfcfc6, 0xb5c4c6], rand())
         : shed
           ? pick([0xb6cacd, 0x7199a8, 0xb7c9cb, 0x6895b6, 0x9eb7bf, 0xe0e2db], rand())
           : pick([0xa0b6a3, 0x8faaa4, 0xaeada5, 0xb8b4ac, 0x789f92, 0xced0cc, 0x7a8c90], rand())
     const at = (i: number): Point => [flat[i].x, top, flat[i].y]
-    if (b.ridge) pitchedRoof(b, roof, points, color)
-    else for (const [a, c, d] of facesTop) roof.tri(at(a), at(d), at(c), color)
+    for (const [a, c, d] of facesTop) roof.tri(at(a), at(d), at(c), color)
     const stripe = pick([0xb08868, 0xa79c82, 0x657e88, 0x8d979c, 0xb88062, 0xc9b08a], rand())
     for (const ring of b.rings)
       for (const [i, [x, z]] of ring.entries()) {
@@ -188,7 +185,7 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
         const facadeTone = b.estate ? residentialColor(b, i, cover) : wall
         const cols = Math.max(
           1,
-          Math.round(length / (shed ? 5.5 : b.ridge ? 3.12 : b.estate ? 3.78 : apart ? 3.5 : 3.1)),
+          Math.round(length / (shed ? 5.5 : b.estate ? 3.78 : apart ? 3.5 : 3.1)),
         )
         if (cover)
           faces.quad(
