@@ -10,7 +10,7 @@ import { missionCentre } from './mission'
 import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
 import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
-import { terminalShelters, sapMain } from './sapRoad'
+import { busStops } from './busStops'
 import { fuel } from './fuel'
 import { intercity } from './terminal'
 import { sinjuShops } from './sinjuShops'
@@ -77,7 +77,6 @@ export function stationDistrict(
     if (b.finish && (b.group === 9 || b.group === 14 || b.group === 15))
       draw(k, b.outer ? { ...b, rings: b.outer } : b)
   }
-  const road = data.city.roads.find((r) => r.id === sapMain)
-  if (road) terminalShelters(k, road)
+  busStops(parent,k,data.city.roads)
   k.finish(parent, 'market', materials)
 }

@@ -5,6 +5,10 @@
   ["Overture Maps Foundation · Transportation 2026-11-18 · ODbL 1.0","https://stac.overturemaps.org/2026-11-18.0/transportation/segment/collection.json"],
   ["국토교통부 · 건축물대장 표제부 2026-10 (선별 가공)","https://www.data.go.kr/data/15044720/fileData.do"],
   ["소상공인시장진흥공단 · 상가(상권)정보 2026-09 (주소 대조)","https://www.data.go.kr/data/15083033/fileData.do"],
+  ["양산시 · 버스 정류장 좌표와 명칭 (가공)","https://www.data.go.kr/data/15156436/fileData.do"],
+  ["국토교통부 · 전국 버스정류장 위치정보 (대조)","https://www.data.go.kr/data/15067528/fileData.do"],
+  ["양산시 · 노선별 정류장 (가공)","https://www.data.go.kr/data/15160339/fileData.do"],
+  ["양산시 · 정류장 간 이동시간 (순서 대조)","https://www.data.go.kr/data/15160349/fileData.do"],
   ["Qian Shi et al. · East Asian buildings (가공) · CC BY 4.0","https://doi.org/10.5281/zenodo.8174931"],
   ["Contains modified Copernicus Sentinel data 2025","https://registry.opendata.aws/sentinel-2-l2a-cogs/"],
   ["produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.","https://registry.opendata.aws/copernicus-dem/"]

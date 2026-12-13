@@ -66,6 +66,11 @@ export function paintGeumo(mark: Batch, rail: Batch, r: Street, obs: Obstacles) 
         )
       for (const d of [24.2, 41.7]) {
         for (const t of [1.73, 4.81]) {
+          if (
+            t > 4 &&
+            r.platforms?.some((p) => p.side === side && Math.abs(p.sM - s + side * d) < 10.32)
+          )
+            continue
           const p = (x: number, z: number) => at(s + side * (x - d), side * (t + z), 0.085)
           mark.line(p(-3.147, 0), p(0.2, 0), 0.311, 0, white)
           mark.tri(p(1.75, 0), p(0.058, 0.729), p(0.058, -0.729), white)

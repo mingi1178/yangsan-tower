@@ -3,7 +3,6 @@ import type { Height, Point, Street } from '../model'
 import { type Batch, clamp, lerp } from './batch'
 import type { Obstacles } from './collision'
 import { axis } from './boulevard'
-import { type Kit, patch, wallAt } from './buildingKit'
 
 export const sapMain = site.way
 const white = 0xf2f0df,
@@ -13,7 +12,7 @@ const white = 0xf2f0df,
 const width = (s: number) => lerp(5.15, site.width / 2, clamp(s / 44, 0, 1))
 const bay = (s: number, side: number) => {
   const stop = site.stops.find(([, , sign]) => side === sign)!
-  return clamp((18 - Math.abs(s - stop[1])) / 7.75, 0, 1) * 2.927
+  return clamp((18 - Math.abs(s - stop[1])) / 7.75, 0, 1) * site.bayWidth
 }
 const edge = (s: number, side: number) => width(s) + bay(s, side)
 const access = (s: number) => s > site.pumpAccess[0] && s < site.pumpAccess[1]
@@ -178,7 +177,9 @@ export function sapFootway(
     for (let s = start + 7.582; s < end - 1; s += 31.156) {
       if (
         access(s) ||
-        bay(s, side) ||
+        r.platforms?.some(
+          (stop) => stop.side === side && Math.abs(stop.sM - s) < (stop.bay ? 18 : 7.2),
+        ) ||
         site.beds.some((v) => Math.abs(s - v) < 3.261) ||
         site.islands.some((row) => row.some((v) => Math.abs(s - v) < 3.96))
       )
@@ -214,83 +215,5 @@ export function sideStreet(curb: Batch, r: Street, height: Height) {
     if (i % 3 === 1)
       for (const v of [4.936, 6.356, 7.766])
         curb.line(surface(s + 0.52, v, 0.022), surface(s + 0.836, v, 0.021), 0.282, 0, 0xc8b598)
-  }
-}
-
-export function terminalShelters(k: Kit, r: Street) {
-  const { at, deck, path } = pad(r, k.height)
-  const fill = 0x303e40
-  for (const [, s, side, offset] of site.stops) {
-    const f = wallAt(deck(s + 2.866 * side, offset * side), deck(s - 2.866 * side, offset * side))
-    const y = deck(s, offset * side)[1]
-    // Local +v faces the kerb, so the open side and the name board
-    // always face the arriving bus from the passenger platform.
-    k.bar(f, f.mid, y + 2.698, 0, 5.776, 0.211, 1.976, fill)
-    k.bar(f, f.mid, y + 2.822, 0, 5.836, 0.055, 2.074, 0x4c6663)
-    patch(
-      k.name('시외버스터미널', '#23444b', '#fffdef', 229, 42),
-      f,
-      1.008,
-      4.705,
-      y + 2.421,
-      y + 2.817,
-      1.006,
-    )
-    for (const a of [0.126, f.w - 0.126]) {
-      for (const t of [-0.88, 0.86]) {
-        k.bar(f, a, y + 1.193, t, 0.089, 2.877, 0.086, fill)
-      }
-      k.obstacles.add('shelter', f.at(a, y, -0.834), f.at(a, y, 0.842), 0.21, -0.25, 2.662)
-      for (const h of [0.434, 1.973, 2.594]) k.bar(f, a, y + h, 0, 0.089, 0.068, 1.814, fill)
-      const q = (h: number, v: number) => f.at(a, y + h, v)
-      k.glazing.quad(q(0.443, -0.84), q(1.946, -0.84), q(1.946, 0.81), q(0.443, 0.81), 0x446861)
-    }
-    k.bar(f, f.mid, y + 0.442, -0.53, 3.624, 0.105, 0.577, 0x81503b)
-    for (const a of [1.39, 4.324]) k.bar(f, a, y + 0.193, -0.548, 0.08, 0.51, 0.396, fill)
-    for (const h of [0.152, 0.499, 1.271, 2.393])
-      k.bar(f, f.mid, y + h, -0.858, f.w, 0.094, 0.091, fill)
-    for (const a of [1.256, 2.866, 4.476]) k.bar(f, a, y + 1.264, -0.858, 0.06, 2.685, 0.083, fill)
-    k.obstacles.add('bench', f.at(0.192, y, -0.657), f.at(f.w - 0.192, y, -0.657), 0.643, -0.206, 2.615)
-    k.bar(f, 4.969, y + 1.328, -0.746, 1.017, 1.97, 0.216, 0x2c3c3e)
-    patch(
-      k.paint().panel(114, 201, (c) => {
-        c.fillStyle = '#eef0df'
-        c.fillRect(0, 0, 114, 201)
-        c.fillStyle = '#1c506a'
-        c.fillRect(0, 0, 114, 31)
-        c.font = 'bold 14px sans-serif'
-        c.fillStyle = '#f2f1ef'
-        c.fillText('노선 안내', 57, 16)
-        for (let j = 0; j < 12; j++) {
-          c.fillStyle = ['#3b8259', '#367aad', '#c05428'][j % 3]
-          c.fillRect(6, 37 + j * 13, 21, 8)
-          c.fillStyle = '#535955'
-          c.fillRect(31, 39 + j * 13, 73, 3)
-        }
-      }),
-      f,
-      4.518,
-      5.418,
-      y + 0.45,
-      y + 2.164,
-      -0.627,
-    )
-    k.lights.box(...f.at(f.mid, y + 2.571, 0.179), 4.639, 0.067, 0.193, 0xe2f5fa, f.angle)
-    k.pool((x, z) => deck(s + x, (offset - z) * side, 0.051), 3.692, 1.461, 0xffe7c8, 0.224)
-    const yaw = Math.atan2(path.tangent(s)[2], path.tangent(s)[0]) + (side * Math.PI) / 2
-    const p = at(s, 11.56 * side, 0.079)
-    const h = yaw
-    const point = (u: number, v: number): Point => [
-      p[0] + u * Math.cos(h) - v * Math.sin(h),
-      p[1],
-      p[2] + v * Math.cos(h) + u * Math.sin(h),
-    ]
-    const bus = k.paint().panel(83, 179, (c) => {
-      c.fillStyle = '#528db1'
-      c.font = 'bold 114px system-ui'
-      c.fillText('버', 42, 46, 73)
-      c.fillText('스', 42, 139, 73)
-    })
-    bus(point(-0.953, 0.98), point(-0.953, -0.98), point(0.953, -0.98), point(0.953, 0.98))
   }
 }

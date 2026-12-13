@@ -9,7 +9,7 @@
 - [ ] **T01 신호등** — [차로 연동](../src/world/streetkit.ts)과 [신호 제어](../src/sim/traffic.ts). [양주로 3곳](building-review.md#14라-양주로-상가와-보호구역)을 포함해 신호 제어 지점 11곳에서 정지선 29개와 신호기 35조를 연동했다. [금오13길](building-review.md#14가-금오13길-상가와-통학로)에서 양방향 3곳을 추가했다. [청운로](building-review.md#09-역세권-공공상업-시설)에서는 정지선 하나에 신호기 두 조를 쓴다. 실제 지도 노드 2개와 시뮬레이션 교차로를 구분해 확인한다. 좌·우회전 중간에 기둥이 차량을 관통하지 않는지, 진행 방향에서 신호가 읽히는지 본다.
 - [ ] **T02 가로등** — [거리 조명](../src/world/night.ts)과 교량·산책로 조명. 도로 및 공원, 요금소의 광원 좌표는 첫 집계에서 931개였다. 금오13길을 추가한 뒤 다시 집계한다. 하천 쪽은 낮은 등, 간선도로는 긴 팔 형태다. 야경 사진과 다리 양끝, 교량 하부의 빛 번짐, 야간 저사양 화면을 확인한다.
 - [ ] **T03 도로 표지판** — [방향 표지](../src/world/streetkit.ts) 10곳과 [요금소](../src/world/toll.ts) 차로 표시. 남양산IC 접근 사진에서 보이는 글자와 노면 유도선부터 확인한다. 도로명과 이동 방향, 가림 및 좌우 반전을 차량 시점에서 본다. 실제 길찾기 정보로 사용하지 않는다.
-- [ ] **T04 버스 정류장** — [지도 대장](review/street-sites.md)에 승강장 16곳을 등록했다. 방향별 정류장명, 지주와 대기 공간, 의자, 상부 덮개, 야간 안내판을 구분한다. 정차점과 승강장 노드를 중복 배치하지 않는다. 버스 차체와 보도 사이의 간격도 확인한다.
+- [x] **T04 버스 정류장** · [시 정류장 51곳](review/bus-stops.md)과 [기존 지도 16곳](review/street-sites.md#t04-버스-승강장--16개)을 대조했다. [현장 자료와 브라우저 검수](#t04-버스-정류장)에 위치 보정, 쉼터와 지주 선택, 지상 조명, 버스 승하차 공간을 기록했다.
 - [ ] **T05 가드레일** — [교량 가장자리와 난간](../src/world/transport.ts), [방음벽](../src/world/screens.ts)을 구분한다. 요금소 진입부와 램프의 금속 빔, 지주와 반사판, 시작·끝 처리, 교량 이음부 및 간섭을 차량·지상 시점에서 본다.
 
 ## 2. 거리 소품
@@ -31,7 +31,7 @@
 
 ## 4. 이동수단
 
-승용차와 SUV는 한 항목에서 차체 두 종류를 따로 본다. 주차 차량과 움직이는 차량, 정류장과 버스, 역사와 전동차는 서로 다른 모델이다. 아래 치수와 노선 표기는 디오라마 설정이다. 도로 경로 42개와 철도 선형 2개의 시뮬레이션 범위는 [05 교통 설계](05-mobility.md)에 설명한다.
+승용차와 SUV는 한 항목에서 차체 두 종류를 따로 본다. 주차 차량과 움직이는 차량, 정류장과 버스, 역사와 전동차는 서로 다른 모델이다. 아래 치수와 노선 표기는 디오라마 설정이다. 도로 경로 46개와 철도 선형 2개의 시뮬레이션 범위는 [05 교통 설계](05-mobility.md)에 설명한다.
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
@@ -84,3 +84,11 @@
 - **S06 · M03** [시외버스터미널](building-review.md#15나-양산시외버스터미널) 서쪽 승차 대기 버스 6대와 옥상 승용차 46면을 서로 다른 높이에 배치했다. 승차장 번호, 승용차 점유와 도색은 추정이다. 노선 운행과 구분되는 정차 모형이며 [정문 쪽 보도](verification/m4-term-street.webp)에는 가로수 4그루와 자전거 거치대 3줄을 놓았다.
 
 - **T01 · T04 · S03 · S06 · V03** [삽량로](building-review.md#14마-삽량로-상가) 횡단보도 10곳의 도로 중심 좌표를 정지선과 연결했다. [승강장](verification/m4-sap-visionwalk.webp) 2곳, 비젼플라자 옆 주차장 16면과 [주유소 건너편에서 본 소화전](verification/m4-sap-east.webp)을 대조했다. 양산역1길 동쪽 1곳과 삽량로 9곳에 가로수와 돌림덮개를 추가했다. 이 단계에서 정류장 배치는 검수했고 운행 차량의 정차는 M03에서 따로 확인한다.
+
+## T04 버스 정류장
+
+- [양산시 자료](../data/README.md#버스-정류장)를 원본으로 [구역 안 51개 승강장](review/bus-stops.md)을 각각 한 번 배치했다. [지도 16개](review/street-sites.md)는 해당 번호에 연결했다. 도로 중심에서 오른쪽으로 보도를 잡고 정차 지점과 기다리는 곳을 구분했다. 원본 좌표와 승강장 중심 간 이동량 중앙값은 2.46 m다. [터미널](verification/m4-stop-coach.webp)과 [건너편](verification/m4-stop-book.webp)은 현지 사진과 지도에 보이는 승강장을 기준으로 각각 17.7 m와 10.4 m 옮겼다.
+- 강변로 [이전](verification/m4-before-stop-road.webp)과 [양산타워 양방향](verification/m4-stop-road.webp). [4544](verification/m4-stop-stand.webp)와 [4737](verification/m4-stop-tower.webp)의 노선 안내와 [야간](verification/m4-night-stop-tower.webp), [보행 방향](verification/m4-night-stop-stand.webp), [전체 조명](verification/m4-night-stop-road.webp)을 확인했다. 양산타워·남부고 4곳과 터미널 2곳에는 정차 공간이 차로 바깥으로 넓어진다. 너비는 추정이다.
+- [양산시 쉼터 사진](https://www.welfarehello.com/community/hometownNews/ec833592-2ee6-40ac-af47-fc5d458b00d8)과 [삽량로 거리 사진](https://bizno.net/article/6200304378)을 참고해 곡면 지붕과 유리 바람막이, 목재 의자, 조명, 번호와 노선을 넣었다. 개별 시설물이 확인되지 않은 곳은 공간과 주변 배치를 보고 선택했다. 쉼터 44곳과 [지주형 7곳](verification/m4-stop-school.webp)의 구분, 승강장 부속물과 접근로 형상은 추정이다.
+- [벽산블루밍](verification/m4-stop-fruit.webp) 배송차와 울타리, [황산우체국](verification/m4-stop-post.webp) 가로수 간격을 조정했다. [반도6차](verification/m4-stop-turn.webp)의 도로 글자와 회전 표시가 겹치지 않게 했다. [남양산역](verification/m4-stop-urban.webp)과 [반대쪽](verification/m4-stop-station.webp)의 [밤](verification/m4-night-stop-station.webp), [관제센터 서쪽 진입](verification/m4-stop-ramp.webp)을 확인했다.
+- [지도 검사](../tests/test_mobility.py)는 차로 방향과 폭, 원본 번호·노선, 건물·주차면·수목을 대조한다. [브라우저 검사](../tests/platforms.mjs)는 정지한 버스가 차지하는 공간과 두 출입문, 승강장 안쪽으로 향하는 경로 927개를 확인한다. [브라우저 시점](../tests/facility.mjs)은 `node tests/facility.mjs stop-road stop-tower stop-post stop-fruit stop-station`으로 재현한다. 움직이는 동안의 감속과 승하차 시점은 M03에 기록한다.

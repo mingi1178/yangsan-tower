@@ -46,9 +46,9 @@ function schoolGate(k: Kit, s: Campus, x: number, z: number, name: string) {
   k.entranceGlow(booth, 1.4, 3.437)
   // Vary the sidewalk width with the street angle. Keep the gatehouse
   // inside the fence and drop the kerb where the two entrances cross it.
-  const first = z < -60
+  const first = name.startsWith('금오')
   const curb = (u: number, inner: boolean) => {
-    const v = inner ? z + 0.304 : first ? -65.176 + 0.018 * u : -56.61 - 0.026 * u
+    const v = inner ? z + 0.304 : first ? -62.25 + 0.018 * u : -53.78 - 0.026 * u
     const p = at(u, 0, v)
     const ramp = Math.min(1, Math.max(0, Math.abs(u - x) - 4.053))
     p[1] = k.height(p[0], p[2]) + 0.101 + 0.128 * ramp
@@ -70,6 +70,14 @@ function schoolGate(k: Kit, s: Campus, x: number, z: number, name: string) {
       box(u, ground + 0.701, z, 0.103, 1.421, 0.119, 0x707b7b)
       if (j === 20) break
       const t = u + 0.97 * sign
+      k.obstacles.add(
+        'school-rail',
+        at(u, ground, z),
+        at(u + 1.94 * sign, ground, z),
+        0.121,
+        -0.1,
+        1.403,
+      )
       for (const h of [0.169, 1.37]) box(t, ground + h, z, 1.959, 0.058, 0.061, steel)
       for (let i = 1; i < 8; i++)
         detail.beam(
@@ -162,12 +170,12 @@ export function schoolLinks(k: Kit, obs: Obstacles) {
       for (let j = 0; j < rows; j++)
         detail.quad(pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j), color)
   }
-  patchPath(ge, 3.84, -62.78, 7.18, 22.78, 0xc89879)
-  patchPath(ge, -24, -59.827, 18.493, 4.21, 0xc49977)
+  patchPath(ge, 3.84, -58.26, 7.18, 18.26, 0xc89879)
+  patchPath(ge, -24, -58.08, 18.493, 3.27, 0xc49977)
   patchPath(ge, -28, -40, 44.781, 17.154, 0xb4b7ae)
-  patchPath(se, -8.67, -51.94, 6.55, 35.65, 0xc89a7b)
-  schoolGate(k, ge, 7.352, -63.2, '금오초중학교')
-  schoolGate(k, se, -5.891, -52.18, '석산초등학교')
+  patchPath(se, -8.67, -49.96, 6.55, 33.67, 0xc89a7b)
+  schoolGate(k, ge, 7.352, -58.35, '금오초중학교')
+  schoolGate(k, se, -5.891, -50.2, '석산초등학교')
 
   // Blue and white temporary shelters on the south touchline of
   // Seongsan, in front of the name high on Beomeo's gym.

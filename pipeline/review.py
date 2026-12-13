@@ -10,6 +10,8 @@ from shapely.geometry import Polygon
 
 from .geo import REGION, District
 from .ledger import DATA, schedules
+from .stops import BIS, DESIGN, frame
+from .streets import road_line
 
 TYPES = {
     "apartments": "공동주택",
@@ -188,6 +190,51 @@ def write():
     dest.write_text("\n".join(output))
 
 
+def bus_stops():
+    city = json.loads(gzip.decompress(Path("public/scene/city.json.gz").read_bytes()))
+    rows = []
+    nodes = {code: node for node, code in DESIGN["osm"].items()}
+    for road in city["roads"]:
+        if not road.get("platforms"):
+            continue
+        axis = road_line(road)
+        for entry in road["platforms"]:
+            code = entry["id"]
+            p, _, right = frame(axis, entry["sM"])
+            x, z = p + right * entry["side"] * entry["offset"]
+            east, south = BIS["stops"][str(code)]["xz"]
+            shift = ((x - east) ** 2 + (z - south) ** 2) ** 0.5
+            osm = (
+                f"[{nodes[code]}](https://www.openstreetmap.org/node/{nodes[code]})"
+                if code in nodes
+                else "—"
+            )
+            model = "지주" if entry["post"] else "쉼터"
+            if entry["bay"]:
+                model += "·포켓"
+            lines = ", ".join(entry["lines"])
+            rows.append(
+                (
+                    code,
+                    f"| {code} | {entry['name']} | {road['name']} | {model} | {x:.1f}, {z:.1f} | {shift:.1f} | {osm} | {lines} |",
+                )
+            )
+    out = [
+        "# 양방향 버스 정류장 대장",
+        "",
+        f"[T04 검수](../street-review.md#t04-버스-정류장) · {len(rows)}곳. [양산시 자료](../../data/README.md#버스-정류장) 중 상세 구역의 실제 승하차 지점을 방향별로 구분했다. 위치는 [모델 좌표](../02-geodata.md)의 승강장 중심이고 이동량은 원자료 좌표에서의 거리다. 단위는 m이다.",
+        "",
+        "쉼터와 지주 형태, 정차 공간과 의자 수는 추정이다. 시 자료 두 종에서 일치한 노선을 적었다. 일부 노선은 자료에서 누락될 수 있으며 모형에서 운행하는 노선은 [교통 문서](../05-mobility.md)에 별도로 기록한다.",
+        "",
+        "| 번호 | 정류장명 | 도로 | 모델 | X, Z | 이동량 | OSM 노드 | 확인 노선 |",
+        "|---:|---|---|---|---|---:|---|---|",
+        *[line for _, line in sorted(rows)],
+        "",
+    ]
+    Path("docs/review/bus-stops.md").write_text("\n".join(out))
+
+
 if __name__ == "__main__":
     write()
     streets()
+    bus_stops()

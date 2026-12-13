@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
-from . import civic, courtwalks, downtown, housing, quarters, tower_site
+from . import civic, courtwalks, downtown, housing, quarters, stops, tower_site
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -224,6 +224,7 @@ def build():
     roads = street_data(d, t)
     tracks = rail_data(d)
     exclusions(roads, tracks)
+    stops.attach(roads, t)
     bldgs, shapes = building_data(d, t, roads)
     walks = courtwalks.links(roads, shapes)
     trees, fields, lots = landscape(d, t, roads, shapes, DEST, walks)
@@ -323,6 +324,7 @@ def build():
         "source": dict(Counter(b["source"] for b in bldgs)),
         "trees": len(trees),
         "streetSections": len(roads),
+        "busStops": sum(len(r.get("platforms", [])) for r in roads),
         "railLines": len(tracks),
         "paths": dict(Counter(p["mode"] for p in network["paths"])),
         "junctions": len(network["junctions"]),

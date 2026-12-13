@@ -93,6 +93,14 @@ GEUMO = GEUMO_SITE["way"]
 OTHER = (
     *YANGJU,
     SINJU_SITE["way"],
+    461217749,
+    461217748,
+    468198769,
+    255562454,
+    255562453,
+    914949136,
+    170417858,
+    664947823,
     GEUMO,
     130211214,
     659444612,
@@ -120,6 +128,12 @@ def dim(i, width, n):
         return SINJU_SITE["width"], 6
     if i == SAP_SITE["way"]:
         return SAP_SITE["width"], 6
+    if i == 130211348:
+        return 18.7, 6
+    if i in (255562454, 255562453, 914949136):
+        return 12.3, 4
+    if i in (461217749, 461217748, 468198769):
+        return 13.4, 4
     if i in RIVER + SAPRYANG:
         return (10.3 if i in RIVER or i == 170472153 else 9.4), 2
     if i in CHEONGUN:

@@ -384,3 +384,79 @@ def test_sinju_shopping_street():
         assert min(abs(s - bed) for bed in beds) < 0.09
         assert abs(line.distance(point) - abs(site["offset"])) < 0.082
         assert min(abs(s - cross) for cross in site["crossings"]) > 5.3
+
+
+def test_city_bus_stops():
+    from pipeline.geo import District
+    from pipeline.stops import BIS, DESIGN, frame
+    from pipeline.streets import road_line
+
+    d = District()
+    osm = {
+        node
+        for node, tags in d.tags.items()
+        if tags.get("highway") == "bus_stop"
+        and node in d.nodes
+        and max(map(abs, d.nodes[node])) <= 1000
+    }
+    assert set(map(int, DESIGN["osm"])) == osm
+    assert len(set(DESIGN["osm"].values())) == len(osm) == 16
+    trees = np.frombuffer(
+        gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    solids = sh.STRtree(
+        [
+            *(sh.Polygon(b["rings"][0]) for b in city["buildings"]),
+            *(sh.Point(x, z).buffer(2.52) for x, z, _ in city["bays"]),
+            *sh.points(trees[:, [0, 2]] * 0.1),
+        ]
+    )
+    streets = [r for r in city["roads"] if not r["tunnel"] and r["lanes"] > 0]
+    carriageways = sh.STRtree(
+        [road_line(r).buffer(r["width"] * 0.5, quad_segs=2) for r in streets]
+    )
+    models = {}
+    shifts = []
+    for i, r in enumerate(streets):
+        if not r.get("platforms"):
+            continue
+        axis = road_line(r)
+        for record in r["platforms"]:
+            code, side, s = record["id"], record["side"], record["sM"]
+            assert code not in models and side in (-1, 1)
+            assert not r["one"] or side > 0
+            assert 8.3 < s < axis.length - 8.3
+            ref = BIS["stops"][str(code)]
+            assert record["lines"] == ref["lines"] and record["lines"]
+            assert record["name"] == ref["name"].replace(".", "·")
+            p, u, n = frame(axis, s)
+            center = p + n * side * record["offset"]
+            assert np.dot(np.array(ref["xz"]) - p, n) * side > 0
+            shifts.append(np.linalg.norm(ref["xz"] - center))
+            assert shifts[-1] < (18 if code in (3393, 3396) else 7.0)
+            gap = record["offset"] - r["width"] / 2 - record["bay"]
+            assert gap > (0.98 if record["post"] else 1.62)
+            limit = 0.41 if record["post"] else 2.978
+            roof = sh.LineString([center - u * limit, center + u * limit])
+            assert not len(solids.query(roof, predicate="dwithin", distance=1.21)), code
+            assert not set(
+                carriageways.query(roof, predicate="dwithin", distance=1.179)
+            ) - {i}, code
+            if not record["post"]:
+                pole = sh.Point(center + u * side * 3.97)
+                assert not len(
+                    solids.query(pole, predicate="dwithin", distance=0.48)
+                ), code
+            models[code] = record
+    assert set(models) == set(map(int, BIS["stops"])) and len(models) == 51
+    assert sum(item["post"] for item in models.values()) == 7
+    assert len([s for s in models.values() if s["bay"]]) == 6
+    assert np.median(shifts) < 2.7
+    assert (models[4544]["side"], models[4737]["side"]) == (1, -1)
+    assert len(BIS["links"]) == 50
+    for u, v, lines_for_link in BIS["links"]:
+        assert set(lines_for_link) <= set(models[u]["lines"]) & set(models[v]["lines"])
+    assert {(u, v) for u, v, ls in BIS["links"] if "8" in ls} >= {
+        (4629, 4544),
+        (4737, 4630),
+    }

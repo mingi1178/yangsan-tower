@@ -29,7 +29,18 @@ export interface Building {
   source: string
   method: string
 }
+export interface BusPlatform {
+  id: number
+  name: string
+  lines: string[]
+  sM: number
+  side: 1 | -1
+  offset: number
+  post: boolean
+  bay: number
+}
 export interface Street {
+  platforms?: BusPlatform[]
   id: number
   kind: string
   width: number

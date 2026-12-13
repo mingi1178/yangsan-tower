@@ -205,13 +205,14 @@ export function yangjuWalk(
       steel.cylinder(...edge(s, t, -0.244), 0.122, 2.592, 0x5c4834, 7, 0.084)
       obs.add('tree', edge(s - 0.079, t), edge(s + 0.079, t), 0.379, 0, 2.79)
     }
-    for (const s of side > 0 ? [160.9, 193.6, 226.3, 263.1] : [155.35, 190.7, 223.554, 257.36])
+    for (const s of side > 0 ? [160.9, 193.6, 237.1, 263.1] : [153.18, 201.4, 223.554, 257.36])
       lamp(edge(s, 6.47, -0.079), yaw(s), -side, 2.79, 7.69)
   }
   // White school guard fence. Leave the kindergarten gate, driveway
   // and crossing ramps unobstructed.
   for (const [a, b] of [
-    [145, 210],
+    [145, 178.12],
+    [192.42, 210],
     [221, 232],
     [243.31, 284.2],
   ]) {

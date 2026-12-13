@@ -7,7 +7,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
-from . import civic, fountain, playfields, resident, tower_site
+from . import civic, fountain, playfields, resident, stops, tower_site
 from .profiles import GEUMO_SITE, SAP_SITE, SINJU_SITE, TERMINAL, YANGJU_SITE
 from .station import station_ground
 from .streets import WALK, road_line
@@ -685,6 +685,8 @@ def landscape(d, t, roads, buildings, dest, walks):
     # The grates are set into the paving of the shopping street itself.
     # The courtyard mask removes random trees, not these surveyed wells.
     keep |= kind >= 4
+    platforms = sh.union_all(list(stops.footprints(roads)))
+    keep &= ~sh.contains_xy(platforms, cx - 999.5, cz - 999.5)
     # Bus bays, pedestrian access and the roof ramp meet at the edge of
     # the core tile. Suppress generic tree placements on the apron only.
     keep &= ~sh.contains_xy(

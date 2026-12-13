@@ -71,8 +71,19 @@ export function buildWorld(data: Data, low: boolean) {
   const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low, bikeLights)
   const fleet = cars(scene, traffic, data)
+  // Place permanent structures before furniture. The lamp clearance
+  // queries must see shelter roofs, gates and entrances as well as walls.
+  const buildings = new T.Group()
+  buildings.name = 'city'
+  scene.add(buildings)
+  const facades = architecture(buildings, data.city.buildings)
+  eastDistrict(buildings, data, obstacles, facades)
+  stationDistrict(buildings, data, obstacles, facades)
+  schoolDistrict(buildings, data, obstacles, facades)
+  residences(buildings, data, obstacles, facades, low)
   const furniture = streetKit(scene, data, traffic, obstacles, low)
   const fountain = musicPark(scene, data, obstacles, low)
+  facades.push(...fountain.materials)
   furniture.lamps.push(...sports.lamps, ...fountain.lamps)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
@@ -83,15 +94,6 @@ export function buildWorld(data: Data, low: boolean) {
   // A click must keep its run id, even while detail meshes are loading.
   const findTrain = (id = '') =>
     trains.find((t) => (!id || t.run.id === id) && t.run.canFollow(sim.alpha))
-  const buildings = new T.Group()
-  buildings.name = 'city'
-  scene.add(buildings)
-  const facades = architecture(buildings, data.city.buildings)
-  facades.push(...fountain.materials)
-  eastDistrict(buildings, data, obstacles, facades)
-  stationDistrict(buildings, data, obstacles, facades)
-  schoolDistrict(buildings, data, obstacles, facades)
-  residences(buildings, data, obstacles, facades, low)
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low, terrain.seasonMix)
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)
