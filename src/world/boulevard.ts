@@ -9,7 +9,7 @@ const yellow = 0xf4b647
 
 // s follows the OSM line to the south-west. Positive t is its north-west
 // side. Keep paint on the graded road surface, including the bend at 119 m.
-function axis(r: Street) {
+export function axis(r: Street) {
   const path = new Path(r.points)
   function at(s: number, t: number, offset = 0.064): Point {
     const p = path.at(s)

@@ -11,6 +11,7 @@ import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
 import { beomeoBays, beomeoWall } from './beomeo'
+import { civilOffice } from './geumoro'
 import { wolriEnd, wolriStore } from './wolri'
 import { seoksanEnd, kumhoFrame } from './seoksan'
 import { sinjuWall, vivaEntry } from './sinju'
@@ -468,6 +469,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
 }
 
 export function neighbourhoodWing(k: Kit, b: Building) {
+  if (b.finish!.style === 'office') return civilOffice(k, b)
   if (['gaeum', 'bays'].includes(b.finish!.style)) return wolriStore(k, b)
   if (b.finish!.style === 'parking') return lhParking(k, b)
   if (b.finish!.style === 'dongwon') return dongwon(k, b)

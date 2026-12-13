@@ -9,6 +9,7 @@ from . import fountain, resident, tower_site
 from .profiles import (
     BIKE_ROUTES,
     EAST,
+    GEUMO,
     NORTH,
     RIVER,
     SAPRYANG,
@@ -185,9 +186,52 @@ def build_network(d, rows, rail):
         ("over", (170417863, 170417861), "금오로 고가", 2.12, 15.6, 9.7),
     ]:
         for letter, sign in [("a", 1), ("b", -1)]:
+            if prefix == "river" and sign == -1:
+                continue
             key = prefix + letter
             add(key, route(ids, sign * side)[::sign], ids, v, [], name)
             entry(key, interval)
+
+    # Right-hand turns between the east bank of the stream and Geumo 13-gil.
+    # Cut the northbound route before and after the T; the through route and
+    # the neighbourhood branch share an actual vertex at each fork.
+    river = route(RIVER, -2.44)[::-1]
+    turn = project(river, d.nodes[1816054385])
+    before = cut(river, b=turn - 18)
+    after = cut(river, a=turn + 18)
+    add("bank-in", before, RIVER, 11, ["bank-mid", "geumo-s"], "강변로")
+    add("bank-mid", cut(river, turn - 18, turn + 18), RIVER, 11, ["riverb"], "강변로")
+    add("riverb", after, RIVER, 12.2, [], "강변로")
+    entry("bank-in", 7.5)
+    toward_bank = cut(route((GEUMO,), 4.72), b=chain(point(GEUMO)[:, [0, 2]])[-1] - 16)
+    from_bank = cut(route((-GEUMO,), 4.72), a=16)
+
+    def corner(x, y):
+        # Tangents intersect on the east side of Gangbyeon-ro.
+        u, v = x[-1], y[0]
+        t = x[-1] - x[-2]
+        a, _ = np.linalg.solve(np.column_stack([t, y[1] - v])[[0, 2]], (v - u)[[0, 2]])
+        control = u + t * a
+        control[1] = (u[1] + v[1]) * 0.5
+        return bend(u, v, control)
+
+    add(
+        "geumo-n",
+        connect(toward_bank, corner(toward_bank, after)),
+        (GEUMO, 279969682),
+        8.3,
+        ["riverb"],
+        "금오13길",
+    )
+    add(
+        "geumo-s",
+        connect(corner(before, from_bank), from_bank),
+        (279969682, GEUMO),
+        8.3,
+        [],
+        "금오13길",
+    )
+    entry("geumo-n", 8.4)
 
     # The Y junction has two through movements and a right turn in each
     # direction. No U-turn or shortcut between unconnected ways is inferred.
@@ -319,7 +363,21 @@ def build_network(d, rows, rail):
             stop = project(np.asarray(lane["points"]), centre) - setback
             moves.append((name, stop - lane["sM"][-1], setback * 2, "through"))
         zone(key, moves, [(seconds, "through"), (63 - seconds, "")], node)
+    for key, node, seconds in [
+        ("geumo-school", 2612431974, 33),
+        ("geumo-market", 4636909623, 46),
+        ("geumo-south", 2612431972, 37),
+    ]:
+        moves = []
+        for name in ("geumo-n", "geumo-s"):
+            lane = lanes[name]
+            stop = project(np.asarray(lane["points"]), d.nodes[node]) - 12.6
+            moves.append((name, stop - lane["sM"][-1], 25.2, "through"))
+        zone(key, moves, [(seconds, "through"), (60 - seconds, "")], node)
     for key, a, b, margin in [
+        # The 36 m through link starts at a fork. A full bus centre must
+        # enter this link before its front can reach the priority line.
+        ("into-bank", "bank-mid", "geumo-n", 22),
         ("ramp-out", "exit-e", "exit-w", 20),
         ("ramp-in", "exit-n", "exit-s", 18),
         ("into-sw", "sw2", "join-w", 23),

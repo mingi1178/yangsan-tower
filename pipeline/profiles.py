@@ -6,10 +6,13 @@ to fit separate decks. All chainages are horizontal and measured in metres.
 """
 
 import itertools
+import json
 
 import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
+
+from .ledger import SCHEDULES
 
 EAST = (
     305952968,
@@ -80,7 +83,10 @@ WALKS = (
     1381404493,
 )
 RIVERSIDE = WALKS + CYCLEWAYS
+GEUMO_SITE = json.loads((SCHEDULES / "geumo-road.json").read_text())
+GEUMO = GEUMO_SITE["way"]
 OTHER = (
+    GEUMO,
     130211214,
     659444612,
     229543651,
@@ -110,6 +116,8 @@ def dim(i, width, n):
         # Four through lanes plus turn lanes and a painted separator in
         # the commercial section west of the ramps.
         return 22.2, 6
+    if i == GEUMO:
+        return 13.2, 4
     if i in (229543651, 672601505):
         return 12.9, 4
     if i in (1500221270, 473814346, 305952962):
@@ -386,6 +394,7 @@ def profile_links(roads, t):
     # Align both marked crossings at the Sapyang-ro crossroads and the two
     # arms meeting Cheongun-ro. Do not apply a planar snap to grade separations.
     for ids, center in [
+        ([GEUMO, 279969682], (-220.4, 602.43)),
         ([130211214, 170472141], (435, -920)),
         (
             [130211214, 800631677, 800631678, 170417862, 488866617, 275735653],
@@ -459,6 +468,9 @@ def exclusions(roads, tracks):
                             sh.line_locate_point(g, loc[hit]), steps[j], paths[j][:, 1]
                         )
                         flags[hit[abs(y - sy[hit]) < 1.75]] &= ~bit
+        if key == GEUMO:
+            for x, z in GEUMO_SITE["junctions"]:
+                flags[np.linalg.norm(m - (x, z), axis=1) < 6.34] &= ~8
         if key in (229543651, 672601505):
             centre = (-829.74, 12.09) if key == 229543651 else (-714.71, -97.83)
             flags[np.linalg.norm(m - centre, axis=1) < 16.41] &= ~8

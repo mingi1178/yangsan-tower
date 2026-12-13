@@ -136,3 +136,51 @@ def test_cheongun_signals_and_turn_pockets():
     for i in (672601505, 229543651):
         assert roads[i]["lanes"] == 4 and roads[i]["width"] == 12.9
         assert any(flag & 8 == 0 for flag in roads[i]["edge"])
+
+
+def test_geumo_shop_frontage():
+    from pipeline.profiles import GEUMO_SITE
+    from pipeline.streets import road_line
+
+    roads = {r["id"]: r for r in city["roads"]}
+    way = roads[GEUMO_SITE["way"]]
+    assert (way["lanes"], way["width"]) == (4, 13.2)
+    axis = road_line(way)
+    trees = np.frombuffer(
+        gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    trees = sh.points(trees[trees[:, 4] == 3][:, [0, 2]] * 0.1)
+    for s in GEUMO_SITE["beds"]:
+        p = axis.interpolate(s)
+        x, z = np.subtract(
+            axis.interpolate(s + 1.25).coords[0], axis.interpolate(s - 1.25).coords[0]
+        )
+        centre = np.array(p.coords[0]) + np.array([-z, x]) * GEUMO_SITE[
+            "offset"
+        ] / np.hypot(x, z)
+        assert np.sum(sh.distance(trees, sh.Point(centre)) < 0.09) == 1
+    signals = [j for j in routes["junctions"] if j["id"].startswith("geumo-")]
+    assert len(signals) == 3
+    for j in signals:
+        assert {m["enter"] for m in j["movements"]} == {"geumo-n", "geumo-s"}
+        for m in j["movements"]:
+            stop = lines[m["enter"]].interpolate(m["sM"])
+            centre = min(sh.points(GEUMO_SITE["junctions"]), key=stop.distance)
+            assert abs(stop.distance(centre) - np.hypot(12.6, 4.72)) < 0.36
+    # No vehicle is introduced or removed in front of the shops. The
+    # branch touches the river road on real right turns at both ends.
+    assert paths["geumo-n"]["next"] == ["riverb"]
+    assert paths["bank-in"]["next"] == ["bank-mid", "geumo-s"]
+    merge = next(j for j in routes["junctions"] if j["id"] == "into-bank")
+    assert all(m["sM"] > 6.1 for m in merge["movements"])
+    towers = {q["id"]: q for q in city["buildings"]}
+    for i, h, n in [
+        ("659441466", 4.7, 1),
+        ("659441469", 10.45, 2),
+        ("1546198299", 24.7, 5),
+    ]:
+        b = towers[i]
+        assert b["levels"] == n and b["method"] == "register"
+        assert h - 0.45 < b["h"] - b["base"] - 0.85 < h + 1
+    door = sh.Point(98.4, 642.86)
+    assert all(door.distance(sh.Point(x, z)) > 3.8 for x, z, _ in city["bays"])

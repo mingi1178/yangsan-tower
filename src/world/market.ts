@@ -4,13 +4,15 @@ import type { Obstacles } from './collision'
 import { type Kit, buildingKit } from './buildingKit'
 import { neoLeaders, showroom, electricStore } from './cheongun'
 import { missionCentre } from './mission'
+import { geumoFront, geumoShops } from './geumoro'
 import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.finish!.style in geumoShops) return geumoFront(k, b)
   switch (b.finish!.style) {
     case 'mission':
-      return missionCentre(k,b)
+      return missionCentre(k, b)
     case 'leaders':
       return neoLeaders(k, b)
     case 'best':
@@ -36,7 +38,8 @@ export function stationDistrict(
 ) {
   const k = buildingKit(data.height, obstacles)
   for (const b of data.city.buildings) {
-    if (b.group === 9 && b.finish) draw(k, b)
+    if (b.finish && (b.group === 9 || b.group === 14 || b.group === 15))
+      draw(k, b.outer ? { ...b, rings: b.outer } : b)
   }
   k.finish(parent, 'market', materials)
 }

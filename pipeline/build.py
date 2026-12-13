@@ -63,8 +63,12 @@ def rectangles(items):
 
 def parking(lots, roads, t, shapes):
     """Fit bays in mapped and photo-located car parks, removing road and building conflicts."""
+    # Leave the visitor parking apron clear of the projecting civil-service
+    # entrance and its approach, in the surveyed Geumo 13-gil footprint.
+    apron = sh.LineString([(98.4, 642.86), (93.8, 646.57)]).buffer(1.66)
     obstacles = sh.STRtree(
         shapes
+        + [apron]
         + [p.buffer(0.29) for p in housing.entrance_pads(13, 4.57)]
         + [
             road_line(r).buffer(r["width"] * 0.5 + 0.1, quad_segs=2)

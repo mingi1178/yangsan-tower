@@ -8,6 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, tower_site
+from .profiles import GEUMO_SITE
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -617,6 +618,22 @@ def landscape(d, t, roads, buildings, dest, walks):
         a, b, y, k = np.array(extra).T
         cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
+    # Match the tree wells and the rendered paving, in metres along the road.
+    site = GEUMO_SITE
+    street_axis = road_line(next(q for q in roads if q["id"] == site["way"]))
+    stations = np.asarray(site["beds"])
+    centres = sh.get_coordinates(street_axis.interpolate(stations))
+    tangent = sh.get_coordinates(
+        street_axis.interpolate(stations + 1.25)
+    ) - sh.get_coordinates(street_axis.interpolate(stations - 1.25))
+    normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
+    holes = centres + site["offset"] * normal
+    for j, (east, south) in enumerate(holes):
+        clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
+        cx = np.r_[cx[clear], int(east + 1000)]
+        cz = np.r_[cz[clear], int(south + 1000)]
+        sizes = np.r_[sizes[clear], 4.92 + 0.53 * (j % 4)]
+        kind = np.r_[kind[clear], 3]
     # All passes, including hand-placed courtyard trees, keep a margin
     # around marked stalls, school grounds and paths. Check final cell centres.
     excluded = sh.union_all(
@@ -661,8 +678,15 @@ def landscape(d, t, roads, buildings, dest, walks):
     Image.fromarray(np.uint8(fields[::2, ::2] * 255)).save(
         dest / "land.png", optimize=True
     )
-    return (
-        np.array([cx - 999.5, h[cz, cx], cz - 999.5, sizes, kind]).T.round(2),
-        pitches,
-        lots,
-    )
+    planted = np.array([cx - 999.5, h[cz, cx], cz - 999.5, sizes, kind]).T
+    # The holes use road chainage. Resolve the last sub-metre offset after
+    # raster exclusions so each trunk emerges from the centre of its grate.
+    trees = planted[kind == 3]
+    if len(trees):
+        nearest = np.argmin(
+            np.linalg.norm(trees[:, None, [0, 2]] - holes, axis=-1), axis=1
+        )
+        trees[:, [0, 2]] = holes[nearest]
+        trees[:, 1] = t.height(*holes[nearest].T)
+        planted[kind == 3] = trees
+    return planted.round(2), pitches, lots

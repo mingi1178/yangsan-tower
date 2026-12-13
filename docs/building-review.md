@@ -250,3 +250,15 @@
 | [가음당](https://bizno.net/article/3032562932) · [월리길 10](https://juso.zzxxccvv.com/a/경남/양산시/월리길/10) · [석금산로 184](https://juso.zzxxccvv.com/a/경남/양산시/석금산로/184) | 월리길 7의 2층 점포는 목재 차양과 양옆 조명을 추가했다. 월리길 10과 석금산로 184는 8층 추정을 각각 1층 4.5 m와 1층 10.52 m로 정정했다. 184번지 외벽은 추정. | [수정 전](verification/m4-before-wol-ri.webp) · [수정 후](verification/m4-wol-ri.webp) · [점포](verification/m4-wolri-7.webp) · [밤](verification/m4-night-wolri-7.webp) |
 
 - 30 m 지형에서 부지와 동쪽 산비탈이 섞인 구간은 진입로와 기단을 함께 조정했다. 2.5 m 지형 격자에서 105동 바닥 모서리 간 높이 차가 약 3 m에서 0.5 m 미만으로 줄었다. 석금산로 구간의 최대 종단 경사는 모델 기준 약 30%에서 13%로 바뀌었다. 고도와 경사 모두 현장 실측값은 아니다.
+
+## 13자 동면민원사무소
+
+- [양산시 증축 조감도](https://m.knnews.co.kr/mView.php?idxno=1190890)에서 푸른 현관과 흰 패널 줄눈, 오른쪽 베이지색 띠를 확인했다. 2016년 설계 단계 이미지여서 전체 외곽은 [수치지형도](https://www.data.go.kr/data/15125047/fileData.do), 층수와 높이는 금오13길 46-30의 표제부를 썼다. 3층 주택으로 생성되던 건물은 1층 4.7 m다.
+- [시청 무인민원발급기 안내](https://www.yangsan.go.kr/portal/contents.do?mid=0203020000)를 참고해 현관 오른쪽에 부스를 두었다. 외형과 출입구 앞 공간은 추정했다. 현관 앞 주차 칸을 비웠다. [기존](verification/m4-before-geu-office.webp) · [현관과 증축부](verification/m4-geu-office.webp)
+
+## 14가 금오13길 상가와 통학로
+
+- [석산프라자 외벽 사진](https://biz.chosun.com/industry/industry_general/2021/05/25/MJKDDB3DGJAPTLOWF3O5DGJPR4/)과 [상가 앞 거리](https://bizno.net/article/7763801093)에서 꺾인 모서리, 층별 띠, 약국 앞 보도와 배전함, 작은 붉은 소화전을 대조했다. [지마트 앞 거리](https://bizno.net/article/4376100289)에서는 파란 차양, 카트, 진열 상자, 검정 분리대와 황색 반사띠, 횡단 전 노면을 확인했다. 도로변 사진과 조감도 원본은 저장소에 넣지 않았다.
+- [표제부](https://www.data.go.kr/data/15044720/fileData.do)와 [상가정보](https://www.data.go.kr/data/15083033/fileData.do)를 도로명으로 묶었다. 금오13길 54·52·50·48·46-5의 높이는 차례로 24.7·22.05·21.3·10.45·21.4 m다. 지마트는 7층으로 생성되던 곳을 2층으로 내렸다. 52·50·46-5번은 양쪽 사진에 걸리는 면 위주다. 개별 점포의 층·좌우 순서와 상호 서체, 뒷면, 옥상 구조물은 추정이며 현재 영업 상태를 보증하지 않는다.
+- [기존 화면](verification/m4-before-geu-city.webp) · [낮](verification/m4-geu-city.webp) · [밤](verification/m4-night-geu-city.webp) · [겨울](verification/m4-winter-geu-mart.webp) · [지상](verification/m4-geu-lane.webp) · [모바일](verification/m4-mobile-geu-lane.webp) · [소화전](verification/m4-geu-hydrant.webp) · [정지선](verification/m4-geu-stop.webp)
+- [금오13길](https://www.openstreetmap.org/way/170472149)의 상가 구간에서 보이는 왕복 4차로를 모델에 반영했다. 지도상 한 선형에 13.2 m를 적용했으므로 양 끝 도로 폭은 근사값이다. 중앙분리대는 두 교차로 사이에서만 그린다. 보도 경사와 식수 구멍은 도로 중심선으로부터 계산한다. [주행 수치](verification/m4-geumo-traffic.json)의 신호 시간과 통행량은 연출값이다.

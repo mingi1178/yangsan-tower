@@ -300,6 +300,25 @@ export class Traffic {
         }
       }
     }
+    // A turn and a through lane still share pavement for the first metres
+    // after a fork. Retain the leader on the other branch until the rear of
+    // a stopped bus has cleared the arc, including in a backed-up merge.
+    const fork = v.itinerary[v.index - 1]
+    if (s < 16 && fork?.next.length > 1) {
+      for (const branch of fork.next) {
+        if (branch === lane) continue
+        for (const other of branch.cars) {
+          if (other.s - other.half >= 16) break
+          if (other.s <= s) continue
+          const space = other.s - s - v.half - other.half
+          if (space < gap) {
+            leader = other
+            gap = space
+          }
+          break
+        }
+      }
+    }
     let bound = gap - 1.8
     if (leader) {
       const safe = leader.speed + Math.max(-leader.speed, (gap - 2.4 - v.speed * 1.18) * 0.61)

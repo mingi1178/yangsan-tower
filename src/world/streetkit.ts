@@ -1,4 +1,5 @@
 import { courtyard } from './courtyard'
+import { geumoStreet, geumoWalk } from './geumoRoad'
 import { cheongun, cheongunWalk } from './boulevard'
 import { tollGate } from './toll'
 import { screens } from './screens'
@@ -132,6 +133,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (!r.drive || r.tunnel) continue
+    if (r.id === geumoStreet) geumoWalk(curb, poles, r, data.height, obs)
     if (r.id === cheongun) cheongunWalk(curb, poles, r, data.height)
     const hw = r.kind.startsWith('motorway')
     const freeway = r.kind === 'motorway'
@@ -149,7 +151,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         const offset = s * (w / 2 + (r.raised ? -0.11 : 0.213))
         const A = move(a, angle, 0, 0, offset),
           B = move(b, angle, 0, 0, offset)
-        if (!r.raised && r.id !== cheongun) {
+        if (!r.raised && r.id !== cheongun && !(r.id === geumoStreet && a[2] >= 654 && a[2] <= 774)) {
           curb.line(move(A, 0, 0, -0.35, 0), move(B, 0, 0, -0.35, 0), 0.324, 0.481, 0xb1afa4)
           const half = w / 2 + 1.36
           const x = move(a, angle, 0, -0.26, half * s),
@@ -218,8 +220,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       for (let k = shift - span; k < shift + span - 0.2; k += 0.92)
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
-    const u = commercial ? 6.086 : centre + span / 2 + 0.65
-    const stand = commercial ? 1.774 : 5.29
+    const shopping = gate.zone.startsWith('geumo-')
+    const u = shopping ? 2.38 : commercial ? 6.086 : centre + span / 2 + 0.65
+    const stand = commercial || shopping ? 1.774 : 5.29
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
@@ -236,7 +239,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         bulbs.push({ gate, phase, pose })
       }
     }
-    if (commercial) continue
+    if (commercial || shopping) continue
     // Arrows run along the gradient of the incoming lane.
     for (const distance of [12, 40]) {
       const x = lane.at(gate.sM - distance),
@@ -253,7 +256,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['exit-w', 388, '양산   ·   물금   ↑', 'Yangsan      Mulgeum'],
     ['rivera', 790, '양산타워   ↑', 'Yangsan Tower'],
-    ['riverb', 915, '양산천   ↑', 'Yangsancheon'],
+    ['riverb', 493.12, '양산천   ↑', 'Yangsancheon'],
     ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
     ['east', 1045, '양산시청   ↑', 'City Hall'],
     ['sapa', 1524, '양산역   ↶', 'Yangsan Station'],

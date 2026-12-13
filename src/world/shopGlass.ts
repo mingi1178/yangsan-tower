@@ -14,14 +14,19 @@ export function shopGlass() {
     y: number,
     h: number,
     out: number,
-    variant: number | 'lobby',
+    variant: number | 'lobby' | 'civil',
     divisions = 4,
   ) {
     if (r - l <= 0.5 || h - y < 0.7) return
     const p = (u: number, t: number) => f.at(u, t, out)
     panes.quad(p(l, y), p(l, h), p(r, h), p(r, y), 0xffffff)
     for (let i = 0; i < 4; i++)
-      room.push(r - l, h - y, variant === 'lobby' ? -1 : Math.abs(variant) % 7, clamp(divisions, 1, 30))
+      room.push(
+        r - l,
+        h - y,
+        variant === 'lobby' ? -1 : variant === 'civil' ? -2 : Math.abs(variant) % 7,
+        clamp(divisions, 1, 30),
+      )
   }
   function finish(parent: T.Group, title: string, materials: T.MeshPhongMaterial[]) {
     if (!room.length) return
@@ -61,8 +66,9 @@ export function shopGlass() {
         float dist=length(vViewPosition);
         float nearShop=1.-smoothstep(73.,174.,dist);
         float seed=vRoom.z;
-        bool hall=seed<0.;
-        float lamp=hall?.74:seed<1.?0.08:1.;
+        bool hall=seed<0. && seed>-1.5;
+        bool office=seed<-1.5;
+        float lamp=hall?.74:office?.3:seed<1.?0.08:1.;
         vec3 sky=mix(vec3(0.043,0.091,0.122),vec3(0.12,0.235,0.28),vBay.y);
         vec3 light=mix(vec3(0.92,0.67,0.41),vec3(0.76,0.895,0.981),step(2.6,seed));
         vec3 inside=light*0.109;
@@ -78,12 +84,24 @@ export function shopGlass() {
           float hit=min(t.x,min(t.y,t.z));
           vec3 q=start+hit*ray;
           float along=t.x<t.z?q.z:q.x;
-          vec2 cell=vec2(along*1.91+seed*0.3,q.y*2.55);
-          float rack=step(0.181,q.y)*step(q.y,2.12);
-          float bin=fract(sin(dot(floor(cell),vec2(3.381,7.23)))*382.123);
-          float edge=step(fract(cell.x),0.093)+step(fract(cell.y),0.115);
-          vec3 contents=mix(light*0.092,vec3(0.242,0.103,0.066)+0.206*bin,bin)*(1.-min(1.,edge)*0.626);
-          inside=mix(vec3(0.19)*light,contents,rack);
+          // The rear shelf is packed at different pitches. Keep an open
+          // aisle and the fascia in each individual unit.
+          float style=fract(.764*seed+.461*vRoom.x);
+          vec2 cell=vec2(along*(3.73+style*3.18)+seed*0.31,q.y*(2.26+style*.58));
+          vec3 hash=fract(vec3(floor(cell.xyx))*vec3(.1031,.11369,.13787));
+          hash+=dot(hash,hash.yzx+19.19);
+          vec3 bin=fract((hash.xxy+hash.yzz)*hash.zyx);
+          vec2 item=fract(cell);
+          float shelf=step(0.128,item.y)*step(.083,item.x)*step(item.y,.53+bin.y*.46);
+          vec3 carton=mix(vec3(.029,.046,.05),.023+bin*vec3(.264,.213,.132),shelf);
+          float rack=step(.152,q.y)*step(q.y,1.86+style*.665)*step(.087,fract(along*.327+style));
+          vec3 paint=mix(vec3(.35,.214,.108),vec3(.16,.22,.28),style);
+          inside=mix(light*paint,carton*light,rack);
+          if(office) {
+            float desk=step(.87,q.y)*step(q.y,1.07);
+            inside=mix(vec3(.15,.245,.33),light*.5,step(1.02,q.y))+desk*.184;
+            if(q.y>1.78&&q.y<2.28) inside=vec3(.018,.132,.27)+step(.877,fract(along*2.13))*.48;
+          }
           if(t.y==hit){
             if(ray.y>0.){
               vec2 spot=abs(fract(q.xz*vec2(0.528,0.576))-0.5);
@@ -94,11 +112,12 @@ export function shopGlass() {
             }
           }
           // Display plinths and a second, closer row of fixtures.
-          float dt=1.08/max(0.01,ray.z);
+          float dt=(1.02+style*1.46)/max(0.01,ray.z);
           vec3 nearQ=start+dt*ray;
-          if(dt<hit && nearQ.y<1.347 && abs(fract(nearQ.x*0.44)-0.5)<0.36){
-            inside=light*mix(0.103,0.292,step(0.897,nearQ.y));
-            if(nearQ.y>1.064)inside*=vec3(0.58,0.71,0.92);
+          float segment=fract(nearQ.x*(.35+style*.15)+style);
+          if(dt<hit && nearQ.y<1.217 && abs(segment-.5)<.327 && abs(nearQ.x-vRoom.x*.5)>.923){
+            inside=mix(paint*light*.41,light*.62,step(.857,nearQ.y));
+            if(nearQ.y>0.962)inside=mix(light*.186,bin*vec3(.813,.368,.216),step(.33,segment));
           }
           if(hall && hit!=t.y){
             // Apartment vestibules, seen through a pair of glazed doors.

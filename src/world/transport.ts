@@ -1,5 +1,6 @@
 import * as T from 'three'
 import schoolFields from '../../data/overrides/playfields.json'
+import { geumoStreet, paintGeumo } from './geumoRoad'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
 import { rampId } from './memorial'
 import { cycleSurface, cycleRuns } from './cycleway'
@@ -261,6 +262,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
             : 0x747877
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
     if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)
+    if (r.id === geumoStreet) {
+      paintGeumo(paint, rails, r, obstacles)
+      continue
+    }
     if (r.id === cheongun) {
       paintCheongun(paint, r)
       continue
