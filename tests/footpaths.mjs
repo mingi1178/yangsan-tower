@@ -56,13 +56,35 @@ try {
         }
         if (nearest > 0.2) gaps.push([way.id, key, nearest])
       }
-    return { samples, blocked, gaps }
+    const walking = []
+    for (const hz of [30, 60, 120]) {
+      walker.place('')
+      const start = walker.feet.clone()
+      let largestOffset = 0,
+        minimumStride = Infinity
+      for (let frame = 0; frame < 40 * hz; frame++) {
+        const prev = walker.feet.clone()
+        walker.move(1, 0, 1 / hz, walker.heading)
+        const { x, z } = walker.feet
+        const path = walker.on.path
+        const q = path.at(path.project(x, z))
+        largestOffset = Math.max(largestOffset, Math.hypot(x - q[0], z - q[2]) - walker.on.limit)
+        minimumStride = Math.min(minimumStride, prev.distanceTo(walker.feet))
+      }
+      walking.push({ hz, minimumStride, largestOffset, distance: start.distanceTo(walker.feet) })
+    }
+    return { samples, blocked, gaps, walking }
   })
   console.log(report)
   if (process.env.REPORT) await fs.writeFile(process.env.REPORT, JSON.stringify(report, null, 2) + '\n')
   assert.deepEqual(errors, [])
   assert.deepEqual(report.blocked, {})
   assert.deepEqual(report.gaps, [])
+  for (const walk of report.walking) {
+    assert.ok(walk.distance > 59 && walk.distance < 60.1)
+    assert.ok(walk.largestOffset < 0.002)
+    assert.ok(walk.minimumStride * walk.hz > 1.2)
+  }
 } finally {
   await b.close()
 }

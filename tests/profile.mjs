@@ -125,6 +125,8 @@ try {
     )
       throw Error('interrupted or stationary ' + name + JSON.stringify(info))
     if (seconds >= 30 && name === 'drive' && !info.underpass) throw Error('missing underpass')
+    if (name === 'walk' && info.maxDisplacementM < seconds * 1.35)
+      throw Error('short walk ' + JSON.stringify(info))
     report.cases[name] = info
     console.log(name, JSON.stringify(info))
     if (process.env.REPORT)

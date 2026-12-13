@@ -73,9 +73,14 @@ export class Walker {
         continue
       const dx = x - point[0],
         dz = z - point[2]
+      // Inside a bend, keep the requested position. Reconstructing it from
+      // a smoothed normal pulls the walker back into the previous segment
+      // every frame, eventually cancelling a small forward step completely.
+      const end = s <= 0 || s >= p.length
+      const scale = Math.min(1, way.limit / (Math.hypot(dx, dz) || 1))
       const lateral = clamp(dz * tangent[0] - dx * tangent[2], -way.limit, way.limit)
-      const a = point[0] - tangent[2] * lateral,
-        b = point[2] + tangent[0] * lateral
+      const a = point[0] + (end ? -tangent[2] * lateral : dx * scale),
+        b = point[2] + (end ? tangent[0] * lateral : dz * scale)
       const cost = Math.hypot(x - a, z - b) + 0.00001 * (dx * dx + dz * dz)
       if (cost >= best || cost > 0.24) continue
       goal = [a, point[1], b]

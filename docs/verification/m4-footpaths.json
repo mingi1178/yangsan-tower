@@ -1,0 +1,25 @@
+{
+  "samples": 46791,
+  "blocked": {},
+  "gaps": [],
+  "walking": [
+    {
+      "hz": 30,
+      "minimumStride": 0.049680663084763974,
+      "largestOffset": 4.0190073491430667e-14,
+      "distance": 59.63127776743436
+    },
+    {
+      "hz": 60,
+      "minimumStride": 0.02484033154237378,
+      "largestOffset": 1.887379141862766e-14,
+      "distance": 59.631269595977585
+    },
+    {
+      "hz": 120,
+      "minimumStride": 0.012420165771193974,
+      "largestOffset": 1.887379141862766e-14,
+      "distance": 59.63125849429982
+    }
+  ]
+}
