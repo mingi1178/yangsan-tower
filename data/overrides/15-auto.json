@@ -1,0 +1,11 @@
+{
+  "659461995": {"omit": true},
+  "659461983": {"name": "양산종합정비공장 B동","pad": [629.49,-178.36,15.11,6.48],"degrees": -142,"style": "service-wing","roof": "sky","use": "industrial","register": "12641100254071"},
+  "659461986": {"name": "양산종합정비공장 D동","pad": [646.02,-199.57,11.7,12.64],"degrees": 38,"style": "service-wing","roof": "pearl","use": "industrial","register": "12641100335495"},
+  "659461987": {"name": "양산종합정비공장 C동","pad": [656.08,-192.81,8.91,8.8],"degrees": 38,"style": "service-wing","roof": "frost","use": "industrial","register": "12641100255568"},
+  "659461989": {"name": "양산타워 셀프세차장 부속","pad": [697.26,-207.64,28.71,7.32],"degrees": 38,"style": "wash-rear","roof": "lead","use": "industrial","register": "12641100271033"},
+  "659461988": {"name": "남양산2길 8 정비동","pad": [730.42,-179.57,50.41,9.08],"degrees": 38,"style": "garage-row","roof": "lead","use": "industrial","register": "12641100257368"},
+  "ef30977f-19ed-4b59-ada5-28d7e68a53a4": {"omit": true},
+  "2327f73c-efe9-4986-928b-2c51708be139": {"omit": true},
+  "d4407d9b-6b67-40bc-bee7-546e7ec76c1a": {"omit": true}
+}

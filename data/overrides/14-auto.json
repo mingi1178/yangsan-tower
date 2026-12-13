@@ -1,0 +1,10 @@
+{
+  "659461996": {"name": "엔제리너스 남양산DT점","pad": [808.14,-182.54,13.91,15.88],"degrees": 105,"style": "angel","roof": "pearl","use": "commercial","register": "12641100235435"},
+  "659461992": {"name": "맥도날드 양산DT점","pad": [841.74,-171.35],"degrees": -159.5,"style": "mac","roof": "pearl","use": "commercial","register": "12641100175535","plan": [[-11.21,-6.71],[8.97,-6.72],[11.93,-3.19],[11.93,6.72],[-11.21,6.42]]},
+  "mc-order-a": {"name": "양산DT 2동","pad": [825.5,-182.28,2.9,1.9],"degrees": -69.5,"style": "ordering","roof": "lead","use": "commercial","register": "1000000000000002105449","add": true},
+  "mc-order-b": {"name": "양산DT 3동","pad": [822.75,-174.91,2.9,1.9],"degrees": -69.5,"style": "ordering","roof": "lead","use": "commercial","register": "1000000000000002105450","add": true},
+  "659461991": {"name": "남양산트럭매매상사","pad": [751.96,-185.86,16.57,8.82],"degrees": -164,"style": "truckmart","roof": "lead","use": "commercial","register": "12641100202814"},
+  "659461979": {"name": "89콜매매상사","pad": [617.79,-115.44,29.58,7.82],"degrees": -52.8,"style": "haul","roof": "lead","use": "commercial","register": "1264117444"},
+  "659461984": {"name": "양산종합정비공장 A동","pad": [668.88,-165.29,35.68,10.97],"degrees": 128.2,"style": "inspection","roof": "frost","use": "industrial","register": "12641100254070","rise": 0.71},
+  "659461985": {"name": "양산타워 셀프세차장","pad": [681.32,-203.46,36.88,11.21],"degrees": 38,"style": "tower-wash","roof": "slate","use": "commercial","register": "1264117441"}
+}

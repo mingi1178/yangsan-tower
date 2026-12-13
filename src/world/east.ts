@@ -5,6 +5,8 @@ import { type Kit, buildingKit, patch, steel, shade, basalt, chalk, wallAt } fro
 import { rooftopPitches } from './futsal'
 import { civic } from './civic'
 import { yards } from './yards'
+import { garage } from './autoShops'
+import { shabu } from './driveThrough'
 import { workshop } from './workshops'
 
 function hub(k: Kit, b: Building) {
@@ -320,6 +322,12 @@ export function eastDistrict(
     }
     if (b.group !== 7) continue
     switch (b.finish.style) {
+      case 'service-wing':
+        garage(k, b)
+        break
+      case 'shabu':
+        shabu(k, b)
+        break
       case 'hub':
         hub(k, b)
         break

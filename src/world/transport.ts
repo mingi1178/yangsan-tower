@@ -1,4 +1,5 @@
 import * as T from 'three'
+import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
 import { geumoStreet, paintGeumo } from './geumoRoad'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
@@ -7,6 +8,45 @@ import { cycleSurface, cycleRuns } from './cycleway'
 import type { City, Height, Point, Street } from '../model'
 import type { Obstacles } from './collision'
 import { Batch, clamp, lerp, local, surface } from './batch'
+
+// Chainages follow the surveyed centre lines. Keep the lane arrows on
+// the actual gradient, including the turn into the ordering lane.
+const driveMarkings: Record<string, number[][]> = drives.markings
+function paintDrive(batch: Batch, p: Point[], ground: Height, w: number, [arrows, stops]: number[][]) {
+  let along = 0
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1],
+      b = p[i],
+      l = length(a, b)
+    if (l < 0.01) continue
+    const angle = signedYaw(a, b)
+    const at = (s: number, v: number) => {
+      const t = move(mix3(a, b, (s - along) / l), angle, 0, 0.049, v)
+      t[1] = Math.max(t[1], ground(t[0], t[2]) + 0.157)
+      return t
+    }
+    for (const s of arrows)
+      if (s >= along && s < along + l) {
+        const ink = 0xfff7de
+        batch.quad(
+          at(s - 1.17, -0.146),
+          at(s - 1.17, 0.146),
+          at(s + 0.182, 0.146),
+          at(s + 0.182, -0.146),
+          ink,
+        )
+        batch.tri(at(s + 0.182, -0.643), at(s + 0.182, 0.643), at(s + 1.215, 0), ink)
+      }
+    for (const s of stops)
+      if (s >= along && s < along + l) {
+        const u = w * 0.392
+        batch.quad(at(s - 0.127, -u), at(s - 0.127, u), at(s + 0.127, u), at(s + 0.127, -u), 0xffecbb)
+      }
+    along += l
+  }
+  for (const side of [-1, 1])
+    strip(batch, p.slice(1, -1), 0.089, 0.027, side * (w * 0.5 - 0.155), 0xf3cf7e, ground)
+}
 
 export const isWalk = (r: Street) =>
   ['footway', 'path', 'steps', 'pedestrian', 'cycleway'].includes(r.kind)
@@ -253,14 +293,17 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
           : r.id === 490344070 || r.id === 659474501
             ? 0x508984
             : 0xc6b599
-      : r.course
-        ? 0x737879
-        : w < 5
-          ? 0x989b97
-          : r.kind === 'motorway'
-            ? 0x64696b
-            : 0x747877
+      : driveMarkings[r.id]
+        ? 0x63686b
+        : r.course
+          ? 0x737879
+          : w < 5
+            ? 0x989b97
+            : r.kind === 'motorway'
+              ? 0x64696b
+              : 0x747877
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
+    if (driveMarkings[r.id]) paintDrive(paint, p, height, w, driveMarkings[r.id])
     if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)
     if (r.id === geumoStreet) {
       paintGeumo(paint, rails, r, obstacles)

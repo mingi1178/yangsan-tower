@@ -1,0 +1,6 @@
+{
+  "659461981": {"name": "승진1급종합정비 본동","pad": [694.06,-149.77,42.7,11.18],"degrees": -142,"style": "service-wing","roof": "sky","use": "industrial","register": "12641100204584","rise": 0.785},
+  "659461982": {"name": "승진1급종합정비 정비동","pad": [676.41,-141.3,24.5,9.66],"degrees": -142,"style": "service-wing","roof": "cobalt","use": "industrial","register": "12641100204586","rise": 0.6},
+  "seungjin-c": {"name": "승진1급종합정비 부속","pad": [712.52,-130.2,20.94,9.21],"degrees": -38,"style": "service-wing","roof": "azure","use": "industrial","register": "12641100204585","add": true,"rise": 0.59},
+  "659461993": {"name": "샤브올데이 양산점","style": "shabu","roof": "pearl","degrees": -67,"use": "commercial","register": "12641100277671"}
+}

@@ -262,3 +262,17 @@
 - [표제부](https://www.data.go.kr/data/15044720/fileData.do)와 [상가정보](https://www.data.go.kr/data/15083033/fileData.do)를 도로명으로 묶었다. 금오13길 54·52·50·48·46-5의 높이는 차례로 24.7·22.05·21.3·10.45·21.4 m다. 지마트는 7층으로 생성되던 곳을 2층으로 내렸다. 52·50·46-5번은 양쪽 사진에 걸리는 면 위주다. 개별 점포의 층·좌우 순서와 상호 서체, 뒷면, 옥상 구조물은 추정이며 현재 영업 상태를 보증하지 않는다.
 - [기존 화면](verification/m4-before-geu-city.webp) · [낮](verification/m4-geu-city.webp) · [밤](verification/m4-night-geu-city.webp) · [겨울](verification/m4-winter-geu-mart.webp) · [지상](verification/m4-geu-lane.webp) · [모바일](verification/m4-mobile-geu-lane.webp) · [소화전](verification/m4-geu-hydrant.webp) · [정지선](verification/m4-geu-stop.webp)
 - [금오13길](https://www.openstreetmap.org/way/170472149)의 상가 구간에서 보이는 왕복 4차로를 모델에 반영했다. 지도상 한 선형에 13.2 m를 적용했으므로 양 끝 도로 폭은 근사값이다. 중앙분리대는 두 교차로 사이에서만 그린다. 보도 경사와 식수 구멍은 도로 중심선으로부터 계산한다. [주행 수치](verification/m4-geumo-traffic.json)의 신호 시간과 통행량은 연출값이다.
+
+## 14나 남양산길 매장과 매매단지
+
+[변경 전](verification/m4-before-ic-dt.webp) · [두 매장과 식당](verification/m4-ic-dt.webp) · [업무동 배치](verification/m4-ic-row.webp) · [새 표제부](../data/overrides/14-auto.json) · [기존 07번 수정](../data/overrides/07-auto.json)
+
+- [남양산트럭매매상사 주변 사진](https://bizno.net/article/6070283766)에서 보이는 검은 매장과 붉은 차양, 위층 유리, 뒤편 식당 세로 핀을 대조했다. [남양산길 11](https://dorojuso.kr/4833031026114210001000001/경상남도-양산시-동면-남양산길-11)의 2층 9 m 표제부 하나로 엔제리너스 매장과 낮은 부분을 합쳤다. 뒤편 옛 진수성찬 자리는 [개점 보도](https://www.mhns.co.kr/news/articleView.html?idxno=707005)와 2026년 9월 상가 정보에 맞춰 샤브올데이 양산점으로 바꿨다. [커피점 입면](verification/m4-ic-terrace.webp) · [야간 상층](verification/m4-night-ic-terrace.webp)
+- 맥도날드 양산DT점의 등록 높이 8.75 m와 지상 1층을 유지하고 옥상 설비실을 뒤로 물렸다. 각 5.51㎡로 등록된 2·3동은 각각 주문 부스로 추정했다. 모서리와 차로는 항공사진, OSM의 [카페](https://www.openstreetmap.org/way/720393908)와 [진입로](https://www.openstreetmap.org/way/720393909), [주문로](https://www.openstreetmap.org/way/720393910)를 따랐다. 창구·정지선·간판·조명과 내부 가구는 연출이다. 북양산 쪽 동명 매장 사진은 사용하지 않았다. [주문 차로](verification/m4-ic-queue.webp) · [창구](verification/m4-ic-menu.webp) · [매장 야경](verification/m4-night-ic-doors.webp) · [주문 부스](verification/m4-night-ic-queue.webp) · [수령 차로](verification/m4-night-ic-menu.webp)
+- [양산종합정비공장](https://bizno.net/article/8014000020)의 검사장 표기와 기둥 사이의 깊이, [승진1급종합정비](https://bizno.net/article/2272192906)의 지붕과 대지 경계, [세차장](https://bizno.net/article/7463101356) 입지 및 항공사진의 일렬 차양을 반영했다. [정비장](verification/m4-ic-fix.webp) · [세차장 낮](verification/m4-ic-tunnel.webp) · [밤](verification/m4-night-ic-tunnel.webp). 리프트와 세차 장비, 7칸의 구획과 색상은 추정이며 실내 진입은 제외했다.
+- [89콜](https://bizno.net/article/5988101752)과 [남양산트럭](verification/m4-ic-office.webp)은 길쭉한 2층으로 변경했다. 항공·도로 사진의 화물차에 맞춰 `w659461990` 마당을 전시용 화물차 두 줄로 바꿨다. 07번 기존 3동의 표제부와 외형도 함께 갱신했다. 매매동의 세부 창호는 추정이다.
+
+## 15가 남양산길 부속동
+
+- [5동과 제외 4건](../data/overrides/15-auto.json). 정비공장 B·C·D는 항공 지붕 면적에 가까운 동에 배정했고 남양산2길 8에 긴 정비동을 배치했다. 세차장 뒤채에는 관리 창구와 작은 창을 냈다. 각각의 표제부 높이와 동수에 근거했고 동별 상세 배정과 내부는 추정이다.
+- 엔제리너스 한쪽을 다시 세우던 `659461995`를 통합했다. 1420-11, 1421-1 차량·차양과 석산 극동 102~103동 사이에 겹치던 Overture 후보 3개는 독립 구조물로 확인하기 어려워 제외했다. 추가 근거가 생기면 원본 ID로 복원할 수 있다.

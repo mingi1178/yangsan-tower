@@ -59,6 +59,8 @@ def way_dimensions(way_id, t):
         width = 4.8
     if way_id in (892174888, 892174893, 490344069, 1381404493):
         width = 3.3
+    if way_id in (720393908, 720393909, 720393910):
+        width, n = 3.58, 1
     if t.get("footway") == "sidewalk":
         width = 1.95
     if way_id in (659444609, 659444610):

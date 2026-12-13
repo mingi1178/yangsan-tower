@@ -967,3 +967,35 @@ def test_seoksan_aprons():
     assert "666002809" not in rows
     assert rows["666002807"]["levels"] == 1
     assert rows["wolri-7"]["levels"] == 2
+
+
+def test_drive_through_lots():
+    """Small ordering buildings and sign poles must clear the drive aisles."""
+    from pipeline.streets import road_line
+
+    layout = json.loads(Path("data/overrides/drive-through.json").read_text())
+    targets = {
+        b["id"]: sh.Polygon(b["rings"][0])
+        for b in city["buildings"]
+        if b.get("finish", {}).get("style") in {"mac", "angel", "ordering"}
+    }
+    assert len(targets) == 4
+    for key in ("mc-order-a", "mc-order-b"):
+        assert abs(targets[key].area - 5.51) < 0.04
+    signs = [sh.Point(x, z) for x, z, _, _ in layout["pylons"].values()]
+    bays = sh.points(np.asarray(city["bays"])[:, :2])
+    for sign in signs:
+        assert min(sh.distance(sign, bays)) > 3.2
+    for road in city["roads"]:
+        if road["raised"] or road["tunnel"]:
+            continue
+        line = road_line(road)
+        margin = road["width"] / 2
+        for sign in signs:
+            assert line.distance(sign) - margin > 1
+        marks = layout["markings"].get(str(road["id"]))
+        if marks:
+            assert max(marks[0] + marks[1]) < line.length
+            for polygon in targets.values():
+                assert line.distance(polygon) - margin > 0.3
+    assert len(set(layout["markings"]) & {str(r["id"]) for r in city["roads"]}) == 3

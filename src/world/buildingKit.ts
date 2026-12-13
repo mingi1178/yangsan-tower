@@ -272,6 +272,7 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     lights,
     obstacles,
     entranceGlow,
+    glow,
     pool,
     art,
     paint,

@@ -132,7 +132,10 @@ def building_data(d, t, roads):
                 if shape.distance(adj) < 0.085:
                     shape = shape.difference(adj.buffer(0.085, quad_segs=2))
         for g in pieces(shape.intersection(REGION)):
-            if g.area < 13 or g.minimum_rotated_rectangle.area < 20:
+            # Small registered detached structures such as the two DT booths
+            # must survive the coarse area threshold used to discard map slivers.
+            small = row and row.get("register") and row.get("add") and g.area >= 4
+            if not small and (g.area < 13 or g.minimum_rotated_rectangle.area < 20):
                 continue
             usage = tgs["building"]
             if usage in ("yes", "residential", "house"):

@@ -14,7 +14,7 @@ export function shopGlass() {
     y: number,
     h: number,
     out: number,
-    variant: number | 'lobby' | 'civil',
+    variant: number | 'lobby' | 'civil' | 'dining',
     divisions = 4,
   ) {
     if (r - l <= 0.5 || h - y < 0.7) return
@@ -24,7 +24,13 @@ export function shopGlass() {
       room.push(
         r - l,
         h - y,
-        variant === 'lobby' ? -1 : variant === 'civil' ? -2 : Math.abs(variant) % 7,
+        variant === 'lobby'
+          ? -1
+          : variant === 'civil'
+            ? -2
+            : variant === 'dining'
+              ? -3
+              : Math.abs(variant) % 7,
         clamp(divisions, 1, 30),
       )
   }
@@ -67,8 +73,9 @@ export function shopGlass() {
         float nearShop=1.-smoothstep(73.,174.,dist);
         float seed=vRoom.z;
         bool hall=seed<0. && seed>-1.5;
-        bool office=seed<-1.5;
-        float lamp=hall?.74:office?.3:seed<1.?0.08:1.;
+        bool office=seed<-1.5&&seed>-2.5;
+        bool dining=seed<-2.5;
+        float lamp=dining?.812:hall?.74:office?.3:seed<1.?0.08:1.;
         vec3 sky=mix(vec3(0.043,0.091,0.122),vec3(0.12,0.235,0.28),vBay.y);
         vec3 light=mix(vec3(0.92,0.67,0.41),vec3(0.76,0.895,0.981),step(2.6,seed));
         vec3 inside=light*0.109;
@@ -118,6 +125,28 @@ export function shopGlass() {
           if(dt<hit && nearQ.y<1.217 && abs(segment-.5)<.327 && abs(nearQ.x-vRoom.x*.5)>.923){
             inside=mix(paint*light*.41,light*.62,step(.857,nearQ.y));
             if(nearQ.y>0.962)inside=mix(light*.186,bin*vec3(.813,.368,.216),step(.33,segment));
+          }
+          if(dining && hit!=t.y) {
+            // Espresso counter, wall slats, pendant lamps, and booths.
+            vec3 oak=vec3(.355,.185,.073);
+            inside=oak*(.47+.26*step(.064,fract(along*5.83)));
+            if(q.y>1.312&&q.y<2.26){
+              float menu=step(.062,fract(along*.733));
+              inside=mix(inside,vec3(.03,.035,.04)+step(.77,fract(q.y*11.3))*vec3(.522,.419,.27),menu);
+            }
+            if(q.y<.973)inside=light*.075;
+            if(dt<hit){
+              float x=fract(nearQ.x*.436);
+              if(nearQ.y<1.122&&(x<.15||x>.85))inside=vec3(.286,.057,.032);
+              else if(nearQ.y<.813&&nearQ.y>.731&&abs(x-.5)<.259)inside=oak*1.36;
+              else if(nearQ.y<.732&&abs(x-.5)<.043)inside=vec3(.016);
+              if(nearQ.y>1.86&&abs(x-.5)<.096){
+                float dx=abs(x-.5);
+                if(nearQ.y<2.014&&dx<.052)inside=vec3(2.19,1.34,.59);
+                else if(nearQ.y<2.27&&dx<.094-(nearQ.y-2.)*.22)inside=vec3(.33,.168,.057);
+                else if(dx<.008)inside=vec3(.02);
+              }
+            }
           }
           if(hall && hit!=t.y){
             // Apartment vestibules, seen through a pair of glazed doors.
