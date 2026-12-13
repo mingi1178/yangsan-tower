@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { playing as fountainPlaying } from './world/musicSite'
 import { status } from './ui/status'
 import { orbitPivot } from './view/pivot'
 import { followPicker } from './view/pick'
@@ -195,6 +196,15 @@ async function start() {
       world.meadow(c.active, lite)
       world.trees.update(c.active, c.state.center, c.state.width, lite)
       world.furniture.update()
+      world.fountain.update(
+        c.active,
+        c.state.center,
+        c.state.width,
+        lite,
+        world.sim.elapsed + world.sim.remainder,
+        world.lamps.night.value,
+        fountainPlaying(day.season, day.minute, explorer.mode === 'walk' && explorer.walker.fountain),
+      )
       world.crowd.update(
         world.sim.elapsed + world.sim.remainder,
         c.active,

@@ -126,7 +126,7 @@ export class Environment extends Day {
     const span = c.state.width
     const radius = observer
       ? e.mode === 'walk'
-        ? !e.pedestrian && (e.walker.lobby || e.walker.resident || e.walker.yangju)
+        ? !e.pedestrian && (e.walker.lobby || e.walker.resident || e.walker.yangju || e.walker.fountain)
           ? 95
           : 204
         : e.mode === 'drive' || e.mode === 'rail'

@@ -475,3 +475,25 @@ def test_market_landmarks():
         for j in index.query(q):
             if b["id"] != city["buildings"][j]["id"]:
                 assert q.intersection(geoms[j]).area < 0.15, b["id"]
+
+
+def test_fountain_plaza():
+    from pipeline import fountain
+
+    halls = {b["id"]: b for b in city["buildings"]}
+    for i in ("893847738", "893847736"):
+        assert halls[i]["use"] == "public"
+    path = next(
+        r
+        for r in json.loads((root / "mobility.json").read_text())["paths"]
+        if r["id"] == "walk-fountain"
+    )
+    pts = np.array(path["points"])
+    u, v = fountain.frame(pts[:, 0], pts[:, 2])
+    assert np.allclose(pts[:, 1], fountain.Y) and np.allclose(v, 14.77, atol=0.01)
+    assert np.isclose(np.ptp(u), 67.5, atol=0.01)
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    for shape, _ in fountain.courts():
+        assert not sh.contains_xy(shape.buffer(-0.08), trees[:, 0] / 10, trees[:, 2] / 10).any()

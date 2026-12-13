@@ -91,6 +91,8 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
     'road-hardware',
     'sports-and-courtyards',
     'yangju-court',
+    'music-terrace',
+    'fountain-shells',
     'sports-park',
   ]) {
     const mesh = parent.getObjectByName(name)

@@ -1,4 +1,5 @@
 import { eastDistrict } from './east'
+import { musicPark } from './musicPark'
 import { stationDistrict } from './market'
 import * as T from 'three'
 import type { Data } from '../model'
@@ -69,7 +70,8 @@ export function buildWorld(data: Data, low: boolean) {
   const crowd = pedestrians(scene, data.mobility, low, bikeLights)
   const fleet = cars(scene, traffic, data)
   const furniture = streetKit(scene, data, traffic, obstacles)
-  furniture.lamps.push(...sports.lamps)
+  const fountain = musicPark(scene, data, obstacles, low)
+  furniture.lamps.push(...sports.lamps, ...fountain.lamps)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
     for (const metro of trains) metro.run.tick(dt)
@@ -83,6 +85,7 @@ export function buildWorld(data: Data, low: boolean) {
   buildings.name = 'city'
   scene.add(buildings)
   const facades = architecture(buildings, data.city.buildings)
+  facades.push(...fountain.materials)
   eastDistrict(buildings, data, obstacles, facades)
   stationDistrict(buildings, data, obstacles, facades)
   const landmark = tower(scene, data.tower)
@@ -93,6 +96,7 @@ export function buildWorld(data: Data, low: boolean) {
   const beyond = horizon(scene, data.height, low, trees.extend)
   return {
     sports,
+    fountain,
     resident: residentFacility(buildings, obstacles),
     meadow: meadow(scene, data, terrain.seasonMix, low),
     obstacles,

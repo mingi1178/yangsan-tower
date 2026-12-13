@@ -265,3 +265,9 @@
 - [역세권 52개](building-review.md#09-역세권-공공상업-시설)를 대조했다. 12개 추가와 2개 제외로 114 / 656동이다. 04의 두 동을 포함해 지금까지 표제부 78건을 선별했고 71개 윤곽에 등록 높이를 직접 적용했다.
 - `SEASON=2 HOUR=15 node tests/facility.mjs west-corner west-beom west-white west-arch west-pension west-deck`로 촬영한다. `HOUR=20.55 PREFIX=night-`로 야간을 본다. 진열장 안쪽은 시선이 닿는 가상 벽, 천장 조명과 진열대로 그린다. 입점 업체·실내 배치와 조명은 예시다.
 - `npm run test:geo` 29건, `npm run test:sim` 16건, `node tests/chase.mjs` 406,238표본과 회전 2,160회 통과. 600초 교통 시험에서 접촉·신호 위반·급제동·정체 잔류는 0건이다. 5곳의 신호 주기는 예시로 설정했다. 다음은 역 옆 음악분수공원과 10 학교·생활 시설이다.
+
+### M4 · 음악분수공원
+
+- [음악분수공원](building-review.md#음악분수공원)과 관리동·팔각정 두 동을 확인했다. 누적 116 / 656동이다. 다음 순서는 10의 나머지 학교와 생활시설 23개다.
+- `HOUR=14.19 node tests/facility.mjs music-air music-jet music-steps music-hall music-leap music-arc`, `HOUR=20.17 PREFIX=night- node tests/facility.mjs music-jet music-air`로 재촬영한다. `node tests/fountain.mjs`는 1440×900, 390×844, 320×568, 736×339에서 보행·야간·동절기 정지, 재생과 일시정지, 동작 줄이기 시작 상태를 검사한다.
+- `npm run test:geo` 30건, `npm run test:sim` 18건 통과. 수조 안에서 분수 궤적을 검사하고 나무와 보행 경로의 겹침을 검사했다. `node tests/footpaths.mjs`에서 28,650개 표본의 단절·막힘이 없었다. 무대에 오를 때 한 번에 올라간 높이는 최대 6.7 cm였다.

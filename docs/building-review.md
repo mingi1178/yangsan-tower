@@ -111,3 +111,11 @@
 - [나래타워](verification/m4-west-nara.webp)의 갈색 띠와 주차층은 [강변에서 본 사진](https://hogangnono.com/apt/aJu64)을 참고했다. [신창비바패밀리 상가](verification/m4-west-shin.webp)와 개별 사진이 없는 동은 대장과 항공영상으로 층수, 옥상, 대로 방향을 대조했다. 저층 근린상가, 학원·의료 상가, 주차동은 서로 다른 창 규칙을 사용한다. [범어로 낮](verification/m4-west-beom.webp) · [야간](verification/m4-night-west-beom.webp) · [전망대 낮](verification/m4-west-deck.webp) · [야간](verification/m4-night-west-deck.webp).
 - [청운로](verification/m4-west-street.webp)의 양쪽 직진 차로 옆에 회전 차로와 노란 빗금 구역, 두 교차로와 중간 횡단보도에 정지선과 신호기를 뒀다. [야간](verification/m4-night-west-street.webp). 신호 시간과 차로 폭은 재현용 설정이다. 청운로 직진 차량이 신호를 따르며, 두 이면도로의 횡단 차량은 아직 생성하지 않는다.
 - [조정표](../data/overrides/09-market.json)에서 범구로·범구1길·범구2길·범어1길·범어2길에 12개 윤곽을 보완했다. 주소점과 대장 면적에 맞춘 추정이다. 2개 윤곽은 주거에서 상업으로 재분류했다. 높은 건물의 기울어진 지붕으로 추정되는 중복과 범어2길 빈터는 표시 대상에서 제외했다.
+
+### 음악분수공원
+
+[양산시의 2023년 현장 사진](https://www.welfarehello.com/community/hometownNews/양산-아이와-가볼만한-곳-음악분수공원-가족들과-함께-즐겨요--daf691ff-68e7-494a-aed4-b08ae568b5a6)과 [2024년 야간 사진](https://www.welfarehello.com/community/hometownNews/멋진-야경명소-양산음악분수공원--38bb298a-be88-4cd0-86f9-3923a22ee4ec)을 항공영상의 원형 무대에 맞췄다. [수정 전](verification/m4-before-music-air.webp)과 [수정 후](verification/m4-music-air.webp)에서 수조, 주택으로 처리했던 두 동과 관람석을 비교할 수 있다.
+
+- 원형 무대의 중심은 평면 좌표 (−514.5, −124.35) m이다. [광장](../data/overrides/fountain.json)의 회전각은 4.1°로 추정했다. 무대 반지름 9.64 m, 부채꼴 수조 폭 68.78 m, 아치와 원이 이어지는 난간, 서쪽의 [관리동](verification/m4-music-steps.webp)과 [팔각정](verification/m4-music-hall.webp)은 사진과 윤곽을 기준으로 그렸다. 관리동의 높이와 내부 용도 구분은 추정이다.
+- [놀이터와 미끄럼틀](verification/m4-music-leap.webp), 야외 운동기구, [차양과 거치대](verification/m4-music-arc.webp), 나무와 가로등을 배치했다. 빈 공간을 남겨 무대 앞으로 걸을 수 있다. 수조를 따라 지면을 낮추고 보행 높이를 무대의 세 단에 맞췄다.
+- [낮](verification/m4-music-jet.webp) · [저녁](verification/m4-night-music-jet.webp) · [모바일](verification/m4-music-night-390.webp) · [겨울](verification/m4-music-winter-1440.webp). 노즐 166개와 다양한 색의 조명, 물줄기 높이 및 점등 순서는 시각화용이다. 음원은 없다. 사진 속 안내판의 네 공연 시간과 20분 길이를 참고했다. 실제 방문 안내와 구분하기 위해 여름과 가을의 13·14·19·20시 정각에 20분간 동작하는 예시로 한정했다. 요일과 우천 휴무는 반영하지 않는다. 해당 계절에 **탐색 → 음악분수공원**으로 이동하면 시간과 관계없이 미리 본다. 교통 재생과 같은 시간을 쓴다.

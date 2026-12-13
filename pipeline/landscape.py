@@ -7,7 +7,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
-from . import civic, resident, tower_site
+from . import civic, fountain, resident, tower_site
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -452,7 +452,7 @@ def landscape(d, t, roads, buildings, dest):
     keep &= ~paving[cz, cx] & ~academy[cz, cx]
     from . import downtown
 
-    civic_lots = draw_grid(civic.courts() + downtown.courts(), n)
+    civic_lots = draw_grid(civic.courts() + downtown.courts() + fountain.courts(), n)
     open_yard = (civic_lots > 0) & (street == 0) & (walkmask == 0)
     grass_yard = open_yard & (civic_lots == 3)
     color[open_yard & (civic_lots == 1)] = [141, 145, 143]
@@ -523,7 +523,7 @@ def landscape(d, t, roads, buildings, dest):
     # tree suppress a new, explicitly positioned street tree.
     covered[civic_lots > 0] = False
     covered[cz, cx] = True
-    for u, v, ht, k in (*civic.planting(), *downtown.planting()):
+    for u, v, ht, k in (*civic.planting(), *downtown.planting(), *fountain.planting()):
         i, j = int(1000 + u), int(1000 + v)
         if near[j, i] < 0.94 or bdist[j, i] < 1.59 or covered[j, i]:
             continue

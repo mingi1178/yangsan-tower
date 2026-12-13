@@ -191,13 +191,13 @@ export function fieldUI(e: Explorer) {
     if (paused !== sim.paused) {
       paused = sim.paused
       icon(play, paused ? Play : Pause)
-      play.title = paused ? '교통 재생' : '교통 일시정지'
+      play.title = paused ? '교통·분수 재생' : '교통·분수 일시정지'
       play.setAttribute('aria-label', play.title)
     }
     if (rate !== sim.rate) {
       rate = sim.rate
       playState.textContent = rate + '×'
-      playState.setAttribute('aria-label', '교통 배속 변경, 현재 ' + rate + '배')
+      playState.setAttribute('aria-label', '교통·분수 배속 변경, 현재 ' + rate + '배')
     }
     const value = available()
     if (value !== key) {
@@ -258,6 +258,11 @@ export function fieldUI(e: Explorer) {
       } else if (e.mode === 'walk' && (e.walker.parking || e.walker.ramp)) {
         fieldName.textContent = e.walker.parking ? '타워 주차장' : '정문 경사로'
         sub.textContent = e.walker.parking ? '다방천 쪽 통로' : '양산타워 입구'
+      } else if (e.mode === 'walk' && e.walker.fountain) {
+        fieldName.textContent = '양산음악분수공원'
+        sub.textContent = e.world.fountain.show.spray.visible
+          ? '분수 공연 미리보기'
+          : '여름·가을 분수 공연'
       } else if (e.mode === 'walk' && e.walker.yangju) {
         fieldName.textContent = '양주문화체육센터'
         sub.textContent = '남부유수지체육공원'
@@ -306,7 +311,8 @@ export function fieldUI(e: Explorer) {
       !e.pedestrian &&
       !e.walker.lobby &&
       !e.walker.resident &&
-      !e.walker.yangju
+      !e.walker.yangju &&
+      !e.walker.fountain
     ) {
       const place = e.walker.footbridge ? '양산천 보행교' : '강변 둑길'
       if (sub.textContent !== place) sub.textContent = place

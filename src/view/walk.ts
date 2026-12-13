@@ -1,3 +1,4 @@
+import { axis as parkAngle, court, level } from '../world/musicSite'
 import { entryFrame } from '../world/towerSite'
 import { Vector3 } from 'three'
 import { Path } from '../sim/path'
@@ -31,6 +32,9 @@ export class Walker {
   get yangju() {
     return this.on?.id === 'walk-yangju'
   }
+  get fountain() {
+    return this.on?.id === 'walk-fountain'
+  }
   get resident() {
     return this.on?.id === 'walk-resident'
   }
@@ -52,6 +56,7 @@ export class Walker {
   start(choice: string) {
     if (choice === 'parking') return this.ways.get('walk-parking')
     if (choice === 'yangju') return this.ways.get('walk-yangju')
+    if (choice === 'fountain') return this.ways.get('walk-fountain')
     if (choice === 'resident') return this.ways.get('walk-resident')
     return this.ways.get(
       choice === 'lobby'
@@ -71,6 +76,11 @@ export class Walker {
     if (this.parking) {
       this.feet.fromArray(p.at(p.length - 1.65))
       this.heading = -2.104
+      return
+    }
+    if (this.fountain) {
+      this.feet.fromArray(p.at(p.length * 0.5))
+      this.heading = parkAngle
       return
     }
     if (this.yangju) {
@@ -134,6 +144,7 @@ export class Walker {
       const [u, v] = entryFrame(goal[0], goal[2])
       if (Math.abs(u + 0.26) < 2.4 && v > 19.88 && v < 21.58) return
     }
+    if (this.fountain) goal[1] = court.ground + level(Math.hypot(goal[0] - court.x, goal[2] - court.z))
     // Capsule sampled at both ends and the torso. The centre-line projection
     // already clamps lateral motion against the path or parapet.
     const current = this.feet.clone(),

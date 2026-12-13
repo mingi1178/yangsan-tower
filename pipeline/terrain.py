@@ -6,7 +6,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
-from . import resident
+from . import fountain, resident
 from .geo import CREEK, RIVER, District, raster
 
 S = 2.5
@@ -107,6 +107,7 @@ class Terrain:
         apron = smooth(-52, -26, u) * (1 - smooth(82, 95, u))
         apron *= smooth(-12, -4, v) * (1 - smooth(46, 60, v))
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
+        bank = fountain.fit(bank, x, z, smooth)
         # Two flat surfaces inside the expressway maintenance campus.
         # Taper the car park into the access road and keep the higher tennis
         # terrace separate from the adjoining wooded slope.
