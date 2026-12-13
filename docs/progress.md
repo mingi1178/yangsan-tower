@@ -283,3 +283,9 @@
 - [검수 11](building-review.md#11-북쪽-아파트)에서 주거동 24개와 부속 시설 5개를 확인했다. 기존 중복·미확인 윤곽 11개를 제외해 누적 176 / 646개다. 주거동은 같은 평면 자료로 지형, 충돌, 외벽과 지붕을 만든다. 창은 세로 한 줄을 한 면으로 묶고 유리·커튼·난간과 야간 조명은 32개 층에 걸쳐 다르게 그린다.
 - `HOUR=14.52 node tests/facility.mjs north-terrace north-balcony north-edge north-court north-gate north-chairs north-royal-door`. 야간은 `HOUR=20.8 PREFIX=night-`, 모바일 가로는 `MOBILE=1 W=844 H=390 DPR=2`로 확인했다.
 - 지리 34건과 시뮬레이션 18건, 전망대 북·북동 확대, 보행 28,650개 표본과 유리 검사를 통과했다. 두 단지 24동 모두 도로와 겹치지 않는다. 노면 주차 줄·출입 통로의 수목 겹침은 0건이다. 다음은 12 남쪽 이지더원 리버포레·반도유보라 5차다.
+
+### M4 · 12 남쪽 아파트
+
+- [검수 12](building-review.md#12-남쪽-아파트)에서 두 단지 26개 주거동과 저층 9곳을 확인했다. 33개 대장과 11종 평면, 경비실이 붙은 진입부, 창에 비치는 현관, 어린이집·경로당·학습관과 네 상가를 반영했다. 중복·미확인 후보 8개를 빼고 3곳을 추가해 누적 211 / 641개다.
+- `HOUR=14.51 node tests/facility.mjs south-terrace eg-door eg-front eg-roof ubora-court ubora-gate ubora-side ubora-shop ubora-hall`. 야간은 `HOUR=21.25 PREFIX=night-`로 촬영했다. `node tests/windows.mjs south southeast`로 데스크톱·모바일 창 전환과 확대를 확인했다.
+- 지리 35건과 시뮬레이션 18건을 통과했다. 주거동 26개와 부속동 9개는 지상 도로와 겹치지 않는다. 41개 현관 앞, 세 진입로와 수목 배제 영역, 보행 표본 28,650개와 사각 굴뚝 유리를 검사했다. 다음은 13 나머지 주거지 343개다. 아파트별로 구분하고 주택으로 분류된 상가·공공시설과 기존 지붕의 중복을 따로 확인한다.

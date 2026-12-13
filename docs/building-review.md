@@ -15,7 +15,7 @@
 - [x] **09 역세권 공공·상업 시설** · 물금변전소, 국민연금공단, 나래타워, 푸드빌딩 등
 - [x] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
 - [x] **11 북쪽 아파트** · 붉은 지붕, 계단실, 동별 층수와 색 배치
-- [ ] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
+- [x] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
 - [ ] **13 그 밖의 아파트와 주거지** · 동별 지붕과 단지 외곽, 층수 오분류
 - [ ] **14 도로변 상업 시설** · 동면 교차로, 휴게·차량 시설, 단독 매장
 - [ ] **15 나머지 외곽 및 무명 건물** · 항공사진 구역별 대조, 중복·누락과 유형별 재질
@@ -152,3 +152,17 @@
 |---|---|
 | 타워 높이에서 북쪽 붉은 지붕과 계단실 비교 | [수정 전](verification/m4-before-north-terrace.webp) · [수정 후](verification/m4-north-terrace.webp) · [모바일 가로](verification/m4-touch-north-terrace.webp) |
 | 발코니 간격, 반사, 조명과 층별 난간 | [남면 상세](verification/m4-north-balcony.webp) · [야간 전망](verification/m4-night-north-terrace.webp) · [현관 야간](verification/m4-night-north-chairs.webp) |
+
+## 12 남쪽 아파트
+
+전망대에서 남쪽을 찍은 사용자 사진에서 고속도로 방음벽 뒤 왼쪽의 흰색·청색 단지와 오른쪽의 베이지색 단지를 구분했다. 건축물대장 표제부 33건과 지상으로 드러나는 저층 지붕 2곳을 반영했다.
+
+- **양산이지더원 리버포레**의 [현장 사진](https://hogangnono.com/apt/aKbc2), [동 배치도](https://m.richgo.ai/realty/danji/a1HNRau), [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/fc691e92c18993652826)을 대조했다. 금오16길 100의 301~310동은 순서대로 23·23·23·23·26·25·25·26·24·26층이다. 310동은 일자형이고 나머지는 사선 거실을 낀 세 갈래다. 파란 띠를 측벽 가장자리와 창 사이로 좁히고, [파란색과 흰색 입면](verification/m4-eg-front.webp), [옥상 계단실](verification/m4-eg-roof.webp), 315동 경로당, 316동 어린이집과 상가 세 동을 구분했다.
+- **남양산역 반도유보라 아이비파크 5차**의 [501동·502동 실물](https://hogangnono.com/apt/aGj79)과 [문주 사진](https://hogangnono.com/apt/aGj79/0/2/review/6251858)을 기준으로 [측벽](verification/m4-ubora-side.webp)과 [경비실](verification/m4-night-ubora-post.webp)을 맞췄다. [배치도](https://m.richgo.ai/realty/danji/a0tjSlm)의 동 번호와 [수치지도](https://land.wardenstone.com/단지/경상남도/양산시/A10027168), 금오16길 122의 대장을 대조했다. 501~516동 중 512동만 21층이고 다른 동은 25층이다. 507동과 508동 사이 남쪽으로 509동의 날개가 뻗는다. [학습관](verification/m4-ubora-hall.webp)은 [공개 투시도](https://v.daum.net/v/20140611152109474)와 항공사진을 함께 참조했다. 투시도만 있는 면과 창 배열은 추정이다.
+- 26개 주거동은 [국토교통부·국토지리정보원 연속수치지형도 건물](https://www.data.go.kr/data/15125047/fileData.do)에 표시된 외곽선과 비교했다. 도형의 교집합 면적을 합집합 면적으로 나누면 동별 약 90~97%다. 이 수치는 형상 단순화 정도를 나타낸다. 11종 평면의 계단실 위치를 현관과 충돌 판정, 지면에 공유한다. 출입구별 개방 여부, 옥상 설비, 계단실 내부, 501·502동 이외의 색과 상가 업종 표기는 표현용이다.
+- [학습관 앞 광장](verification/m4-ubora-court.webp)과 [문주](verification/m4-ubora-gate.webp), [상가 전면](verification/m4-ubora-shop.webp)은 Esri World Imagery에서 식별한 주 동선과 상가 사이 틈을 따랐다. 작은 길, 화단과 가로시설, 문주 크기는 추정이다. 두 곳의 낮은 돌출부는 채광부 또는 저층 시설로 처리하고 정확한 용도는 보류했다. 상공에서 분리된 건물로 판별되지 않는 기존 상자 8개를 제외했다.
+
+| 시점 | 검수 장면 |
+|---|---|
+| 전망대 남쪽과 남동쪽 | [수정 전](verification/m4-before-south-terrace.webp) · [수정 후](verification/m4-south-terrace.webp) · [남쪽 창](verification/m4-window-south.webp) · [모바일 남동쪽](verification/m4-mobile-window-southeast.webp) |
+| 주간과 야간 | [현관](verification/m4-eg-door.webp) · [야간 현관](verification/m4-night-eg-door.webp) · [야간 측벽](verification/m4-night-ubora-side.webp) · [전망대 야간](verification/m4-night-south-terrace.webp) |

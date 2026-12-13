@@ -1,0 +1,19 @@
+{
+  "659441472": {"register": "12641100283235", "name": "반도유보라 5차 상가", "pad": [51.8,605.3,56.1,10.1], "degrees": -39.3, "style": "store", "roof": "slate", "use": "commercial"},
+  "56759a92-360f-44df-8503-9c7178532e7a": {"register": "12641100300374", "name": "이지더원 315동 경로당", "pad": [122.1,272.9], "degrees": -39.3, "style": "community", "roof": "pearl", "use": "public", "plan": [[-11,0],[-9,-6],[-5,-5],[-4,-8],[7,-1],[11,5],[5,10],[-2,4]]},
+  "eb4b7abf-3869-48d0-afd3-a8ddfa95b86d": {"register": "12641100300375", "name": "이지더원 316동 어린이집", "pad": [267.8,361.6], "degrees": -39.3, "style": "daycare", "roof": "mint", "use": "kindergarten", "plan": [[7,-15],[7,15],[-8,15],[-8,2],[-3,-15]]},
+  "46712e3b-6959-45ec-bf9e-3a2e234372bd": {"register": "12641100299461", "name": "이지더원 상가 1동", "pad": [167.5,511.3,60.52,9.2], "degrees": -39.3, "style": "store", "roof": "lead", "use": "commercial"},
+  "eg-east-shops": {"register": "12641100299475", "name": "이지더원 상가 2동", "pad": [226.2,463.2,36.85,9.18], "degrees": -39.3, "style": "store", "roof": "lead", "use": "commercial", "add": true},
+  "f7d1b466-d432-49f6-bbab-655495e6209a": {"register": "12641100299588", "name": "이지더원 상가 3동", "pad": [292.8,408.7,48.83,9.1], "degrees": -39.3, "style": "store", "roof": "lead", "use": "commercial"},
+  "ubora-learning": {"register": "12641100284410", "name": "반도유보라 5차 학습관", "pad": [-51.2,470.4], "degrees": -39.3, "style": "learning", "roof": "cream", "use": "public", "plan": [[12.3,-8.8],[13,0.2],[5.48,0.2],[5.8,9.16],[-3.8,10.63],[-4.42,9.42],[-11,9.42],[-12.39,-1.8],[-10.3,-2.4],[-10.3,-8.8]], "add": true},
+  "ubora-sunken": {"name": "반도유보라 중정 전면 저층부 추정", "pad": [37.4,558.5,27.5,9.9], "degrees": -39.3, "style": "sunken", "roof": "mint", "use": "public", "levels": 1, "height": 3.77, "photo": true, "add": true},
+  "eea23479-0275-4d98-8de4-c1d6e4e68329": {"name": "이지더원 주민시설 채광부 추정", "pad": [131.8,373.2,23.42,19.5], "degrees": -39.3, "style": "sunken", "roof": "pearl", "use": "public", "levels": 1, "height": 2.52, "photo": true},
+  "399da755-59ef-472f-ab67-bd02d9fccc5a": {"omit": true},
+  "81ca7587-6c5e-426f-b47f-f36da38687e3": {"omit": true},
+  "19f403bb-1b18-4f52-a19d-5b6534e18424": {"omit": true},
+  "5f4da031-f271-48ac-9c91-5fbf97b7385a": {"omit": true},
+  "776dc4c0-0a6a-4321-b29a-09949c6bd8e2": {"omit": true},
+  "4e9b785b-4f43-4b0e-ac6e-7a3d699c864d": {"omit": true},
+  "a984a9e7-4cda-49ac-a31f-26459c956bca": {"omit": true},
+  "ec8491ac-d05f-45bf-a871-22f4ece567ad": {"omit": true}
+}

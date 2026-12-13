@@ -14,13 +14,14 @@ export function shopGlass() {
     y: number,
     h: number,
     out: number,
-    variant: number,
+    variant: number | 'lobby',
     divisions = 4,
   ) {
     if (r - l <= 0.5 || h - y < 0.7) return
     const p = (u: number, t: number) => f.at(u, t, out)
     panes.quad(p(l, y), p(l, h), p(r, h), p(r, y), 0xffffff)
-    for (let i = 0; i < 4; i++) room.push(r - l, h - y, Math.abs(variant) % 7, clamp(divisions, 1, 30))
+    for (let i = 0; i < 4; i++)
+      room.push(r - l, h - y, variant === 'lobby' ? -1 : Math.abs(variant) % 7, clamp(divisions, 1, 30))
   }
   function finish(parent: T.Group, title: string, materials: T.MeshPhongMaterial[]) {
     if (!room.length) return
@@ -60,7 +61,8 @@ export function shopGlass() {
         float dist=length(vViewPosition);
         float nearShop=1.-smoothstep(73.,174.,dist);
         float seed=vRoom.z;
-        float lamp=seed<1.?0.08:1.;
+        bool hall=seed<0.;
+        float lamp=hall?.74:seed<1.?0.08:1.;
         vec3 sky=mix(vec3(0.043,0.091,0.122),vec3(0.12,0.235,0.28),vBay.y);
         vec3 light=mix(vec3(0.92,0.67,0.41),vec3(0.76,0.895,0.981),step(2.6,seed));
         vec3 inside=light*0.109;
@@ -97,6 +99,22 @@ export function shopGlass() {
           if(dt<hit && nearQ.y<1.347 && abs(fract(nearQ.x*0.44)-0.5)<0.36){
             inside=light*mix(0.103,0.292,step(0.897,nearQ.y));
             if(nearQ.y>1.064)inside*=vec3(0.58,0.71,0.92);
+          }
+          if(hall && hit!=t.y){
+            // Apartment vestibules, seen through a pair of glazed doors.
+            // Horizontal joints in the stone turn into the lift return.
+            float strip=abs(fract(q.y*1.47+.5)-.5);
+            inside=light*mix(.126,.224,smoothstep(0.,.3,q.y));
+            inside*=mix(.73,1.,smoothstep(.0,.014,strip));
+            if(hit==t.z){
+              float leaf=abs(q.x-vRoom.x*.52);
+              if(leaf<.868 && q.y<2.18)inside=light*(.058+.143*smoothstep(.0,.76,leaf))*(.5+.5*step(.025,leaf));
+              if(leaf>.871 && leaf<.983 && q.y<2.27)inside=vec3(.049);
+              if(leaf<.164&&q.y>2.228&&q.y<2.327)inside=vec3(.98,.308,.094);
+            }else if(q.z>1.4&&q.z<3.14&&q.y>.702&&q.y<1.57){
+              vec2 port=fract(vec2(q.z*3.,q.y*6.));
+              inside=light*(.089+.211*step(.073,min(port.x,port.y)));
+            }
           }
           float facing=abs(ray.z);
           glass=0.28+0.52*pow(1.-facing,2.);

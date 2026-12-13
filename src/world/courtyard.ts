@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Data, Point } from '../model'
 import { Batch, local } from './batch'
 import type { Obstacles } from './collision'
+import { geumoAxis } from './geumo'
 import { parkedCycles } from './parkedCycles'
 
 type Place = (p: Point, yaw: number) => void
@@ -20,8 +21,8 @@ export function courtyard(
 ) {
   const pose = new T.Object3D(),
     slots: T.Matrix4[] = []
-  const yaw = (6.05 * Math.PI) / 180,
-    dark = 0x454e50
+  let yaw = (6.05 * Math.PI) / 180
+  const dark = 0x454e50
   const at = (u: number, v: number, h = 0): Point => {
     const [x, , z] = local(0, 0, 0, yaw, u, v)
     return [x, data.height(x, z) + h, z]
@@ -86,6 +87,101 @@ export function courtyard(
     pad(137, v + 4.4, 3.25, 6.8, 0xc6c4b8, 0.078)
     bench(at(133.16, v + 6.5, 0.064), yaw)
     lamp(at(145.36, v + 6.33), yaw, -1, 0.73, 4.15)
+  }
+  // The southern town squares, footways and gate crossings sit on a
+  // different grid. Reuse the same bicycle geometry and bench instances.
+  yaw = geumoAxis
+  for (const [x, z, w, d] of [
+    [-349.8, 342.9, 41, 8],
+    [-324.2, 322.2, 13.7, 20.7],
+    [-346.6, 364.4, 24, 6.58],
+    [-359.2, 385.7, 50.9, 4.4],
+    [-144, 355.9, 35.6, 5.22],
+    [-201.4, 354.4, 18.2, 4.1],
+    [-105, 294.3, 30, 6.7],
+    [-51.1, 439, 19.38, 13.84],
+    [-379, 506.36, 132, 5.18],
+    [-227, 506.38, 220, 5.32],
+  ]) {
+    pad(x, z, w, d, 0xcbbba7, 0.046)
+    for (const v of [z + 0.227, z + d - 0.44]) {
+      pad(x, v, w, 0.191, 0x896950, 0.068)
+      pad(x, v + 0.19, w, 0.081, 0xece0c5, 0.068)
+    }
+    for (let i = x + 1.44; i < x + w; i += 3.81) pad(i, z, 0.113, d, 0x997865, 0.073)
+  }
+  for (const [a, b] of [
+    [-374, -318],
+    [-289, -249],
+    [-222, -166],
+    [-134, -101],
+    [-55, -9],
+  ]) {
+    for (let i = a; i < b; i += 11.64) {
+      lamp(at(i, 511.24), yaw, 1, 0.538, 4.88)
+      if (b - i > 5) {
+        bench(at(i + 2.35, 510.66, 0.074), yaw + Math.PI)
+        obs.add('bench', at(i + 1.32, 510.66), at(i + 3.33, 510.66), 0.66, 0, 0.95)
+      }
+    }
+  }
+  for (const [x, z] of [
+    [-345, 349.59],
+    [-315.86, 327.87],
+    [-342.56, 366.18],
+    [-335, 391],
+    [-185.1, 355.34],
+    [-41.2, 451.35],
+    [-98.7, 299.55],
+  ]) {
+    bench(at(x, z, 0.083), yaw + Math.PI)
+    obs.add('bench', at(x - 1.1, z), at(x + 1.1, z), 0.65, 0, 0.962)
+    lamp(at(x - 2.26, z), yaw, -1, 0.58, 4.23)
+  }
+  for (const [i, [u, v]] of [
+    [-195.7, 355.68],
+    [-320.7, 337.9],
+    [-33.98, 449.01],
+    [-130.7, 358.31],
+    [-354.7, 364.95],
+  ].entries())
+    rack(u, v, i)
+  for (const x of [-306.2, -153.6, -88.1]) {
+    pad(x - 6, 489, 12, 23.6, 0x818887, 0.098)
+    for (let j = 0; j < 15; j++) pad(x - 5.97 + j * 0.8, 508.27, 0.349, 3.28, 0xedece3, 0.138)
+  }
+  // Clipped shrubs and low stone surrounds along the curving inner paths.
+  for (const [x, z, r] of [
+    [-184, 366, 9],
+    [-114, 429, 11],
+    [-54, 366, 9],
+    [-61, 304, 6],
+    [-335, 418, 10.09],
+  ]) {
+    const p = (i: number, d: number, h: number) =>
+      at(x + d * Math.sin((i * Math.PI) / 16), z + d * Math.cos((i * Math.PI) / 16), h)
+    for (let j = 0; j < 32; j++) {
+      const low = p(j, r * 0.57, 0.063),
+        high = p(j + 1, r * 0.57, 0.063)
+      curb.quad(low, p(j, r, 0.063), p(j + 1, r, 0.063), high, j % 4 > 0 ? 0xcab6a5 : 0xb49d8d)
+      // Edge fill continues under the kerb, hiding the one-metre
+      // transition in the ground raster from eye level.
+      park.tri(p(j, 0, 0.057), low, high, 0x719654)
+      park.beam(p(j, r * 0.57, 0.098), p(j + 1, r * 0.57, 0.098), 0.222, 0xb7aca0, 0.219)
+      park.beam(p(j, r, 0.106), p(j + 1, r, 0.106), 0.161, 0xad8770, 0.18)
+      if (j % 8 > 0 && j % 8 < 7)
+        park.beam(
+          p(j, r * 0.57 - 0.457, 0.329),
+          p(j + 1, r * 0.57 - 0.457, 0.329),
+          0.694,
+          0x54713d,
+          0.736,
+        )
+    }
+    for (const t of [0, 16]) {
+      const [u, , v] = p(t, r * 0.57 - 0.46, 0.269)
+      lamp([u, data.height(u, v), v], yaw + (t * Math.PI) / 16, 1, 0.36, 3.79)
+    }
   }
   const bikes = parkedCycles(slots, low, 'courtyard-bicycles')
   parent.add(bikes)

@@ -1,6 +1,5 @@
 import { paleBlock, volumes, stationBays } from './frontage'
 import * as T from 'three'
-import { apartmentBays, residentialColor } from './estate'
 import { hasCustomShell } from './plantLayout'
 import { Batch, ink, local, pick, random, surface } from './batch'
 import type { Building, Point } from '../model'
@@ -12,7 +11,7 @@ export function canvasMap(canvas: HTMLCanvasElement, repeat = true) {
   tex.anisotropy = 6
   return tex
 }
-type Style = 'highrise' | 'apartments' | 'office' | 'school' | 'factory' | 'villa'
+type Style = 'apartments' | 'office' | 'school' | 'factory' | 'villa'
 function facade(style: Style) {
   const windowMap = document.createElement('canvas'),
     lights = document.createElement('canvas')
@@ -29,40 +28,29 @@ function facade(style: Style) {
     ctx.fillStyle = c
     ctx.fillRect(x, y, w, h)
   }
-  const highrise = style === 'highrise',
-    apartment = style === 'apartments' || highrise,
+  const apartment = style === 'apartments',
     office = style === 'office',
     shed = style === 'factory'
-  rect(0, 0, 512, 512, highrise ? '#fafafa' : shed ? '#dadee0' : '#faf8ee')
+  rect(0, 0, 512, 512, shed ? '#dadee0' : '#faf8ee')
   const glass = ['#526e7b', '#7c959e', '#607884', '#394d5b', '#435e70', '#54636e']
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 4; j++) {
       const x = i * 128,
         y = j * 128
       const continuous = office || style === 'school'
-      const balcony = apartment && (highrise ? i === 2 : i % 2 === 0)
-      const w = highrise
-        ? [36, 48, 88, 42][i]
-        : continuous
-          ? 121
-          : shed
-            ? 97
-            : balcony
-              ? 110
-              : apartment
-                ? 75
-                : 84
+      const balcony = apartment && i % 2 === 0
+      const w = continuous ? 121 : shed ? 97 : balcony ? 110 : apartment ? 75 : 84
       const left = x + (128 - w) / 2
       const top = y + (office ? 9 : shed ? 34 : 19)
-      const h = highrise && !balcony ? 56 : office ? 102 : shed ? 49 : balcony ? 91 : 72
+      const h = office ? 102 : shed ? 49 : balcony ? 91 : 72
       if (shed) for (let k = 0; k < 8; k++) rect(x + 16 * k, y, 3, 128, '#b9bebe')
-      else if (!highrise) {
+      else {
         rect(x, y, 128, 5, office ? '#485b64' : '#dbdbd6')
         rect(x, y + 6, 128, 3, '#fdfefe')
       }
       rect(left - 3, top - 4, w + 6, h + 9, '#bbc0be')
       rect(left - 1, top - 1, w + 2, h + 3, '#41545d')
-      const panes = highrise && !balcony ? 2 : continuous || balcony ? 4 : 3
+      const panes = continuous || balcony ? 4 : 3
       for (let p = 0; p < panes; p++) {
         const px = left + (p * w) / panes + 1,
           pw = w / panes - 2
@@ -139,7 +127,7 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
   const materials: T.MeshPhongMaterial[] = []
   for (const b of buildings.flatMap(volumes)) {
     if (hasCustomShell(b)) continue
-    const style: Style = b.estate === 'eg' || b.estate === 'ubora' ? 'highrise' : buildingStyle(b),
+    const style: Style = buildingStyle(b),
       apart = b.use === 'apartments',
       shed = style === 'factory',
       office = style === 'office'
@@ -182,19 +170,15 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
           g: Point = [u, top, v],
           end: Point = [u, base, v]
         const cover = length > 3.8 && (!apart || length > 13.6 || length < 8.5)
-        const facadeTone = b.estate ? residentialColor(b, i, cover) : wall
-        const cols = Math.max(
-          1,
-          Math.round(length / (shed ? 5.5 : b.estate ? 3.78 : apart ? 3.5 : 3.1)),
-        )
+        const cols = Math.max(1, Math.round(length / (shed ? 5.5 : apart ? 3.5 : 3.1)))
         if (cover)
           faces.quad(
             a,
             f,
             g,
             end,
-            facadeTone,
-            b.estate ? 0.811 : 0.62,
+            wall,
+            0.62,
             1.04,
             (station
               ? Math.max(1, Math.round(length / (b.id === 'namyangsan-upper' ? 2.54 : 2.16)))
@@ -203,14 +187,10 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
             Math.floor(rand() * 16) * 0.25,
             Math.floor(rand() * 16) * 0.25,
           )
-        else side.quad(a, f, g, end, facadeTone, 0.6, 1)
+        else side.quad(a, f, g, end, wall, 0.6, 1)
         if (length < 3.8) continue
         if (station) {
           stationBays(b, trim, i, angle, length)
-          continue
-        }
-        if (b.estate) {
-          apartmentBays(b, trim, i, angle, length, cover)
           continue
         }
         trim.box(

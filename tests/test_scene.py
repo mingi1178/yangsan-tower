@@ -1,6 +1,7 @@
 import gzip
 import hashlib
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -558,8 +559,8 @@ def test_complete_school_shells_clear_background():
 
 
 def test_north_homes():
-    from pipeline.survey import read_survey, surveyed_shape, HOMES
     from pipeline.streets import road_line
+    from pipeline.survey import HOMES, read_survey, surveyed_shape
 
     rows = read_survey()
     north = [v for v in city["buildings"] if v.get("group") == 11]
@@ -593,7 +594,7 @@ def test_north_homes():
         assert sh.Polygon([q[:2] for q in plan["outline"]]).exterior.is_ccw
         assert "stair" in [q[-1] for q in plan["outline"]]
         for run in plan["runs"]:
-            for a, b in zip(run, run[1:]):
+            for a, b in pairwise(run):
                 strip = sh.Polygon([a[:2], a[2:], b[2:], b[:2]])
                 assert strip.is_valid and strip.area > 30
 
@@ -608,3 +609,52 @@ def test_apartment_yards():
     assert not sh.contains_xy(mask, trees[:, 0] / 10, trees[:, 2] / 10).any()
     stalls = sh.union_all([p for p, _ in housing.bays()])
     assert sum(stalls.contains(sh.Point(x, z)) for x, z, _ in city["bays"]) >= 174
+
+
+def test_southern_estates():
+    from pipeline import housing
+    from pipeline.streets import road_line
+    from pipeline.survey import HOMES, read_survey, surveyed_shape
+
+    homes = [g for g in city["buildings"] if g.get("group") == 12]
+    rows = read_survey()
+    road = sh.union_all(
+        [
+            road_line(r).buffer(r["width"] * 0.5)
+            for r in city["roads"]
+            if not r["raised"] and not r["tunnel"]
+        ]
+    )
+    assert len(homes) == 35 and sum(g["method"] == "register" for g in homes) == 33
+    for item in homes:
+        row = rows[item["id"]]
+        poly = sh.Polygon(item["rings"][0])
+        assert poly.is_valid and poly.disjoint(road)
+        assert poly.hausdorff_distance(surveyed_shape(row)) < 0.009
+        if "home" not in item:
+            continue
+        plan = HOMES[row["home"]]
+        pp = sh.Polygon([v[:2] for v in plan["outline"]])
+        assert pp.exterior.is_ccw
+        assert all(pp.contains(sh.Point(u, v)) for u, v, *_ in plan["cores"])
+        assert any(v[-1] == "stair" for v in plan["outline"])
+    for name, start, levels in [
+        ("이지더원", 301, [23, 23, 23, 23, 26, 25, 25, 26, 24, 26]),
+        ("반도유보라", 501, [25] * 11 + [21] + [25] * 4),
+    ]:
+        items = sorted(
+            [g for g in homes if "home" in g and g["name"].startswith(name)],
+            key=lambda g: g["name"],
+        )
+        assert [v["levels"] for v in items] == levels
+        assert all(v["name"].endswith(f"{j}동") for j, v in enumerate(items, start))
+    shops = [g for g in homes if g["use"] == "commercial"]
+    assert len(shops) == 4 and all(g["levels"] == 1 for g in shops)
+    pads = list(housing.entrance_pads(12, 2.54))
+    assert len(pads) == 41
+    # The first 42 cm overlap the wall. No other building should block
+    # the apron. Include rounding and the return of the wing at a few doors.
+    footprints = sh.union_all([sh.Polygon(g["rings"][0]) for g in homes])
+    assert all(p.intersection(footprints).area < 2.45 for p in pads)
+    for u in [-306.2, -153.6, -88.1]:
+        assert housing.south(u - 5.85, 497, 11.7, 14.8).disjoint(footprints)

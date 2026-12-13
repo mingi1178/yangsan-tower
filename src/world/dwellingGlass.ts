@@ -3,9 +3,9 @@ import { Batch, pick, random } from './batch'
 import { canvasMap } from './architecture'
 import type { Wall } from './buildingKit'
 
-const columns = 16,
+const columns = 20,
   rows = 32
-type Room = 'balcony' | 'living' | 'kitchen' | 'stairs' | 'room' | 'service'
+type Room = 'picture' | 'balcony' | 'living' | 'kitchen' | 'stairs' | 'room' | 'service'
 const width = 128,
   height = 80
 // Horizontal sheets hold different window types. Phase the strips vertically
@@ -18,6 +18,7 @@ const profiles: Record<Room, [number, number, number, number, number, number]> =
   stairs: [10, 2, 80, 42, 2, 14],
   room: [12, 3, 83, 48, 3, 12],
   service: [15, 1, 49, 36, 2, 18],
+  picture: [16, 4, 108, 56, 3, 10],
 }
 
 function windows(low: boolean) {
@@ -76,6 +77,10 @@ function windows(low: boolean) {
             pick(['#43575e', '#344b58', '#678189', '#4d7376', '#697479', '#405362'], rand()),
           )
           g.addColorStop(0.94, pick(['#223842', '#35434c', '#344953', '#495958', '#5c7179'], rand()))
+          if (kind === 'picture') {
+            g.addColorStop(0.28, pick(['#70979d', '#66818c', '#8ca9b3', '#527581', '#638990'], rand()))
+            g.addColorStop(0.78, '#60848b')
+          }
           c.clearRect(x + a, y + head + 2, b, h - 4)
           // Alpha is available as a reflection mask on this opaque material.
           c.fillStyle = g
@@ -93,6 +98,11 @@ function windows(low: boolean) {
           if (i) rect(a - 2.55, head + 1, 1.82, h - 2, '#ced5d4')
         }
         rect(left, head + 1, w, 2.2, '#34434d')
+        if (kind === 'picture') {
+          rect(left, head + h * 0.658, w, 2.24, '#b6c5c8')
+          rect(left, head + 1, w, 1.07, '#d8e4e7')
+          for (let j = 0; j <= panes; j++) rect(left + paneWidth * j - 1.72, head, 3.44, h, '#e2e8e6')
+        }
         if (tall) {
           const sill = head + h - 22
           rect(left, sill - 1, w, 2, '#c5d0ce')

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { modernBlock, southernFacilities } from './estate'
+import { southGates } from './geumo'
 import { honorsGate } from './honors'
 import homes from '../../data/overrides/home-plans.json'
 import type { Building, Data, Point } from '../model'
@@ -406,10 +408,14 @@ export function residences(
   const k = buildingKit(data.height, obstacles),
     g = dwellingGlass()
   for (const b of data.city.buildings) {
-    if (b.home) courtBlock(k, g, b)
+    if (b.home) {
+      if (b.group === 11) courtBlock(k, g, b)
+      else modernBlock(k, g, b)
+    } else if (b.group === 12 && b.finish) southernFacilities(k, b)
     else if (b.group === 11 && b.finish) residentsHall(k, b)
   }
   honorsGate(k)
+  southGates(k)
   g.finish(parent, materials, low)
   k.finish(parent, 'housing', materials)
 }
