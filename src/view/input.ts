@@ -4,6 +4,7 @@ export function inputs(
   canvas: HTMLCanvasElement,
   c: Explorer,
   tap: (x: number, y: number, double: boolean) => void,
+  target: (ev: PointerEvent) => (() => void) | undefined,
 ) {
   function direction(name: string) {
     const toggle = document.querySelector<HTMLInputElement>('#flip-' + name)!
@@ -26,6 +27,7 @@ export function inputs(
   const panX = direction('pan')
   const touches = new Map<number, { x: number; y: number }>()
   const held = new Set<string>()
+  let follow: (() => void) | undefined
   let panning = false,
     dist = 0,
     prevTap = -1e6,
@@ -45,7 +47,8 @@ export function inputs(
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
     dist = touches.size === 1 ? 0 : 20
     panning = secondary || e.shiftKey
-    if (panning) prevTap = -1e6
+    follow = touches.size === 1 && !panning ? target(e) : undefined
+    if (panning || follow) prevTap = -1e6
   }
   canvas.onpointermove = (e) => {
     const t = touches.get(e.pointerId)
@@ -63,13 +66,16 @@ export function inputs(
       const after = pair()
       if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, after.x, after.y)
       if (touches.size === 2) c.pan((after.x - before.x) * panX(), after.y - before.y)
-    } else if (panning && (!c.inside || c.mode === 'drone' || c.mode === 'walk'))
+    } else if (panning && (!c.inside || c.mode === 'drone' || (c.mode === 'walk' && !c.pedestrian)))
       c.dragMove(dx * panX(), dy)
     else c.orbit(dx * orbitX(), dy)
   }
   canvas.onpointerup = (e) => {
     if (!touches.delete(e.pointerId)) return
-    if (dist < 5 && !panning) {
+    const run = follow
+    follow = undefined
+    if (!c.drag && dist < 3 && !panning) {
+      if (run) return run()
       const now = performance.now(),
         double = now - prevTap < 330 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 28
       tap(e.clientX, e.clientY, double)
@@ -148,6 +154,7 @@ export function inputs(
     }
   }
   const reset = () => {
+    follow = undefined
     lift.clear()
     release()
     prevTap = -1e6

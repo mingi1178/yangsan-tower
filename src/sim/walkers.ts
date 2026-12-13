@@ -60,7 +60,7 @@ export function people(network: Network) {
         const color = Math.floor(9 * rnd())
         const coat = Math.floor(5 * rnd())
         const phase = rnd()
-        return { way, start, scale, color, coat, phase }
+        return { id: `person-${way.id}-${j}`, way, start, scale, color, coat, phase }
       })
     })
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { status } from './ui/status'
+import { followPicker } from './view/pick'
 import { Repaint } from './view/repaint'
 import { loadData } from './model'
 import { riverReflection } from './world/reflection'
@@ -21,7 +22,8 @@ function fallback(reason: string) {
   el('.hud').hidden = true
   canvas.hidden = true
   el('#fallback').hidden = false
-  el('#fallback').classList.remove('loading')
+  const poster = el<HTMLImageElement>('#fallback img')
+  if (!poster.hasAttribute('src')) poster.src = import.meta.env.BASE_URL + 'scene/overview.webp'
   document.body.removeAttribute('data-ready')
   document.body.toggleAttribute('data-failed', true)
   for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close()
@@ -65,34 +67,26 @@ async function start() {
   const explorer = new Explorer(c, world)
   const day = new Environment(world, renderer, c, explorer)
   const reflections = riverReflection(renderer, world, day, explorer, low)
-  const controls = inputs(canvas, explorer, (x, y, double) => {
-    if (explorer.inside) return
-    if (!double) {
-      const pick = c.pick(x, y, [world.fleet.group])
-      const v = world.fleet.fromHit(pick)
-      explorer.picked = ''
-      if (v?.canFollow) {
-        const staticHit = c.pick(x, y, [world.buildings, world.landmark.group, world.plant.group])
-        if (!staticHit || staticHit.distance > pick.distance) {
-          explorer.picked = v.id
-          explorer.changed()
-          return
-        }
+  const picker = followPicker(canvas, explorer)
+  const controls = inputs(
+    canvas,
+    explorer,
+    (x, y, double) => {
+      if (explorer.inside) return
+      if (!double) {
+        if (c.preset !== 'tower' && c.pick(x, y, [world.landmark.group])) explorer.select('tower')
+        return
       }
-      if (c.preset !== 'station' && world.train && c.pick(x, y, [world.train.group]))
-        explorer.select('station')
-      else if (c.preset !== 'tower' && c.pick(x, y, [world.landmark.group])) explorer.select('tower')
-      return
-    }
-    explorer.picked = ''
-    const hit = c.pick(x, y, [
-      data.tower,
-      world.buildings,
-      data.terrain,
-      world.scene.getObjectByName('rivers')!,
-    ])
-    if (hit) c.focus(hit.point)
-  })
+      const hit = c.pick(x, y, [
+        data.tower,
+        world.buildings,
+        data.terrain,
+        world.scene.getObjectByName('rivers')!,
+      ])
+      if (hit) c.focus(hit.point)
+    },
+    picker.capture,
+  )
   explorer.reset = controls.reset
   canvas.addEventListener('webglcontextlost', controls.reset)
   const select = (id: string) => explorer.select(id)
@@ -158,6 +152,7 @@ async function start() {
       controls.tick(dt)
       explorer.tick(dt)
       day.update(dt)
+      picker.hover(now)
       update()
       syncUI()
       syncDay()
@@ -218,7 +213,19 @@ async function start() {
   }
   if (import.meta.env.DEV || import.meta.env.MODE === 'test')
     Object.assign(window, {
-      ys: { c, world, renderer, data, controls, select, explorer, day, reflections, setQuality },
+      ys: {
+        c,
+        world,
+        renderer,
+        data,
+        controls,
+        select,
+        explorer,
+        day,
+        reflections,
+        setQuality,
+        picker,
+      },
     })
   await frame()
   draw(performance.now())

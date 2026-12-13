@@ -28,7 +28,10 @@ export class Explorer {
   readonly drone: Drone
   readonly tour: Tour
   private heading = 0
-  picked = ''
+  private strideYaw = 0
+  get pedestrian() {
+    return this.mode === 'walk' ? this.world.crowd.byId.get(this.tracking) : undefined
+  }
   get car() {
     return this.world.traffic.find(this.tracking)
   }
@@ -84,22 +87,25 @@ export class Explorer {
   }
   async enter(mode: External, choice = '') {
     const train = this.world.train
-    if (mode === 'rail' && !train?.run.canFollow(this.world.sim.alpha))
+    if (
+      mode === 'rail' &&
+      (!train?.run.canFollow(this.world.sim.alpha) || (choice && choice !== train.run.id))
+    )
       return this.notice('다음 열차를 기다려 주세요.')
     if (mode === 'tour' && !this.tour.validate()) {
       this.notice('투어 경로에 장애물이 있어 출발할 수 없습니다.')
       return
     }
-    if (mode === 'walk' && !this.walker.start(choice)) return
+    const person = mode === 'walk' ? this.world.crowd.byId.get(choice) : undefined
+    if (mode === 'walk' && !person && !this.walker.start(choice)) return
     const traffic = this.world.traffic
     const target =
       mode === 'rail'
         ? train!.run.id
         : mode === 'drive'
-          ? choice || this.picked || traffic.choices()[0]?.car?.id || ''
-          : ''
+          ? choice || traffic.choices()[0]?.car?.id || ''
+          : (person?.id ?? '')
     if (mode === 'drive' && !traffic.find(target)?.canFollow) {
-      this.picked = ''
       this.notice('선택한 차량이 구간을 벗어났습니다.')
       this.changed()
       return
@@ -125,7 +131,6 @@ export class Explorer {
       return
     }
     if (mode === 'drive' && !traffic.find(target)?.canFollow) {
-      this.picked = ''
       this.notice('선택한 차량이 구간을 벗어났습니다.')
       this.changed()
       return
@@ -134,8 +139,7 @@ export class Explorer {
     this.reset()
     this.tracking = target
     this.world.fleet.select(mode === 'drive' ? target : '')
-    this.picked = ''
-    if (mode === 'walk') this.walker.place(choice)
+    if (mode === 'walk' && !person) this.walker.place(choice)
     if (mode === 'drone') this.drone.place()
     if (mode === 'tour') this.tour.start(reduced())
     this.mode = mode
@@ -180,7 +184,6 @@ export class Explorer {
     this.mode = 'diorama'
     this.tracking = ''
     this.world.fleet.select('')
-    this.picked = ''
     this.phase = 'done'
     this.poseFrom = undefined
     if (m) {
@@ -205,7 +208,6 @@ export class Explorer {
     this.changed()
   }
   select(id: string) {
-    this.picked = ''
     if (this.inside || this.pending) this.exit()
     this.reset()
     this.c.go(id)
@@ -245,6 +247,10 @@ export class Explorer {
   zoom(k: number, x?: number, y?: number) {
     if (this.mode === 'tour') return this.exit()
     this.interrupt()
+    if (this.pedestrian) {
+      this.distance = clamp(this.distance * k, 0.68, 2.35)
+      return
+    }
     if (this.mode === 'drone') return this.drone.dolly(k, this.c.perspective)
     if (!this.inside) this.c.zoom(k, x, y)
     else if (this.mode === 'drive') this.distance = clamp(this.distance * k, 0.65, 2.6)
@@ -272,7 +278,7 @@ export class Explorer {
     if (!this.inside) return this.c.orbit(dx, dy)
     this.idle = 0
     // An orbit moves the eye around a subject. A look-around turns in place.
-    const orbiting = this.mode === 'rail' || this.mode === 'drive'
+    const orbiting = this.mode === 'rail' || this.mode === 'drive' || this.pedestrian
     this.rotation += dx * (orbiting ? 0.0049 : -0.0049)
     if (dy !== 0) this.autoTilt = false
     this.tilt = clamp(
@@ -286,7 +292,37 @@ export class Explorer {
       this.drone.step(forward, right, up, this.heading + this.rotation, dt, fast)
       if (this.autoTilt && up) this.lookDown()
     }
-    if (this.mode === 'walk') this.walker.move(forward, right, dt, this.walker.heading + this.rotation)
+    if (this.mode === 'walk' && !this.pedestrian)
+      this.walker.move(forward, right, dt, this.walker.heading + this.rotation)
+  }
+  private stroll(dt: number) {
+    const person = this.pedestrian!
+    const sim = this.world.sim
+    const pose = person.way.sample(person.start + person.way.speed * (sim.elapsed + sim.remainder))
+    const a = Math.atan2(pose.dx, -pose.dz)
+    const difference = a - this.strideYaw
+    this.strideYaw = this.snap
+      ? a
+      : this.strideYaw +
+        Math.atan2(Math.sin(difference), Math.cos(difference)) * (1 - Math.exp(-6 * dt))
+    this.snap = false
+    const yaw = this.strideYaw + this.rotation
+    const p = this.c.perspective
+    const anchor = this.forward.set(pose.x, pose.y + 1.08 * person.scale, pose.z)
+    const back = 3.94 * this.distance
+    const eye = this.chaseEye
+      .set(
+        -Math.sin(yaw) * back,
+        Math.max(0.05, (1.12 + this.tilt * 2.65) * Math.sqrt(this.distance)),
+        Math.cos(yaw) * back,
+      )
+      .add(anchor)
+    const clear = this.world.obstacles.sweep(anchor, eye, 0.19)
+    if (clear < 1) eye.lerpVectors(anchor, eye, Math.max(0, clear - 0.035))
+    if (eye.distanceToSquared(anchor) < 1.24)
+      return this.exit('보행자가 가려져 디오라마로 돌아왔습니다.')
+    p.position.copy(eye)
+    p.lookAt(anchor)
   }
   private walk() {
     const p = this.c.perspective
@@ -446,6 +482,7 @@ export class Explorer {
       }
       this.follow(f, dt)
     } else if (this.mode === 'deck') this.deck()
+    else if (this.pedestrian) this.stroll(dt)
     else if (this.mode === 'walk') this.walk()
     else if (this.mode === 'drone') {
       const fov = 55 + 10 * clamp((0.8 - c.perspective.aspect) * 3, 0, 1)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Traffic, Vehicle, vehicles, paints } from '../sim/traffic'
+import { Traffic, vehicles, paints } from '../sim/traffic'
 import { Batch, ink, TAU } from './batch'
 import { canvasMap } from './architecture'
 import type { Point } from '../model'
@@ -541,10 +541,13 @@ export function cars(parent: T.Scene, traffic: Traffic) {
       }
     }
   }
-  const fromHit = (hit?: T.Intersection | null): Vehicle | undefined => {
-    if (!hit || hit.instanceId === undefined) return
-    const fleet = groups.find((g) => g.mesh === hit.object)
-    return fleet && traffic.find(fleet.ids[hit.instanceId])
+  const visitBodies = (visit: (id: string, matrix: T.Matrix4, kind: number) => void) => {
+    for (const [k, g] of groups.entries()) {
+      for (let i = 0; i < g.mesh.count; i++) {
+        g.mesh.getMatrixAt(i, matrix)
+        visit(g.ids[i], matrix, k % 4)
+      }
+    }
   }
-  return { group, night, update, fromHit, select: (id: string) => (selected = id) }
+  return { group, night, update, visitBodies, select: (id: string) => (selected = id) }
 }

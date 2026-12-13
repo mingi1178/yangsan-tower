@@ -145,6 +145,8 @@ function simple() {
 
 export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
   const walkers = people(network)
+  const byId = new Map(walkers.map((w) => [w.id, w]))
+  const visible = walkers.map((w) => ({ walker: w, position: new T.Vector3(), shown: false }))
   const group = new T.Group()
   group.name = 'promenade'
   scene.add(group)
@@ -234,7 +236,9 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
     group.visible = field || span < 1460
     if (!group.visible) return
     for (const p of parts) p.count = 0
-    for (const w of walkers) {
+    for (const item of visible) {
+      const w = item.walker
+      item.shown = false
       const d = w.way.speed * time
       const pose = w.way.sample(w.start + d)
       x = pose.x
@@ -242,6 +246,8 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
       z = pose.z
       const dist = (eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2
       if (dist > (field ? 440 * 440 : (span + 270) ** 2) || (field && dist < 0.71)) continue
+      item.shown = true
+      item.position.set(x, y, z)
       dx = pose.dx * w.scale
       dz = pose.dz * w.scale
       const top = tops[w.color],
@@ -290,5 +296,5 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
       }
     }
   }
-  return { walkers, group, update }
+  return { walkers, group, update, visible, byId }
 }

@@ -128,10 +128,9 @@ export function fieldUI(e: Explorer) {
   playState.onclick = () => {
     sim.rate = sim.rate === 1 ? 2 : sim.rate === 2 ? 0.5 : 1
   }
-  const available = (v: Vehicle | undefined): Action => {
+  const available = (): Action => {
     if (e.inside) return ''
     if (e.pending) return 'pending'
-    if (v) return 'drive'
     switch (c.preset) {
       case 'tower':
         return 'deck'
@@ -158,24 +157,18 @@ export function fieldUI(e: Explorer) {
       playState.textContent = rate + '×'
       playState.setAttribute('aria-label', '교통 배속 변경, 현재 ' + rate + '배')
     }
-    let v = e.picked ? w.traffic.find(e.picked) : undefined
-    if (e.picked && !v?.canFollow && !e.pending) {
-      v = undefined
-      e.picked = ''
-      e.notice('선택한 차량이 구간을 벗어났습니다.')
-    }
-    const value = available(v)
-    if (value + e.picked !== key) {
+    const value = available()
+    if (value !== key) {
       current = value
-      key = value + e.picked
+      key = value
       actions.hidden = !value
       actions.toggleAttribute('data-retry', value === 'retry')
       action.disabled = value === 'wait'
       more.hidden = true
       if (value) {
         const [node, str] = start[value]
-        icon(action, v && value === 'drive' ? vehicleIcon(v) : node)
-        action.append(v && value === 'drive' ? v.model.type + ' 따라가기' : str)
+        icon(action, node)
+        action.append(str)
         if (value === 'deck' || value === 'drive' || value === 'walk') {
           const deck = value === 'deck'
           more.hidden = deck && !e.walker.start('lobby')
@@ -185,20 +178,32 @@ export function fieldUI(e: Explorer) {
       }
     }
     const active =
-      e.mode === 'walk' ? e.mode + e.walker.lobby : e.mode === 'drive' ? e.mode + e.tracking : e.mode
+      e.mode === 'walk'
+        ? e.mode + (e.tracking || e.walker.lobby)
+        : e.mode === 'drive'
+          ? e.mode + e.tracking
+          : e.mode
     if (previous !== active) {
       const field = e.inside
       previous = active
       document.body.dataset.mode = e.mode
+      document.body.toggleAttribute('data-stroll', !!e.pedestrian)
       document.body.toggleAttribute('data-field', field)
       bar.hidden = !field
       north.hidden = field
       align.hidden = !field || e.mode === 'tour'
-      zoom.hidden = e.mode === 'deck' || e.mode === 'walk' || e.mode === 'tour'
+      zoom.hidden = e.mode === 'deck' || (e.mode === 'walk' && !e.pedestrian) || e.mode === 'tour'
       sub.textContent = ''
       if (e.mode === 'deck') {
         fieldName.textContent = '양산타워 전망대'
         sub.textContent = '6층 홍보관  ·  지상 120 m'
+      } else if (e.pedestrian) {
+        fieldName.textContent = '보행자 추적'
+        sub.textContent =
+          (e.pedestrian.way.id === 'walk-1381404489' ? '양산천 보행교' : '산책로') +
+          '  ·  ' +
+          (e.pedestrian.way.speed * 3.6).toFixed(1) +
+          ' km/h'
       } else if (e.mode === 'walk') {
         fieldName.textContent = e.walker.lobby ? '입구 광장' : '양산천 산책'
         sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
@@ -218,7 +223,7 @@ export function fieldUI(e: Explorer) {
           : `${e.tour.chapter + 1} / 3  ·  ${e.tour.name}`
       if (sub.textContent !== str) sub.textContent = str
     }
-    if (e.mode === 'walk' && !e.walker.lobby) {
+    if (e.mode === 'walk' && !e.pedestrian && !e.walker.lobby) {
       const place = e.walker.footbridge ? '양산천 보행교' : '강변 둑길'
       if (sub.textContent !== place) sub.textContent = place
     }
@@ -252,7 +257,7 @@ export function fieldUI(e: Explorer) {
   e.changed = refresh
   window.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return
-    if (event.key === 'Escape' && (e.inside || e.pending || e.picked)) {
+    if (event.key === 'Escape' && (e.inside || e.pending)) {
       event.preventDefault()
       leave()
       return

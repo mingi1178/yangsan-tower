@@ -108,7 +108,7 @@ export class Obstacles {
     }
   }
   /** Earliest contact fraction for a thick segment against static solids. */
-  sweep(a: Vector3, b: Vector3, r = 0.25) {
+  sweep(a: Vector3, b: Vector3, r = 0.25, sightLine = false) {
     const dx = b.x - a.x,
       dy = b.y - a.y,
       dz = b.z - a.z
@@ -138,7 +138,8 @@ export class Obstacles {
         const slots = this.grid.get(cell(i, j))
         if (!slots) continue
         for (const h of slots) {
-          if (h.mark === this.tag) continue
+          // The wire envelope blocks camera travel, but it is mostly air.
+          if (h.mark === this.tag || (sightLine && h.kind === 'catenary')) continue
           h.mark = this.tag
           const x = a.x - h.x,
             z = a.z - h.z

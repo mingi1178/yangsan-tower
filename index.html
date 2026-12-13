@@ -21,8 +21,8 @@
         <button id="info" class="round" aria-label="관람 안내와 출처" title="관람 안내와 출처"></button>
       </header>
       <div id="spinner" class="glass" role="status"><i></i><span>장면 정보 확인 중</span></div>
-      <section id="fallback" class="loading">
-        <img src="./scene/overview.webp" alt="양산타워와 양산천, 남양산역 일대의 디오라마 전경" />
+      <section id="fallback" hidden>
+        <img alt="양산타워와 양산천, 남양산역 일대의 디오라마 전경" />
         <article class="glass">
           <h2>양산타워 일대</h2>
           <p>두 물길과 도시철도 사이로 160 m 높이의 양산타워가 솟아 있어요.</p>
@@ -31,6 +31,7 @@
         </article>
       </section>
       <section class="hud" hidden aria-label="관람 도구">
+        <div id="follow-target" hidden aria-hidden="true"><span></span></div>
         <button id="issue" class="glass" hidden></button>
         <div id="skybar">
           <button id="climate" class="glass" aria-haspopup="dialog" title="시간과 계절">
@@ -183,6 +184,11 @@
         </dd>
         <dt>걷기</dt>
         <dd>W A S D 키, 왼쪽 스틱, 우클릭 또는 휠 버튼 드래그로 산책로와 광장을 걷습니다.</dd>
+        <dt>바로 추적</dt>
+        <dd>
+          차량, 열차, 보행자를 클릭하거나 탭하면 따라갑니다. 드래그로 둘러보고 휠로 거리를 조절합니다.
+          Esc 또는 돌아가기로 종료합니다.
+        </dd>
         <dt>차량 추적</dt>
         <dd>
           이동하는 차를 누르거나 나들목에서 차량을 고릅니다. 휠 또는 두 손가락으로 거리를 바꿉니다.

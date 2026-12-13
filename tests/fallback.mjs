@@ -3,6 +3,28 @@ import assert from 'node:assert/strict'
 const b = await launch()
 try {
   const page = await b.newPage({ viewport: { width: 390, height: 844 } })
+  const loading = await b.newPage({ viewport: { width: 1140, height: 726 } })
+  const posters = []
+  loading.on('request', (r) => {
+    if (r.url().endsWith('/overview.webp')) posters.push(r.url())
+  })
+  let release
+  const gate = new Promise((r) => {
+    release = r
+  })
+  await loading.route('**/scene/manifest.json', async (r) => {
+    await gate
+    await r.continue()
+  })
+  await loading.goto(url, { waitUntil: 'domcontentloaded' })
+  await loading.waitForSelector('#spinner')
+  assert.equal(await loading.isVisible('#fallback'), false)
+  await loading.screenshot({ path: 'work/shots/startup.png' })
+  release()
+  await loading.waitForSelector('body[data-ready="true"]')
+  assert.deepEqual(posters, [])
+  assert.equal(await loading.isVisible('#spinner'), false)
+  await loading.close()
   await page.addInitScript(() => {
     if (sessionStorage.getItem('interrupted') === 'yes') return
     const old = HTMLCanvasElement.prototype.getContext
