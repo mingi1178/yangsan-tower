@@ -21,6 +21,10 @@ const relative = new Set([
   'aerial',
 ])
 const sites = {
+  'sinju-air': [1440, 900, -629, 91, -599, -0.690943, -0.916647, 897],
+  'sinju-arm': [1440, 900, -706.34, 5.68, -680.15, 2.307523, 0.032557, 944],
+  'sinju-approach': [1440, 900, -722.5, 5.32, -597.5, 0.799751, 0.00406, 1140],
+  'sinju-schoolbus': [1440, 900, -741.22, 12.2, -724.25, -0.840151, -0.131931, 824],
   'bus-exit3': [1440, 900, -454, 34, 31, 2.976444, -1.393764, 725],
   'bus-stairs3': [1440, 900, -451, 1.994, 45, 1.030377, -0.025205, 750],
   'station-zebra': [1440, 900, -469.3, 2.121, 24.8, 2.690801, -0.023441, 904],
@@ -477,6 +481,19 @@ try {
     w.beyond.toggle(true)
     w.terrain.base.visible = false
   })
+  if (process.env.TURN) {
+    await p.evaluate((id) => {
+      const w = ys.world
+      w.sim.paused = true
+      for (let i = 0; i < 13000; i++) {
+        if (w.traffic.active.some((v) => v.bus && v.lane.id === id && v.s >= v.lane.length * 0.46))
+          return
+        w.sim.update(0.05)
+        w.sim.elapsed += 0.05
+      }
+      throw new Error('해당 구간을 통과하는 버스가 없습니다.')
+    }, process.env.TURN)
+  }
   if (process.env.CROSSING) {
     await p.evaluate((elapsed) => {
       const w = ys.world

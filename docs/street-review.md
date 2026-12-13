@@ -35,7 +35,7 @@
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
-- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [남양산역을 포함한 44곳](#3차--범어로와-남양산역)의 승하차를 확인했다.
+- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [신주로를 포함한 48곳](#4차--신주로와-삽량로)의 승하차를 확인했다.
 - [x] **M04 도시철도 · 부산 2호선** — [전동차](../src/world/train.ts), [운행](../src/sim/train.ts), [남양산역](../src/world/railway.ts). 6량, 칸당 중심 간격 17.5 m다. 전두부와 후미, 띠 색, 행선 표시, 출입문과 대차, 연결부와 지붕 설비를 비교한다. 곡선 선로, 역 진입·정차·재출발, 승강장 간격과 야간 조명, 편성이 밖으로 나갈 때의 추적 해제를 확인한다.
 
 ### 이동수단 검수 방법
@@ -117,3 +117,10 @@
 - [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)과 [역사](building-review.md#04-남양산역과-역-뒤-건물)를 대조했다. 3번 출입구에 도로가 닿았던 [기존 배치](verification/m4-before-bus-exit3.webp)를 [보도와 횡단보도가 이어지는 형태](verification/m4-bus-exit3.webp)로 고쳤다. 대기 지점에 걸린 자전거 거치대 두 줄을 남쪽으로 옮겼다. [거리에서 본 문 앞](verification/m4-before-bus-stairs3.webp)에 약 3.2 m 폭의 [보도와 점자블록](verification/m4-bus-stairs3.webp)을 만들었다. 메기로 중심선은 삼거리에서 서쪽으로 약 3 m 보정했고, 보도 폭과 높이, [야간 출입구 조명](verification/m4-nt-bus-stairs3.webp)은 모델 추정이다.
 - [역 앞 삼거리](verification/m4-nt-bus-miracle.webp)는 [보행 신호](verification/m4-station-pole.webp)와 [낮](verification/m4-station-pedestrian.webp)·[저녁](verification/m4-nt-station-zebra.webp)의 횡단을 함께 본다. 차량 후미가 교차로를 완전히 벗어나고 건널 시간이 충분할 때만 [보행자](../src/sim/crossing.ts)가 출발한다. 순서와 시간은 모의 설정이다. [10분 검증](../tests/traffic.test.ts)에서 보행자 7,568단계의 최소 차체 여유는 2.45 m였다. 차량 유입 종료 후에는 남은 거리, 신호 횟수와 정차 수로 도착 기한을 계산하고 90초를 넘는 연속 정지를 따로 검사한다.
 - [8시간 모의 운행](verification/m4-beomeo-flow.json)에서 삼거리 3,108회 포함 총 125,416회 교차로를 지났다. 30분마다 집계한 차량은 355~381대, 순간 최대 404대, 최장 정지는 59.9초다. 신호 위반과 급제동은 없었다. [정류장 검사](../tests/buses.test.ts)에서 191회 승하차를 확인했고 [경로 검사](../tests/bus-routes.mjs)는 보행자의 무릎·가슴·눈높이에서도 시설물과의 접촉을 확인한다.
+
+### 4차 · 신주로와 삽량로
+
+- [신주중학교·반도유보라1차](verification/m4-jhs-bus-kerb.webp) 3392와 [맞은편](verification/m4-uba-bus-kerb.webp) 3394, [황산우체국·우남퍼스트빌](verification/m4-post-bus-kerb.webp) 4484와 [맞은편 야간](verification/m4-wp-bus-kerb.webp) 4485를 [시 정류장 순서](review/bus-stops.md)에 맞춰 연결했다. 21번은 양방향, 1300번은 신주로에서 삽량로로, 1500번은 삽량로에서 신주로로 운행하는 구간이다. 10·11번의 삽량로 직진도 유지했다. 노선마다 실제 사용하는 차종과 배차 시각은 반영하지 않았다.
+- [기존 교차로](verification/m4-before-sinju-air.webp)에서 노면의 흰색 정지선과 파란색 정차 구획을 비교했다. 4484의 구획이 선을 넘어가서 모델의 [정류장](verification/m4-post-bus-top.webp)을 신주로 시점 쪽으로 2.9 m 옮겼다. [학교 앞 도로](verification/m4-sinju-schoolbus.webp)의 보도, 노면과 승하차 구획, 중앙선을 눈으로 확인했다. [야간](verification/m4-night-sinju-air.webp)에는 [신호등과 횡단보도](verification/m4-night-sinju-arm.webp)가 함께 보이도록 조명 위치를 잡았다.
+- [신주로 좌회전](verification/m4-sinju-left-sinju-air.webp)·[우회전](verification/m4-sinju-right-sinju-air.webp), [삽량로 좌회전](verification/m4-sap-left-sinju-air.webp)·[우회전](verification/m4-sap-right-sinju-air.webp)과 [지상 시야](verification/m4-sap-right-sinju-approach.webp)를 확인했다. `TURN=sinju-left node tests/facility.mjs sinju-air`로 모의 운행에서 회전 중인 버스를 찾는다. [정지선과 신호](../pipeline/sinju_flow.py)의 간격과 현시는 추정했다.
+- 신호가 황색일 때 앞차가 비켜도 멈춰 있던 차는 출발하지 않도록 보정했다. [8시간 모의 운행](verification/m4-sinju-flow.json)은 이 교차로에서 6,668회, 전체 131,573회 통과했다. 순간 최대 422대와 최장 정지 61.6초를 기록했고 급제동과 신호 위반은 없었다. [승하차](../tests/buses.test.ts) 219회, [버스 경로](../tests/bus-routes.mjs) 810,018구간과 [차량 추적](../tests/chase.mjs) 636,434시점도 확인했다.

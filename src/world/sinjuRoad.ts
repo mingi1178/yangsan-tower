@@ -123,10 +123,10 @@ export function sinjuWalk(
       poles.cylinder(...edge(s, t, -0.14), 0.108, 2.26, 0x615440, 7, 0.078)
       obs.add('tree', edge(s - 0.063, t), edge(s + 0.063, t), 0.381, 0, 2.8)
     }
+    const stops = (r.platforms ?? []).filter((p) => p.side === side)
     for (let s = 24 + side * 2.71; s < path.length - 5; s += 34.3) {
-      const stops = side > 0 ? [163.1, 305] : [173, 363.8]
       if (
-        stops.some((x) => Math.abs(s - x) < 9.5) ||
+        stops.some((p) => Math.abs(s - p.sM) < 9.5) ||
         site.crossings.some((x) => Math.abs(s - x) < 3.23)
       )
         continue

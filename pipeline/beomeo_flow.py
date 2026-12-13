@@ -76,7 +76,7 @@ def junctions(d, lanes, zone):
     zone(
         "beomeo-sap",
         [
-            *crossing(d, lanes, sap, ("sapa", "sapb"), 15.7, "main"),
+            *crossing(d, lanes, sap, ("sap-in", "sap-out"), 15.7, "main"),
             *crossing(d, lanes, sap, side, 16.8, "side"),
         ],
         [(30, "main"), (3, ""), (20, "side"), (3, "")],

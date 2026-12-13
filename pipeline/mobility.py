@@ -4,14 +4,21 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 
 import numpy as np
 
-from . import beomeo_flow, buses, fountain, resident, seoksan_flow, tower_site
+from . import (
+    beomeo_flow,
+    buses,
+    fountain,
+    resident,
+    seoksan_flow,
+    sinju_flow,
+    tower_site,
+)
 from .lanes import bend, clean, connect, corner, cut, project
 from .profiles import (
     BIKE_ROUTES,
     EAST,
     NORTH,
     RIVER,
-    SAPRYANG,
     SOUTH,
     WALKS,
     WEST,
@@ -192,14 +199,11 @@ def build_network(d, rows, rail):
 
     # Through corridors. Direction-specific offsets do not change the
     # reference elevation of a bridge or trigger a turn at a projection.
-    for prefix, ids, name, side, v, interval in [
-        ("sap", SAPRYANG, "삽량로", 2.24, 12, 9.7),
-        ("over", (170417863, 170417861), "금오로 고가", 2.12, 15.6, 9.7),
-    ]:
-        for letter, sign in [("a", 1), ("b", -1)]:
-            key = prefix + letter
-            add(key, route(ids, sign * side)[::sign], ids, v, [], name)
-            entry(key, interval)
+    sinju_flow.connect_district(d, route, add, entry, zone)
+    over = (170417863, 170417861)
+    for key, sign in [("overa", 1), ("overb", -1)]:
+        add(key, route(over, sign * 2.12)[::sign], over, 15.6, [], "금오로 고가")
+        entry(key, 9.7)
 
     # The two approaches to the tower share the riverside route with
     # the Seoksan school loop. Keep the Yangju fork on the north link.

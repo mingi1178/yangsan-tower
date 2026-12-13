@@ -77,7 +77,7 @@ try {
             check()
           }
           if (['exit-w', 'rivera', 'ne1', 'sapa'].includes(lane.id) && !kind) {
-            car.d = car.previous = { 'exit-w': 635, rivera: 1340, ne1: 622, sapa: 1610 }[lane.id]
+            car.d = car.previous = { 'exit-w': 635, rivera: 1340, ne1: 622, sapa: 1138.3 }[lane.id]
             snap = true
             car.speed = 0
             for (let i = 0; i < fps * 2; i++) check()

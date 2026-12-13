@@ -17,7 +17,7 @@ const served = new Set(net.buses!.flatMap((s) => s.calls.map((c) => c.id)))
 
 test('service follows the right-hand platform and keeps both ends inside the kerb', () => {
   const sim = new Traffic(net, 0)
-  assert.equal(served.size, 44)
+  assert.equal(served.size, 48)
   const bands = new Map(
     (city.roads as Street[]).map((r) => [r.id, { centre: new Path(r.points), width: r.width * 0.5 }]),
   )

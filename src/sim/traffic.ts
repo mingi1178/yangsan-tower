@@ -392,6 +392,10 @@ export class Traffic {
       // stop after the last safe braking point.
       if (g.state === 'red' || v.yielding !== turn) v.yielding = undefined
       const canStop = distance >= 1.01 + (v.speed * v.speed) / 7.2
+      // A queue can leave a stationary vehicle closer to the bar than
+      // the nominal stopping margin. Do not launch it on amber when
+      // the tail of that queue finally clears the intersection.
+      if (g.signal && g.state === 'amber' && v.speed < 0.15) v.yielding = turn
       if (
         g.signal &&
         g.state !== 'red' &&
@@ -518,7 +522,7 @@ export class Traffic {
       pick('남양산IC', /^(exit-w|join-w)$/, 191),
       pick('강변로', /^rivera$/, 443),
       pick('교량', /^ne1$/, 482),
-      pick('시가지', /^sapa$/, 1350),
+      pick('시가지', /^sapa$/, 878.3),
       { name: bus?.bus?.label + ' 버스', car: bus },
     ].filter((e) => e.car)
   }

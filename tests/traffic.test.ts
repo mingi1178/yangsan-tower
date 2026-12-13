@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { Traffic, type Vehicle } from '../src/sim/traffic'
+import { Traffic, Vehicle } from '../src/sim/traffic'
 import { STEP } from '../src/sim/path'
 import type { Network } from '../src/model'
 const data: Network = JSON.parse(readFileSync('public/scene/mobility.json', 'utf8'))
@@ -226,4 +226,29 @@ test('station crossing waits for both approaches and declines a late start', () 
   west.tick(STEP)
   assert.equal(west.pose(0, 0).x, finish.x)
   assert.equal(west.pose(0, 0).z, finish.z)
+})
+
+test('a stationary queue at the bar does not restart on amber', () => {
+  const t = new Traffic(data, 0)
+  const car = new Vehicle(1, t.lanes.get('sinju-se')!, 0, 0, 1, () => 0.5)
+  const first = car.turns[0]
+  const signal = data.signals.find((s) => s.id === first.gate.zone)!
+  for (const phase of signal.phases) {
+    t.time += phase.seconds
+    if (phase.allow.includes(first.gate.id)) break
+  }
+  t.time -= 1.18
+  t.active.push(car)
+  const start = first.line - car.half - 0.84
+  car.speed = 0
+  car.d = car.previous = start
+  t.tick(STEP, false)
+  assert.equal(first.gate.state, 'amber')
+  for (let n = 0; n < 40; n++) t.tick(STEP, false)
+  assert.equal(first.gate.state, 'red')
+  assert.equal(car.d, start)
+  assert.equal(t.audit.hardBrakes, 0)
+  for (let n = 0; n < 2000 && car.nextGate === 0; n++) t.tick(STEP, false)
+  assert.equal(car.nextGate, 1)
+  assert.equal(first.gate.state, 'green')
 })

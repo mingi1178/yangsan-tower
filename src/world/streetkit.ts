@@ -230,26 +230,32 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const commercial = !beomeo && ['beomeo', 'beomgu', 'leaders'].includes(gate.zone)
     const local = lane.id.startsWith('yangju-')
     const sap = lane.id.startsWith('sap')
+    const sinju = lane.id === 'sinju-se'
+    const sinjuSite = gate.zone === 'sinju'
     const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
     const zebra = traffic.crossings.find((w) => w.gate === gate)
-    const [span, centre] = zebra
-      ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
-      : beomeo
-        ? [5.98, -0.819]
-        : schoolArm
-          ? [5.83, 1.045]
-          : bank
-            ? [4.9, 0.135]
-            : local
-              ? [5.55, 1.36]
-              : commercial
-                ? [9.74, 0.12]
-                : sap
-                  ? [9.43, 3.112]
-                  : [6.56, -1.64]
-    // Cheongun-ro's crosswalks and stop bars are part of sideCrossings.
-    if (!beomeo || gate.zone !== 'beomeo')
+    const [span, centre] = sinjuSite
+      ? sinju
+        ? [8.34, 2.345]
+        : [8.961, 2.435]
+      : zebra
+        ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
+        : beomeo
+          ? [5.98, -0.819]
+          : schoolArm
+            ? [5.83, 1.045]
+            : bank
+              ? [4.9, 0.135]
+              : local
+                ? [5.55, 1.36]
+                : commercial
+                  ? [9.74, 0.12]
+                  : sap
+                    ? [9.43, 3.112]
+                    : [6.56, -1.64]
+    // The dedicated street models already paint these stop bars.
+    if (!sinju && (!beomeo || gate.zone !== 'beomeo'))
       mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
     if (beomeo && gate.zone === 'beomeo-sap')
       for (let j = -6; j <= 6; j++) {
@@ -265,7 +271,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
     if (gate.zone === 'sapyang' || sap) {
       const shift = sap ? -2.24 : -4.92,
-        reach = sap ? 9.733 : span
+        reach = sinjuSite ? 9.272 : sap ? 9.733 : span
       for (let k = shift - reach; k < shift + reach - 0.2; k += 0.92)
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
@@ -299,25 +305,33 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
                       ? 6.086
                       : centre + span / 2 + 0.65
     const stand =
-      commercial || beomeo || shopping || sap || zebra || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
+      commercial || beomeo || shopping || sap || sinju || zebra || gate.zone.startsWith('yangju-')
+        ? 1.774
+        : 5.29
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
     poles.beam(
       a(stand, 6.31, u),
-      a(stand, 6.31, commercial ? -4.72 : sap ? -1.856 : centre - 2.55),
+      a(stand, 6.31, commercial ? -4.72 : sap || sinju ? -1.856 : centre - 2.55),
       0.144,
       steel,
     )
-    if (zebra) {
+    if (zebra || sinjuSite) {
       // A downlight fixed to the arm throws a pool on the crossing.
-      const foot = -zebra.offset
+      const foot = zebra ? -zebra.offset : 1.92
       poles.beam(a(stand, 6.31, foot), a(3.74, 6.15, foot), 0.096, steel)
       poles.box(...a(3.77, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
       lights.box(...a(3.77, 6.033, foot), 0.609, 0.044, 0.394, 0xfff4cf, ang)
       lamps.push({ bulb: a(3.77, 6.033, foot), height: 6.033 })
     }
-    for (const mid of commercial ? [-2.966, 2.86] : sap ? [0.041, 6.25] : [centre]) {
+    for (const mid of commercial
+      ? [-2.966, 2.86]
+      : sinjuSite
+        ? [0.02, 4.91]
+        : sap
+          ? [0.041, 6.25]
+          : [centre]) {
       poles.box(...a(stand - 0.05, 5.91, mid), 0.36, 0.648, 2.14, 0x1b2324, ang)
       for (const k of [-0.86, 0.86])
         poles.beam(a(stand - 0.06, 6.34, mid + k), a(stand - 0.06, 6.12, mid + k), 0.072, ink)
@@ -329,7 +343,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         bulbs.push({ gate, phase, pose })
       }
     }
-    if (commercial || beomeo || shopping || zebra) continue
+    if (commercial || beomeo || shopping || sinju || zebra) continue
     // Arrows run along the gradient of the incoming lane.
     for (const distance of [12, 40]) {
       const x = lane.at(gate.sM - distance),
@@ -349,7 +363,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     ['riverb', 493.12, '양산천   ↑', 'Yangsancheon'],
     ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
     ['east', 1045, '양산시청   ↑', 'City Hall'],
-    ['sapa', 1524, '양산역   ↶', 'Yangsan Station'],
+    ['sapa', 1052.3, '양산역   ↶', 'Yangsan Station'],
     ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
     ['north1', 380, '남양산IC   ↗', 'Nam-Yangsan'],
   ]

@@ -502,7 +502,7 @@ def test_bus_service_sources():
         for c in codes:
             assert line in BIS["stops"][str(c)]["lines"]
     assert {4544, 4737, 3393, 3396} <= visited
-    assert len(visited) == 44
+    assert len(visited) == 48
 
 
 def test_gangbyeon_footway_and_motor_bridge_landings():
@@ -527,3 +527,26 @@ def test_gangbyeon_footway_and_motor_bridge_landings():
         s = chain(p[:, [0, 2]])
         grade = np.diff(p[:, 1]) / np.diff(s)
         assert max(abs(grade[s[:-1] < 26])) < 0.06, i
+
+
+def test_sinju_junction():
+    from pipeline.profiles import SINJU_SITE
+    from pipeline.streets import road_line
+
+    junction = next(q for q in routes["junctions"] if q["id"] == "sinju")
+    moves = {m["enter"]: m for m in junction["movements"]}
+    assert set(moves) == {"sap-in", "sapb", "sinju-se"}
+    assert set(paths["sinju-se"]["next"]) == {"sinju-left", "sinju-right"}
+    assert paths["sinju-left"]["next"] == ["sapa"]
+    assert paths["sinju-right"]["next"] == ["sap-out"]
+    assert paths["sap-left"]["next"] == paths["sap-right"]["next"] == ["sinju-nw"]
+    road = next(r for r in city["roads"] if r["id"] == SINJU_SITE["way"])
+    bar = lines["sinju-se"].interpolate(moves["sinju-se"]["sM"])
+    location = road_line(road).project(bar)
+    assert abs(SINJU_SITE["crossings"][-2] - 4.826 - location) < 0.04
+    bay = next(p for p in road["platforms"] if p["id"] == 4484)
+    # Include paint half-widths at the front of the bay and at the bar.
+    outer = bay["sM"] + 6.85 + 0.056
+    assert SINJU_SITE["crossings"][3] - 4.826 - 0.212 > outer
+    for gate in moves.values():
+        assert set(gate["conflicts"]) == {g["id"] for g in moves.values() if g != gate}
