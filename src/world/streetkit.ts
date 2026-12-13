@@ -1,7 +1,8 @@
+import { cheongun, cheongunWalk } from './boulevard'
 import { tollGate } from './toll'
 import { screens } from './screens'
 import * as T from 'three'
-import { Batch, surface, random, pick } from './batch'
+import { Batch, surface, random, pick, ink as lensColor } from './batch'
 import type { Lamp } from './night'
 import { label, litSurface } from './signs'
 import { pavers, move, signedYaw, strip, length } from './transport'
@@ -22,7 +23,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   const rnd = random(6403),
     light = litSurface(0.04)
   const lamps: Lamp[] = []
-  const bulbs: { gate: Gate; material: T.MeshBasicMaterial; phase: string }[] = []
+  const bulbs: { gate: Gate; pose: T.Matrix4; phase: string; tint?: number }[] = []
   const signs = new T.Group()
   signs.name = 'wayfinding'
   const walks = new Set(
@@ -129,6 +130,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (!r.drive || r.tunnel) continue
+    if (r.id === cheongun) cheongunWalk(curb, poles, r, data.height)
     const hw = r.kind.startsWith('motorway')
     const freeway = r.kind === 'motorway'
     let step = 9
@@ -145,7 +147,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         const offset = s * (w / 2 + (r.raised ? -0.11 : 0.213))
         const A = move(a, angle, 0, 0, offset),
           B = move(b, angle, 0, 0, offset)
-        if (!r.raised) {
+        if (!r.raised && r.id !== cheongun) {
           curb.line(move(A, 0, 0, -0.35, 0), move(B, 0, 0, -0.35, 0), 0.324, 0.481, 0xb1afa4)
           const half = w / 2 + 1.36
           const x = move(a, angle, 0, -0.26, half * s),
@@ -201,33 +203,34 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const p = lane.at(gate.sM),
       ang = signedYaw(lane.at(gate.sM - 1), p)
     const a = (i: number, h: number, k: number) => move(p, ang, i, h, k)
-    const span = lane.id.startsWith('sap') ? 4.34 : 6.56
-    const centre = lane.id.startsWith('sap') ? 0 : -1.64
+    const commercial = ['beomeo', 'beomgu', 'leaders'].includes(gate.zone)
+    const span = commercial ? 9.74 : lane.id.startsWith('sap') ? 4.34 : 6.56
+    const centre = commercial ? 0.12 : lane.id.startsWith('sap') ? 0 : -1.64
     mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
     if (gate.zone === 'sapyang') {
       const shift = lane.id.startsWith('sap') ? -2.24 : -4.92
       for (let k = shift - span; k < shift + span - 0.2; k += 0.92)
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
-    const u = centre + span / 2 + 0.65
-    const q = a(5.29, 0, u)
+    const u = commercial ? 6.086 : centre + span / 2 + 0.65
+    const stand = commercial ? 1.774 : 5.29
+    const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
-    obs.add('signal', a(5.17, 0, u), a(5.41, 0, u), 0.25, -0.2, 6.5)
-    poles.beam(a(5.29, 6.31, u), a(5.29, 6.31, centre - 2.55), 0.144, steel)
-    poles.box(...a(5.24, 5.91, centre), 0.36, 0.648, 2.14, 0x1b2324, ang)
-    for (const k of [-0.86, 0.86])
-      poles.beam(a(5.23, 6.34, centre + k), a(5.23, 6.12, centre + k), 0.072, ink)
-    for (const [idx, phase] of ['red', 'amber', 'green'].entries()) {
-      const offset = centre + (idx - 1) * 0.65
-      poles.box(...a(4.947, 6.158, offset), 0.432, 0.074, 0.523, 0x15191b, ang)
-      const m = new T.MeshBasicMaterial({ color: 0x17232c })
-      const bulb = new T.Mesh(new T.SphereGeometry(0.204, 12, 8), m)
-      bulb.position.fromArray(a(5.028, 5.866, offset))
-      bulb.scale.set(0.39, 1, 1)
-      bulb.rotation.y = -ang
-      bulbs.push({ gate, material: m, phase })
-      signs.add(bulb)
+    obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
+    poles.beam(a(stand, 6.31, u), a(stand, 6.31, commercial ? -4.72 : centre - 2.55), 0.144, steel)
+    for (const mid of commercial ? [-2.966, 2.86] : [centre]) {
+      poles.box(...a(stand - 0.05, 5.91, mid), 0.36, 0.648, 2.14, 0x1b2324, ang)
+      for (const k of [-0.86, 0.86])
+        poles.beam(a(stand - 0.06, 6.34, mid + k), a(stand - 0.06, 6.12, mid + k), 0.072, ink)
+      for (const [idx, phase] of ['red', 'amber', 'green'].entries()) {
+        const offset = mid + (idx - 1) * 0.65
+        poles.box(...a(stand - 0.343, 6.158, offset), 0.432, 0.074, 0.523, 0x15191b, ang)
+        const pose = new T.Matrix4().makeRotationY(-ang).scale(new T.Vector3(0.39, 1, 1))
+        pose.setPosition(...a(stand - 0.262, 5.866, offset))
+        bulbs.push({ gate, phase, pose })
+      }
     }
+    if (commercial) continue
     // Arrows run along the gradient of the incoming lane.
     for (const distance of [12, 40]) {
       const x = lane.at(gate.sM - distance),
@@ -295,19 +298,33 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     'directions',
     false,
   )
+  // One draw for every lens in the city. Transfer colours only on a phase change.
+  const lenses = new T.InstancedMesh(
+    new T.SphereGeometry(0.204, 10, 7),
+    new T.MeshBasicMaterial(),
+    bulbs.length,
+  )
+  lenses.name = 'junction-signals'
+  bulbs.forEach(({ pose }, i) => lenses.setMatrixAt(i, pose))
+  signs.add(lenses)
   parent.add(signs)
   function update() {
-    for (const { material, gate, phase } of bulbs) {
-      material.color.setHex(
-        gate.state !== phase
+    for (let i = 0; i < bulbs.length; i++) {
+      const lamp = bulbs[i]
+      const tint =
+        lamp.gate.state !== lamp.phase
           ? 0x263233
-          : phase === 'red'
+          : lamp.phase === 'red'
             ? 0xff3125
-            : phase === 'green'
+            : lamp.phase === 'green'
               ? 0x21fa96
-              : 0xffbf28,
-      )
+              : 0xffbf28
+      if (lamp.tint === tint) continue
+      lenses.setColorAt(i, lensColor(tint))
+      lamp.tint = tint
+      lenses.instanceColor!.needsUpdate = true
     }
   }
+  update()
   return { light, bulbs, lamps, update }
 }

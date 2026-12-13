@@ -15,7 +15,9 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
   const facade = new Batch(),
     lettering = new Batch()
   const atlas = document.createElement('canvas')
-  const names = tile.members.filter((i) => data.city.buildings[i].name)
+  const names = tile.members.filter(
+    (i) => data.city.buildings[i].name && !hasCustomShell(data.city.buildings[i]),
+  )
   const rows = Math.max(1, Math.ceil(names.length / 4))
   atlas.width = low ? 512 : 1024
   atlas.height = rows * (low ? 48 : 80)

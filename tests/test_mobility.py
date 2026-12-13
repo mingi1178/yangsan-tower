@@ -109,3 +109,30 @@ def test_cycleways_match_paint_and_exclude_pedestrians():
             assert np.allclose(centre[-1], nxt[0], atol=0.001)
             centre = np.vstack([centre, nxt[1:]])
         assert np.allclose(centre, points, atol=0.001)
+
+
+def test_cheongun_signals_and_turn_pockets():
+    from pipeline.streets import road_line
+
+    roads = {r["id"]: r for r in city["roads"]}
+    r = roads[659444612]
+    axis = road_line(r)
+    assert r["lanes"] == 6 and r["width"] == 22.2
+    movements = {
+        j["id"]: j["movements"] for j in routes["junctions"] if j["kind"] == "signal"
+    }
+    for key, s, stop in [
+        ("beomeo", 77.5, 21.1),
+        ("leaders", 155.3, 6.65),
+        ("beomgu", 236.6, 21.1),
+    ]:
+        assert {m["enter"] for m in movements[key]} == {"west-out", "east"}
+        for m in movements[key]:
+            p = lines[m["enter"]].interpolate(m["sM"])
+            assert abs(axis.distance(p) - 5.82) < 0.14
+            d = stop if m["enter"] == "east" else -stop
+            assert abs(axis.project(p) - (s + d)) < 0.49
+            assert m["clearM"] == stop * 2
+    for i in (672601505, 229543651):
+        assert roads[i]["lanes"] == 4 and roads[i]["width"] == 12.9
+        assert any(flag & 8 == 0 for flag in roads[i]["edge"])

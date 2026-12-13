@@ -3,6 +3,8 @@
 import json
 
 import numpy as np
+import shapely as sh
+from shapely.affinity import rotate, translate
 
 from .ledger import DATA, schedules
 
@@ -24,6 +26,21 @@ def read_survey():
                         row["measured"] = not row.get("shared")
         rows[key] = dict(row, group=int(source.name[:2]))
     return rows
+
+
+def surveyed_shape(row, original=None):
+    """Local measured plan or centred box in east/south metres."""
+    if not row or "pad" not in row:
+        return original
+    x, z, *size = row["pad"]
+    if size:
+        w, d = size
+        outline = sh.box(-w / 2, -d / 2, w / 2, d / 2)
+    else:
+        outline = sh.Polygon(row["plan"])
+    if not outline.is_valid or outline.area < 1:
+        raise ValueError(f"Invalid reviewed outline {row}")
+    return translate(rotate(outline, row["degrees"], origin=(0, 0)), xoff=x, yoff=z)
 
 
 def apply_survey(building, row, samples):
@@ -52,4 +69,5 @@ def apply_survey(building, row, samples):
             "style": row["style"],
             "axis": round(np.deg2rad(row["degrees"]), 6),
             "roof": row["roof"],
+            **{k: row[k] for k in ("front", "accent") if k in row},
         }

@@ -3,9 +3,16 @@ import type { Point } from '../model'
 import { canvasMap } from './architecture'
 import { Batch, surface } from './batch'
 
-/** Bake small lettering into one sheet per district. Batches share the same
- * texture even when the panels have different dimensions and orientations. */
-export function signAtlas(size = 1024) {
+type DrawPanel = (a: Point, q: Point, r: Point, s: Point) => void
+type Atlas = {
+  panel: (width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) => DrawPanel
+  finish: (host: T.Object3D, name: string, brightness?: number) => void
+}
+
+/** Keep lettering legible on small screens without one texture per shop.
+ * Spill additional labels onto a fresh sheet instead of raising texture size. */
+export function signAtlas(size = 1024): Atlas {
+  let next: Atlas | undefined
   const b = new Batch()
   const sheet = document.createElement('canvas')
   sheet.width = sheet.height = size
@@ -18,7 +25,11 @@ export function signAtlas(size = 1024) {
       top = bottom
       left = 0
     }
-    if (top + height + 8 > size || width + 8 > size) throw new Error('안내판 크기 초과')
+    if (height + 8 > size || width + 8 > size) throw new Error('안내판 크기 초과')
+    if (top + height + 8 > size) {
+      next ??= signAtlas(size)
+      return next.panel(width, height, paint)
+    }
     const x = left + 4,
       y = top + 4
     ctx.save()
@@ -48,6 +59,7 @@ export function signAtlas(size = 1024) {
       )
   }
   function finish(host: T.Object3D, name: string, brightness = 0.19) {
+    next?.finish(host, name + '-more', brightness)
     if (!b.idx.length) return
     const map = canvasMap(sheet, false)
     const material = surface({
@@ -60,7 +72,7 @@ export function signAtlas(size = 1024) {
       polygonOffsetUnits: -2,
       alphaTest: 0.26,
     })
-    return b.add(host, material, name, false)
+    b.add(host, material, name, false)
   }
   return { panel, finish }
 }

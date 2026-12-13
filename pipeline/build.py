@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
-from . import civic, tower_site
+from . import civic, downtown, tower_site
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -83,7 +83,7 @@ def parking(lots, roads, t, shapes):
         and w.id not in TRAINING
         and w.id not in civic.LOTS
     )
-    for seed, polygon in (*default, *civic.bays()):
+    for seed, polygon in (*default, *civic.bays(), *downtown.bays()):
         area = polygon.intersection(REGION)
         if area.is_empty or area.area < 31:
             continue

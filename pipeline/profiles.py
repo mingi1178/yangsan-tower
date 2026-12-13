@@ -83,6 +83,8 @@ RIVERSIDE = WALKS + CYCLEWAYS
 OTHER = (
     130211214,
     659444612,
+    229543651,
+    672601505,
     170417861,
     170417863,
     305952962,
@@ -104,6 +106,12 @@ def dim(i, width, n):
         return (10.3 if i in RIVER or i == 170472153 else 9.4), 2
     if i in CHEONGUN:
         return 8.25, 2
+    if i == 659444612:
+        # Four through lanes plus turn lanes and a painted separator in
+        # the commercial section west of the ramps.
+        return 22.2, 6
+    if i in (229543651, 672601505):
+        return 12.9, 4
     if i in (1500221270, 473814346, 305952962):
         return 12.8, 4
     if i == 892174895:
@@ -451,6 +459,9 @@ def exclusions(roads, tracks):
                             sh.line_locate_point(g, loc[hit]), steps[j], paths[j][:, 1]
                         )
                         flags[hit[abs(y - sy[hit]) < 1.75]] &= ~bit
+        if key in (229543651, 672601505):
+            centre = (-829.74, 12.09) if key == 229543651 else (-714.71, -97.83)
+            flags[np.linalg.norm(m - centre, axis=1) < 16.41] &= ~8
         for pos, radius in [((435, -920), 23.8), ((374, -319), 23.8)]:
             flags[np.linalg.norm(m - pos, axis=1) < radius] &= ~8
         if (flags != 15).any():

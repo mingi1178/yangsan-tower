@@ -9,7 +9,7 @@ export interface Building {
   use: string
   levels: number
   group?: number
-  finish?: { style: string; axis: number; roof: string }
+  finish?: { style: string; axis: number; roof: string; front?: number[]; accent?: number }
   estate?: 'honors' | 'royal' | 'eg' | 'ubora'
   ridge?: XZ[]
   h: number

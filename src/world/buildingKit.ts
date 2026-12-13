@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Building, Height, Point } from '../model'
 import { Batch, local, surface } from './batch'
 import type { Obstacles } from './collision'
+import { shopGlass } from './shopGlass'
 import { signAtlas } from './signAtlas'
 import { litSurface } from './signs'
 import { planFor, sheetRoof } from './roofProfile'
@@ -57,6 +58,7 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
     glazing = new Batch(),
     occupied = new Batch(),
     art = signAtlas(),
+    display = shopGlass(),
     lights = new Batch()
   const net = new Batch(),
     detail = new Batch()
@@ -83,8 +85,25 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
       }
     }
   }
-  const name = (title: string, bg: string, fg = '#fefdf1', size = 268, h = 54) =>
-    art.panel(size, h, (c) => {
+  function entranceGlow(f: Wall, u: number, width = 4.5, c = 0xffd298) {
+    pool(
+      (l, v) => {
+        const p = f.at(u + l, 0, 2.24 + v)
+        p[1] = height(p[0], p[2]) + 0.157
+        return p
+      },
+      width,
+      3.114,
+      c,
+      0.295,
+    )
+  }
+  const lettering = new Map<string, Labelling>()
+  const name = (title: string, bg: string, fg = '#fefdf1', size = 268, h = 54) => {
+    const key = [title, bg, fg, size, h].join('|')
+    const cached = lettering.get(key)
+    if (cached) return cached
+    const label = art.panel(size, h, (c) => {
       if (bg) {
         c.fillStyle = bg
         c.fillRect(0, 0, size, h)
@@ -93,6 +112,9 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
       c.fillStyle = fg
       c.fillText(title, size * 0.5, h * 0.531, size * 0.925)
     })
+    lettering.set(key, label)
+    return label
+  }
   const bar = (
     wall: Wall,
     center: number,
@@ -171,6 +193,18 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
     }
     const lit = litSurface(),
       normal = litSurface(0.063)
+    if (title === 'market') {
+      lit.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `
+         #include <emissivemap_fragment>
+         vec3 tint=mix(vec3(0.85,0.63,0.388),vec3(0.472,0.715,0.898),smoothstep(0.151,0.29,vColor.b));
+         totalEmissiveRadiance*=tint*(0.46+vColor.g);
+        `,
+        )
+      }
+    }
     normal.side = lit.side = T.DoubleSide
     if (occupied.idx.length) materials.push(lit)
     push(solid, surface(), 'shells', true)
@@ -216,6 +250,7 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
       map.colorSpace = T.SRGBColorSpace
       push(net, surface({ map, transparent: true, opacity: 0.68, depthWrite: false }), 'net')
     }
+    display.finish(parent, title, materials)
     art.finish(parent, title + '-names', 0.33)
   }
   return {
@@ -226,6 +261,7 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
     net,
     lights,
     obstacles,
+    entranceGlow,
     pool,
     art,
     height,
@@ -235,6 +271,7 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
     mass,
     windows,
     shutter,
+    bay: display.bay,
     finish,
   }
 }

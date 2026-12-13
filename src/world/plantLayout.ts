@@ -45,7 +45,7 @@ const campus = new Set([
 ])
 export const campusBlock = (b: Building) => campus.has(b.id)
 export const hasCustomShell = (b: Building) =>
-  ((b.group === 7 || b.group === 8) && !!b.finish) ||
+  ((b.group === 7 || b.group === 8 || b.group === 9) && !!b.finish) ||
   b.id === '471840293' ||
   b.id === 'toll-office' ||
   b.use === 'pumping_station' ||

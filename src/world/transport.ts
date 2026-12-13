@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cheongun, paintCheongun, sideCrossings } from './boulevard'
 import { rampId } from './memorial'
 import { cycleSurface, cycleRuns } from './cycleway'
 import type { City, Height, Point, Street } from '../model'
@@ -258,6 +259,11 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
             ? 0x64696b
             : 0x747877
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
+    if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)
+    if (r.id === cheongun) {
+      paintCheongun(paint, r)
+      continue
+    }
     if (r.raised) {
       if (r.id === 659818714) {
         gangbyeonWalk(works, rails, r, height, obstacles)

@@ -12,7 +12,7 @@
 - [x] **06 남양산IC와 요금소** · 지붕, 차로, 방음벽과 관리동
 - [x] **07 동쪽 물류·자동차 시설** · 부산국제우체국, 벽산물류센터, 스카니아 양산센터, 푸른 공장 지붕
 - [x] **08 장례식장과 관공서** · 양산장례식장, 근로복지공단, 고용노동부, 통합관제센터, 도로공사
-- [ ] **09 역세권 공공·상업 시설** · 한국전력, 건강보험공단, 나래타워, 푸드빌딩 등
+- [x] **09 역세권 공공·상업 시설** · 물금변전소, 국민연금공단, 나래타워, 푸드빌딩 등
 - [ ] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
 - [ ] **11 북쪽 아파트** · 붉은 지붕, 계단실, 동별 층수와 색 배치
 - [ ] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
@@ -62,8 +62,8 @@
 
 - [강변 수정 전](verification/m4s-before-station-bank.webp) · [수정 후](verification/m4s-station-bank.webp) · [전망대에서 본 낮](verification/m4s-station-zoom.webp) · [야간](verification/m4s-night-station-zoom.webp). 출입구 아래 빈틈을 막고, 황토색 패널과 가로창, 유리 기둥, 낮은 회색 지붕과 측면 계단을 복원했다. 짧은 띠 조명, 출입문·안내판 세부 형태는 추정이다.
 - [1번 육교](verification/m4s-station-west.webp) · [2번 강변](verification/m4s-station-door.webp) · [3번 북측](verification/m4s-station-north.webp). [OSM 1번](https://www.openstreetmap.org/node/8268752339), [2번](https://www.openstreetmap.org/node/8268752341), [3번](https://www.openstreetmap.org/node/8268752340)으로 방향과 순서를 바로잡았다. 문 위치는 제방과 보도에 맞춰 조정했다. [부산교통공사](https://data.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010802)의 각 34·96·170대 보관 규모를 적용했다. 보관대 간격과 이용 대수는 추정이다.
-- [상공](verification/m4s-station-above.webp) · [역 뒤 상가와 오피스텔](verification/m4s-station-podium.webp). [메기로 377 좌표](https://findby.co.kr/details/50611-483303338021-st-652bedbb4e0223ae18001c31)가 OSM 955220105에 들어간다. 18층 중 하부 약 20.43 m를 어두운 유리 외벽으로 구분했다. 분할 높이와 창 수는 사진 추정이다. 북쪽 9층 건물 955220104는 지도 중정과 꺾인 평면을 유지했고, 지붕 장비와 창 배치를 수정했다. 명칭은 확인하지 못했다.
-- [승강장](verification/m4s-station-platform.webp). 바닥 줄눈, 안전문, 노란 점자블록와 출구 안내판, 벤치와 내부 조명을 추가했다. 지붕 안쪽은 도시철도 추적용 표현이다. 역 내부를 자유롭게 걷는 기능은 없다.
+- [상공](verification/m4s-station-above.webp) · [역 뒤 상가와 오피스텔](verification/m4s-station-podium.webp). [메기로 377 좌표](https://findby.co.kr/details/50611-483303338021-st-652bedbb4e0223ae18001c31)가 OSM 955220105에 들어간다. 18층 중 하부 약 20.43 m를 어두운 유리 외벽으로 구분했다. 분할 높이와 창 수는 사진 추정이다. 북쪽 9층 건물 955220104는 지도 중정과 꺾인 평면을 유지했고, 지붕 장비와 창 배치를 수정했다. 09 검수 시점에 표제부와 도로명으로 범어로 114 범서미라클임을 확인했다. 높이는 각각 35.7 m와 88.45 m다. [새 높이로 본 두 건물](verification/m4-west-dain.webp) · [현재 강변 입면](verification/m4-west-east.webp).
+- [승강장](verification/m4s-station-platform.webp). 바닥 줄눈, 안전문, 노란 점자블록과 출구 안내판, 벤치와 내부 조명을 추가했다. 지붕 안쪽은 도시철도 추적용 표현이다. 역 내부를 자유롭게 걷는 기능은 없다.
 
 ### 05 양주문화체육센터와 남부유수지체육공원
 
@@ -100,3 +100,14 @@
 - **고용노동부 양산지청**. [청사 공지](https://www.moel.go.kr/local/yangsan/news/notice/noticeView.do?bbs_seq=20260301208)와 항공영상에서 위치와 3층 사용, 평면을 확인했다. [돌출된 모서리와 저층 입구](verification/m4-agency-labor.webp)의 유리 범위, 층고와 간판은 추정이다.
 - **양산시도시통합관제센터**. [개소 당시 자료](https://www.newsis.com/view/NISX20140820_0013119974)와 [복지재단 안내](https://yscwf.or.kr/itr/m_itr/list02.do), 표제부에서 5층 27.1 m를 확인했다. [수정 전](verification/m4-before-agency-dispatch.webp) · [수정 후](verification/m4-agency-dispatch.webp) · [야간](verification/m4-night-agency-dispatch.webp). 다각형 끝과 옥상 배열은 항공 기준이며 유리와 야간 점등은 근사다.
 - **한국도로공사 양산지사**. [지사 주소](https://bizno.net/article/6228201784)와 표제부의 2층 12.7 m를 본관에 적용했다. 여러 동이 포함된 건축면적이어서 대응 범위는 추정이다. [기존 지형](verification/m4-before-agency-ke.webp) · [주차장과 코트](verification/m4-agency-ke.webp) · [본관](verification/m4-agency-access.webp) · [야간](verification/m4-night-agency-roads.webp). 주차장과 테니스장 두 면은 별도 단으로 정리했다. 동쪽 지붕의 흰 곡선은 항공 기준, 창호와 골조 깊이는 추정이다.
+
+### 09 역세권 공공·상업 시설
+
+[검수한 52개 윤곽](review/inventory.md#09-역세권-공공상업-시설--52개)의 표제부·도로명과 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)을 대조했다. 48개는 대장 높이를 직접 썼다. 남양산프라자는 두 윤곽에 표제부 하나를 공유하고, 세종메디컬센터는 대장 면적의 일부로 판단했다. 견본주택 높이는 사진 추정이다.
+
+- [청운로 거리 사진](https://madangs.com/goview?g_code=20260400018937)에서 [네오리더스](verification/m4-west-neo.webp)의 두 층 기단과 창 사이 띠, [견본주택](verification/m4-west-center.webp)의 두 박공과 사선, [하이프라자](verification/m4-west-lg.webp)의 모서리와 저층 유리를 대조했다. [LG전자 지점 안내](https://www.lge.co.kr/support/find-service-center-163)에서 범구로 45를 확인했다. 광고 문구와 임차 업종, 외벽 색 일부는 모형용 예시다. [기존 블록](verification/m4-before-west-corner.webp) · [수정 후](verification/m4-west-corner.webp) · [전시장 입구](verification/m4-west-zenith.webp) · [야간](verification/m4-night-west-zenith.webp).
+- [국민연금공단 사옥 정면](https://www.nps.or.kr/pnsgdnc/ofbdletfcltpbow/getOHAE0020M1.do?menuId=MN24000980&id=11)과 [양산지사 안내](https://www.nps.or.kr/pbcpgdnc/ognzprsn/getOHAG0016M0List.do?brofCd=5917)로 청운로 358의 기관명과 주차 방향을 바로잡았다. 6층 29.3 m에 [한쪽이 높은 창띠와 처마](verification/m4-west-pension.webp), [주차장](verification/m4-west-yard.webp)을 붙였다. [물금변전소](verification/m4-west-kep.webp)는 메기로 401의 두 지붕과 공원 쪽 여유 폭을, [범어빗물펌프장](verification/m4-west-pump.webp)은 [양산시 현황](https://www.yangsan.go.kr/water/contents.do?mid=0106030000)의 메기로 353과 대장에서 확인한 2층을 적용했다. 두 시설의 창과 문은 추정이다.
+- [양산미션센터 준공 사진](https://www.kmib.co.kr/article/20250730500371)과 [범어2길 16 주소](https://juso.zzxxccvv.com/a/경남/양산시/범어2길/16)를 대조했다. [모서리의 흰 장식벽과 계단실](verification/m4-west-white.webp), [주차장과 현관 쪽 두 아치](verification/m4-west-arch.webp)를 별도로 구성했다. [기사의 사용층 설명](https://www.kmib.co.kr/article/20250731500119)은 6층까지이고 표제부에는 지상 7층 28.3 m로 적혀 있다. 등록 높이를 기준으로 옥상 장식과 십자가 높이를 추정했다.
+- [나래타워](verification/m4-west-nara.webp)의 갈색 띠와 주차층은 [강변에서 본 사진](https://hogangnono.com/apt/aJu64)을 참고했다. [신창비바패밀리 상가](verification/m4-west-shin.webp)와 개별 사진이 없는 동은 대장과 항공영상으로 층수, 옥상, 대로 방향을 대조했다. 저층 근린상가, 학원·의료 상가, 주차동은 서로 다른 창 규칙을 사용한다. [범어로 낮](verification/m4-west-beom.webp) · [야간](verification/m4-night-west-beom.webp) · [전망대 낮](verification/m4-west-deck.webp) · [야간](verification/m4-night-west-deck.webp).
+- [청운로](verification/m4-west-street.webp)의 양쪽 직진 차로 옆에 회전 차로와 노란 빗금 구역, 두 교차로와 중간 횡단보도에 정지선과 신호기를 뒀다. [야간](verification/m4-night-west-street.webp). 신호 시간과 차로 폭은 재현용 설정이다. 청운로 직진 차량이 신호를 따르며, 두 이면도로의 횡단 차량은 아직 생성하지 않는다.
+- [조정표](../data/overrides/09-market.json)에서 범구로·범구1길·범구2길·범어1길·범어2길에 12개 윤곽을 보완했다. 주소점과 대장 면적에 맞춘 추정이다. 2개 윤곽은 주거에서 상업으로 재분류했다. 높은 건물의 기울어진 지붕으로 추정되는 중복과 범어2길 빈터는 표시 대상에서 제외했다.

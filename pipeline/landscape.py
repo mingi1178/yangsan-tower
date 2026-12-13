@@ -450,7 +450,9 @@ def landscape(d, t, roads, buildings, dest):
     growth[islands] = 0.86
     keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
     keep &= ~paving[cz, cx] & ~academy[cz, cx]
-    civic_lots = draw_grid(civic.courts(), n)
+    from . import downtown
+
+    civic_lots = draw_grid(civic.courts() + downtown.courts(), n)
     open_yard = (civic_lots > 0) & (street == 0) & (walkmask == 0)
     grass_yard = open_yard & (civic_lots == 3)
     color[open_yard & (civic_lots == 1)] = [141, 145, 143]
@@ -517,8 +519,11 @@ def landscape(d, t, roads, buildings, dest):
     cz = np.r_[cz, np.floor(tz).astype(int) + 1000]
     sizes = np.r_[sizes, border[:, 2]]
     kind = np.r_[kind, border[:, 3]]
+    # The plazas replace vegetation sampled earlier. Do not let a removed
+    # tree suppress a new, explicitly positioned street tree.
+    covered[civic_lots > 0] = False
     covered[cz, cx] = True
-    for u, v, ht, k in civic.planting():
+    for u, v, ht, k in (*civic.planting(), *downtown.planting()):
         i, j = int(1000 + u), int(1000 + v)
         if near[j, i] < 0.94 or bdist[j, i] < 1.59 or covered[j, i]:
             continue

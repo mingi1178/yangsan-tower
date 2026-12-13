@@ -454,3 +454,24 @@ def test_civic_grounds():
         + [poly for poly, _ in bays()]
     )
     assert not sh.contains_xy(zone, trees[:, 0] / 10, trees[:, 2] / 10).any()
+
+
+def test_market_landmarks():
+    from pipeline.survey import read_survey
+
+    rows = read_survey()
+    district = [b for b in city["buildings"] if b.get("group") == 9]
+    assert {b["id"] for b in district} == {
+        key for key, row in rows.items() if row["group"] == 9 and not row.get("omit")
+    }
+    assert len(district) == 52
+    assert sum(b["method"] == "register" for b in district) == 48
+    assert rows["897471265"]["register"] == rows["897471266"]["register"]
+    assert rows["955220105"]["height"] == 88.45
+    geoms = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
+    index = sh.STRtree(geoms)
+    for b in district:
+        q = sh.Polygon(b["rings"][0], b["rings"][1:])
+        for j in index.query(q):
+            if b["id"] != city["buildings"][j]["id"]:
+                assert q.intersection(geoms[j]).area < 0.15, b["id"]

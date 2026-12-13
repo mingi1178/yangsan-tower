@@ -6,10 +6,10 @@ import numpy as np
 import shapely as sh
 
 from . import tower_site
-from .geo import PLANT, REGION, TOWER, pieces
+from .geo import PLANT, REGION, TOWER, Feature, pieces
 from .resident import FACILITY
 from .streets import WALK, road_line
-from .survey import apply_survey, read_survey
+from .survey import apply_survey, read_survey, surveyed_shape
 
 # Nominal roof levels relative to the tower datum, inferred from oblique
 # photographs. The footprint geometries remain the original OSM polygons.
@@ -82,10 +82,26 @@ def building_data(d, t, roads):
         for w in d.areas.values()
         if w.tags.get("building", "no") not in ("no", "roof", "construction")
     ]
-    osm.sort(key=lambda w: (w.id != PLANT, -w.shape.area))
+    # A few polygons actually traced the entire site. Use the reviewed plan
+    # for clipping, road clearance and tree exclusions as well as the shell.
+    # Retain the source mask for Overture fallback to avoid re-introducing
+    # a rejected outline through another, less precise data source.
     occupied = sh.union_all([f.shape for f in osm]).buffer(1)
+    osm = [
+        Feature(w.id, w.tags, surveyed_shape(survey.get(str(w.id)), w.shape), w.refs)
+        for w in osm
+        if not survey.get(str(w.id), {}).get("omit")
+    ]
+    additions = [
+        Feature(key, {"building": row.get("use", "commercial")}, surveyed_shape(row))
+        for key, row in survey.items()
+        if row.get("add")
+    ]
+    if additions:
+        occupied = sh.union_all([occupied, *[w.shape.buffer(0.5) for w in additions]])
+    osm.sort(key=lambda w: (w.id != PLANT, -w.shape.area))
     seen = sh.STRtree([w.shape for w in osm])
-    for w in osm + d.extra:
+    for w in osm + d.extra + additions:
         if w.id in (TOWER, 164775421, 164775425):
             continue
         if not REGION.intersects(w.shape):
@@ -96,7 +112,14 @@ def building_data(d, t, roads):
             continue
         add = w in d.extra
         shape = tower_site.footprint() if w.id == PLANT else w.shape
-        if add:
+        if row and row.get("add"):
+            taken = sh.union_all([*existing, forbidden])
+            if shape.intersection(taken).area > max(0.05, shape.area * 0.025):
+                raise ValueError(
+                    f"Occupied floorplate {w.id} {shape.intersection(taken).area:.1f} m²"
+                )
+            shape = shape.difference(taken.buffer(0.12, quad_segs=2))
+        elif add:
             if shape.area < 35 or occupied.intersection(shape).area > shape.area * 0.08:
                 continue
             if forbidden.intersection(shape).area > shape.area * 0.1:
@@ -182,7 +205,11 @@ def building_data(d, t, roads):
                     "levels": floors,
                     "h": round(float(roof), 2),
                     "base": round(min(float(rawground.min()), ref) - 0.85, 2),
-                    "source": "overture" if add else "osm",
+                    "source": "photo"
+                    if row and row.get("add")
+                    else "overture"
+                    if add
+                    else "osm",
                     "method": source,
                     "name": "다인 로얄팰리스 물금3차"
                     if w.id == 955220105

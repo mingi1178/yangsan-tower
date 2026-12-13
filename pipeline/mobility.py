@@ -195,8 +195,8 @@ def build_network(d, rows, rail):
     entry_sw = (170417862, 800631678, 659444609)
     entry_ne = (659444610, 488866617, 275735653)
     western = 659444612
-    road_sw = connect(route(entry_sw, 1.92), route((western,), 5.0))
-    road_ne = connect(route((-western,), 5.0), route(entry_ne, 1.92))
+    road_sw = connect(route(entry_sw, 1.92), route((western,), 5.82))
+    road_ne = connect(route((-western,), 5.82), route(entry_ne, 1.92))
     toward = route((branch,), 4.92)
     away = route((-branch,), 4.92)
     a = project(road_sw, d.nodes[2804077693])
@@ -304,6 +304,21 @@ def build_network(d, rows, rail):
         [(33, "ew"), (4, ""), (17, "turn"), (4, "")],
         2804077693,
     )
+    # Junctions are placed at the mapped crossroads. The intervening
+    # pedestrian crossing is measured from the showroom and Leaders corner.
+    # Phases are illustrative. Cross traffic is held as an empty phase.
+    for key, node, setback, seconds in [
+        ("beomeo", 2380230368, 21.1, 42),
+        ("leaders", None, 6.65, 48),
+        ("beomgu", 2381217921, 21.1, 39),
+    ]:
+        centre = d.nodes[node] if node else (-770.97, -44.46)
+        moves = []
+        for name in ("east", "west-out"):
+            lane = lanes[name]
+            stop = project(np.asarray(lane["points"]), centre) - setback
+            moves.append((name, stop - lane["sM"][-1], setback * 2, "through"))
+        zone(key, moves, [(seconds, "through"), (63 - seconds, "")], node)
     for key, a, b, margin in [
         ("ramp-out", "exit-e", "exit-w", 20),
         ("ramp-in", "exit-n", "exit-s", 18),

@@ -259,3 +259,9 @@
 - [5동의 자료와 화면](building-review.md#08-장례식장과-관공서)을 정리했다. 지상·옥상 주차, 2층 현관, 곡면 코너와 지붕 단차, 부지별 경사를 수정했다. `node tests/facility.mjs agency-walk agency-roof agency-court agency-labor agency-dispatch agency-ke`로 다시 본다. 야간은 `HOUR=21 PREFIX=night-`를 앞에 붙인다.
 - 국토교통부의 2026년 10월 표제부 26건을 [선별](../data/README.md#건축물대장)했다. 07과 08의 29개 윤곽이 연결됐다. 이 가운데 21개에 등록 높이를 직접 적용했다. 나머지는 지붕이 분리되어 있거나 일부인 경우다. 07 형지 옥상 코트와 7층 별동도 재확인했다.
 - `npm run test:geo` 27건과 `npm run test:sim` 16건이 통과했다. 옥상 주차면, 나무 간섭, 코트 수평, 대장 연결을 검사한다. 다음은 09 역세권과 10 학교이며 01~03의 대장과 사진 높이도 비교한다.
+
+### M4 · 사진 검수 09 역세권과 청운로
+
+- [역세권 52개](building-review.md#09-역세권-공공상업-시설)를 대조했다. 12개 추가와 2개 제외로 114 / 656동이다. 04의 두 동을 포함해 지금까지 표제부 78건을 선별했고 71개 윤곽에 등록 높이를 직접 적용했다.
+- `SEASON=2 HOUR=15 node tests/facility.mjs west-corner west-beom west-white west-arch west-pension west-deck`로 촬영한다. `HOUR=20.55 PREFIX=night-`로 야간을 본다. 진열장 안쪽은 시선이 닿는 가상 벽, 천장 조명과 진열대로 그린다. 입점 업체·실내 배치와 조명은 예시다.
+- `npm run test:geo` 29건, `npm run test:sim` 16건, `node tests/chase.mjs` 406,238표본과 회전 2,160회 통과. 600초 교통 시험에서 접촉·신호 위반·급제동·정체 잔류는 0건이다. 5곳의 신호 주기는 예시로 설정했다. 다음은 역 옆 음악분수공원과 10 학교·생활 시설이다.
