@@ -220,6 +220,17 @@ def building_data(d, t, roads):
                     **(estate_parts(d, outline) if usage == "apartments" else {}),
                 }
             )
+            if row and row.get("outer") and not REGION.covers(shape):
+                # The navigation and vegetation masks stay in the 2 km square.
+                # Close the visual shell against the actual far wall in the
+                # transition to the coarse valley mesh, not against the cut.
+                face = sh.orient_polygons(shape.simplify(0.02))
+                if face.geom_type != "Polygon":
+                    raise ValueError(f"Ambiguous border building {w.id}")
+                buildings[-1]["outer"] = [
+                    np.asarray(r.coords[:-1]).round(2).tolist()
+                    for r in [face.exterior, *face.interiors]
+                ]
             apply_survey(buildings[-1], row, rawground)
             existing.append(g)
     # More recent aerial and deck views show a new dark-roofed wing under

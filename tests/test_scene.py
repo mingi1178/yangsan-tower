@@ -496,4 +496,62 @@ def test_fountain_plaza():
         gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 5)
     for shape, _ in fountain.courts():
-        assert not sh.contains_xy(shape.buffer(-0.08), trees[:, 0] / 10, trees[:, 2] / 10).any()
+        assert not sh.contains_xy(
+            shape.buffer(-0.08), trees[:, 0] / 10, trees[:, 2] / 10
+        ).any()
+
+
+def test_school_sites():
+    from pipeline.playfields import FIELDS, outline
+
+    blocks = [b for b in city["buildings"] if b.get("group") == 10]
+    index = {b["id"]: b for b in blocks}
+    assert len(blocks) == len(index) == 33
+    assert len(FIELDS) == 10
+    assert index["987279962"]["levels"] == index["659441457"]["levels"] == 5
+    assert index["659660881"]["levels"] == 4
+    assert index["1262541451"]["levels"] == 2
+    for key in ["geum", "seok", "siny", "sinj", "jung"]:
+        gym = index["school-" + key + "-gym"]
+        assert gym["levels"] == 2 and gym["method"] == "photo"
+
+    grade = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(801, 801)
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    buildings = sh.union_all(
+        [sh.Polygon(v["rings"][0], v["rings"][1:]) for v in city["buildings"]]
+    )
+    for field in FIELDS:
+        pitch = outline(field)
+        assert pitch.distance(buildings) > 2.5, field["id"]
+        assert not sh.contains_xy(
+            pitch.buffer(1.55), trees[:, 0] / 10, trees[:, 2] / 10
+        ).any()
+        x, z = np.meshgrid(np.arange(-1000, 1001, 2.5), np.arange(-1000, 1001, 2.5))
+        h = grade[sh.contains_xy(pitch, x, z)] * 0.01
+        assert np.ptp(h) < 0.021
+        assert np.all((field["y"] - h > 0.055) & (field["y"] - h < 0.106))
+
+
+def test_complete_school_shells_clear_background():
+    from shapely.affinity import rotate
+
+    skyline = np.frombuffer(
+        gzip.decompress((root / "skyline.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 7) * [0.25, 0.25, 0.1, 0.1, 0.1, 0.001, 1]
+    edges = [b for b in city["buildings"] if b.get("group") == 10 and b.get("outer")]
+    assert {b["id"] for b in edges} == {"666003238", "666048676", "668874480"}
+    for b in edges:
+        p = sh.Polygon(b["outer"][0])
+        clipped = sh.Polygon(b["rings"][0])
+        assert p.area > clipped.area * 2 and clipped.difference(p.buffer(0.02)).is_empty
+        nearby = (
+            np.linalg.norm(skyline[:, :2] - np.array(p.centroid.coords[0]), axis=1)
+            < 260
+        )
+        for x, z, w, d, _, a, _ in skyline[nearby]:
+            rect = sh.box(x - w * 0.5, z - d * 0.5, x + w * 0.5, z + d * 0.5)
+            assert p.disjoint(rotate(rect, a, use_radians=True))

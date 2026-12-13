@@ -1,4 +1,5 @@
 import { eastDistrict } from './east'
+import { schoolDistrict } from './schools'
 import { musicPark } from './musicPark'
 import { stationDistrict } from './market'
 import * as T from 'three'
@@ -88,6 +89,7 @@ export function buildWorld(data: Data, low: boolean) {
   facades.push(...fountain.materials)
   eastDistrict(buildings, data, obstacles, facades)
   stationDistrict(buildings, data, obstacles, facades)
+  schoolDistrict(buildings, data, obstacles, facades)
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low, terrain.seasonMix)
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)

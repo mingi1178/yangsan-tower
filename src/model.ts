@@ -16,6 +16,8 @@ export interface Building {
   base: number
   name: string
   rings: XZ[][]
+  // A complete exterior for reviewed buildings cut by the detailed terrain edge.
+  outer?: XZ[][]
   parts?: { h: number; rings: XZ[][] }[]
   source: string
   method: string

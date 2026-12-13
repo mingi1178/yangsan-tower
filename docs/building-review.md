@@ -13,7 +13,7 @@
 - [x] **07 동쪽 물류·자동차 시설** · 부산국제우체국, 벽산물류센터, 스카니아 양산센터, 푸른 공장 지붕
 - [x] **08 장례식장과 관공서** · 양산장례식장, 근로복지공단, 고용노동부, 통합관제센터, 도로공사
 - [x] **09 역세권 공공·상업 시설** · 물금변전소, 국민연금공단, 나래타워, 푸드빌딩 등
-- [ ] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
+- [x] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
 - [ ] **11 북쪽 아파트** · 붉은 지붕, 계단실, 동별 층수와 색 배치
 - [ ] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
 - [ ] **13 그 밖의 아파트와 주거지** · 동별 지붕과 단지 외곽, 층수 오분류
@@ -119,3 +119,21 @@
 - 원형 무대의 중심은 평면 좌표 (−514.5, −124.35) m이다. [광장](../data/overrides/fountain.json)의 회전각은 4.1°로 추정했다. 무대 반지름 9.64 m, 부채꼴 수조 폭 68.78 m, 아치와 원이 이어지는 난간, 서쪽의 [관리동](verification/m4-music-steps.webp)과 [팔각정](verification/m4-music-hall.webp)은 사진과 윤곽을 기준으로 그렸다. 관리동의 높이와 내부 용도 구분은 추정이다.
 - [놀이터와 미끄럼틀](verification/m4-music-leap.webp), 야외 운동기구, [차양과 거치대](verification/m4-music-arc.webp), 나무와 가로등을 배치했다. 빈 공간을 남겨 무대 앞으로 걸을 수 있다. 수조를 따라 지면을 낮추고 보행 높이를 무대의 세 단에 맞췄다.
 - [낮](verification/m4-music-jet.webp) · [저녁](verification/m4-night-music-jet.webp) · [모바일](verification/m4-music-night-390.webp) · [겨울](verification/m4-music-winter-1440.webp). 노즐 166개와 다양한 색의 조명, 물줄기 높이 및 점등 순서는 시각화용이다. 음원은 없다. 사진 속 안내판의 네 공연 시간과 20분 길이를 참고했다. 실제 방문 안내와 구분하기 위해 여름과 가을의 13·14·19·20시 정각에 20분간 동작하는 예시로 한정했다. 요일과 우천 휴무는 반영하지 않는다. 해당 계절에 **탐색 → 음악분수공원**으로 이동하면 시간과 관계없이 미리 본다. 교통 재생과 같은 시간을 쓴다.
+
+### 10 학교와 생활 시설
+
+[검수 대장](review/inventory.md#10-학교와-생활-시설--33개)의 33개 중 두 동은 앞서 본 음악분수공원에 있다. [원본 ID별 변경](../data/overrides/10-school.json)에 학교·생활 시설 31동과 중복 제거 근거를 연결한다. 교사와 강당이 한 건으로 등록된 경우 대장 높이는 주 건물에만 적용한다. [국토교통부 표제부](https://www.data.go.kr/data/15044720/fileData.do)와 [원본 윤곽 및 항공영상 출처](../data/README.md)를 기준으로 하며, 학교별로 사진에서 확인할 수 있는 면의 범위가 다르다.
+
+| 시설 | 자료와 판단 | 렌더링 |
+|---|---|---|
+| 금오초중학교 | [양산신문 정문·운동장](https://www.yangsanilbo.com/news/curationView.html?idxno=74587)의 금오16길 97, 노란 띠와 벽돌, 중간 유리 구간을 따랐다. [개교 전 조감도](https://www.yangsanilbo.com/news/curationView.html?idxno=73198)와 항공영상의 중정 차양, 체육관 옥상 태양광과 통로를 대조했다. 아파트 지붕이 잘못 투영된 작은 집 3개와 차양을 집으로 잡은 한 건을 제외했다. | [운동장 전](verification/m4-before-school-geum.webp) · [후](verification/m4-school-geum.webp) · [문주](verification/m4-school-close.webp) · [중정](verification/m4-school-core.webp) · [관람석](verification/m4-school-side.webp) |
+| 석산초등학교 | [학교 주소](https://seoksan-p.gne.go.kr/seoksan-p/main.do) 금오16길 105와 5층 18.74 m를 확인했다. 접힌 녹색 지붕, 동쪽 낮은 날개와 밝은 강당을 나눴다. [외벽 개선 설계 공고](https://www.jungi.net/detail_bid/index/bid9418670)가 있어 현재 외벽의 색과 창 배열은 추정으로 뒀다. | [두 학교 수정 전](verification/m4-before-school-south.webp) · [수정 후](verification/m4-school-south.webp) · [운동장](verification/m4-school-seok.webp) · [교문](verification/m4-school-seokdoor.webp) |
+| 성산초·범어고 | [성산초 운동장에서 본 범어고](https://www.yangsanilbo.com/news/articleView.html?idxno=124839)에서 흰 외장, 긴 띠창과 학교 이름, 녹색 펜스와 청백색 천막을 확인했다. 천막은 사진 시점의 임시 시설일 수 있다. [범어고 운동장 자료](https://blog.naver.com/leejia1/223182180963)는 학교 날개의 굽은 방향과 벽돌색만 참고했다. | [두 학교 전경](verification/m4-school-west.webp) · [울타리 전](verification/m4-before-school-fence.webp) · [후](verification/m4-school-fence.webp) · [성산초](verification/m4-school-seong.webp) · [범어고](verification/m4-school-beom.webp) |
+| 양산남부고·양산중앙중 | [양산남부고](https://bizno.net/article/6218302962)와 [양산중앙중 쪽 거리 사진](https://bizno.net/article/6218302661)을 대조했다. 강당·교사의 윤곽, 운동장 트랙, 벽돌 계열의 색과 유리 통로를 구분했다. 동별 현관과 태양광 구조는 추정이다. | [이전](verification/m4-before-school-north.webp) · [전체](verification/m4-school-north.webp) · [남부고](verification/m4-school-nambu.webp) · [중앙중](verification/m4-school-jung.webp) |
+| 신양초·삽량초 | [신양초](https://bizno.net/article/6218303239) 인접 사진에는 아파트가 주로 보인다. 학교는 항공사진상 긴 교사와 동쪽 낮은 별관, 녹색 지붕의 강당으로 나누고 옥상 돌출부와 겹친 주택 한 건을 제외했다. [삽량초 양주로 쪽](https://bizno.net/article/6218303087)의 강당 옆면 아치와 곡선 교사, 평행한 뒤동을 반영했다. | [신양초](verification/m4-school-siny.webp) · [삽량초](verification/m4-school-sap.webp) · [강당](verification/m4-school-sapgym.webp) |
+| 신주중·물금고 | [신주중 거리 사진](https://bizno.net/article/6218303258), [물금고](https://bizno.net/article/6218303243)와 북서쪽 항공영상을 비교했다. 신주중 본관과 푸른 체육관은 표제부가 다르다. 물금고의 모서리만 남던 문제는 원본 윤곽을 복원해 해결했다. 물금고 외장색과 창 배치는 추정이다. | [경계 전](verification/m4-before-school-edge.webp) · [후](verification/m4-school-edge.webp) · [신주중](verification/m4-school-sinju.webp) · [물금고](verification/m4-school-mul.webp) |
+| 단지 생활시설 | [미래아이](https://www.ttpk.co.kr/childcare/detail/70520)와 [디딤돌작은도서관](https://place.udanax.org/r/경상남도/양산시/type/51)은 양주로 39다. 표제부의 공공도서관 2층 7.6 m를 대조했다. [금잔디어린이집](https://bizno.net/article/6218020799)은 양주로 114다. 어린이집과 도서관은 단지 안 건물의 ID 귀속, 외장과 현관 위치가 잠정적이다. | [도서관](verification/m4-school-lib.webp) · [시립미래아이](verification/m4-school-mira.webp) · [금잔디](verification/m4-school-gold.webp) |
+| 동·남 경계 | [명문유치원 거리 사진](https://bizno.net/article/6218007985)의 밝은 아치, 벽돌색과 [하늘섬교회 위치](https://mapcarta.com/ko/W666048676)를 확인했다. 교회 입면은 항공사진의 밝은 지붕과 OSM 면적 외에 신뢰도가 낮다. | [유치원](verification/m4-school-kind.webp) · [교회](verification/m4-school-church.webp) |
+
+- [운동장 10곳](../data/overrides/playfields.json)은 같은 좌표로 지면·골대·수목 제외 구역을 계산한다. 운동장 규격과 색, 차양·골대·조명의 수량은 모형용이다. [야간](verification/m4-night-school-glass.webp) · [모바일 가로 화면](verification/m4-touch-school-gate.webp)
+- 2 km 구역에서 도로, 지형, 보행 충돌과 집계 면은 그대로 자른다. 경계의 세 동은 그리기 전용 전체 외곽을 보존하고 원경 건물과의 교차를 검사한다. 창틀이 사선에서 유리를 덮던 현상도 [수정 전](verification/m4-repro-sc-jung.webp)과 [후](verification/m4-school-jung.webp)를 대조해 해결했다.

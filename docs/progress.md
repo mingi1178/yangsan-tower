@@ -271,3 +271,9 @@
 - [음악분수공원](building-review.md#음악분수공원)과 관리동·팔각정 두 동을 확인했다. 누적 116 / 656동이다. 다음 순서는 10의 나머지 학교와 생활시설 23개다.
 - `HOUR=14.19 node tests/facility.mjs music-air music-jet music-steps music-hall music-leap music-arc`, `HOUR=20.17 PREFIX=night- node tests/facility.mjs music-jet music-air`로 재촬영한다. `node tests/fountain.mjs`는 1440×900, 390×844, 320×568, 736×339에서 보행·야간·동절기 정지, 재생과 일시정지, 동작 줄이기 시작 상태를 검사한다.
 - `npm run test:geo` 30건, `npm run test:sim` 18건 통과. 수조 안에서 분수 궤적을 검사하고 나무와 보행 경로의 겹침을 검사했다. `node tests/footpaths.mjs`에서 28,650개 표본의 단절·막힘이 없었다. 무대에 오를 때 한 번에 올라간 높이는 최대 6.7 cm였다.
+
+### M4 · 10 학교와 생활 시설
+
+- [검수 10](building-review.md#10-학교와-생활-시설) 전체 33개를 대조했다. 앞서 완료한 공원 2개에 건물 31개를 더했다. 체육관과 별관 6개를 분리하고 차양·지붕 중복 5개를 제외해 누적 147 / 657개다. 표제부 92건, 등록 높이를 직접 쓴 윤곽 83개다.
+- `HOUR=14.51 node tests/facility.mjs school-south school-geum school-seok school-fence school-jung school-sap school-edge school-kind`로 촬영한다. `MOBILE=1 DPR=2 HOUR=16.47 PREFIX=touch-`로 844×390 가로 기기를 재현한다. `HOUR=21 PREFIX=night-`는 야간이다.
+- 지리 32건, 시뮬레이션 18건, 경로 검사와 도시철도 표기 검사 통과. 10개 운동장의 지면 최대 편차는 1 cm다. 3개 경계 건물과 외곽 단순 건물의 겹침은 0건이다. 다음은 11 북쪽 아파트부터 단지별 동수, 대장, 창·지붕과 사용자가 준 전망대 사진을 다시 맞춘다.

@@ -21,6 +21,38 @@ const relative = new Set([
   'aerial',
 ])
 const sites = {
+  'school-fence': [1440,607,-519.95,2.115,-445.212,2.037597,0.099622,763],
+  'school-sign': [1440,900,-532.763,2.17,-442.796,2.21085,0.122064,908],
+  'school-angle': [1440,900,-494.285,47,-319.868,-0.456042,-0.380543,963],
+  'school-close': [1440, 900, 283.402, 0.61, 437.229, 2.965824, 0.09014, 498],
+  'school-side': [1440, 900, 318.681, 1.2, 536.555, 0.069887, 0.159556, 667],
+  'school-core': [1440, 900, 301.191, 3.25, 451.091, 3.066756, 0.025495, 734],
+  'school-seokdoor': [1440, 900, 198.018, 0.923, 504.772, 2.556496, 0.067078, 763],
+  'school-net': [1440, 900, 74.771, 1.86, -660.346, 2.813194, -0.021647, 635],
+  'school-south': [1440, 900, 347.912, 125, 633.073, -0.448117, -0.782729, 824],
+  'school-geum': [1440, 900, 368.968, 1.323, 545.57, -0.653441, 0.178826, 657],
+  'school-gate': [1440, 900, 260.151, 5, 434.427, 2.148506, 0.031293, 732],
+  'school-glass': [1440, 900, 360.233, 1.55, 517.755, -1.000841, 0.186387, 617],
+  'school-seok': [1440, 900, 231.127, 3, 631.44, -0.059521, 0.05278, 704],
+  'school-yard': [1440, 900, 176.597, 26, 499.658, 2.152719, -0.266292, 731],
+  'school-west': [1440, 900, -355.262, 115, -330.942, -1.297975, -0.533675, 901],
+  'school-beom': [1440, 900, -464.328, 2.5, -327.39, -1.083788, 0.077487, 667],
+  'school-seong': [1440, 900, -505.451, 3.8, -434.132, -1.725492, 0.065005, 733],
+  'school-north': [1440, 900, 152.305, 160, -459.208, -0.265533, -0.527337, 876],
+  'school-nambu': [1440, 900, 55.535, 2.2, -630.18, -0.161021, 0.134297, 705],
+  'school-jung': [1440, 900, 193.472, 2.8, -612.764, -0.576079, 0.070773, 756],
+  'school-siny': [1440, 900, -19.322, 3.7, -760.658, 0.761913, 0.051507, 747],
+  'school-sun': [1440, 900, -54.991, 30, -727.181, 1.803357, -0.140741, 665],
+  'school-sap': [1440, 900, 475.727, 3.8, -582.741, 0.013755, 0.074885, 617],
+  'school-sapgym': [1440, 900, 399.877, 6.8, -611.252, 1.283545, 0.033463, 646],
+  'school-sinju': [1440, 900, -844.118, 43, -826.046, 0.1491, -0.31661, 804],
+  'school-edge': [1440, 900, -919.91, 167, -989.587, 1.628498, -0.813075, 676],
+  'school-mul': [1440, 900, -767.438, 4.4, -954.643, 0.570102, 0.103915, 756],
+  'school-kind': [1440, 900, 661, 6.6, 979, -2.918116, 0.225267, 680],
+  'school-church': [1440, 900, 993, 6.63, -590, 0.310998, 0.114086, 602],
+  'school-lib': [1440, 900, 240.66, 2.5, -821, 1.505699, 0.082557, 590],
+  'school-mira': [1440, 900, 307.1, 3.2, -796.62, 2.159669, 0.028234, 698],
+  'school-gold': [1440, 900, 746, 4.26, -932, 0.049958, 0.058361, 710],
   'music-air': [1440, 900, -577.435, 62, -29.607, 0.459076, -0.529867, 905],
   'music-bird': [1440, 900, -514.643, 87, -122.355, 0.066568, -1.570451, 876],
   'music-stage': [1440, 900, -515.117, 1.056, -107.351, 0.049343, 0.07186, 731],
@@ -189,9 +221,12 @@ const sites = {
   flue: [1280, 900, -207, 38, 121, 1.65, -0.06, 1090],
   cladding: [1280, 900, 85, 38, 123, -0.935, -0.156, 1170],
 }
+const mobile = process.env.MOBILE === '1'
 const b = await launch()
 try {
-  const { page: p, errors } = await open(b, 1200, 1200, false, { reducedMotion: 'reduce' })
+  const { page: p, errors } = await open(b, mobile ? 844 : 1200, mobile ? 390 : 1200, mobile, {
+    reducedMotion: 'reduce',
+  })
   await p.addStyleTag({ content: '.hud,header{display:none!important}' })
   await p.evaluate(async () => {
     const { world: w, c } = ys
@@ -202,7 +237,11 @@ try {
   })
   const list = process.argv.slice(2)
   for (const name of list.length ? list : Object.keys(sites)) {
-    const [width, height, ...args] = sites[name]
+    const [originalWidth, originalHeight, ...args] = sites[name]
+    const width = mobile ? Number(process.env.W || 844) : originalWidth
+    const height = mobile ? Number(process.env.H || 390) : originalHeight
+    // Keep the reference subject in frame even when the aspect ratio changes.
+    if (mobile) args[5] *= Math.min(width / originalWidth, height / originalHeight)
     await p.setViewportSize({ width, height })
     await p.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [width, height])
     await p.evaluate(

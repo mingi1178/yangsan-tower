@@ -53,7 +53,7 @@ export function patch(
   else batch.quad(a, p, q, z, color, dim, bright)
 }
 
-export function buildingKit(height: Height, obstacles: Obstacles) {
+export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold = 0.79) {
   const solid = new Batch(),
     glazing = new Batch(),
     occupied = new Batch(),
@@ -154,7 +154,7 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
       const x = l + step * j
       const f = Math.sin((wall.angle + 41.3) * 147.11 + hi * 5911.8 + x * 43.47)
       patch(
-        f > 0.79 ? occupied : glazing,
+        f > lightThreshold ? occupied : glazing,
         wall,
         x + 0.038,
         x + step - 0.038,
@@ -187,7 +187,12 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
         patch(detail, wall, x - 0.065, x + 0.065, bottom + y, bottom + y + 0.142, 0.331, shade)
     }
   }
-  function finish(parent: T.Group, title: string, materials: T.MeshPhongMaterial[]) {
+  function finish(
+    parent: T.Group,
+    title: string,
+    materials: T.MeshPhongMaterial[],
+    exterior = surface(),
+  ) {
     const push = (b: Batch, mat: T.Material, key: string, cast = false) => {
       if (b.idx.length) b.add(parent, mat, title + '-' + key, cast)
     }
@@ -207,12 +212,10 @@ export function buildingKit(height: Height, obstacles: Obstacles) {
     }
     normal.side = lit.side = T.DoubleSide
     if (occupied.idx.length) materials.push(lit)
-    push(solid, surface(), 'shells', true)
-    push(
-      detail,
-      surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-      'details',
-    )
+    push(solid, exterior, 'shells', true)
+    // A negative slope bias can advance a window surround across the
+    // panes at a grazing angle. Keep the authored setback behind the glass.
+    push(detail, surface(), 'details')
     push(glazing, normal, 'windows')
     push(occupied, lit, 'occupied')
     if (lights.idx.length) {

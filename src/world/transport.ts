@@ -1,4 +1,5 @@
 import * as T from 'three'
+import schoolFields from '../../data/overrides/playfields.json'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
 import { rampId } from './memorial'
 import { cycleSurface, cycleRuns } from './cycleway'
@@ -449,6 +450,7 @@ export function lots(parent: T.Object3D, city: City, height: Height) {
   const b = new Batch()
   for (const p of city.sports) {
     const [x, z] = p.xz
+    if (p.kind === 'yard' && schoolFields.some((f) => Math.hypot(x - f.x, z - f.z) < 4)) continue
     const field = p.kind === 'yard' || p.kind === 'soccer'
     if (p.kind === 'baseball' || p.kind === 'skateboard') continue
     const w = Math.min(field ? 65 : 25, p.w - 2),
