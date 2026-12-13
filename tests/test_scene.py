@@ -702,6 +702,7 @@ def test_district_slabs():
         ("현대롯데청어람", 101, [15] * 4 + [21] * 2 + [20] * 2 + [15] * 4),
         ("현대롯데청어람", 201, [15] * 4 + [14] + [15] * 7),
         ("뜰안채", 101, [15] * 6),
+        ("양산물금7단지", 701, [15] * 3 + [18] * 3 + [15] * 3 + [18] * 2),
         ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
         ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
     ]:
@@ -771,3 +772,21 @@ def test_district_parking_access():
             origin=(x, z),
         )
         assert not len(doors.query(car, predicate="intersects")), (x, z, yaw)
+
+
+def test_lh7_car_park():
+    index = {b["id"]: b for b in city["buildings"]}
+    garage = index["490344063"]
+    assert garage["levels"] == 4 and garage["finish"]["style"] == "parking"
+    assert garage["method"] == "photo"
+    footprint = sh.Polygon(garage["rings"][0])
+    assert footprint.is_valid
+    for r in city["roads"]:
+        if r["id"] not in (488862254, 490344065):
+            continue
+        path = sh.LineString([(x, z) for x, _, z in r["points"]])
+        # Both access curves leave room outside the round ramps.
+        assert path.distance(footprint) > r["width"] * 0.5 + 0.42
+    assert index["494956688"]["levels"] == 2
+    assert index["494964511"]["levels"] == 3
+    assert "어린이집" in index["494956688"]["name"]

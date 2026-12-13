@@ -167,17 +167,21 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         }
         // Absorptive lower courses and blue-green translucent upper panels
         // along model residential sections. Open sections at every ramp.
-        const fence = freeway && s === 1 && (a[0] < -592 || (a[0] > 596 && b[0] < a[0]))
+        // The 2017 LH7 plan gives 210 m x 5.5 m along the north shoulder.
+        // Stop at the last unbroken segment before the merging lane.
+        const lh = r.id === 275739730 && a[0] > 546
+        const fence = freeway && s === 1 && (a[0] < -592 || lh || (a[0] > 596 && b[0] < a[0]))
         if (fence) {
-          obs.add('noise-wall', A, B, 0.212, 0.22, 4.28)
+          const top = lh ? 5.5 : 4.2
+          obs.add('noise-wall', A, B, 0.212, 0.22, top + 0.08)
           poles.line(move(A, 0, 0, 0.767, 0), move(B, 0, 0, 0.767, 0), 0.129, 1.51, 0xa2b4ae)
-          for (const k of [0.92, 1.27, 1.63, 1.98, 2.29, 3.22, 4.18])
+          for (const k of [0.92, 1.27, 1.63, 1.98, 2.29, 3.22, 4.18, ...(lh ? [4.83, 5.478] : [])])
             poles.line(move(A, 0, 0, k, 0), move(B, 0, 0, k, 0), 0.17, 0.055, steel)
-          poles.box(...move(A, 0, 0, 2.414, 0), 0.122, 3.73, 0.22, 0x6d7777, angle)
+          poles.box(...move(A, 0, 0, top * 0.5 + 0.314, 0), 0.122, top - 0.47, 0.22, 0x6d7777, angle)
           panels.quad(
             move(A, 0, 0, 2.34, 0),
-            move(A, 0, 0, 4.2, 0),
-            move(B, 0, 0, 4.2, 0),
+            move(A, 0, 0, top, 0),
+            move(B, 0, 0, top, 0),
             move(B, 0, 0, 2.34, 0),
             0x699397,
           )

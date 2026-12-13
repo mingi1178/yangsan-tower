@@ -450,7 +450,7 @@ def landscape(d, t, roads, buildings, dest):
     growth[islands] = 0.86
     keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
     keep &= ~paving[cz, cx] & ~academy[cz, cx]
-    from . import downtown, housing
+    from . import downtown, housing, quarters
 
     civic_lots = draw_grid(
         civic.courts()
@@ -544,6 +544,33 @@ def landscape(d, t, roads, buildings, dest):
         cx, cz = np.append(cx, i), np.append(cz, j)
         sizes, kind = np.append(sizes, ht), np.append(kind, k)
         covered[j, i] = True
+    # Windbreaks and shrubs in the surveyed planting beds only. Keep clear
+    # of the entrance pads, neighbouring buildings, parking and footways.
+    pockets = grass_yard & (draw_grid(list(quarters.beds()), n) > 0)
+    pockets &= (near > 2.01) & (bdist > 2.64) & (clear_walk > 2.11)
+    room = nd.minimum_filter(pockets, size=3)
+    spaced = nd.maximum_filter(covered, size=7)
+    garden = np.random.default_rng(229415914)
+    sample = np.argwhere(room & ~spaced)
+    plants = []
+    for i in garden.permutation(len(sample)):
+        j, k = sample[i]
+        if j < 4 or k < 4 or j >= n - 4 or k >= n - 4 or spaced[j, k]:
+            continue
+        spaced[j - 4 : j + 5, k - 4 : k + 5] = True
+        covered[j, k] = True
+        size = garden.uniform(4.4, 8.8)
+        plants.append((k, j, size, int(garden.choice([0, 0, 1, 2]))))
+        for _ in range(3):
+            r, c = (j, k) + garden.integers(-3, 4, 2)
+            if pockets[r, c] and not covered[r, c]:
+                plants.append((c, r, garden.uniform(1.48, 2.74), 0))
+                covered[r, c] = True
+    if plants:
+        a, b, y, k = np.array(plants).T
+        cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
+        sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
+    del spaced, room, pockets
     # Discontinuous tree screen around the outlying yard and slip roads.
     plant = np.random.default_rng(305952938)
     for v in (-30.2, 28.8, 34.5):

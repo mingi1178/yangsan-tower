@@ -176,6 +176,20 @@ def street_data(d, t):
             continue
         width, lanes, one = dimensions(w)
         source = smoothway(w.shape) if kind.startswith("motorway") else w.shape
+        if w.id == 490344065:
+            # Bend around LH7's eastern spiral ramp. Retain both junctions
+            # and the same service-road connection at the inner parking row.
+            source = sh.LineString(
+                [
+                    *source.coords[:4],
+                    (737.26, -449.04),
+                    (733.38, -444.48),
+                    (733.16, -442.93),
+                    (735.37, -439.32),
+                    (734.56, -435.16),
+                    *source.coords[7:],
+                ]
+            )
         # Short missing approaches at the creek mouth. The aerial shows the
         # crossing ending at two paths along the water, under Gangbyeon-ro.
         # Stop the railing at the edge of the southern cycleway.

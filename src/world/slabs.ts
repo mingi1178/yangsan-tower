@@ -1,10 +1,12 @@
 import * as T from 'three'
+import human from '../../data/overrides/human-plans.json'
 import jungbu from '../../data/overrides/jungbu-plans.json'
 import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
 import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
+import { lhParking } from './carPark'
 import { brickNursery } from './nursery'
 import { dongwon } from './dongwon'
 import { doorPair, shopfront } from './commerce'
@@ -12,13 +14,14 @@ import type { Dwellings } from './dwellingGlass'
 
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
-const shapes: Record<string, Form> = { ...yangju, ...cheong, ...jungbu }
+const shapes: Record<string, Form> = { ...human, ...yangju, ...cheong, ...jungbu }
 const chalk = 0xf6f4ed,
   stone = 0xbab5ad,
   zinc = 0xa3aeb1,
   graphite = 0x51595a
 const liveries: Record<string, number[]> = {
   // paint, low storeys, return, spandrels, trim and stair caps
+  human: [0xf7f3e2, 0xcfc7b4, 0xeae2d0, 0xe4e5df, 0xac9a83, 0x985247],
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
   ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
   cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
@@ -30,11 +33,30 @@ const liveries: Record<string, number[]> = {
 
 // Eave pairs can turn together at a kink or cross the main ridge at a
 // projecting winter garden. Cover the join with a small folded metal cap.
-function pitched(k: Kit, at: At, sections: number[][], eave: number, color: number, wall: number) {
+function pitched(
+  k: Kit,
+  at: At,
+  sections: number[][],
+  eave: number,
+  color: number,
+  wall: number,
+  hip = false,
+) {
   const run = sections.map(([x, z, u, v]) => {
     const rise = Math.min(2.52, 0.191 * Math.hypot(x - u, z - v))
     return [at(x, eave, z), at((x + u) / 2, eave + rise, (z + v) / 2), at(u, eave, v)]
   })
+  if (hip)
+    for (const [a, b] of [
+      [run[0], run[1]],
+      [run.at(-1)!, run.at(-2)!],
+    ]) {
+      const dx = b[1][0] - a[1][0],
+        dz = b[1][2] - a[1][2]
+      const q = Math.min(0.175, 4.14 / Math.hypot(dx, dz))
+      a[1][0] += dx * q
+      a[1][2] += dz * q
+    }
   for (let j = 1; j < run.length; j++) {
     const a = run[j - 1],
       b = run[j]
@@ -44,7 +66,7 @@ function pitched(k: Kit, at: At, sections: number[][], eave: number, color: numb
     for (const t of [0, 2]) k.solid.beam(a[t], b[t], 0.237, color, 0.412)
   }
   for (const [a, r, b] of [run[0], run.at(-1)!]) {
-    k.solid.tri(a, r, b, wall)
+    k.solid.tri(a, r, b, hip ? color : wall)
     k.solid.beam(a, r, 0.239, color)
     k.solid.beam(r, b, 0.239, color)
   }
@@ -68,7 +90,7 @@ function landing(
     u = f.mid
   const entrance = Math.min(w - 0.584, 2.69)
   const { theme } = shapes[b.home!.key]
-  const stepped = ['cheong', 'ssang', 'ipark', 'jung'].includes(theme)
+  const stepped = ['cheong', 'ssang', 'ipark', 'jung', 'human'].includes(theme)
   const top = b.h + (roof ? 3.46 : 3.11)
   k.bar(f, u, (top + lo) * 0.5, -0.032, f.w - 0.092, top - lo, 0.275, flank)
   k.bar(f, u, (top + b.h) * 0.5, -3.08, f.w, top - b.h + 0.1, 6.19, coat)
@@ -268,7 +290,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     [],
   ))
     k.solid.tri(lid(a), lid(r), lid(q), runs ? ridge : 0x809592)
-  if (runs) for (const run of runs) pitched(k, at, run, h + 0.206, ridge, coat)
+  if (runs) for (const run of runs) pitched(k, at, run, h + 0.206, ridge, coat, theme === 'human')
   for (const [i, p] of t.entries()) {
     const f = wallAt(t[(i + 1) % t.length], p),
       { mid, w } = f
@@ -277,6 +299,22 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     const plinth = lo + (theme === 'ssang' ? 4 : 2) * floor
     patch(k.detail, f, 0, w, b.base, plinth, 0.048, base)
     k.bar(f, mid, h + 0.164, -0.011, w + 0.086, runs ? 0.229 : 0.554, 0.246, runs ? ridge : chalk)
+    if (theme === 'human' && role === 'wide' && w > 28) {
+      // A dark panel bank follows the south roof pitch on the straight bars.
+      const width = Math.min(15, Math.floor((w - 13) * 0.49))
+      const x = 6.25
+      for (let u = 0; u < width; u++)
+        for (let j = 0; j < 3; j++) {
+          const pt = (a: number, d: number) => f.at(x + u + a, h + 0.443 + d * 0.382, -d)
+          k.solid.quad(
+            pt(0, j * 1.28 + 0.64),
+            pt(0, j * 1.28 + 1.85),
+            pt(0.94, j * 1.28 + 1.85),
+            pt(0.94, j * 1.28 + 0.64),
+            0x495764,
+          )
+        }
+    }
     if (role === 'stair') {
       landing(k, g, b, f, lo, num, colors, rand, !!runs)
     } else if (role === 'end') {
@@ -284,7 +322,24 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
       patch(k.detail, f, 0, w * 0.192, plinth, h - 0.12, 0.09, flank)
       patch(k.detail, f, w * 0.833, w, plinth, h - 0.12, 0.09, band)
       const sign = k.name(num, '', '#454243', 107, 51)
-      if (theme === 'ipark' || theme === 'jung') {
+      if (theme === 'human') {
+        // Cream party walls. Only the last four balconies wrap the end.
+        const r = 1.16
+        const x = i === outline.length - 1 ? r : w - r
+        patch(k.detail, f, 0, w, plinth, h - 0.11, 0.107, coat)
+        g.stack(f, x - r + 0.075, x + r - 0.07, 0.195, h - 4 * floor, h, 4, band, 'balcony', rand)
+        for (let j = 0; j <= 4; j++) k.bar(f, x, h - j * floor - 0.02, 0.217, r * 2, 0.185, 0.44, coat)
+        patch(
+          k.name('Humansia', '', '#456178', 171, 54),
+          f,
+          mid - 2.54,
+          mid + 2.54,
+          h - 8.23,
+          h - 6.67,
+          0.157,
+        )
+        patch(sign, f, mid - 1.27, mid + 1.27, h - 9.61, h - 8.37, 0.153)
+      } else if (theme === 'ipark' || theme === 'jung') {
         const c = theme === 'ipark' ? 0xbeb09e : 0xded5c0
         patch(k.detail, f, 0.01, w - 0.01, lo + 2 * floor, h - 0.2, 0.101, c)
         patch(k.detail, f, 0.01, w - 0.01, h - 12.62, h - 10.34, 0.117, 0x96baca)
@@ -335,6 +390,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
 }
 
 export function neighbourhoodWing(k: Kit, b: Building) {
+  if (b.finish!.style === 'parking') return lhParking(k, b)
   if (b.finish!.style === 'dongwon') return dongwon(k, b)
   const { style } = b.finish!,
     brick = style === 'brick',
@@ -355,6 +411,19 @@ export function neighbourhoodWing(k: Kit, b: Building) {
         brickNursery(k, f, y, top)
         continue
       }
+    }
+    if (b.id === '494956688' && f === door) {
+      const y0 = y + h - 0.43
+      k.bar(f, f.mid, y0, 0.259, 9.91, 1.062, 0.173, 0xf2eaca)
+      patch(
+        k.name('시립휴먼시아어린이집', '', '#2e6145', 272, 37),
+        f,
+        f.mid - 4.259,
+        f.mid + 4.259,
+        y0 - 0.433,
+        y0 + 0.433,
+        0.364,
+      )
     }
     if (style === 'shed') {
       k.bar(f, f.mid, top + 0.041, 0.061, f.w + 0.2, 0.242, 0.325, 0x8b4941)

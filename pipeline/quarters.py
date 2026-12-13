@@ -30,16 +30,24 @@ def parking():
 
 def paths():
     out = []
-    for project, record in yards():
-        for group, index in [
-            ("gardens", 3),
-            ("walks", 2),
-            ("drives", 1),
-            ("parking", 1),
-        ]:
+    # Some sites meet at different angles. Keep parking and access
+    # pavement uppermost even at the edge of the adjacent garden.
+    for group, index in [
+        ("gardens", 3),
+        ("walks", 2),
+        ("drives", 1),
+        ("parking", 1),
+    ]:
+        for project, record in yards():
             for dims in record.get(group, []):
                 out.append((project(*dims), index))
     return out
+
+
+def beds():
+    for project, record in yards():
+        for dims in record.get("gardens", []):
+            yield project(*dims), 1
 
 
 def reserved():
