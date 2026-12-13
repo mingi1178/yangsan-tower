@@ -1,6 +1,6 @@
 # 건물별 사진 대조와 수정 목록
 
-[제작 기록](progress.md) · [전체 건물 대장](review/inventory.md) · [검수 화면](verification) · [교통·소품·녹지 16종](street-review.md)
+[제작 기록](progress.md) · [전체 건물 대장](review/inventory.md) · [검수 화면](verification) · [교통·소품·녹지·이동수단 20종](street-review.md)
 
 주민편익시설에서 출발해 양산타워 전망에서 크게 보이는 건물, 현장에서 구분하기 쉬운 공공시설, 주거 단지, 상가와 외곽 순으로 확인한다. 지도 이름은 촬영 당시 입주자나 지금의 영업 상태를 보증하지 않는다. 타워와 역, 요금소처럼 별도 형상으로 그리는 시설도 포함한다.
 

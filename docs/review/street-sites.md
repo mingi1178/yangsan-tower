@@ -1,6 +1,6 @@
 # 교통·소품·녹지의 지도 지점
 
-[16종 검수 목록과 근거](../street-review.md) · [고정된 지도 버전](../../data/snapshot/sources.json) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+[20종 검수 목록과 근거](../street-review.md) · [고정된 지도 버전](../../data/snapshot/sources.json) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 
 `n`은 점, `w`는 도형의 원본 ID다. 양산타워에서 동쪽 X, 남쪽 Z로 잰 m 단위 좌표다. 경계를 넘는 구역은 상세 범위에 들어온 부분의 중심을 쓴다. 원본 태그가 있는 지점만 집계한다. 공원과 그 안의 놀이터가 별도 지물이거나 양방향 정류장 이름이 같은 경우 각 지점을 따로 둔다.
 

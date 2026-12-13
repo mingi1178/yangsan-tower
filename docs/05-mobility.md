@@ -1,5 +1,7 @@
 # 05 · 열차와 도로 교통
 
+[승용차·화물차·시내버스·도시철도 검수 목록](street-review.md#4-이동수단)
+
 [문서 목록](README.md) · [배치도](figures/site-plan.svg) · [실행 구조](04-architecture.md)
 
 ## 첫 이동 장면은 남양산역
