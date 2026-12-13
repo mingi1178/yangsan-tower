@@ -71,7 +71,14 @@ function slopes(data: Int16Array, inner: Height) {
     return f >= 1 ? city : lerp(inner((x * 1000) / d, (z * 1000) / d), city, f)
   }
 }
-function backdrop(height: Height, ctx: T.Texture, skyline: Int16Array, low: boolean) {
+function backdrop(
+  height: Height,
+  ctx: T.Texture,
+  skyline: Int16Array,
+  low: boolean,
+  night: { value: number },
+  season: { value: number },
+) {
   const mesh = new T.Group()
   const rnd = random(901)
   const land = new Batch(),
@@ -111,14 +118,22 @@ function backdrop(height: Height, ctx: T.Texture, skyline: Int16Array, low: bool
   ctx.anisotropy = 4
   const mat = surface({ map: ctx })
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
+    shader.uniforms.dry = season
+    shader.uniforms.afterDark = night
+    shader.fragmentShader =
+      'uniform float dry;uniform float afterDark;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
       float edge=max(abs(vMapUv.x-.5),abs(vMapUv.y-.5));
       vec4 t=texture2D(map,vMapUv);
       diffuseColor.rgb*=mix(t.rgb,mix(vec3(.14,.27,.19),vec3(1.),smoothstep(.496,.504,edge)),smoothstep(.46,.49,edge));
+      float green=smoothstep(.006,.09,diffuseColor.g-diffuseColor.r);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.04,.86,.57),green*dry);
+      float streets=smoothstep(.22,.42,t.r)*(1.-green);
+      totalEmissiveRadiance+=vec3(1.,.65,.32)*afterDark*.057*streets;
     `,
-    )
+      )
   }
   const floor = new T.Mesh(geo, mat)
   floor.name = 'GLO-30 · outer valley'
@@ -144,11 +159,12 @@ function backdrop(height: Height, ctx: T.Texture, skyline: Int16Array, low: bool
   }
   const mats = surface()
   mats.onBeforeCompile = (s) => {
+    s.uniforms.afterDark = night
     s.vertexShader =
       'varying vec3 pDistrict;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n pDistrict=position;')
     s.fragmentShader =
-      'varying vec3 pDistrict;\n' +
+      'uniform float afterDark;varying vec3 pDistrict;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -156,6 +172,13 @@ function backdrop(height: Height, ctx: T.Texture, skyline: Int16Array, low: bool
     float windows=smoothstep(.27,.43,fract(pDistrict.y*.323));
     float pattern=step(.25,fract((pDistrict.x+pDistrict.z)*.283));
     diffuseColor.rgb*=.91-.285*windows*pattern;
+    vec2 cells=vec2((pDistrict.x+pDistrict.z)*.283,pDistrict.y*.323);
+    vec3 h=fract(vec3(floor(cells),floor(pDistrict.y*.323))*.1031);
+    h+=dot(h,h.yzx+33.33);
+    float n=fract((h.x+h.y)*h.z);
+    float resolved=1.-smoothstep(.37,1.6,max(fwidth(cells).x,fwidth(cells).y));
+    float light=step(.68,n)*windows*pattern;
+    totalEmissiveRadiance+=mix(vec3(.36,.62,.97),vec3(1.,.625,.3),smoothstep(.68,.79,n))*afterDark*mix(.047,light*.34,resolved);
    `,
       )
   }
@@ -169,6 +192,8 @@ export function horizon(scene: T.Scene, height: Height, low: boolean) {
   const group = new T.Group()
   group.visible = false
   const sky = skyDome()
+  const dry = { value: 0 },
+    night = { value: 0 }
   group.add(sky.dome)
   scene.add(group)
   let pending: Promise<void> | undefined
@@ -182,7 +207,9 @@ export function horizon(scene: T.Scene, height: Height, low: boolean) {
         .then(([raw, blocks, tex]) => {
           if (raw.byteLength !== 401 * 401 * 2 || blocks.byteLength % 14)
             throw new Error('잘못된 원경 자료')
-          group.add(backdrop(slopes(new Int16Array(raw), height), tex, new Int16Array(blocks), low))
+          group.add(
+            backdrop(slopes(new Int16Array(raw), height), tex, new Int16Array(blocks), low, night, dry),
+          )
         })
         .catch((err) => {
           pending = undefined
@@ -195,5 +222,5 @@ export function horizon(scene: T.Scene, height: Height, low: boolean) {
     group.visible = active
     fog.density = active ? 0.000212 : 0
   }
-  return { prepare, toggle, sky, fog, group }
+  return { prepare, toggle, sky, fog, group, night, dry }
 }

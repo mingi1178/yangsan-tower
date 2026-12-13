@@ -36,7 +36,46 @@ export function leaves() {
   tex.colorSpace = T.SRGBColorSpace
   return tex
 }
-function treeGeometry(fir: boolean, level: number) {
+/** Open crowns retain the forked structure of deciduous trees after leaf fall. */
+function bareCrown() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  const ctx = canvas.getContext('2d')!,
+    rnd = random(972)
+  ctx.lineCap = 'round'
+  const grow = (x: number, y: number, theta: number, len: number, width: number, depth: number) => {
+    const a = theta + 0.24 * (rnd() - 0.5),
+      dx = Math.sin(a) * len,
+      dy = -Math.cos(a) * len
+    ctx.strokeStyle = pick(['#99918a', '#c2bbb4', '#b1aaa4', '#a69f95'], rnd())
+    ctx.lineWidth = Math.max(1.75, width)
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.quadraticCurveTo(x + dx * 0.42 + dy * (rnd() - 0.5) * 0.18, y + dy * 0.46, x + dx, y + dy)
+    ctx.stroke()
+    if (depth <= 0) return
+    for (const sign of [-1, 1]) {
+      const turn = a * 0.8 + sign * (0.18 + 0.52 * rnd())
+      const fraction = 0.78 + rnd() * 0.22
+      grow(
+        x + dx * fraction,
+        y + dy * fraction,
+        turn,
+        len * (0.51 + rnd() * 0.23),
+        width * 0.62,
+        depth - 1,
+      )
+    }
+  }
+  for (let i = -4; i <= 4; i++) grow(256, 434, i * 0.32, 124 - rnd() * 22, 6.5, 5)
+  // A solid centre texel also keeps the unmapped trunk opaque.
+  ctx.fillStyle = '#aaa49d'
+  ctx.fillRect(253, 253, 6, 6)
+  const tex = new T.CanvasTexture(canvas)
+  tex.colorSpace = T.SRGBColorSpace
+  return tex
+}
+function treeGeometry(fir: boolean, level: number, bare = false) {
   const b = new Batch(),
     rand = random(192 + Number(fir) * 202)
   const sides = level === 0 ? 3 : level === 1 ? 5 : 7
@@ -75,7 +114,23 @@ function treeGeometry(fir: boolean, level: number) {
     b.quad(pt(-1, -1), pt(-1, 1), pt(1, 1), pt(1, -1), 0xf9ffe8, 0.68 * shade, 1.5 * shade)
   }
   const w = fir ? 0.276 : 0.437
-  if (level === 0) {
+  if (bare) {
+    for (let i = 0; i < 3; i++) spray(0, 0.609, 0, 0.462, 0.467, (i * Math.PI) / 3, 0.09, 1.01)
+    if (level > 0)
+      for (let i = 0; i < 6; i++) {
+        const a = (i * TAU) / 6
+        spray(
+          0.109 * Math.cos(a),
+          0.66,
+          0.109 * Math.sin(a),
+          0.215,
+          0.301,
+          a + Math.PI / 2,
+          -0.46,
+          1.14,
+        )
+      }
+  } else if (level === 0) {
     for (let i = 0; i < 3; i++) spray(0, 0.633, 0, w, 0.433, (i * TAU) / 3, fir ? 0.26 : 0.12, 0.98)
     spray(0, 0.773, 0, w, w, 0, Math.PI / 2, 1.19)
   } else {
@@ -133,6 +188,8 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     `,
       )
   }
+  let winter: T.MeshLambertMaterial | undefined
+  const bare: T.BufferGeometry[] = []
   const shapes = [false, true].map((f) => [0, 1, 2].map((l) => treeGeometry(f, l)))
   const buckets = Array.from({ length: 32 }, () => [] as number[])
   for (let i = 0; i < source.length; i += 5) {
@@ -144,6 +201,8 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
   const instances: T.InstancedMesh[] = []
   const cell: T.Vector3[] = []
   const types: number[] = []
+  const summer: Float32Array[] = []
+  const positions: number[][] = []
   const obj = new T.Object3D()
   for (const [n, bin] of buckets.entries()) {
     if (!bin.length) continue
@@ -175,11 +234,53 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     mesh.computeBoundingSphere()
     mesh.boundingSphere!.radius += 11
     parent.add(mesh)
+    summer.push(new Float32Array(mesh.instanceColor!.array))
+    positions.push(bin)
     instances.push(mesh)
     types.push(kind)
     cell.push(new T.Vector3((Math.floor(n / 2) % 4) * 500 - 750, 0, Math.floor(n / 8) * 500 - 750))
   }
-  function update(camera: T.Camera, focus: T.Vector3, span: number) {
+  let active = 1
+  const spring = [
+    0x98bf54, 0x93b756, 0x88b15a, 0x7aab51, 0xc7ce72, 0x91ad45, 0x8eb548, 0xf4cbd0, 0xfbdddd,
+  ]
+  const autumn = [
+    0xb85b32, 0xc28a39, 0xe7bf3c, 0x909338, 0xbd4826, 0xe2842e, 0x9b7836, 0xcbad3d, 0xec9f47, 0x79802b,
+  ]
+  const leafless = [0xb7a088, 0xab9a80, 0x877762, 0xa3917d]
+  function setSeason(s: number) {
+    if (s === active) return
+    active = s
+    if (s === 3 && !winter) {
+      winter = surface({ map: bareCrown(), side: T.DoubleSide, alphaTest: 0.16 })
+      winter.onBeforeCompile = mat.onBeforeCompile
+      for (let i = 0; i < 3; i++) bare.push(treeGeometry(false, i, true))
+    }
+    for (const [i, mesh] of instances.entries()) {
+      const fir = !!types[i]
+      mesh.material = s === 3 && !fir ? winter! : mat
+      const colors = mesh.instanceColor!
+      if (s === 1) colors.array.set(summer[i])
+      else {
+        const tmp = new T.Color()
+        for (const [k, offset] of positions[i].entries()) {
+          const rng = random(Math.imul(offset + 71, 374761393))
+          const hedge = source[offset + 4] === 2
+          if (fir)
+            tmp.fromArray(summer[i], 3 * k).multiplyScalar(s === 3 ? 0.74 : s === 0 ? 1.18 : 0.96)
+          else {
+            const hues = s === 0 ? spring : s === 2 ? autumn : leafless
+            const color =
+              hedge && s === 2 ? pick([0xedc137, 0xedb13f, 0xe8ce4a], rng()) : pick(hues, rng())
+            tmp.copy(ink(color)).multiplyScalar(0.82 + rng() * 0.42)
+          }
+          mesh.setColorAt(k, tmp)
+        }
+      }
+      colors.needsUpdate = true
+    }
+  }
+  function update(camera: T.Camera, focus: T.Vector3, span: number, lite = false) {
     const field = camera instanceof T.PerspectiveCamera
     const origin = field ? camera.position : focus
     for (let i = 0; i < cell.length; i++) {
@@ -188,9 +289,9 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       const dist = Math.hypot(x, z)
       const close = field ? dist < 77 : span < 395 && dist < 175
       const medium = field ? dist < 550 : span < 1100 && dist < 550
-      const detail = clamp(close && !low ? 2 : medium ? 1 : 0, 0, 2)
-      instances[i].geometry = shapes[types[i]][detail]
+      const detail = clamp(close && !low && !lite ? 2 : medium && (!lite || dist < 125) ? 1 : 0, 0, 2)
+      instances[i].geometry = (active === 3 && !types[i] ? bare : shapes[types[i]])[detail]
     }
   }
-  return { instances, types, shapes, update, mat }
+  return { instances, types, shapes, update, mat, setSeason }
 }

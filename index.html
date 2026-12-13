@@ -20,9 +20,9 @@
         <h1>양산타워 <span>YANGSAN TOWER</span></h1>
         <button id="info" class="round" aria-label="관람 안내와 출처" title="관람 안내와 출처"></button>
       </header>
-      <div id="spinner" role="status"><i></i><span>장면 정보 확인 중</span></div>
-      <section id="fallback" hidden>
-        <img alt="양산타워에서 바라본 양산천과 남양산역 모형" />
+      <div id="spinner" class="glass" role="status"><i></i><span>장면 정보 확인 중</span></div>
+      <section id="fallback" class="loading">
+        <img src="./scene/overview.webp" alt="양산타워와 양산천, 남양산역 일대의 디오라마 전경" />
         <article class="glass">
           <h2>양산타워 일대</h2>
           <p>두 물길과 도시철도 사이로 160 m 높이의 양산타워가 솟아 있어요.</p>
@@ -31,6 +31,13 @@
         </article>
       </section>
       <section class="hud" hidden aria-label="관람 도구">
+        <button id="issue" class="glass" hidden></button>
+        <div id="skybar">
+          <button id="climate" class="glass" aria-haspopup="dialog" title="시간과 계절">
+            <i></i><span></span><small></small>
+          </button>
+          <button id="photo" class="round glass" title="화면 저장" aria-label="화면 저장"></button>
+        </div>
         <div id="return-bar" class="glass" hidden>
           <button id="back" title="돌아가기 (Esc)"></button>
           <div><strong id="field-name"></strong><span id="field-sub"></span></div>
@@ -43,8 +50,27 @@
         <div id="actions" hidden>
           <button id="action"></button><button class="glass" id="more" hidden></button>
         </div>
+        <button id="modes" aria-haspopup="dialog" class="glass"></button>
+        <div id="tour-controls" class="glass" hidden>
+          <button id="tour-play"></button>
+          <span
+            class="tour-line"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-label="투어 진행"
+            ><i></i
+          ></span>
+          <button id="tour-skip"></button>
+        </div>
+        <div id="lift" class="glass">
+          <button aria-label="상승" title="상승 (E)" id="rise"></button>
+          <button aria-label="하강" title="하강 (Q)" id="sink"></button>
+        </div>
         <div id="joystick" role="group" aria-label="이동 스틱"><i></i></div>
-        <div id="keys" class="glass"><kbd>W A S D</kbd> 이동 <span></span> 드래그로 둘러보기</div>
+        <div id="keys" class="glass">
+          <kbd>W A S D</kbd> 이동 <small><kbd>Q E</kbd> 고도</small> <span></span> 드래그로 둘러보기
+        </div>
         <div id="notice" class="glass" role="status" hidden></div>
         <div class="tools">
           <button
@@ -79,6 +105,37 @@
         >© OpenStreetMap contributors</a
       >
     </main>
+    <dialog id="sky-panel" aria-labelledby="sky-title">
+      <form method="dialog"><button id="sky-close" class="round" aria-label="닫기"></button></form>
+      <h2 id="sky-title">시간과 계절</h2>
+      <div id="seasons" role="group" aria-label="계절"></div>
+      <div class="readout">
+        <output id="clock" for="hours"></output><span id="date"></span><button id="cycle"></button>
+      </div>
+      <input
+        type="range"
+        id="hours"
+        min="0"
+        max="1439"
+        step="1"
+        value="900"
+        aria-label="시각 (한국 표준시)"
+      />
+      <div id="hours-list" role="group" aria-label="시각 바로가기">
+        <button data-hour="8">아침</button><button data-hour="15">오후</button
+        ><button data-hour="evening">노을</button><button data-hour="21">야경</button>
+      </div>
+      <div id="sky-extras">
+        <button id="lite" role="switch" aria-checked="false">저사양 모드<i></i></button>
+        <button id="save"></button>
+      </div>
+    </dialog>
+    <dialog id="voyages" aria-labelledby="voyage-title">
+      <form method="dialog"><button id="voyage-close" class="round" aria-label="닫기"></button></form>
+      <h2 id="voyage-title">현장 탐색</h2>
+      <p class="sub">둘러볼 시점을 고르세요.</p>
+      <div id="voyage-list"></div>
+    </dialog>
     <dialog id="rides" aria-labelledby="ride-title">
       <form method="dialog"><button class="round" aria-label="닫기" id="ride-close"></button></form>
       <h2 id="ride-title">차량 선택</h2>
@@ -108,6 +165,13 @@
         <dd>전경 버튼 또는 Home</dd>
         <dt>교통 재생</dt>
         <dd>재생 버튼 또는 스페이스바, 숫자를 눌러 0.5·1·2배속 전환</dd>
+        <dt>시간과 계절</dt>
+        <dd>시계를 눌러 계절과 한국 표준시를 선택합니다. 하루 재생은 3분 동안 24시간을 보여 줍니다.</dd>
+        <dt>화면 저장</dt>
+        <dd>
+          카메라 또는 시간 패널에서 출처가 포함된 PNG 파일을 저장합니다. 저사양 모드는 수면 반사와 화면
+          해상도, 그림자와 수목의 세밀함을 낮춥니다.
+        </dd>
         <dt>현장 탐색</dt>
         <dd>
           양산타워에서 전망대나 입구로, 남양산역에서 열차로 갑니다. 드래그로 둘러보고 Esc로 돌아옵니다.
@@ -118,6 +182,16 @@
         <dd>
           이동하는 차를 누르거나 나들목에서 차량을 고릅니다. 휠 또는 두 손가락으로 거리를 바꿉니다.
         </dd>
+        <dt>드론 비행</dt>
+        <dd>
+          탐색을 누른 뒤 드론을 고릅니다. W A S D 또는 왼쪽 스틱으로 나아갑니다. Q로 하강하고 E로
+          상승합니다. Shift를 누르면 빨라집니다.
+        </dd>
+        <dt>자동 투어</dt>
+        <dd>
+          합류부와 남양산역을 거쳐 타워까지 갑니다. 화면을 드래그하거나 Esc를 누르면 복귀합니다. 동작
+          줄이기에서는 다음 장면 버튼으로 넘깁니다.
+        </dd>
       </dl>
       <h3>모형 기준과 자료</h3>
       <p>
@@ -127,7 +201,7 @@
       </p>
       <p>
         원경의 산은 고도 자료로, 시가지는 건물 윤곽을 단순화해 만들었습니다. 열차와 차량 운행, 신호
-        주기, 보행자와 실내 배치는 모형용 설정입니다.
+        주기, 보행자와 실내 배치, 밤 조명과 계절별 식생은 모형용 설정입니다.
       </p>
       <div id="credits"></div>
     </dialog>

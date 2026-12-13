@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Data } from '../model'
+import { lampField } from './night'
 import { makeLand } from './land'
 import { forest } from './trees'
 import { horizon } from './horizon'
@@ -45,12 +46,13 @@ export function buildWorld(data: Data, low: boolean) {
   streets(scene, data.city, data.height, obstacles)
   lots(scene, data.city, data.height)
   const tracks = data.mobility.paths.filter((r) => r.mode === 'rail')
-  const station = railway(scene, data.mobility.paths, data.height, low, obstacles)
-  const train = station ? createTrain(scene, new TrainRun(tracks[0])) : null
+  const station = railway(scene, data.alignment, data.height, low, obstacles)
+  const train = station && tracks.length ? createTrain(scene, new TrainRun(tracks[0])) : null
   const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low)
   const fleet = cars(scene, traffic)
   const furniture = streetKit(scene, data, traffic, obstacles)
+  const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
     train?.run.tick(dt)
     traffic.tick(dt)
@@ -70,6 +72,7 @@ export function buildWorld(data: Data, low: boolean) {
     fleet,
     crowd,
     furniture,
+    lamps,
     tiles,
     beyond,
     scene,

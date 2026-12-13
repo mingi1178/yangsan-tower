@@ -80,11 +80,13 @@ export function makeLand(parent: T.Scene, data: Data) {
   reliefEdges(base, data.height)
   data.soil.colorSpace = T.SRGBColorSpace
   data.soil.anisotropy = 8
+  const seasonMix = { value: new T.Vector2() }
   const ground = new T.MeshLambertMaterial({ map: data.soil })
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.seasonMix = seasonMix
     shader.uniforms.landMask = { value: data.land }
     shader.fragmentShader =
-      'uniform sampler2D landMask;\n' +
+      'uniform sampler2D landMask;uniform vec2 seasonMix;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -92,6 +94,12 @@ export function makeLand(parent: T.Scene, data: Data) {
      float grain=fract(sin(dot(floor(vMapUv*23520.),vec2(41.3,137.1)))*1435.7);
      float fade=clamp(1.-length(fwidth(vMapUv))*3800.,0.,1.);
      diffuseColor.rgb*=1.+(grain-.5)*fade*.145;
+     float vegetation=smoothstep(.08,.69,texture2D(landMask,vMapUv).r);
+     vec3 soil=diffuseColor.rgb;
+     vec3 grass=soil*vec3(1.29,1.14,.78);
+     float lum=dot(soil,vec3(.23,.68,.09));
+     vec3 dry=lum*vec3(1.49,1.08,.66);
+     diffuseColor.rgb=mix(mix(soil,grass,vegetation*seasonMix.y),dry,vegetation*seasonMix.x);
    `,
       )
   }
@@ -106,16 +114,29 @@ export function makeLand(parent: T.Scene, data: Data) {
   parent.add(data.terrain)
   const water = new T.MeshPhongMaterial({ color: 0x549c9d, specular: 0x596767, shininess: 60 })
   const waves = { value: 0 }
+  const mirror = {
+    reflectMap: { value: null as T.Texture | null },
+    reflectTransform: { value: new T.Matrix4() },
+    reflectStrength: { value: 0 },
+    reflectNight: { value: 0 },
+  }
   water.onBeforeCompile = (sh) => {
     sh.uniforms.landMask = { value: data.land }
     sh.uniforms.waveTime = waves
+    Object.assign(sh.uniforms, mirror)
     sh.vertexShader =
-      'varying vec2 waterUv;\n' +
-      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n waterUv=uv;')
+      'varying vec2 waterUv;varying vec4 mirrorUV;uniform mat4 reflectTransform;\n' +
+      sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n waterUv=uv;mirrorUV=reflectTransform*modelMatrix*vec4(transformed,1.);',
+      )
     sh.fragmentShader =
       `
       uniform sampler2D landMask;
       uniform float waveTime;
+      varying vec4 mirrorUV;
+      uniform sampler2D reflectMap;
+      uniform float reflectStrength,reflectNight;
       varying vec2 waterUv;
       float hash(vec2 p){
         vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
@@ -149,6 +170,23 @@ export function makeLand(parent: T.Scene, data: Data) {
       normal=normalize(normal+vec3((n-.5)*.07,(n2-.5)*.08,0.)*(.2+.8*detail));
     `,
         )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+          if (reflectStrength>.0&&mirrorUV.w>0.) {
+            vec2 sampleAt=mirrorUV.xy*(.5/mirrorUV.w)+.5;
+            float edge=max(abs(sampleAt.x-.5),abs(sampleAt.y-.5));
+            float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
+            float distortion=(.42+.58*grazing)*(.56+.44*detail);
+            vec2 wobble=vec2((n-.5)*.022,(n2-.5)*.053+(n-.5)*.02)*distortion;
+            vec3 ref=texture2D(reflectMap,sampleAt+wobble).rgb;
+            float amount=reflectStrength*(1.-smoothstep(.425,.492,edge))*(.115+.56*pow(grazing,2.)+.104*reflectNight);
+            outgoingLight=mix(outgoingLight,ref*vec3(.86,.95,.95),amount);
+            outgoingLight+=max(ref-.18,vec3(.0))*amount*reflectNight*.65;
+          }
+          #include <opaque_fragment>
+       `,
+        )
   }
   const plane = new T.Mesh(new T.PlaneGeometry(2000, 2000), water)
   plane.rotation.x = -Math.PI / 2
@@ -171,5 +209,5 @@ export function makeLand(parent: T.Scene, data: Data) {
       }
     }
   slice.add(base, surface(), 'river-cutaway', false, false)
-  return { base, waves, water, ground }
+  return { base, waves, water, ground, seasonMix, mirror, plane }
 }

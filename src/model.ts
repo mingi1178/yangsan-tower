@@ -91,6 +91,8 @@ export interface Tile {
 export interface Manifest {
   tiles: Tile[]
   schemaVersion: number
+  projectedCrs: string
+  boundsXZ: number[]
   city?: string
   overview: string
   landmark: string
@@ -107,6 +109,7 @@ export interface Data {
   city: City
   trees: Int16Array
   height: Height
+  alignment: Pick<Route, 'mode' | 'width' | 'points'>[]
   mobility: Network
   views: Views
   credits: [string, string][]
@@ -146,7 +149,23 @@ export async function unpack(name: string) {
 }
 export async function loadData(progress: (s: string) => void): Promise<Data> {
   const manifest: Manifest = await (await read('manifest.json')).json()
-  if (manifest.schemaVersion !== 2) throw new Error('지원하지 않는 장면 형식')
+  if (
+    manifest.schemaVersion !== 2 ||
+    manifest.projectedCrs !== 'EPSG:5187' ||
+    manifest.boundsXZ.join(',') !== '-1000,-1000,1000,1000' ||
+    manifest.tiles.length !== 16
+  )
+    throw new Error('지원하지 않는 장면 형식')
+  const files = [
+    manifest.overview,
+    manifest.landmark,
+    manifest.views,
+    manifest.credits,
+    manifest.mobility,
+    ...manifest.tiles.map((t) => t.url),
+  ]
+  if (files.some((name) => !/^([\w-]+\/)?[\w.-]+$/.test(name) || name.includes('..')))
+    throw new Error('올바르지 않은 장면 경로')
   const loader = new GLTFLoader(),
     textures = new TextureLoader()
   progress('두 물길과 도시를 불러오는 중')
@@ -163,17 +182,34 @@ export async function loadData(progress: (s: string) => void): Promise<Data> {
       read(manifest.credits).then((r) => r.json()),
       read(manifest.mobility)
         .then((r) => r.json())
-        .catch(() => ({ paths: [], junctions: [], signals: [], entries: [] })),
+        .then((m: Network & { schemaVersion: number }) => {
+          if (
+            m.schemaVersion !== 2 ||
+            m.paths.filter((t) => t.mode === 'rail').length !== 2 ||
+            !m.signals ||
+            !m.entries ||
+            !m.junctions
+          )
+            throw new Error('잘못된 교통 자료')
+          return m
+        })
+        .catch(() => null),
     ])
+  const alignment =
+    mobility?.paths ??
+    (await unpack('alignment.json.gz')
+      .then((b) => JSON.parse(new TextDecoder().decode(b)))
+      .catch(() => []))
   return {
     terrain: landscape.scene,
+    alignment,
     tower: tower.scene,
     soil,
     land,
     manifest,
     credits,
     views,
-    mobility,
+    mobility: mobility ?? { paths: [], junctions: [], signals: [], entries: [] },
     trees: new Int16Array(trees),
     height: gridHeight(new Int16Array(height)),
     city: JSON.parse(new TextDecoder().decode(city)),

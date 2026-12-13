@@ -18,6 +18,7 @@ import {
   type IconNode,
 } from 'lucide'
 import { el, icon } from './chrome'
+import { voyages } from './voyages'
 import { reduced } from '../view/camera'
 import type { Explorer } from '../view/explore'
 import type { Vehicle } from '../sim/traffic'
@@ -101,6 +102,7 @@ export function fieldUI(e: Explorer) {
     key = '-',
     previous = 'diorama'
   let returnTo: HTMLElement | null = null
+  const flightUI = voyages(e, (trigger) => (returnTo = trigger), showRides)
   e.notice = (msg) => {
     notice.hidden = false
     notice.textContent = msg
@@ -144,6 +146,7 @@ export function fieldUI(e: Explorer) {
     }
   }
   const refresh = () => {
+    flightUI()
     if (paused !== sim.paused) {
       paused = sim.paused
       icon(play, paused ? Play : Pause)
@@ -166,6 +169,7 @@ export function fieldUI(e: Explorer) {
       current = value
       key = value + e.picked
       actions.hidden = !value
+      actions.toggleAttribute('data-retry', value === 'retry')
       action.disabled = value === 'wait'
       more.hidden = true
       if (value) {
@@ -174,21 +178,23 @@ export function fieldUI(e: Explorer) {
         action.append(v && value === 'drive' ? v.model.type + ' 따라가기' : str)
         if (value === 'deck' || value === 'drive' || value === 'walk') {
           const deck = value === 'deck'
-          more.hidden = false
+          more.hidden = deck && !e.walker.start('lobby')
           icon(more, deck ? Camera : value === 'walk' ? Footprints : ListFilter)
           more.append(deck ? '입구 광장' : value === 'walk' ? '보행교' : '차량 선택')
         }
       }
     }
-    if (previous !== e.mode) {
+    const active =
+      e.mode === 'walk' ? e.mode + e.walker.lobby : e.mode === 'drive' ? e.mode + e.tracking : e.mode
+    if (previous !== active) {
       const field = e.inside
-      previous = e.mode
+      previous = active
       document.body.dataset.mode = e.mode
       document.body.toggleAttribute('data-field', field)
       bar.hidden = !field
       north.hidden = field
-      align.hidden = !field
-      zoom.hidden = e.mode === 'deck' || e.mode === 'walk'
+      align.hidden = !field || e.mode === 'tour'
+      zoom.hidden = e.mode === 'deck' || e.mode === 'walk' || e.mode === 'tour'
       sub.textContent = ''
       if (e.mode === 'deck') {
         fieldName.textContent = '양산타워 전망대'
@@ -198,11 +204,20 @@ export function fieldUI(e: Explorer) {
         sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
       } else if (e.mode === 'drive') fieldName.textContent = e.car!.model.type + ' 추적'
       else if (e.mode === 'rail') fieldName.textContent = '2호선 열차 추적'
+      else if (e.mode === 'drone') fieldName.textContent = '드론 비행'
+      else if (e.mode === 'tour') fieldName.textContent = '자동 투어'
       if (field) el('#view').focus({ preventScroll: true })
       if (!reduced() && e.mode !== 'rail' && e.mode !== 'drive')
         el('#view').animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' })
     }
     const train = w.train
+    if (e.mode === 'drone' || e.mode === 'tour') {
+      const str =
+        e.mode === 'drone'
+          ? `지표 위 ${Math.round(e.drone.altitude)} m`
+          : `${e.tour.chapter + 1} / 3  ·  ${e.tour.name}`
+      if (sub.textContent !== str) sub.textContent = str
+    }
     if (e.mode === 'walk' && !e.walker.lobby) {
       const place = e.walker.footbridge ? '양산천 보행교' : '강변 둑길'
       if (sub.textContent !== place) sub.textContent = place

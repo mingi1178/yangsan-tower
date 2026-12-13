@@ -10,7 +10,12 @@
   color: var(--ink);
   letter-spacing: -0.03em;
   word-break: keep-all;
-  background: linear-gradient(160deg, #d9e7eb, #edf0eb 78%, #e2e8e7);
+  background: linear-gradient(
+    160deg,
+    var(--paper-0, #d9e7eb),
+    var(--paper-1, #edf0eb) 78%,
+    var(--paper-2, #e2e8e7)
+  );
 }
 * {
   box-sizing: border-box;
@@ -134,7 +139,12 @@ h1 span {
 }
 #spinner {
   left: 50%;
-  transform: translate(-50%, -50%);
+  top: auto;
+  bottom: calc(var(--bottom) + 12px);
+  border-radius: 30px;
+  padding: 13px 21px;
+  z-index: 1;
+  transform: translateX(-50%);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -776,4 +786,574 @@ body:is([data-mode='walk'], [data-mode='drone']) #keys {
   #ride-refresh {
     margin-top: 5px;
   }
+}
+
+/* Exploration and independent camera playback */
+#modes,
+#tour-controls,
+#lift {
+  position: absolute;
+  border-radius: 32px;
+  display: flex;
+  align-items: center;
+}
+#modes,
+#lift {
+  right: max(var(--pad), env(safe-area-inset-right));
+}
+#modes {
+  gap: 8px;
+  padding: 0 17px;
+  font-size: 14px;
+  font-weight: 690;
+  bottom: calc(var(--bottom) + 33px);
+}
+body[data-field] #modes {
+  bottom: var(--bottom);
+}
+#voyage-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+#voyage-list button {
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 12px;
+  padding: 14px;
+  font-weight: 670;
+  font-size: 15px;
+  background: #e7efec;
+  border-radius: 17px;
+}
+#voyage-list svg {
+  grid-row: span 2;
+}
+#voyage-list small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #486c70;
+}
+#voyage-list button:nth-child(-n + 2) {
+  background: #185558;
+  color: white;
+}
+#voyage-list button:nth-child(-n + 2) small {
+  color: #c2e2e2;
+}
+#voyage-list button:hover {
+  background: #d3e7df;
+}
+#voyage-list button:nth-child(-n + 2):hover {
+  background: #0d686d;
+}
+#voyage-list button:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+#tour-controls {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 3px;
+}
+#tour-controls svg {
+  fill: currentColor;
+  width: 17px;
+}
+.tour-line {
+  width: clamp(56px, 11vw, 170px);
+  height: 5px;
+  border-radius: 10px;
+  background: #d2e2dd;
+  overflow: hidden;
+}
+#tour-play[hidden] + .tour-line {
+  margin-left: 16px;
+}
+.tour-line i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: var(--teal);
+}
+#lift {
+  display: none;
+  flex-direction: column;
+  touch-action: none;
+  bottom: calc(var(--bottom) + 78px);
+}
+#lift button {
+  touch-action: none;
+}
+#keys small {
+  font: inherit;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  margin-left: 7px;
+}
+body[data-mode='drone'] #keys small {
+  display: flex;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  body[data-mode='drone'] #lift {
+    display: flex;
+  }
+}
+@media (max-width: 768px) {
+  #modes {
+    bottom: calc(var(--bottom) + 108px);
+  }
+}
+@media (max-width: 615px) and (orientation: portrait) {
+  body:not([data-field]) #modes {
+    bottom: calc(var(--bottom) + 140px);
+  }
+  #tour-controls {
+    bottom: calc(var(--bottom) + 65px);
+  }
+  #voyages {
+    padding: 23px;
+  }
+  #voyage-list button {
+    gap: 2px 9px;
+    padding: 13px 11px;
+    font-size: 14px;
+  }
+  #voyage-list small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) {
+  #modes {
+    bottom: 43px;
+  }
+  #lift {
+    bottom: calc(var(--bottom) + 54px);
+  }
+  body[data-mode='drone'] .tools {
+    flex-direction: row;
+    top: var(--pad);
+    transform: none;
+  }
+  body[data-mode='drone'] .stack {
+    flex-direction: row;
+  }
+  body[data-mode='drone'] .stack:after {
+    display: none;
+  }
+  #voyages {
+    padding: 18px 24px;
+    max-height: 96vh;
+    width: min(95vw, 720px);
+  }
+  #voyage-list {
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 12px;
+  }
+  #voyage-list button {
+    padding: 12px 8px;
+    font-size: 14px;
+    gap: 2px 8px;
+  }
+  #voyage-list small {
+    font-size: 11px;
+  }
+  body[data-field] #modes {
+    bottom: max(var(--bottom), 21px);
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  nav button {
+    width: clamp(45px, 10vw, 60px);
+  }
+  body:not([data-field]) :is(#transport, #modes) {
+    bottom: calc(var(--bottom) + 61px);
+  }
+  body:not([data-field]) .tools {
+    top: 40%;
+  }
+  body[data-mode='drone'] .tools #expand {
+    display: none;
+  }
+  #voyage-list button {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+/* Local time, seasons and export */
+:root[data-night] body:not([data-detail]) :is(h1, #info, #scale) {
+  color: #fbfcf9;
+  text-shadow: none;
+}
+:root[data-night] body:not([data-detail]) header img {
+  filter: brightness(2.4);
+}
+:root[data-night] body:not([data-detail]) #info:hover {
+  color: var(--ink);
+}
+#skybar {
+  position: absolute;
+  top: max(var(--pad), env(safe-area-inset-top));
+  right: max(var(--pad), env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+  z-index: 2;
+}
+#climate {
+  gap: 9px;
+  padding: 0 17px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+#climate[data-running] {
+  box-shadow:
+    0 0 0 2px #61aba1,
+    0 6px 18px #16253624;
+}
+#climate i {
+  display: flex;
+  color: #cb721c;
+}
+#climate i[data-sun='0'] {
+  color: #48629a;
+}
+#climate small {
+  font-size: 13px;
+  color: #48636a;
+  font-weight: 550;
+  padding: 0 1px 0 10px;
+  border-left: 1px solid #15363b30;
+}
+#sky-panel {
+  inset: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) auto auto;
+  margin: 0;
+  padding: 24px;
+  width: min(calc(100vw - 2 * var(--pad)), 376px);
+  max-height: calc(100dvh - 2 * var(--pad));
+  overflow: auto;
+}
+#sky-panel::backdrop {
+  background: #152b3915;
+  backdrop-filter: none;
+}
+#sky-title {
+  font-size: 19px;
+}
+#seasons,
+#hours-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+#seasons {
+  margin: 18px 0 19px;
+}
+#seasons button {
+  background: #e7eeeb;
+  border-radius: 17px;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 67px;
+  font-weight: 680;
+  font-size: 13px;
+}
+#seasons button[aria-pressed='true'] {
+  background: #174f52;
+  color: white;
+}
+#seasons [data-season='0'] svg {
+  color: #e17f9f;
+}
+#seasons [data-season='1'] svg {
+  color: #388562;
+}
+#seasons [data-season='2'] svg {
+  color: #d26727;
+}
+#seasons [data-season='3'] svg {
+  color: #5197be;
+}
+#seasons button[aria-pressed='true'] svg {
+  color: inherit;
+}
+.readout,
+#sky-extras {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#clock {
+  font-size: 29px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+}
+#date {
+  font-size: 12px;
+  color: #537178;
+}
+#cycle,
+#save {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 670;
+  padding: 0 13px;
+  gap: 7px;
+  background: #e3eeea;
+}
+#cycle svg {
+  width: 15px;
+  fill: currentColor;
+}
+#cycle[aria-pressed='true'] {
+  background: #174f52;
+  color: white;
+}
+#hours {
+  cursor: pointer;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  margin: 3px 0 -7px;
+  background: none;
+  appearance: none;
+  touch-action: pan-y;
+}
+#hours::-webkit-slider-runnable-track {
+  height: 9px;
+  border-radius: 20px;
+  background: linear-gradient(
+    90deg,
+    #2f4073 0%,
+    #636f9c 18%,
+    #fabc72 27%,
+    #ffc863 53%,
+    #eb8b48 74%,
+    #615a88 83%,
+    #2f4073
+  );
+}
+#hours::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--teal);
+  border: 3px solid white;
+  box-shadow:
+    0 2px 7px #163a3844,
+    0 0 0 1px #14293417;
+  margin-top: -6px;
+}
+#hours::-moz-range-track {
+  height: 9px;
+  border-radius: 20px;
+  background: linear-gradient(
+    90deg,
+    #2f4073,
+    #fabc72 27%,
+    #ffc863 53%,
+    #eb8b48 74%,
+    #615a88 83%,
+    #2f4073
+  );
+}
+#hours::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--teal);
+  border: 3px solid white;
+}
+#hours-list button {
+  font-size: 13px;
+  font-weight: 600;
+}
+#sky-extras {
+  border-top: 1px solid #1634351b;
+  margin-top: 9px;
+  padding-top: 13px;
+}
+#lite {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 9px;
+  padding: 0 5px;
+}
+#lite i {
+  position: relative;
+  background: #becac9;
+  width: 34px;
+  height: 21px;
+  border-radius: 20px;
+}
+#lite i:after {
+  content: '';
+  width: 15px;
+  height: 15px;
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  background: #fff;
+  border-radius: 19px;
+}
+#lite[aria-checked='true'] i {
+  background: var(--teal);
+}
+#lite[aria-checked='true'] i:after {
+  left: 16px;
+}
+#save {
+  background: var(--teal);
+  color: #fff;
+}
+#save svg {
+  width: 17px;
+}
+@media (max-width: 700px) {
+  #skybar {
+    gap: 6px;
+  }
+  #climate {
+    height: 44px;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  #climate small {
+    display: none;
+  }
+  #climate svg {
+    width: 19px;
+  }
+  body[data-field] #photo {
+    display: none;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  #sky-panel {
+    inset: auto 0 0;
+    width: 100%;
+    padding: 22px 22px max(21px, env(safe-area-inset-bottom));
+    max-width: 100%;
+    border-radius: 26px 26px 0 0;
+  }
+  body[data-field] #climate {
+    flex-direction: column;
+    gap: 0;
+    border-radius: 18px;
+    height: 52px;
+    font-size: 11px;
+    padding: 0 10px;
+  }
+  body[data-field] #return-bar {
+    max-width: calc(100vw - 89px);
+  }
+  #field-sub {
+    max-width: calc(100vw - 255px);
+  }
+  #return-bar > div {
+    min-width: 0;
+  }
+  #field-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #back {
+    flex: none;
+  }
+  #notice {
+    top: 22%;
+    font-size: 12px;
+  }
+}
+@media (max-width: 353px) {
+  #photo {
+    display: none;
+  }
+  body[data-field] #climate {
+    padding: 0 5px;
+  }
+  #field-sub {
+    max-width: calc(100vw - 235px);
+  }
+  body[data-field] #return-bar {
+    max-width: calc(100vw - 80px);
+  }
+}
+@media (max-height: 540px) {
+  body[data-mode='drone'] .tools {
+    top: calc(var(--pad) + 51px);
+  }
+  #sky-panel {
+    padding: 18px 20px 14px;
+  }
+  #sky-title {
+    font-size: 17px;
+  }
+  #seasons {
+    margin: 12px 0 8px;
+  }
+  #seasons button {
+    min-height: 51px;
+    gap: 3px;
+  }
+  #seasons svg {
+    height: 18px;
+  }
+  #sky-extras {
+    margin-top: 4px;
+    padding-top: 5px;
+  }
+  #clock {
+    font-size: 23px;
+  }
+  .source {
+    right: 3px;
+  }
+}
+#fallback.loading article {
+  display: none;
+}
+body[data-failed][data-field] header,
+body[data-failed] header {
+  display: flex;
+  background: var(--chip);
+  padding: 4px 8px;
+  border-radius: 38px;
+}
+body[data-failed] :is(h1, #info) {
+  color: var(--ink) !important;
+}
+body[data-failed] header img {
+  filter: none !important;
+}
+#issue {
+  z-index: 3;
+  position: absolute;
+  top: calc(max(var(--pad), env(safe-area-inset-top)) + 74px);
+  left: max(var(--pad), env(safe-area-inset-left));
+  font-size: 13px;
+  padding: 0 14px;
+  gap: 8px;
+  font-weight: 650;
+  color: #864221;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #issue {
+    top: calc(max(var(--pad), env(safe-area-inset-top)) + 119px);
+  }
+}
+.hud:has(#actions[data-retry]) #issue {
+  display: none;
 }

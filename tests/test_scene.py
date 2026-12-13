@@ -72,6 +72,16 @@ def test_detail_tiles():
     assert sorted(owners) == list(range(len(city["buildings"])))
 
 
+def test_static_alignment():
+    alignment = json.loads(gzip.decompress((root / "alignment.json.gz").read_bytes()))
+    paths = json.loads((root / "mobility.json").read_text())["paths"]
+    assert alignment == [
+        {k: p[k] for k in ("mode", "points", "width") if k in p}
+        for p in paths
+        if p["mode"] in ("rail", "walk")
+    ]
+
+
 def test_track_clearance():
     r = next(r for r in city["roads"] if r["id"] == 170417861)
     a = np.asarray(r["points"])

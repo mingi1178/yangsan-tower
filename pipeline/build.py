@@ -225,6 +225,15 @@ def build():
     )
     network = build_network(d, roads, tracks)
     emit("mobility.json", network)
+    # Static viaduct and pier clearances survive a missing traffic payload.
+    emit(
+        "alignment.json.gz",
+        [
+            {k: p[k] for k in ("mode", "points", "width") if k in p}
+            for p in network["paths"]
+            if p["mode"] in ("rail", "walk")
+        ],
+    )
     presets = [
         ("all", "전경", [0, 0, 0], 225, 37, 0),
         ("tower", "양산타워", [0, 116, 0], 245, 14, 160),

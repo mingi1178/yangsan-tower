@@ -1,9 +1,15 @@
 import * as T from 'three'
+import { status } from './ui/status'
+import { Repaint } from './view/repaint'
 import { loadData } from './model'
+import { riverReflection } from './world/reflection'
+import { Environment } from './world/environment'
 import { buildWorld } from './world'
 import { Cameras, reduced } from './view/camera'
 import { Explorer } from './view/explore'
 import { inputs } from './view/input'
+import { saveView } from './ui/export'
+import { climate } from './ui/climate'
 import { fieldUI } from './ui/field'
 import { chrome, el, guide } from './ui/chrome'
 
@@ -15,8 +21,11 @@ function fallback(reason: string) {
   el('.hud').hidden = true
   canvas.hidden = true
   el('#fallback').hidden = false
+  el('#fallback').classList.remove('loading')
+  document.body.removeAttribute('data-ready')
+  document.body.toggleAttribute('data-failed', true)
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close()
   el('#error').textContent = reason
-  el<HTMLImageElement>('#fallback img').src = import.meta.env.BASE_URL + 'scene/overview.webp'
 }
 guide()
 async function start() {
@@ -27,13 +36,24 @@ async function start() {
   })
   if (!gpu) return fallback('3D 화면을 보려면 WebGL 2가 필요합니다.')
   const renderer = new T.WebGLRenderer({ canvas, context: gpu, antialias: true, alpha: true })
-  let lost = false
+  let lost = false,
+    resume: (() => void) | undefined
+  const recover = () => {
+    canvas.hidden = false
+    el('#fallback').hidden = true
+    document.body.removeAttribute('data-failed')
+    el('.hud').hidden = false
+    document.body.dataset.ready = 'true'
+  }
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault()
     lost = true
     fallback('그래픽 연결이 끊겼습니다. 복구를 기다리거나 다시 시도하세요.')
   })
-  canvas.addEventListener('webglcontextrestored', () => location.reload())
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false
+    resume?.()
+  })
   const data = await loadData(note)
   note('지형과 건물 구성 중')
   await frame()
@@ -43,6 +63,8 @@ async function start() {
   renderer.localClippingEnabled = true
   world.sim.paused = reduced()
   const explorer = new Explorer(c, world)
+  const day = new Environment(world, renderer, c, explorer)
+  const reflections = riverReflection(renderer, world, day, explorer, low)
   const controls = inputs(canvas, explorer, (x, y, double) => {
     if (explorer.inside) return
     if (!double) {
@@ -72,22 +94,43 @@ async function start() {
     if (hit) c.focus(hit.point)
   })
   explorer.reset = controls.reset
+  canvas.addEventListener('webglcontextlost', controls.reset)
   const select = (id: string) => explorer.select(id)
   const update = chrome(c, select, explorer)
   const syncUI = fieldUI(explorer)
+  const syncStatus = status(world)
+  const paint = new Repaint()
+  let lite = false
   const resize = () => {
     const w = innerWidth,
       h = innerHeight
+    renderer.shadowMap.needsUpdate = true
     renderer.setPixelRatio(
       Math.min(
         Math.max(devicePixelRatio, low ? 1 : 1.35),
-        low ? 1.65 : 1.8,
-        Math.sqrt((low ? 1.6e6 : 5e6) / (w * h)),
+        lite ? 1 : low ? 1.55 : 1.75,
+        Math.sqrt((lite ? 1.25e6 : low ? 1.5e6 : 5e6) / (w * h)),
       ),
     )
     renderer.setSize(w, h, false)
-    c.resize(w, h)
+    if (w !== c.w || h !== c.h) c.resize(w, h)
   }
+  const setQuality = (enabled: boolean) => {
+    lite = enabled
+    const shadow = world.sun.shadow
+    shadow.mapSize.setScalar(lite ? 1024 : low ? 2048 : 4096)
+    shadow.map?.dispose()
+    shadow.map = null
+    day.invalidate()
+    reflections.invalidate()
+    resize()
+    document.body.toggleAttribute('data-lite', enabled)
+  }
+  const syncDay = climate(day, setQuality, () => {
+    void saveView(renderer, explorer, day).catch(() =>
+      explorer.notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.'),
+    )
+  })
   resize()
   window.addEventListener('resize', resize)
   renderer.shadowMap.enabled = true
@@ -103,8 +146,10 @@ async function start() {
   window.addEventListener('focus', resetClock)
   window.addEventListener('blur', resetClock)
   document.addEventListener('visibilitychange', resetClock)
+  let frameID = 0
   const draw = (now: number) => {
     if (lost) return
+    frameID = requestAnimationFrame(draw)
     const dt = last ? Math.min(0.1, Math.max(0, now - last) / 1000) : 0
     last = now
     if (!document.hidden) {
@@ -112,11 +157,27 @@ async function start() {
       world.train?.update(world.sim.alpha)
       controls.tick(dt)
       explorer.tick(dt)
+      day.update(dt)
       update()
       syncUI()
-      if (!reduced()) world.terrain.waves.value += dt
+      syncDay()
+      syncStatus()
       world.tiles.update(c.active, c.state.center, c.state.width)
-      world.trees.update(c.active, c.state.center, c.state.width)
+      const moving =
+        (!world.sim.paused && !!world.traffic.lanes.size) ||
+        day.running ||
+        (explorer.mode === 'tour' && !explorer.tour.paused)
+      if (
+        !paint.test(
+          c.active,
+          world.tiles.cells.size,
+          day.minute,
+          moving || renderer.shadowMap.needsUpdate || !ready,
+        )
+      )
+        return
+      if (!reduced() && moving) world.terrain.waves.value += dt
+      world.trees.update(c.active, c.state.center, c.state.width, lite)
       world.furniture.update()
       world.crowd.update(
         world.sim.elapsed + world.sim.remainder,
@@ -125,18 +186,40 @@ async function start() {
         c.state.width,
       )
       world.fleet.update(world.sim.alpha, c.active, c.state.center, c.state.width)
+      reflections.update(now, lite)
       renderer.render(world.scene, c.active)
       if (!ready) {
         ready = true
         el('#spinner').hidden = true
-        document.body.dataset.ready = 'true'
+        recover()
         performance.mark('interactive')
       }
     }
-    requestAnimationFrame(draw)
+  }
+  resume = () => {
+    cancelAnimationFrame(frameID)
+    controls.reset()
+    resetClock()
+    day.invalidate()
+    reflections.invalidate()
+    renderer.shadowMap.needsUpdate = true
+    world.sun.shadow.map = null
+    world.terrain.mirror.reflectMap.value = null
+    frameID = requestAnimationFrame((now) => {
+      try {
+        draw(now)
+        if (!lost) recover()
+      } catch (error) {
+        console.error(error)
+        cancelAnimationFrame(frameID)
+        fallback('3D 화면을 복구하지 못했습니다. 다시 시도해 주세요.')
+      }
+    })
   }
   if (import.meta.env.DEV || import.meta.env.MODE === 'test')
-    Object.assign(window, { ys: { c, world, renderer, data, controls, select, explorer } })
+    Object.assign(window, {
+      ys: { c, world, renderer, data, controls, select, explorer, day, reflections, setQuality },
+    })
   await frame()
   draw(performance.now())
 }

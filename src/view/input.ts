@@ -39,7 +39,7 @@ export function inputs(
     if (before) {
       const after = pair()
       if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, after.x, after.y)
-      c.pan(after.x - before.x, after.y - before.y)
+      if (touches.size === 2) c.pan(after.x - before.x, after.y - before.y)
     } else if (panning) c.pan(dx, dy)
     else c.orbit(dx, dy)
   }
@@ -101,7 +101,27 @@ export function inputs(
     stick.onpointermove!(ev)
   }
   stick.onpointercancel = stick.onpointerup = stick.onlostpointercapture = release
+  const lift = new Map<number, number>()
+  for (const [id, v] of [
+    ['#rise', 1],
+    ['#sink', -1],
+  ] as const) {
+    const btn = document.querySelector<HTMLButtonElement>(id)!
+    btn.onpointerdown = (ev) => {
+      ev.preventDefault()
+      btn.setPointerCapture(ev.pointerId)
+      lift.set(ev.pointerId, v)
+    }
+    btn.onpointerup = btn.onpointercancel = btn.onlostpointercapture = (ev) => lift.delete(ev.pointerId)
+    btn.onclick = (ev) => {
+      if (!ev.detail) {
+        c.move(0, 0, v, 0.1)
+        canvas.focus()
+      }
+    }
+  }
   const reset = () => {
+    lift.clear()
     release()
     prevTap = -1e6
     held.clear()
@@ -136,8 +156,10 @@ export function inputs(
       const z = key('Minus') - key('Equal')
       const forward = key('KeyW') - key('KeyS') + axis.forward,
         right = key('KeyD') - key('KeyA') + axis.right
-      const up = key('KeyE') - key('KeyQ')
-      if (forward || right || up) c.move(forward, right, up, dt)
+      let up = key('KeyE') - key('KeyQ')
+      for (const v of lift.values()) up += v
+      if (forward || right || up)
+        c.move(forward, right, up, dt, held.has('ShiftLeft') || held.has('ShiftRight'))
       if (x || y) {
         if (held.has('ShiftLeft') || held.has('ShiftRight')) c.pan(-x * dt * 450, y * dt * 450)
         else c.orbit(x * dt * (c.inside ? -240 : 240), y * dt * 170)

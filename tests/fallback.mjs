@@ -12,6 +12,7 @@ try {
     sessionStorage.setItem('interrupted', 'yes')
   })
   await page.goto(url)
+  await page.waitForSelector('#retry')
   await page.waitForFunction(() => document.querySelector('#fallback img').naturalWidth > 0)
   assert.equal(await page.isVisible('#retry'), true)
   await page.click('#info')

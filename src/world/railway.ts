@@ -15,7 +15,7 @@ const concrete = 0xc2c5c1,
   slate = 0x6b747a
 export function railway(
   parent: T.Scene,
-  routes: Route[],
+  routes: Pick<Route, 'mode' | 'width' | 'points'>[],
   height: Height,
   low: boolean,
   obstacles: Obstacles,
@@ -37,6 +37,7 @@ export function railway(
     const a = pair[i - 1],
       b = pair[i]
     obstacles.add('metro', a, b, 10.2, -2.17, 1.32)
+    obstacles.add('catenary', a, b, 10.85, 1.32, 7.39)
     if (Math.abs(a[2] - 119) < 88) continue
     for (const k of [-1, 1]) {
       way.line(a, b, 0.36, 1.23, light, 4.86 * k)

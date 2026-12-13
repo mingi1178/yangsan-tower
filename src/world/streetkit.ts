@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, surface, random, pick } from './batch'
+import type { Lamp } from './night'
 import { label, litSurface } from './signs'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
@@ -18,6 +19,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     panels = new Batch()
   const rnd = random(6403),
     light = litSurface(0.04)
+  const lamps: Lamp[] = []
   const bulbs: { gate: Gate; material: T.MeshBasicMaterial; phase: string }[] = []
   const signs = new T.Group()
   signs.name = 'wayfinding'
@@ -35,6 +37,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       obs.sweep(top, new T.Vector3(...at(0, h, d * side)), 0.28) < 1
     )
       return
+    lamps.push({ bulb: at(0, h - (h < 5 ? 0.082 : 0.152), d * side * (h < 5 ? 0.7 : 1)), height: h })
     if (h < 5) {
       poles.cylinder(x, y - 0.28, z, 0.073, h + 0.29, steel, 8, 0.045)
       poles.cylinder(x, y - 0.14, z, 0.092, 0.636, steel, 9, 0.081)
@@ -296,5 +299,5 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       )
     }
   }
-  return { light, bulbs, update }
+  return { light, bulbs, lamps, update }
 }

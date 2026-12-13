@@ -18,6 +18,10 @@ function facade(style: Style) {
   const ctx = windowMap.getContext('2d')!,
     warm = lights.getContext('2d')!
   const rand = random(34493 + style.length)
+  const tenant = random(24047 + style.length * 4721)
+  warm.fillStyle = '#000'
+  warm.fillRect(0, 0, 512, 512)
+  warm.scale(0.25, 0.25)
   const rect = (x: number, y: number, w: number, h: number, c: string) => {
     ctx.fillStyle = c
     ctx.fillRect(x, y, w, h)
@@ -59,22 +63,41 @@ function facade(style: Style) {
         rect(px, top + h * 0.72, pw, 2, '#abb6b6')
         rect(px + pw, top, 1, h, office ? '#1c3744' : '#f4efe3')
       }
-      if (rand() < (office ? 0.42 : 0.51)) {
-        warm.fillStyle = pick(['#ffe3aa', '#ffc27a', '#fff1c7', '#ffb46e', '#a8cbdb'], rand())
-        warm.globalAlpha = 0.22 + 0.76 * rand()
-        for (let p = 0; p < panes; p++)
-          if (rand() > 0.13) warm.fillRect(left + (p * w) / panes + 1, top + 6, w / panes - 3, h - 10)
-      }
+      // Independent occupations, lamp types and drawn curtains per dwelling.
+      for (let row = 0; row < 4; row++)
+        for (let block = 0; block < 4; block++) {
+          if (tenant() > (office ? 0.29 : shed ? 0.23 : 0.53)) continue
+          const dx = block * 512,
+            dy = row * 512
+          warm.fillStyle = pick(
+            ['#ffe7bd', '#ffc685', '#ffe6ab', '#ffb669', '#b5d6f4', '#ffe7d9', '#f6f6d7'],
+            tenant(),
+          )
+          const brightness = 0.31 + tenant() * 0.67
+          const curtain = tenant() < 0.36 ? tenant() * (h - 15) * 0.66 : 0
+          for (let p = 0; p < panes; p++) {
+            warm.globalAlpha = brightness * (tenant() > 0.18 ? 0.85 + 0.15 * tenant() : 0.26)
+            warm.fillRect(
+              dx + left + (p * w) / panes + 1,
+              dy + top + 6 + curtain,
+              w / panes - 3.2,
+              h - 10 - curtain,
+            )
+          }
+        }
       rect(left - 4, top + h + 3, w + 8, 3, '#ffffff')
       if (balcony) {
         for (let k = 0; k < 12; k++) rect(left + (k * w) / 12, top + h - 25, 1.5, 27, '#c3c8c5')
         rect(left, top + h - 26, w, 3, '#edeee8')
       }
     }
+  // Sixteen floors of independent apartments share the four-floor daytime glazing.
+  const emissiveMap = canvasMap(lights)
+  emissiveMap.repeat.set(0.25, 0.25)
   return new T.MeshPhongMaterial({
     map: canvasMap(windowMap),
-    emissiveMap: canvasMap(lights),
-    emissive: 0xffe4bd,
+    emissiveMap,
+    emissive: 0xfff7ee,
     emissiveIntensity: 0,
     vertexColors: true,
     specular: office ? 0x626a70 : 0x232b2c,
@@ -149,8 +172,8 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
             1.04,
             cols / 4,
             b.levels / 4,
-            Math.floor(rand() * 4) * 0.25,
-            Math.floor(rand() * 4) * 0.25,
+            Math.floor(rand() * 16) * 0.25,
+            Math.floor(rand() * 16) * 0.25,
           )
         else side.quad(a, f, g, end, wall, 0.6, 1)
         if (length < 3.8) continue

@@ -37,14 +37,15 @@ export class Obstacles {
       this.roof(outline, b.base + h)
     }
     for (const [rad, low, high] of [
-      [6.4, 0, 109],
+      [6.4, 0, 106],
+      [7.6, 105, 110],
       [13.9, 109, 132],
       [6.45, 132, 136],
-      [2.35, 136, 160],
+      [3.46, 134, 160],
     ]) {
       this.add('tower', [-rad, 0, 0], [rad, 0, 0], rad * 2, low, high)
     }
-    this.add('station', [-449, 0, 42], [-464, 0, 201], 31, 11, 29)
+    this.add('station', [-449, 0, 210], [-427, 0, 12], 30, 7, 29)
     this.add('stack', [-81, 0, 129], [-75, 0, 129], 6.5, 0, 50)
     for (const [x, z] of [
       [-112, 101],

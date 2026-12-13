@@ -66,3 +66,15 @@
 - [보행 검사](verification/m3-footpaths.json)는 보행로 중앙과 좌우 0.61 m에서 0.5 m 간격으로 상·중·하단을 검사했다. 높이 보정과 교각 제외 후 46,791개 표본에서 구조물과 지면이 통행을 막지 않았다. 하트 주변은 추가로 통행을 제한한다. 모든 임의 조작에 대한 보증은 아니다.
 - `npm run scene` 후 `npm test`와 `npm run test:routes`를 실행한다. 로그는 `REPORT=docs/verification/m3-chase.json node tests/chase.mjs`처럼 재생성한다. `node tests/road.mjs`는 정지 구도, `node tests/explore.mjs`는 데스크톱과 터치 흐름을 캡처한다. 다음 단계는 M4 조명과 계절, 드론, 투어, 이미지 저장, 복구와 성능 검수다.
 - Chrome 158에서 `npm test`, `npm run test:routes`, Ruff 검사를 통과했다. [터치 광장](verification/m3-m-exp-entry.webp) · [터치 보행교](verification/m3-m-exp-bridge.webp) · [터치 차량 추적](verification/m3-m-exp-drive.webp)은 휴대폰 화면을 에뮬레이션한 것이다.
+
+## M4 · 관람 기능 연결
+
+[드론 야경](verification/m4-c-night-png.webp) · [밤의 보행교](verification/m4-reflect-summer-21-bridge.webp) · [겨울 아침 전망대](verification/m4-reflect-winter-8-deck.webp) · [가로 화면 조작](verification/m4-mf-landscape.webp) · [시간 패널](verification/m4-mc-settings.webp)
+
+- 탐색 버튼은 드론, 자동 투어, 전망대, 입구 광장, 둑길, 보행교, 열차, 차량으로 연결한다. 광장과 둑길, 보행교는 한 산책 모드의 다른 출발점이다. 드론은 지표 위 10~500 m, 중심에서 동서남북 각 980 m 이내다. 72초 투어는 합류부, 남양산역, 타워 순으로 진행한다. 동작 줄이기를 켜면 세 장면을 직접 넘긴다. 모드를 바꿔도 최초 디오라마 구도를 유지한다.
+- 시계에서 계절·시간·하루 재생·저사양 모드를 바꾼다. 여름 15시가 기본값이다. 대표일과 [NOAA 태양 위치 근사식](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)으로 계산한 기하학적 태양 방향을 사용한다. 현지 기상이나 실제 야간 조명 일정은 반영하지 않는다. 하루는 180초로 교통과 독립적이다. 낙엽수는 같은 위치에서 색과 수관을 바꾼다.
+- 지도에서 추정한 도로와 길에 가로등 874개를 배치했다. 등기구 위치와 도로 높이로 야간 노면을 밝히고 교량 아래로 번지는 빛을 줄였다. 관람 시점 근처의 그림자를 세밀하게 그리고, 수면에 비칠 만한 건축물과 하늘을 낮은 해상도로 투영한다. 저사양 모드에서는 반사를 끄고 수목 단계와 화소 수, 그림자 해상도를 낮춘다.
+- 카메라 버튼과 시간 패널에서 PNG를 저장한다. 이미지 본문에는 OpenStreetMap 표기와 주소, PNG iTXt에는 자료 출처와 링크를 기록한다. Chrome에서 다운로드한 파일 네 개의 크기, 문자, 블록 CRC를 검사했다.
+- 투어 4,320구간, 드론 이동 2,255회씩 데스크톱과 터치로 검사했다. 브라우저에서 초기 구도 복귀와 중단 후 단일 입력, 교통 정지와 시간 재생 분리를 확인했다. `npm test`와 `npm run test:routes`가 통과했다. `node tests/weather.mjs`와 `node tests/air.mjs`는 재촬영용이다.
+- WebGL 2 비활성과 필수 자료 손상은 전경 및 재시도 화면으로 처리한다. 교통 누락 시에만 배치 자료를 따로 받아 역과 복선 고가를 유지한다. 원경·정밀 타일의 일시적 실패, 잘못된 CRS, 그래픽 컨텍스트 상실과 복구를 재현했다. 겨울 21시 드론에서 복구 전후 카메라 행렬과 시간을 비교했고 정지 상태에서는 GPU에 추가 프레임을 제출하지 않았다.
+- macOS Safari 26.6.2와 iOS 27.2 시뮬레이터 Safari에서 열 개 장면을 검사했다. [iPhone 17e 정문](verification/m4-ios-session.webp) · [드론 야경](verification/m4-ios-night.webp). 이 시점에는 통제된 전송·프레임·메모리 측정, Android, 면허 검수, 화면별 보정과 최종 재검사가 남아 있다. 첫 Safari 실행 지연은 반복 측정과 분리한다.
