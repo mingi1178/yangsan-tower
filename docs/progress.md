@@ -289,3 +289,9 @@
 - [검수 12](building-review.md#12-남쪽-아파트)에서 두 단지 26개 주거동과 저층 9곳을 확인했다. 33개 대장과 11종 평면, 경비실이 붙은 진입부, 창에 비치는 현관, 어린이집·경로당·학습관과 네 상가를 반영했다. 중복·미확인 후보 8개를 빼고 3곳을 추가해 누적 211 / 641개다.
 - `HOUR=14.51 node tests/facility.mjs south-terrace eg-door eg-front eg-roof ubora-court ubora-gate ubora-side ubora-shop ubora-hall`. 야간은 `HOUR=21.25 PREFIX=night-`로 촬영했다. `node tests/windows.mjs south southeast`로 데스크톱·모바일 창 전환과 확대를 확인했다.
 - 지리 35건과 시뮬레이션 18건을 통과했다. 주거동 26개와 부속동 9개는 지상 도로와 겹치지 않는다. 41개 현관 앞, 세 진입로와 수목 배제 영역, 보행 표본 28,650개와 사각 굴뚝 유리를 검사했다. 다음은 13 나머지 주거지 343개다. 아파트별로 구분하고 주택으로 분류된 상가·공공시설과 기존 지붕의 중복을 따로 확인한다.
+
+### M4 · 13가 양주로
+
+- [13가](building-review.md#13가-양주로-33과-39)에서 아파트 20동과 부속동 9개를 정리했다. 기존 윤곽 4개를 제외하고 4개 추가해 누적 240 / 641개다. 13번은 계속 검수 중이다. 다음은 쌍용, 청어람과 주변 단지다.
+- `data/overrides/13-yangju.json`, `yangju-plans.json`, `yard-yangju.json`의 동별 표제부·평면 13종·외부 공간을 사용한다. `HOUR=14.5 node tests/facility.mjs easy-west easy-shops blue-roof dongwon-garden dongwon-street blue-pitch blue-brick yangju-terrace`로 다시 촬영한다. 야간은 `HOUR=20.6 PREFIX=night-`이다.
+- 차량이 현관 진입 폭을 침범했던 초기 배치를 수정했다. 주차 199면, 동별 층수, 도로·건물 중첩을 검사했다. 지리 37건, 시뮬레이션 18건과 보행 28,650표본을 통과했다.

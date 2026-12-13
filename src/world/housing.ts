@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { modernBlock, southernFacilities } from './estate'
+import { districtBlock, neighbourhoodWing } from './slabs'
 import { southGates } from './geumo'
 import { honorsGate } from './honors'
 import homes from '../../data/overrides/home-plans.json'
@@ -410,8 +411,10 @@ export function residences(
   for (const b of data.city.buildings) {
     if (b.home) {
       if (b.group === 11) courtBlock(k, g, b)
-      else modernBlock(k, g, b)
-    } else if (b.group === 12 && b.finish) southernFacilities(k, b)
+      else if (b.group === 12) modernBlock(k, g, b)
+      else districtBlock(k, g, b)
+    } else if (b.group === 13 && b.finish) neighbourhoodWing(k, b)
+    else if (b.group === 12 && b.finish) southernFacilities(k, b)
     else if (b.group === 11 && b.finish) residentsHall(k, b)
   }
   honorsGate(k)

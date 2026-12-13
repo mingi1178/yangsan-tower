@@ -65,6 +65,7 @@ def parking(lots, roads, t, shapes):
     """Fit bays in mapped and photo-located car parks, removing road and building conflicts."""
     obstacles = sh.STRtree(
         shapes
+        + [p.buffer(0.29) for p in housing.entrance_pads(13, 4.57)]
         + [
             road_line(r).buffer(r["width"] * 0.5 + 0.1, quad_segs=2)
             for r in roads

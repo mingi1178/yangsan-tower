@@ -8,6 +8,7 @@ import numpy as np
 import shapely as sh
 from shapely.affinity import rotate
 
+from . import quarters
 from .civic import site
 from .survey import HOMES, read_survey, surveyed_shape
 
@@ -38,6 +39,7 @@ def bays():
     for spec in strips:
         lot = north(*spec)
         yield lot, lot
+    yield from quarters.parking()
 
 
 def courts():
@@ -92,7 +94,13 @@ def courts():
     ]:
         circle = rotate(sh.Point(u, v).buffer(r, quad_segs=13), 6.05, origin=(0, 0))
         pads += [(circle.buffer(2.8), 2), (circle, 4 if v == -438 else 3)]
-    return pads + [(q, 1) for q, _ in bays()] + south_courts()
+    return (
+        pads
+        + [(q, 1) for q, _ in bays()]
+        + south_courts()
+        + quarters.paths()
+        + [(p, 2) for p in entrance_pads(13, 5.05)]
+    )
 
 
 def clearances():
@@ -100,6 +108,8 @@ def clearances():
     # clear of new trees. Service strips remain in the parking mask.
     return [
         *[p.buffer(1.04) for p, _ in bays()],
+        *quarters.reserved(),
+        *entrance_pads(13, 5.27),
         sh.union_all([p for p, t in south_courts() if t != 3]).buffer(0.31),
         north(-24, -609, 25, 23),
         north(-8, -585, 9, 24),
@@ -142,6 +152,7 @@ def planting():
             int(random.choice([0, 0, 1, 2])),
         )
 
+    yield from quarters.trees()
     for x, z, height in south_planting():
         p = south(
             x + random.uniform(-0.55, 0.55), z + random.uniform(-0.49, 0.49), 0.1, 0.1

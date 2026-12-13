@@ -658,3 +658,69 @@ def test_southern_estates():
     assert all(p.intersection(footprints).area < 2.45 for p in pads)
     for u in [-306.2, -153.6, -88.1]:
         assert housing.south(u - 5.85, 497, 11.7, 14.8).disjoint(footprints)
+
+
+def test_district_slabs():
+    from pipeline.streets import road_line
+    from pipeline.survey import HOMES, read_survey, surveyed_shape
+
+    rows = {k: r for k, r in read_survey().items() if r["group"] == 13}
+    sites = {b["id"]: b for b in city["buildings"] if b.get("group") == 13}
+    assert set(sites) == {k for k, r in rows.items() if not r.get("omit")}
+    roads = sh.STRtree(
+        [
+            road_line(r).buffer(r["width"] * 0.5)
+            for r in city["roads"]
+            if not r["raised"] and not r["tunnel"]
+        ]
+    )
+    structures = [sh.Polygon(b["rings"][0]) for b in city["buildings"]]
+    index = sh.STRtree(structures)
+    for key, building in sites.items():
+        row = rows[key]
+        poly = sh.Polygon(building["rings"][0])
+        assert poly.is_valid and poly.area > 1, key
+        if "pad" in row:
+            assert poly.hausdorff_distance(surveyed_shape(row)) < 0.009, key
+        if "home" not in row:
+            continue
+        assert not len(roads.query(poly, predicate="intersects")), key
+        assert len(index.query(poly, predicate="intersects")) == 1, key
+        plan = HOMES[row["home"]]
+        assert sh.Polygon([p[:2] for p in plan["outline"]]).exterior.is_ccw, key
+        assert any(p[-1] == "stair" for p in plan["outline"]), key
+        assert building["levels"] == row["levels"]
+    for prefix, start, floors in [
+        ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
+        ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
+    ]:
+        names = {
+            b["name"]: b["levels"]
+            for b in sites.values()
+            if "home" in b and b["name"].startswith(prefix + " ")
+        }
+        assert names == {
+            f"{prefix} {j}동": floor for j, floor in enumerate(floors, start)
+        }, prefix
+
+
+def test_district_parking_access():
+    from shapely.affinity import rotate
+
+    from pipeline import housing, quarters
+
+    stalls = sh.union_all([strip for strip, _ in quarters.parking()])
+    sh.prepare(stalls)
+    doors = sh.STRtree(list(housing.entrance_pads(13, 4.57)))
+    spaces = [
+        (x, z, yaw) for x, z, yaw in city["bays"] if stalls.contains(sh.Point(x, z))
+    ]
+    assert len(spaces) >= 195
+    for x, z, yaw in spaces:
+        car = rotate(
+            sh.box(x - 2.42, z - 1.14, x + 2.42, z + 1.14),
+            yaw,
+            use_radians=True,
+            origin=(x, z),
+        )
+        assert not len(doors.query(car, predicate="intersects")), (x, z, yaw)

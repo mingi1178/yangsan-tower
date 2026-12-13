@@ -183,6 +183,67 @@ export function courtyard(
       lamp([u, data.height(u, v), v], yaw + (t * Math.PI) / 16, 1, 0.36, 3.79)
     }
   }
+  // Between Yangju-ro 39 and 41, the narrow service lane separates the
+  // fenced lawn at building 101 from an ochre forecourt and cycle stand.
+  yaw = (6 * Math.PI) / 180
+  for (const [x, end, color] of [
+    [239.27, 243.34, 0xc9ae91],
+    [250.91, 256.42, 0xd6b995],
+    [256.42, 260.84, 0xc6a278],
+  ]) {
+    const depth = end > 260 ? 7.73 : 31.78
+    pad(x, -650.6, end - x, depth, color, 0.112)
+    pad(x, -650.6, 0.236, depth, 0xc6c0b7, 0.129)
+    pad(end - 0.24, -650.6, 0.24, depth, 0xc6c0b7, 0.129)
+  }
+  for (let i = 0; i < 7; i++) {
+    const v = -648 + i * 4.43
+    pad(251.21, v, 5.22, 0.176, 0xbcb5ac, 0.13)
+    pad(239.54, v, 3.5, 0.176, 0xbcb5ac, 0.13)
+  }
+  pad(251.15, -640.15, 5.36, 3.88, 0xbc805e, 0.145)
+  for (const v of [-640.38, -636.27]) pad(251.15, v, 5.36, 0.227, 0xcac2b1, 0.145)
+  pad(243.34, -659, 7.56, 13.61, 0xb78c79, 0.125)
+  for (let j = 0; j <= 6; j++) pad(243.37, -658.85 + 2.19 * j, 7.54, 0.072, 0xd3b395, 0.148)
+  for (let j = 0; j < 10; j++) pad(243.5 + j * 0.736, -618.07, 0.34, 2.62, 0xf1efdf, 0.172)
+  for (const i of [0, 1]) {
+    const a = -649.86 + i * 19.06,
+      b = a + (i === 0 ? 18.16 : 10.51)
+    const n = Math.ceil((b - a) / 2.24)
+    for (let j = 0; j <= n; j++) {
+      const z = a + ((b - a) * j) / n
+      park.beam(at(237.86, z, -0.035), at(237.86, z, 1.12), 0.097, dark)
+      if (!j) continue
+      for (const h of [0.24, 0.98, 1.078])
+        park.beam(at(237.86, z - (b - a) / n, h), at(237.86, z, h), 0.058, dark)
+      for (let p = 1; p < 11; p++) {
+        const w = z - ((b - a) * p) / (n * 11)
+        park.beam(at(237.86, w, 0.244), at(237.86, w, 1.03), 0.027, 0x75695b)
+      }
+    }
+    obs.add('fence', at(237.86, a), at(237.86, b), 0.131, -0.01, 1.16)
+  }
+  for (let i = 0; i < 16; i++) {
+    const v = -647.75 + i * 1.73
+    park.box(
+      ...at(238.59, v, 0.322),
+      1.177,
+      0.651 + 0.108 * Math.cos(i),
+      1.766,
+      i % 3 ? 0x4f6537 : 0x637541,
+      yaw,
+    )
+  }
+  obs.add('hedge', at(238.59, -648.66), at(238.59, -620.87), 1.19, 0, 0.943)
+  const gate = (x: number, v: number) => {
+    park.beam(at(x, v, 0), at(x, v, 1.12), 0.159, 0x554a3d)
+    park.beam(at(x, v, 0.949), at(x, v, 1.035), 0.172, 0xdac088)
+  }
+  for (const x of [243.05, 251.23]) for (const v of [-644.9, -621.5]) gate(x, v)
+  lamp(at(251.47, -622.43), yaw, -1, 0.58, 4.14)
+  lamp(at(240.15, -649.84), yaw, 1, 0.79, 4.14)
+  yaw += Math.PI / 2
+  rack(-646.61, -257.89, 2)
   const bikes = parkedCycles(slots, low, 'courtyard-bicycles')
   parent.add(bikes)
 }

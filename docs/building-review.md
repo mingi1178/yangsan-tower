@@ -166,3 +166,11 @@
 |---|---|
 | 전망대 남쪽과 남동쪽 | [수정 전](verification/m4-before-south-terrace.webp) · [수정 후](verification/m4-south-terrace.webp) · [남쪽 창](verification/m4-window-south.webp) · [모바일 남동쪽](verification/m4-mobile-window-southeast.webp) |
 | 주간과 야간 | [현관](verification/m4-eg-door.webp) · [야간 현관](verification/m4-night-eg-door.webp) · [야간 측벽](verification/m4-night-ubora-side.webp) · [전망대 야간](verification/m4-night-south-terrace.webp) |
+
+## 13가 양주로 33과 39
+
+양산1차 이편한세상 11동과 [벽산블루밍](https://m.richgo.ai/realty/danji/a1UAlFe) 9동을 양주로 양쪽으로 나눴다. 건축물대장 표제부의 건물 높이 25건과 추정 4건을 구분했다. 두 단지의 주거동은 모두 표제부에 동별로 대응한다.
+
+- [양산1차 거리 사진](https://yangsan.land119.co.kr/entry/남부동-양산1차e편한세상아파트-양산신도시-이편한세상1차-아파트-소개부동산119)에서 확인한 회갈색 띠와 평지붕, 서로 다른 높이를 반영했다. [동별 배치](https://land.wardenstone.com/단지/경상남도/양산시/7c0938ff2e7c241d7262)와 표제부를 맞춰 101동 11층부터 108·109동 25층까지 층수를 나눴다. [수정 전](verification/m4-before-easy-west.webp) · [수정 후](verification/m4-easy-west.webp) · [저층 상가](verification/m4-easy-shops.webp)
+- [양주로 41 앞 거리 사진](https://bizno.net/article/6218015748)의 유치원 외관, 적갈색 기와 차양, 놀이대와 자전거 거치대를 참고했다. 2016년 사진의 801동 표기는 [2021년 사진](https://bizno.net/article/6228260949)과 [동 배치](https://land.wardenstone.com/단지/경상남도/양산시/ea16864cea71bedbbcd7)에 맞춰 101~109동으로 표시한다. 유치원 외형은 촬영 당시 기준이다. [정면](verification/m4-dongwon-garden.webp) · [진입로](verification/m4-dongwon-street.webp) · [101동 측면](verification/m4-blue-pitch.webp) · [놀이대 옆](verification/m4-blue-brick.webp)
+- [벽산블루밍 수정 전](verification/m4-before-blue-roof.webp) · [수정 후](verification/m4-blue-roof.webp) · [야간](verification/m4-night-blue-roof.webp) · [전망대 주간](verification/m4-yangju-terrace.webp) · [전망대 야간](verification/m4-night-yangju-terrace.webp). 15·20층, 붉은 박공지붕, ㄱ자에 가까운 꺾임과 2층 높이까지 내려온 동 번호를 반영했다. 주차 위치와 소품, 소규모 부속 건물의 용도는 항공영상과 주변 사진으로 추정했다. 주차면 수는 공식 수용 대수와 다를 수 있다.
