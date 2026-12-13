@@ -1,4 +1,5 @@
 import { Box3, InstancedMesh, Matrix4, Vector3 } from 'three'
+import { towerSite } from '../world/towerSite'
 import { flue, squareFlue, tanks, tankRadius } from '../world/plantLayout'
 import type { World } from '../world'
 import type { Cameras } from './camera'
@@ -26,7 +27,7 @@ export function orbitPivot(w: World, c: Cameras) {
   const bounds = photo ? new Box3().setFromObject(photo) : null
   const middle = bounds?.getCenter(new Vector3())
   const axes = [
-    { x: 0, z: 0, low: 30, high: 161, r: 14.5 },
+    { x: towerSite.x, z: towerSite.z, low: 30, high: 161, r: 14.5 },
     { ...squareFlue, low: 0, high: squareFlue.top + 1, r: 7.95 },
     { ...flue, low: 0, high: flue.top + 1, r: flue.radius + 0.62 },
     ...tanks.map((t) => ({

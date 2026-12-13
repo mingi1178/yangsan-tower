@@ -70,7 +70,10 @@ export class Environment extends Day {
     landmark.night.value = night
     landmark.glow.emissiveIntensity = night * 1.83
     landmark.beacons.emissiveIntensity = 0.15 + night * 2.5
-    plant.sign.emissiveIntensity = 0.08 + night * 1.09
+    plant.sign.emissiveIntensity = 0.08 + night * 2.12
+    plant.wash.value = night
+    plant.lobby.revealLight.emissiveIntensity = night * 1.34
+    plant.lobby.brand.emissiveIntensity = 0.31 + night * 3.55
     const { glow, downlight, under, panes } = plant.lobby
     glow.emissiveIntensity = 0.1 + night * 3.9
     panes.emissiveIntensity = 0.12 + night * 2.86

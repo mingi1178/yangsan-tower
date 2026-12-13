@@ -1,3 +1,4 @@
+import { towerSite, soffitLamps } from './towerSite'
 import * as T from 'three'
 import { Batch, TAU, surface } from './batch'
 import { label, litSurface, polar } from './signs'
@@ -27,10 +28,18 @@ function stackMaterial(night: { value: number }) {
     float bounce=.086+.048*max(0.,cos(theta-1.9));
     totalEmissiveRadiance+=vec3(1.,.99,.94)*(1.-night)*bounce;
     diffuseColor.rgb*=1.-.41*exp(-abs(h-111.65)*1.97);
-    float lobby=pow(max(0.,cos(theta+.65759948)),4.)*(1.-smoothstep(29.,36.,h));
-    totalEmissiveRadiance+=vec3(1.,.38,.018)*night*lobby*1.56;
-    float flood=(.41+.51*pow(abs(cos(theta*4.)),5.))*(.27+.73*exp(-abs(h-34.)*.02));
-    totalEmissiveRadiance+=vec3(.84,.92,1.)*night*(1.-lobby)*(flood+.53*smoothstep(92.,108.,h));
+    // The balcony hides the amber uplight itself. A short narrow beam
+    // falls off into the wider spill under the roof. Above the roof
+    // separate green-white beams graze the cylinder.
+    float front=max(0.,cos(theta+.65759948));
+    float lobby=(.091+.97*pow(front,2.5))*(1.-smoothstep(31.5,33.1,h));
+    float focus=pow(front,15.)*exp(-.22*abs(h-7.9));
+    float scatter=.28+.97*exp(-.079*max(0.,h-7.));
+    totalEmissiveRadiance+=(vec3(1.,.294,.008)*scatter+vec3(2.4,1.34,.017)*focus)*night*lobby;
+    float stripe=pow(max(0.,cos(5.*theta+1.65)),mix(2.9,.81,smoothstep(33.,84.,h)));
+    float flood=(.086+.84*stripe)*(.145+1.26*exp(-max(0.,h-34.)*.052));
+    float spill=(.11+.32*pow(max(0.,cos(10.*(theta+.65759948))),2.))*smoothstep(90.,112.,h);
+    totalEmissiveRadiance+=night*smoothstep(32.88,33.12,h)*(vec3(.72,1.,.55)*flood+vec3(.83,.93,.61)*spill);
    `,
       )
   }
@@ -188,6 +197,7 @@ export function tower(parent: T.Object3D, group: T.Group) {
     bars = new Batch(),
     lights = new Batch(),
     red = new Batch()
+  group.position.set(towerSite.x, 0, towerSite.z)
   group.name = 'Yangsan Tower · 659270446'
   group.traverse((m) => {
     if (m instanceof T.Mesh) {
@@ -292,11 +302,18 @@ export function tower(parent: T.Object3D, group: T.Group) {
     bars.beam(polar(6.6, a, 129.62), polar(9.11, a, 130.35), 0.14, 0x7a8c90)
   }
 
+  // Recessed lamps below the sloping cafe windows are visible from
+  // street level. The light is recessed in a separate metal collar.
+  for (const [x, y, z] of soffitLamps) {
+    bars.cylinder(x, y, z, 0.47, 0.45, 0x494e50, 12, 0.44)
+    bars.cylinder(x, y - 0.04, z, 0.441, 0.087, 0xbfc3be, 12)
+    lights.cylinder(x, y - 0.121, z, 0.373, 0.125, 0xffdfa0, 12, 0.372)
+  }
   for (const [y, r, w, color] of [
-    [106.18, 6.7, 0.08, 0xbce7ff],
-    [113.83, 10.39, 0.14, 0x75feee],
-    [119.06, 12.64, 0.41, 0x93b8bf],
-    [124.95, 12.96, 0.14, 0xfeecac],
+    [106.18, 6.7, 0.072, 0x9fac80],
+    [113.83, 10.39, 0.081, 0x264f52],
+    [119.06, 12.735, 0.46, 0x00abde],
+    [124.95, 12.96, 0.138, 0x955916],
     [130.69, 11.68, 0.14, 0xffbf59],
     [133.68, 5.84, 0.41, 0xffecc8],
   ])

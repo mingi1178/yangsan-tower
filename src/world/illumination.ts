@@ -3,6 +3,7 @@ import type { City, Point } from '../model'
 import { Path } from '../sim/path'
 import { Batch, ink, lerp, local } from './batch'
 import { squareFlue, returnOutline } from './plantLayout'
+import { atTower, towerSite, soffitLamps } from './towerSite'
 import { move, signedYaw } from './transport'
 
 /** Fixed white architectural LEDs, distinct from warm streetlight pools.
@@ -54,7 +55,32 @@ export function illumination(
     }
   }
   line(returnOutline(1, 0.132), true)
-  line(returnOutline(-1, 0.126), false)
+  // Clear the outside surface of the west pane. The lamp body is
+  // 0.265 m deep and must not project into the glazing.
+  line(returnOutline(-1, 0.164), false)
+  // Share the depth-tested point batch with the portal, canopy and tower.
+  for (const [dx, y, dz] of soffitLamps)
+    dot([towerSite.x + dx, y - 0.19, towerSite.z + dz], 0xffb647, 6.92, 4.98)
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI) / 18
+    dot(
+      [towerSite.x + 12.785 * Math.cos(a), 118.8, towerSite.z + 12.785 * Math.sin(a)],
+      0x01caff,
+      4.54,
+      1.67,
+    )
+  }
+  for (const u of [-4.21, -1.46, 1.39, 4.19]) dot(atTower(u, 29.51, 12.2), 0xbed9ff, 4.36, 0.57)
+  for (let i = 0; i < 26; i++) {
+    const t = i / 28
+    dot(
+      atTower(t * 16.24 - 8.12, 27.06 - 0.512 * Math.sin(t * 6.77 + 0.119), 12.01),
+      0x194bff,
+      2.34,
+      0.94,
+    )
+  }
+  dot(atTower(-16.21, 10.51, 13.27), 0xffe7a2, 3.76, 3.41)
   for (const road of city.roads) {
     if (road.id !== 1381404489) continue
     const path = new Path(road.points)

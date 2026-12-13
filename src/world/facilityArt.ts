@@ -71,7 +71,7 @@ export function landscapePanel(parent: T.Group) {
     new T.MeshLambertMaterial({ map: canvasMap(canvas, false) }),
   )
   m.name = 'plant-landscape-panel'
-  m.position.set(75.41, 25.85, -45.087)
+  m.position.set(80.48, 25.85, -32.922)
   m.rotation.y = Math.PI
   m.receiveShadow = true
   parent.add(m)

@@ -319,7 +319,44 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     if (w > 8 || r.raised) {
       for (const side of [-1, 1]) paintLine(side, 0.14, (w / 2 - 0.48) * side, 0xfff5eb)
     }
-    if (r.lanes > 1) {
+    if (r.id === 659270475) {
+      // Broken amber centre line on the river access road. Return the
+      // curb around the visitor entrance instead of fencing off the lane.
+      let phase = 0
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1],
+          d = p[i],
+          l = length(a, d)
+        if (l < 0.01) continue
+        const at = (t: number) => mix3(a, d, t / l)
+        for (let s = -phase; s < l; s += 5.24) {
+          const j = Math.max(0, s),
+            k = Math.min(l, s + 2.86)
+          if (j >= k) continue
+          const marker = at(0.5 * (j + k))
+          if (Math.abs(marker[2] - 5.3) < 2.82 && Math.abs(marker[0] - 47) < 8) continue
+          strip(paint, [at(j), at(k)], 0.141, 0.027, 0, 0xf5b15a, ground)
+        }
+        phase = (phase + l) % 5.24
+        if (Math.abs(a[2]) > 95 || Math.abs(a[0]) > 99) continue
+        const angle = signedYaw(a, d)
+        const edge = (s: number, side: number, h = 0) =>
+          move(at(s), angle, 0, h, (w / 2 + 0.093) * side)
+        for (const side of [-1, 1]) {
+          if (side > 0 && d[2] > -46.8 && a[2] < -33.6) continue
+          for (let j = 0; j < l; j += 1.09) {
+            const a1 = edge(j, side, -0.176),
+              d1 = edge(Math.min(l, j + 1.081), side, -0.176)
+            works.line(a1, d1, 0.208, 0.304, 0xb3b3a8)
+          }
+        }
+        if (a[2] < 5.31 && d[2] >= 5.31) {
+          const t = ((5.31 - a[2]) * l) / (d[2] - a[2])
+          for (let j = -3; j <= 3; j++)
+            paint.box(...move(at(t), angle, 0, 0.031, j * 0.807), 2.98, 0.016, 0.424, 0xf4f1e3, angle)
+        }
+      }
+    } else if (r.lanes > 1) {
       const inv = w / Math.min(r.lanes, 6)
       for (let j = 1; j < Math.min(6, r.lanes); j++) {
         const h = -w / 2 + j * inv

@@ -5,6 +5,7 @@ import zlib
 import numpy as np
 import shapely as sh
 
+from . import tower_site
 from .geo import PLANT, REGION, TOWER, pieces
 from .resident import FACILITY
 from .streets import WALK, road_line
@@ -60,27 +61,6 @@ def seed(key):
     return zlib.crc32(str(key).encode())
 
 
-def recovery_footprint(shape):
-    # The NE spur of way 471335245 is part of one outline with no height.
-    # Leave the planted corner next to the cycle racks clear in the building
-    # mask, collision volumes and picking. Keep the canopy over the doors.
-    angle = 2.48399317
-    cs, sn = np.cos(angle), np.sin(angle)
-    corner = [
-        (-36, -42),
-        (6, -42),
-        (6, -27),
-        (-4, -21),
-        (-11.66, -11.59),
-        (-11.66, -7.95),
-        (-15.38, -7.95),
-        (-15.38, 9),
-        (-36, 9),
-    ]
-    cut = sh.Polygon([(x * cs - z * sn, x * sn + z * cs) for x, z in corner])
-    return shape.difference(cut)
-
-
 def building_data(d, t, roads):
     buildings = []
     existing = []
@@ -111,7 +91,7 @@ def building_data(d, t, roads):
             continue
         tgs = w.tags
         add = w in d.extra
-        shape = recovery_footprint(w.shape) if w.id == PLANT else w.shape
+        shape = tower_site.footprint() if w.id == PLANT else w.shape
         if add:
             if shape.area < 35 or occupied.intersection(shape).area > shape.area * 0.08:
                 continue

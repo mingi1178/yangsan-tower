@@ -5,7 +5,7 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 import numpy as np
 import shapely as sh
 
-from . import resident
+from . import resident, tower_site
 from .profiles import (
     BIKE_ROUTES,
     EAST,
@@ -331,26 +331,72 @@ def build_network(d, rows, rail):
         assert all(d.ways[i].tags.get("access") not in ("no", "private") for i in ids)
         bike = add("cycle-" + key, route(ids), ids, speed, [], name, "cycle")
         bike["width"] = min(roads[i]["width"] for i in ids)
+
     # A level strip inside the modelled plaza, clear of the railings and sculpture.
-    a = 2.48399317
+    def plaza_path(name, points, width, links, title):
+        coords = []
+        for u, v, y in points:
+            x, z = tower_site.site(u, v)
+            coords.append([x, y, z])
+        way = add(
+            name,
+            coords,
+            (tower_site.ROAD,) if name == "walk-parking" else (),
+            1.5,
+            links,
+            title,
+            "walk",
+        )
+        way["width"] = width
+        way["sourceBuildingId"] = "471335245"
 
-    def forecourt(v):
-        return [
-            -np.cos(a) * v + np.sin(a) * 1.72,
-            0.194,
-            -np.sin(a) * v - np.cos(a) * 1.72,
-        ]
-
-    plaza = add(
+    plaza_path(
         "walk-lobby",
-        [forecourt(16.7), forecourt(31.2)],
-        (471335246,),
-        1.5,
-        [],
+        [(0, 16.7, 0.195), (0, 28.25, 0.195), (0, 31.2, 0.195)],
+        10.52,
+        ["walk-forecourt", "walk-stairs"],
         "양산타워 입구 광장",
-        "walk",
     )
-    plaza["width"] = 10.52
+    plaza_path(
+        "walk-forecourt",
+        [
+            (0, 28.25, 0.195),
+            (9.84, 28.25, 0.195),
+            (12.42, 28.25, 0.169),
+            (15.3, 28.25, 0.169),
+        ],
+        3.6,
+        ["walk-lobby", "walk-parking", "walk-ramp"],
+        "광장 연결로",
+    )
+    plaza_path(
+        "walk-parking",
+        [(15.3, 17.31, 0.169), (15.3, 28.25, 0.169), (15.3, 53.35, 0.169)],
+        5.83,
+        ["walk-forecourt"],
+        "양산타워 주차장",
+    )
+    plaza_path(
+        "walk-ramp",
+        [(9.84, 28.25, 0.195), (9.84, 24.48, 0.195), (7.044, 12.36, 1.889)],
+        2.06,
+        ["walk-forecourt", "walk-landing"],
+        "정문 옆 경사로",
+    )
+    plaza_path(
+        "walk-landing",
+        [(7.044, 12.36, 1.889), (0, 12.36, 1.889)],
+        1.68,
+        ["walk-ramp", "walk-stairs"],
+        "정문 출입구",
+    )
+    plaza_path(
+        "walk-stairs",
+        [(0, 12.36, 1.889), (0, 15.97, 0.195), (0, 16.7, 0.195)],
+        8.94,
+        ["walk-landing", "walk-lobby"],
+        "정문 계단",
+    )
     approach = [resident.site(30.2, v) for v in (26.25, 47.1)]
     court = add(
         "walk-resident",

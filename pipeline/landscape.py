@@ -7,7 +7,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
-from . import resident
+from . import resident, tower_site
 from .streets import WALK, road_line
 from .terrain import smooth
 
@@ -294,22 +294,6 @@ def landscape(d, t, roads, buildings, dest):
             q = (q + 1000).astype(int)
             q = q[((q >= 4) & (q < n - 4)).all(axis=1)]
             trees.extend(q[foliage[q[:, 1], q[:, 0]]])
-    # Frame the accessible plaza without planting trunks in front of the stair.
-    forecourt = [
-        (u, v)
-        for u in (-14.9, 8.98)
-        for v in (13.7, 19.9, 25.4, 32.7, 39, 46.5, 54.1, 60.87)
-    ]
-    forecourt.extend(
-        [(-12, 21.7), (-12, 26.6), (11.32, 22.3), (12.5, 16.06), (-17.1, 32.4)]
-    )
-    for u, v in forecourt:
-        cx, cz = (
-            round(1000 + 0.791 * v - 0.611 * u),
-            round(1000 - 0.611 * v - 0.791 * u),
-        )
-        if street[cz, cx] == 0 and bdist[cz, cx] > 1.7:
-            trees.insert(0, [cx, cz])
     # Continuous canopy on the upper path, with space at every access lane.
     clear_walk = nd.distance_transform_edt(walkmask == 0)
     for line in belts:
@@ -376,19 +360,71 @@ def landscape(d, t, roads, buildings, dest):
     buffer |= (ex > 161) & (ex < 319) & (ez > 180) & (ez < 343) & (ez < ex + 61)
     kind[buffer] = 1
     sizes[buffer] *= 1.23
-    # Trees at the edges of the entry approach frame the sign. Keep a
-    # lower understorey beside the paved walk and the sightline to the door.
-    u, v = across[cz, cx], -along[cz, cx]
     garden_trees = court_green[cz, cx]
     sizes[garden_trees] *= 1.29
     kind[garden_trees] = garden.choice([0, 1], garden_trees.sum(), p=[0.67, 0.33])
-    trimmed = (v > 73) & (v < 115) & (abs(u) < 5.15)
-    sizes[trimmed] *= 0.48
-    sizes[(v > 79) & (v < 90) & (u > 7) & (u < 15)] *= 1.38
+    # The aisle and the building do not share a centreline. Restore the
+    # belt between the long parking row and the Dabangcheon path.
+    near_gate = (x > -28) & (x < 96) & (z > -85) & (z < 48)
+    col, row = np.where(near_gate)
+    u, v = tower_site.frame(x[col, row], z[col, row])
+    forecourt = (v > 6) & (v < 64) & (u > -17) & (u < 33)
+    ground = (
+        forecourt
+        & (street[col, row] == 0)
+        & (bdist[col, row] > 0.23)
+        & (walkmask[col, row] == 0)
+    )
+    ax, az = col[ground], row[ground]
+    color[ax, az] = grass[ax, az] * [0.84, 0.92, 0.69]
+    growth[ax, az] = 0.96
+    plaza_mask = (
+        (v >= 11) & (v < 32.55) & (u > -11) & (u < 12.4) & (u > 0.74 * v - 28.17)
+    )
+    parking = (u >= 12.28) & (u < 23.62) & (v >= 16.4) & (v < 54.4)
+    parking |= (u >= 7.1) & (u < 12.33) & (v > 31.15) & (v < 47.56)
+    for mask, rgb in [(plaza_mask, [172, 128, 105]), (parking, [118, 122, 123])]:
+        color[col[mask], row[mask]] = rgb
+        growth[col[mask], row[mask]] = 0
+    u, v = tower_site.frame(ex, ez)
+    clear = (v > 6) & (v < 64) & (u > -17) & (u < 33)
     # Explicit planting is inserted after the random sequence so pruning
     # one bed does not change tree heights in unrelated neighbourhoods.
-    keep = ~facility[cz, cx]
+    keep = ~facility[cz, cx] & ~clear
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
+    border_points = (
+        [
+            (24.95 + (i % 2) * 0.65, 13.25 + i * 4.53, 9.2 + (i * 5 % 4) * 0.8, 2)
+            for i in range(11)
+        ]
+        + [
+            (29.3 + (i % 2) * 1.6, 10.7 + i * 5.43, 10.9 + (i * 3 % 4), i % 3)
+            for i in range(10)
+        ]
+        + [
+            (12.28, 14.83, 6.72, 1),
+            (15.49, 13.86, 8.5, 1),
+            (19.75, 13.91, 8.21, 2),
+            (23.1, 10.7, 9.6, 1),
+            (-13.21, 11.81, 8.96, 1),
+            (-12.67, 16.83, 6.96, 2),
+            (-10.24, 22.87, 6.52, 2),
+            (-8.38, 26.52, 10.79, 2),
+            (-5.86, 30.51, 9.45, 0),
+            (-2.44, 33.56, 7.77, 1),
+            (1.15, 37.91, 7.19, 2),
+            (3.92, 42.31, 12.15, 2),
+            (22.96, 59.72, 9.33, 0),
+            (24.07, 63.56, 10.2, 1),
+        ]
+    )
+    for u, v, ht, variant in border_points:
+        a, b = tower_site.site(u, v)
+        i, j = int(1000 + a), int(1000 + b)
+        if near[j, i] < 1 or bdist[j, i] < 1.5 or clear_walk[j, i] < 1.25:
+            continue
+        cx, cz = np.append(cx, i), np.append(cz, j)
+        sizes, kind = np.append(sizes, ht), np.append(kind, variant)
     border = np.array(
         [
             (-30, 28, 4.7, 2),

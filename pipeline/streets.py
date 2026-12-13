@@ -6,6 +6,7 @@ import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
 
+from . import tower_site
 from .geo import REGION, pieces
 from .profiles import CYCLEWAYS, dim, profile_links
 
@@ -184,6 +185,9 @@ def street_data(d, t):
             source = sh.LineString([landing, (-181.32, 16.33), *source.coords])
         elif w.id in (892174898, 892174897):
             source = sh.LineString([landing, *source.coords])
+        if w.id == tower_site.ROAD:
+            source = tower_site.approach(source.coords[0])
+            width, lanes = tower_site.LANE["width"], 1
         if w.id == 471335252:
             # Reconstruct the service perimeter where the historic alignment
             # cuts through the newer wing. No simulation lane is assigned.

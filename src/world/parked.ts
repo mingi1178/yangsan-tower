@@ -1,0 +1,173 @@
+import * as T from 'three'
+import { Batch, ink, random } from './batch'
+import { entryFrame, towerSite } from './towerSite'
+import type { Data, Point } from '../model'
+
+// Compact roof, glazing and lower body for the city view. The near pool
+// shares the moving sedan/SUV design but never the animation attributes.
+function distant(suv: boolean) {
+  const b = new Batch(),
+    flags: number[] = []
+  const mark = (flag: number) => {
+    while (flags.length < b.pos.length / 3) flags.push(flag)
+  }
+  const l = suv ? 2.38 : 2.29,
+    w = suv ? 0.96 : 0.915,
+    h = suv ? 1.77 : 1.46,
+    y = suv ? 1.093 : 0.95
+  const rect = (x: number, a: number, v: number, r: number): Point[] => [
+    [x, v, -r],
+    [a, v, -r],
+    [a, v, r],
+    [x, v, r],
+  ]
+  const shell = (a: Point[], c: Point[], col: number, flag: number) => {
+    for (let i = 0; i < 4; i++) b.quad(a[i], c[i], c[(i + 1) % 4], a[(i + 1) % 4], col, 0.66)
+    mark(flag)
+  }
+  const base = rect(-l, l, 0.19, w - 0.07),
+    sill = rect(-l + 0.092, l - 0.12, y, w - 0.05)
+  const roof = rect(suv ? -1.79 : -1.17, 0.63, h, w - 0.19)
+  shell(base, sill, 0xffffff, 1)
+  b.quad(sill[0], sill[3], sill[2], sill[1], 0xffffff)
+  mark(1)
+  shell(rect(-l + 0.39, l - 1.06, y, w - 0.088), roof, 0x283949, 2)
+  b.quad(roof[0], roof[3], roof[2], roof[1], 0xf9fafa)
+  mark(1)
+  for (const sign of [-1, 1]) {
+    const z = sign * w
+    for (const x of [-l * 0.613, l * 0.603]) {
+      b.quad(
+        [x - 0.31, 0.017, z],
+        [x - 0.31, 0.62, z],
+        [x + 0.31, 0.62, z],
+        [x + 0.31, 0.017, z],
+        0x1f2429,
+      )
+    }
+    for (const k of [-1, 1]) {
+      const x = (l - 0.05) * k
+      b.quad(
+        [x, 0.56, z * 0.37],
+        [x, 0.77, z * 0.37],
+        [x, 0.77, z * 0.91],
+        [x, 0.56, z * 0.91],
+        k < 0 ? 0xc92f36 : 0xd7e4ed,
+      )
+    }
+  }
+  mark(0)
+  const g = b.geometry()
+  g.setAttribute('part', new T.Float32BufferAttribute(flags, 1))
+  return g
+}
+
+// Occupancy and colours are illustrative. Leave the blue bay and walking
+// access empty. The last few cars face the aisle, as in the ground photo.
+const longRow = [
+  0xeff2ef, 0xd8d9d7, 0, 0x27343c, 0x15212c, 0xbec8cf, 0x30343c, 0xf4f3f0, 0, 0x717881, 0x1b2425,
+  0xf8f7f5, 0, 0, 0,
+]
+const shortRow = [0, 0x42474c, 0xedece5, 0x232f3a, 0x10161c, 0]
+const palette = [
+  0x424855, 0x8596a4, 0xd1d3d4, 0xf2f0e8, 0xfafaf7, 0x535658, 0xa44b40, 0x435d76, 0x222935,
+]
+
+export function parkingFleet(
+  scene: T.Scene,
+  data: Data,
+  paint: T.Material,
+  shadow: T.Material,
+  build: (kind: number, near: boolean) => T.BufferGeometry,
+) {
+  const randomise = random(116913)
+  const spots: { matrix: T.Matrix4; color: T.Color; kind: number; x: number; z: number }[] = []
+  const { northwest, southeast, aisle } = towerSite
+  for (const [x, z, yaw] of data.city.bays) {
+    const [u, v] = entryFrame(x, z),
+      plaza = u > 6 && u < 24 && v > 15 && v < 55
+    const long = u > aisle.center
+    const index = long
+      ? Math.floor((v - northwest.start) / aisle.pitch)
+      : v < southeast.start + southeast.accessibleWidth
+        ? 0
+        : 1 + Math.floor((v - southeast.start - southeast.accessibleWidth) / aisle.pitch)
+    const paintCode = plaza
+      ? (long ? longRow : shortRow)[index]
+      : randomise() < 0.42
+        ? 0
+        : palette[Math.floor(randomise() * palette.length)]
+    if (!paintCode) continue
+    const angle =
+      yaw +
+      ((plaza ? (long ? [1, 6, 9, 11].includes(index) : index === 2) : randomise() < 0.31)
+        ? Math.PI
+        : 0)
+    const kind = plaza
+      ? Number(long ? [0, 3, 6, 9].includes(index) : [1, 3, 4].includes(index))
+      : Number(randomise() > 0.7)
+    const m = new T.Matrix4().makeRotationY(-angle)
+    const dx = Math.cos(angle) * 1.41,
+      dz = Math.sin(angle) * 1.41
+    const h = (i: number, j: number) =>
+      data.height(x + i * dx - 0.63 * j * dz, z + i * dz + 0.63 * j * dx)
+    const along = plaza ? 0 : (h(1, 0) - h(-1, 0)) / 2.82,
+      across = plaza ? 0 : (h(0, 1) - h(0, -1)) / 1.78
+    m.multiply(new T.Matrix4().makeRotationZ(Math.atan(along))).multiply(
+      new T.Matrix4().makeRotationX(-Math.atan(across)),
+    )
+    const py = plaza ? 0.166 : (h(-1, 1) + h(-1, -1) + h(1, -1) + h(1, 1)) * 0.25 + 0.014
+    m.setPosition(x, py, z)
+    spots.push({ matrix: m, color: ink(paintCode), kind, x, z })
+  }
+  const group = new T.Group()
+  group.name = 'parked-cars'
+  const count = spots.length
+  const meshes = Array.from({ length: 4 }, (_, i) => {
+    const near = i >= 2
+    const g = near ? build(i % 2, true) : distant(i === 1)
+    g.setAttribute('stop', new T.InstancedBufferAttribute(new Float32Array(count).fill(-1), 1))
+    g.setAttribute('spin', new T.InstancedBufferAttribute(new Float32Array(count), 1))
+    const mesh = new T.InstancedMesh(g, paint, count)
+    mesh.castShadow = near
+    mesh.receiveShadow = true
+    mesh.name = 'parked-' + (i % 2 ? 'suv' : 'sedan') + (near ? '-close' : '')
+    group.add(mesh)
+    return mesh
+  })
+  const contact = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadow, count)
+  contact.name = 'parked-contact'
+  const temp = new T.Matrix4(),
+    unit = new T.Vector3(5.65, 1, 2.39)
+  for (const [i, spot] of spots.entries()) {
+    temp.copy(spot.matrix).scale(unit)
+    temp.elements[13] += 0.028
+    contact.setMatrixAt(i, temp)
+  }
+  group.add(contact)
+  scene.add(group)
+  const prev = new T.Vector3(Infinity, 0, 0)
+  let last = -1
+  return (eye: T.Vector3, span: number) => {
+    contact.visible = span < 1650
+    const close = span > 485 ? 0 : span > 0 ? 166 : 104
+    if (last === close && (!close || prev.distanceToSquared(eye) < 36)) return
+    last = close
+    prev.copy(eye)
+    for (const mesh of meshes) mesh.count = 0
+    for (const s of spots) {
+      const near = (eye.x - s.x) ** 2 + (eye.z - s.z) ** 2 + (span ? 0 : eye.y ** 2) < close * close
+      const mesh = meshes[s.kind + (near ? 2 : 0)]
+      const i = mesh.count++
+      mesh.setMatrixAt(i, s.matrix)
+      mesh.setColorAt(i, s.color)
+    }
+    for (const mesh of meshes) {
+      mesh.visible = mesh.count > 0
+      if (!mesh.visible) continue
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.instanceColor!.needsUpdate = true
+      mesh.computeBoundingSphere()
+    }
+  }
+}

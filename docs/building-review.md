@@ -45,3 +45,5 @@
 
 - [정문 저각](verification/m4-side-low-portal.webp) · [황혼](verification/m4-dusk-low-portal.webp) · [측면](verification/m4a-oblique.webp) · [전망층 하부](verification/m4-side-under-disc.webp). 정문 왼쪽에 잘못된 직육면체가 생기지 않도록 소각동 돌출부의 식재와 개방된 부분을 분리했다. 수직창, 흰 기둥, 상부 현판과 곡면 외벽은 사용자 사진을 우선했다.
 - [남쪽 저층동 수정 전](verification/m4a-before-recovery-annex.webp) · [수정 후](verification/m4a-recovery-annex.webp) · [연결부](verification/m4a-recovery-courtyard.webp). OSM 659270498의 네 모서리를 유지하고 전면 흰 띠와 세로 슬릿, 옥상의 회색 지붕·녹색 방수면·데크·차양을 나눴다. 긴 유리 통로의 대각 부재와 소각동 쪽 연결부도 수정했다. 전용 용도, 차양의 재질, 식재와 창문 분할은 추정이다. 앞쪽 별동과 입구 자전거 옆의 식재를 서로 구별한다.
+
+- [지상 위치와 주차장 대조](review/tower-site.md)에서 종전 원점과 보정한 지상 중심을 분리했다. 정문 오른쪽의 열린 틈, 계단과 경사로, 소각동 쪽으로 돌아가는 금속 외피와 처마 아래 조명을 낮은 시점에서 추가 확인했다.

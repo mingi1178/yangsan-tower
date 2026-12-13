@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
+from . import tower_site
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -70,7 +71,7 @@ def parking(lots, roads, t, shapes):
     )
     occupied = []
     cells = []
-    for seed, polygon in parking_areas(lots):
+    for seed, polygon in parking_areas(w for w in lots if w.id != tower_site.LOT):
         area = polygon.intersection(REGION)
         if area.is_empty or area.area < 31:
             continue
@@ -119,6 +120,7 @@ def parking(lots, roads, t, shapes):
                         round(float(angle), 5),
                     ]
                 )
+    cells.extend(tower_site.bays())
     return cells
 
 
@@ -253,7 +255,7 @@ def build():
     )
     presets = [
         ("all", "전경", [0, 0, 0], 225, 37, 0),
-        ("tower", "양산타워", [0, 116, 0], 245, 14, 160),
+        ("tower", "양산타워", [tower_site.X, 116, tower_site.Z], 245, 14, 160),
         ("river", "물길", [-231, 0, -48], 205, 50, 830),
         ("station", "남양산역", [-440, 16.2, 120], 120, 24, 480),
         ("ic", "남양산IC", [166, 3, 24], 145, 55, 760),
@@ -273,7 +275,14 @@ def build():
                 }
                 for i, l, p, a, e, w in presets
             ],
-            "anchors": {**checks["anchors"], "deck": [-11.121, 120, 4.743]},
+            "anchors": {
+                **checks["anchors"],
+                "deck": [
+                    round(tower_site.X - 11.121, 3),
+                    120,
+                    round(tower_site.Z + 4.743, 3),
+                ],
+            },
         },
     )
     emit("credits.json", json.loads(Path("data/credits.json").read_text()))

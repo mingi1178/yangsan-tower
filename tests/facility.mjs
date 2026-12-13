@@ -3,7 +3,37 @@ import assert from 'node:assert/strict'
 
 // Reference cameras use the tower axis, gallery rim, roof corners and tank
 // centres. The poses are estimates. Focal lengths are in image pixels.
+const offset = {
+  'winter-portal': [-0.01893, 65.615],
+  'winter-warm': [0.0082, 113.316],
+  'night-rim': [-0.01784, -53.041],
+}
+const relative = new Set([
+  'profile-side',
+  'low-portal',
+  'under-disc',
+  'profile-a',
+  'profile-b',
+  'portal',
+  'oblique',
+  'riverside',
+  'aerial',
+])
 const sites = {
+  'tower-amber': [816, 2224, -273.72342, 60.70565, -622.14349, 2.71089, 0.0249545, 7947.76166],
+  'winter-warm': [800, 1200, 55.83114, 1.90093, 1.32627, -1.69432, 0.79932, 656.1126],
+  'night-rim': [800, 1067, 49.39539, 1.65761, -42.4963, -2.5174, 0.77799, 673.81324],
+  'heating-near': [1392, 1044, -234.691446, 1.035351, 186.24909, 1.425568, 0.401349, 1008.57576],
+  'winter-portal': [800, 1067, 54.24455, 1.87147, 1.57522, -1.64917, 0.74142, 478.986],
+  'parking-aisle': [1280, 972, 49.77, 1.59, -36.76, -2.097, -0.043, 1030],
+  'parking-board2': [1200, 876, 52.85, 1.84, -30.28, -2.925, 0.034, 987],
+  'parking-board3': [1200, 876, 53.652, 1.91, -31.04, -2.867, 0.033, 1187],
+  'parking-entry': [1280, 912, 49.46, 2.82, -24.68, -2.502, 0.091, 817],
+  'parking-board': [1200, 876, 53.16, 1.875, -30.82, -2.97, 0.034, 986],
+  'parking-axis': [1330, 880, 33.3, 79, -26.77, -2.228, -1.455, 892],
+  'parking-plan': [1310, 1140, 33.84, 76, -20.68, 0, -1.5707, 896],
+  'parking-kerb': [1320, 864, 40.3, 1.82, -27.48, -2.865, -0.19, 900],
+
   'recovery-south': [1360, 850, 146, 59.9, 268, -0.599, -0.206, 1226],
   'recovery-annex': [1400, 890, 53.49, 52.38, 143.43, -0.881, -0.56, 944],
   'recovery-courtyard': [1320, 854, -27.01, 21, 141.03, 0.405, -0.231, 843],
@@ -67,7 +97,7 @@ try {
     await p.setViewportSize({ width, height })
     await p.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [width, height])
     await p.evaluate(
-      ([x, y, z, yaw, tilt, f, h, hour, near, season]) => {
+      ([x, y, z, yaw, tilt, f, h, hour, near, season, relative, [roll, dy]]) => {
         const { day, world: w, c } = ys
         w.landmark.interior.visible = y === 121.6
         w.landmark.trim.visible = !w.landmark.interior.visible
@@ -76,7 +106,10 @@ try {
         cam.fov = (2 * Math.atan(h / (2 * f)) * 180) / Math.PI
         cam.near = near
         cam.position.set(x, y, z)
-        cam.rotation.set(tilt, -yaw, 0, 'YXZ')
+        cam.clearViewOffset()
+        if (relative || y === 121.6) cam.position.add(w.landmark.group.position)
+        if (dy) cam.setViewOffset(800, h, 0, dy, 800, h)
+        cam.rotation.set(tilt, -yaw, roll, 'YXZ')
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
         w.beyond.sky.dome.position.copy(cam.position)
@@ -93,6 +126,8 @@ try {
         Number(process.env.HOUR || 14),
         name === 'profile-a' ? 300 : name === 'profile-b' ? 361 : 0.15,
         Number(process.env.SEASON ?? 1),
+        relative.has(name),
+        offset[name] || [0, 0],
       ],
     )
     await p.waitForTimeout(230)

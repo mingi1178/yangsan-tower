@@ -1,4 +1,5 @@
 import {
+  ParkingSquare,
   Bike,
   Building2,
   Binoculars,
@@ -28,6 +29,7 @@ const choices: Choice[] = [
   ['tour', Route, '자동 투어', '72초'],
   ['deck', Binoculars, '전망대', '6층 홍보관'],
   ['walk', Camera, '입구 광장', '하트 조형물', 'lobby'],
+  ['walk', ParkingSquare, '타워 주차장', '정문 연결로', 'parking'],
   ['walk', Footprints, '강변 산책', '둑길'],
   ['walk', Waves, '보행교', '양산천', 'footbridge'],
   ['walk', Building2, '주민편익시설', '입구 광장', 'resident'],

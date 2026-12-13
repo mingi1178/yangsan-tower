@@ -21,7 +21,7 @@ try {
         const v = w.traffic.choices()[0].car
         pt.fromArray(v.at(v.sample(w.sim.alpha)))
         pt.y += 0.84
-      } else pt.set(0, 116, 0)
+      } else pt.copy(w.landmark.group.position).setY(116)
       a.center.set(pt.x, target === 'crown' ? 0 : 116, pt.z)
       a.pitch = ((target === 'car' ? 50 : target === 'court' ? 25 : 22) * Math.PI) / 180
       a.yaw = ((target === 'court' ? 52.3 : target === 'flue' ? 198 : 245) * Math.PI) / 180

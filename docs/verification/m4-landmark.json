@@ -1,0 +1,12 @@
+{
+  "blocked": 0,
+  "solids": 0,
+  "openBay": 84,
+  "visibleShaft": 84,
+  "facadeSamples": 384,
+  "skyThroughGate": 109,
+  "shaftThroughGate": 109,
+  "openRings": 119,
+  "metalRings": 107,
+  "switches": 13
+}

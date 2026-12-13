@@ -33,12 +33,66 @@ def test_tower():
 def test_lobby_garden():
     plant = next(b for b in city["buildings"] if b["use"] == "plant")
     shape = sh.Polygon(plant["rings"][0])
-    assert shape.contains(sh.Point(0, 0))
-    assert shape.distance(sh.Point(26.41, 3.11)) > 6
-    assert all(
-        not sh.Polygon(b["rings"][0]).contains(sh.Point(26.41, 3.11))
-        for b in city["buildings"]
+    from pipeline.tower_site import X, Z, site
+
+    assert shape.contains(sh.Point(X, Z))
+    left = sh.Point(site(-15.6, 20.34))
+    assert shape.distance(left) > 6
+    assert all(not sh.Polygon(b["rings"][0]).contains(left) for b in city["buildings"])
+    views = json.loads((root / "views.json").read_text())
+    assert next(p["pivot"] for p in views["presets"] if p["id"] == "tower") == [
+        X,
+        116,
+        Z,
+    ]
+    assert np.isclose(
+        np.linalg.norm(np.subtract(views["anchors"]["deck"][::2], (X, Z))),
+        12.09,
+        atol=0.004,
     )
+
+
+def test_tower_foot_and_parking():
+    from pipeline.tower_fit import check
+    from pipeline.tower_site import LANE, ROAD, frame, rows, site
+
+    fit = check()
+    assert np.linalg.norm(np.subtract(fit["medianXZ"], fit["renderBaseXZ"])) < 0.05
+    assert fit["northwestCentersWithinOSM"] == 15
+    assert fit["heartOffsetM"] < 1 and fit["aisleOffsetM"] < 1.5
+    positions = np.array([frame(x, z) for x, z, _ in city["bays"]])
+    u, v = positions.T
+    assert ((u > 6) & (u < 24) & (v > 15) & (v < 55)).sum() == 21
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    pts = sh.points(trees[:, [0, 2]] * 0.1)
+    roads = {r["id"]: r for r in city["roads"]}
+    bays = []
+    for row, index, u, v, width in rows():
+        assert np.min(np.linalg.norm(positions - [u, v], axis=1)) < 0.01
+        p = sh.Polygon(
+            [
+                site(u + j * LANE["depth"] / 2, v + k * width / 2)
+                for j, k in [(-1, -1), (-1, 1), (1, 1), (1, -1)]
+            ]
+        )
+        if row == "southeast" and not index:
+            assert width > 3.4 and v < 34
+        assert all(b.intersection(p).area < 0.0001 for b in bays)
+        assert sh.distance(p, pts).min() > 0.4
+        for road_id in [ROAD, 659270475]:
+            road = roads[road_id]
+            assert (
+                sh.LineString([q[::2] for q in road["points"]]).distance(p)
+                > road["width"] / 2 - 0.02
+            )
+        bays.append(p)
+    aisle = sh.Polygon(
+        [site(u, v) for u, v in [(12.3, 16.6), (18.3, 16.6), (18.3, 54), (12.3, 54)]]
+    )
+    assert sh.distance(aisle, pts).min() > 1.0
+    assert max(p.intersection(aisle).area for p in bays) < 0.0001
 
 
 def test_blocks():

@@ -1,3 +1,4 @@
+import { towerSite } from '../world/towerSite'
 import * as T from 'three'
 import { Cameras, type Pose, reduced, radians } from './camera'
 import { clamp, lerp } from '../world/batch'
@@ -396,24 +397,28 @@ export class Explorer {
   }
   private walk() {
     const p = this.c.perspective
-    const fov = this.walker.resident
-      ? clamp((2 * Math.atan(0.828 / p.aspect)) / radians, 58, 95)
-      : this.walker.lobby
-        ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99)
-        : 65
+    const fov = this.walker.fromParking
+      ? clamp((2 * Math.atan(0.705 / p.aspect)) / radians, 59, 97)
+      : this.walker.resident
+        ? clamp((2 * Math.atan(0.828 / p.aspect)) / radians, 58, 95)
+        : this.walker.lobby
+          ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99)
+          : 65
     if (p.fov !== fov) {
       p.fov = fov
       p.updateProjectionMatrix()
     }
     p.position.copy(this.walker.feet).y += 1.7
     p.rotation.set(
-      (this.walker.resident
-        ? 0.197
-        : this.walker.lobby
-          ? 0.126
-          : this.walker.footbridge
-            ? 0.049
-            : -0.031) + this.tilt,
+      (this.walker.fromParking
+        ? -0.043
+        : this.walker.resident
+          ? 0.197
+          : this.walker.lobby
+            ? 0.126
+            : this.walker.footbridge
+              ? 0.049
+              : -0.031) + this.tilt,
       -this.walker.heading - this.rotation,
       0,
       'YXZ',
@@ -479,7 +484,11 @@ export class Explorer {
     else {
       const step = Math.PI / 24
       const center = (Math.round(yaw / step - 0.92) + 0.92) * step
-      p.position.set(12.09 * Math.sin(center), a[1] + 1.6, -12.09 * Math.cos(center))
+      p.position.set(
+        towerSite.x + 12.09 * Math.sin(center),
+        a[1] + 1.6,
+        towerSite.z - 12.09 * Math.cos(center),
+      )
     }
     const view = (2 * Math.atan(this.windowScale() * this.distance)) / radians
     // Zoomed views face through the clear part of the window. Shift the

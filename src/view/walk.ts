@@ -1,3 +1,4 @@
+import { entryFrame } from '../world/towerSite'
 import { Vector3 } from 'three'
 import { Path } from '../sim/path'
 import type { Data, Point } from '../model'
@@ -9,9 +10,23 @@ export class Walker {
   ways = new Map<string, Walkway>()
   feet = new Vector3()
   heading = 0
+  fromParking = false
   on!: Walkway
   get lobby() {
-    return this.on?.id === 'walk-lobby'
+    return [
+      'walk-lobby',
+      'walk-forecourt',
+      'walk-parking',
+      'walk-ramp',
+      'walk-stairs',
+      'walk-landing',
+    ].includes(this.on?.id)
+  }
+  get parking() {
+    return this.on?.id === 'walk-parking'
+  }
+  get ramp() {
+    return this.on?.id === 'walk-ramp'
   }
   get resident() {
     return this.on?.id === 'walk-resident'
@@ -32,6 +47,7 @@ export class Walker {
     }
   }
   start(choice: string) {
+    if (choice === 'parking') return this.ways.get('walk-parking')
     if (choice === 'resident') return this.ways.get('walk-resident')
     return this.ways.get(
       choice === 'lobby'
@@ -46,7 +62,13 @@ export class Walker {
   }
   place(choice: string) {
     this.on = this.start(choice)!
+    this.fromParking = this.parking
     const p = this.on.path
+    if (this.parking) {
+      this.feet.fromArray(p.at(p.length - 1.65))
+      this.heading = -2.104
+      return
+    }
     if (this.resident) {
       this.feet.fromArray(p.at(p.length - 0.58))
       this.heading = -0.199
@@ -100,8 +122,7 @@ export class Walker {
     }
     if (!goal || !selected) return
     if (this.lobby) {
-      const u = -Math.sin(2.48399317) * goal[0] + Math.cos(2.48399317) * goal[2] + 1.72
-      const v = -Math.cos(2.48399317) * goal[0] - Math.sin(2.48399317) * goal[2]
+      const [u, v] = entryFrame(goal[0], goal[2])
       if (Math.abs(u + 0.26) < 2.4 && v > 19.88 && v < 21.58) return
     }
     // Capsule sampled at both ends and the torso. The centre-line projection

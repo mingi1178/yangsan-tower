@@ -12,7 +12,9 @@ try {
     const ob = w.obstacles,
       walker = e.walker
     for (const { path, id, limit } of walker.ways.values()) {
-      for (const side of [0, 0.61, -0.61]) {
+      // A 61 cm offset can put a walker outside a narrow landing.
+      const shoulder = Math.min(limit, 0.61)
+      for (const side of [0, shoulder, -shoulder]) {
         const current = walker.feet.clone(),
           next = current.clone()
         let used = false

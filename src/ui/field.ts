@@ -252,6 +252,12 @@ export function fieldUI(e: Explorer) {
           '  ·  ' +
           (e.pedestrian.way.speed * 3.6).toFixed(1) +
           ' km/h'
+      } else if (e.mode === 'walk' && ['walk-landing', 'walk-stairs'].includes(e.walker.on.id)) {
+        fieldName.textContent = e.walker.on.id === 'walk-landing' ? '정문 출입구' : '정문 계단'
+        sub.textContent = '양산타워'
+      } else if (e.mode === 'walk' && (e.walker.parking || e.walker.ramp)) {
+        fieldName.textContent = e.walker.parking ? '타워 주차장' : '정문 경사로'
+        sub.textContent = e.walker.parking ? '다방천 쪽 통로' : '양산타워 입구'
       } else if (e.mode === 'walk' && e.walker.resident) {
         fieldName.textContent = '양산주민편익시설'
         sub.textContent = '동면 강변로 264-1'

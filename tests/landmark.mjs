@@ -12,7 +12,9 @@ try {
     c.cancel()
     c.active = c.ortho
     c.state.width = 24.3
-    c.state.center.set(24.69, 8.18, 2.23)
+    c.state.center.copy(
+      ys.world.plant.entry.localToWorld(c.state.center.clone().set(-10.72, 8.18, 18.72)),
+    )
     c.state.yaw = 0.45
     c.state.pitch = 0.58
     c.apply()
@@ -52,6 +54,25 @@ try {
         if (!cast(a, b, plant).length) openBay++
         if (cast(a, b, tower)[0]?.object.name === 'shaft') visibleShaft++
       }
+    const local = (u, y, v) => w.plant.entry.localToWorld(vector(u, y, v))
+    // Oblique view through the opening. Test both the lit shaft and
+    // the patch of sky beyond the thin pier, filtering out vegetation.
+    let skyThroughGate = 0,
+      shaftThroughGate = 0,
+      facadeSamples = 0
+    const from = local(-18.55, 1.901, 33.22)
+    for (let j = 0; j < 12; j++) {
+      for (let i = 0; i < 32; i++) {
+        const edge = local(-3.89 + i * 0.25, 8.6 + j * 1.57, 11.588)
+        const to = from.clone().lerp(edge, 6)
+        const wall = cast(from, to, plant)[0],
+          cylinder = cast(from, to, tower)[0]
+        if (!wall && !cylinder) skyThroughGate++
+        if (cylinder?.object.name === 'shaft' && (!wall || wall.distance > cylinder.distance))
+          shaftThroughGate++
+        facadeSamples++
+      }
+    }
     let openRings = 0,
       metalRings = 0,
       prev,
@@ -60,7 +81,11 @@ try {
       const r = 6.94 + j * 0.02,
         x = r * Math.cos(0.188),
         z = r * Math.sin(0.188)
-      const air = !cast(vector(x, 131.2, z), vector(x, 129.7, z), tower).length
+      const air = !cast(
+        vector(x, 131.2, z).add(tower.position),
+        vector(x, 129.7, z).add(tower.position),
+        tower,
+      ).length
       if (air) openRings++
       else metalRings++
       if (j && air !== prev) switches++
@@ -71,6 +96,9 @@ try {
       solids: solids.length,
       openBay,
       visibleShaft,
+      facadeSamples,
+      skyThroughGate,
+      shaftThroughGate,
       openRings,
       metalRings,
       switches,
@@ -82,6 +110,7 @@ try {
   assert.equal(report.solids, 0)
   assert.equal(report.openBay, 84)
   assert.equal(report.visibleShaft, 84)
+  assert.ok(report.skyThroughGate > 0 && report.shaftThroughGate > 0)
   assert.ok(report.openRings > 70 && report.metalRings > 70 && report.switches >= 10)
   assert.deepEqual(errors, [])
 } finally {

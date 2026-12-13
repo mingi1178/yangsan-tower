@@ -3,7 +3,8 @@ import { Traffic, vehicles, paints } from '../sim/traffic'
 import { Batch, ink, TAU } from './batch'
 import { headlights } from './headlights'
 import { canvasMap } from './architecture'
-import type { Point } from '../model'
+import { parkingFleet } from './parked'
+import type { Point, Data } from '../model'
 
 const chrome = 0xa9b3b7,
   glass = 0x263844,
@@ -39,22 +40,42 @@ function buildBody(kind: number, near: boolean) {
   function loft(levels: number[][], col: number, id: number, closed = true) {
     let prev: Point[] = []
     for (const [height, back, front, width, trim] of levels) {
-      const poly: Point[] = [
-        [back + trim, height, -width],
-        [front - trim, height, -width],
-        [front, height, -width + trim],
-        [front, height, width - trim],
-        [front - trim, height, width],
-        [back + trim, height, width],
-        [back, height, width - trim],
-        [back, height, -width + trim],
-      ]
+      const poly: Point[] = near
+        ? []
+        : [
+            [back + trim, height, -width],
+            [front - trim, height, -width],
+            [front, height, -width + trim],
+            [front, height, width - trim],
+            [front - trim, height, width],
+            [back + trim, height, width],
+            [back, height, width - trim],
+            [back, height, -width + trim],
+          ]
+      if (near) {
+        // Chamfer the four corners along quarter ellipses. The nose
+        // sweeps back further than the tail at the shoulder line.
+        for (let i = 0; i < 4; i++) {
+          const sx = i === 0 || i === 3 ? 1 : -1,
+            sz = i < 2 ? 1 : -1
+          const rx = trim * (sx > 0 ? 1.63 : 1.26)
+          for (let j = 0; j <= 4; j++) {
+            const a = ((i + j / 4) * Math.PI) / 2
+            poly.push([
+              (sx > 0 ? front : back) + rx * (Math.cos(a) - sx),
+              height,
+              width * sz + trim * (Math.sin(a) - sz),
+            ])
+          }
+        }
+      }
+      const count = poly.length
       if (prev.length)
-        for (let j = 0; j < 8; j++)
-          b.quad(prev[j], poly[j], poly[(j + 1) % 8], prev[(j + 1) % 8], col, 0.76, 1)
+        for (let j = 0; j < count; j++)
+          b.quad(prev[j], poly[j], poly[(j + 1) % count], prev[(j + 1) % count], col, 0.92, 1)
       prev = poly
     }
-    if (closed) for (let j = 2; j < 8; j++) b.tri(prev[0], prev[j], prev[j - 1], col)
+    if (closed) for (let j = 2; j < prev.length; j++) b.tri(prev[0], prev[j], prev[j - 1], col)
     mark(id)
   }
   const wheel = (x: number, z: number, rad: number) => {
@@ -107,8 +128,9 @@ function buildBody(kind: number, near: boolean) {
         [0.322, -l + 0.052, l - 0.074, w - 0.036, 0.149],
         [0.458, -l - 0.017, l, w, 0.188],
         [0.624, -l + 0.012, l - 0.023, w, 0.207],
-        [sill - 0.085, -l + 0.069, l - 0.085, w - 0.034, 0.166],
-        [sill, -l + 0.139, l - 0.16, w - 0.105, 0.171],
+        [sill - 0.085, -l + 0.069, l - (suv ? 0.14 : 0.17), w - 0.034, 0.215],
+        [sill - 0.027, -l + 0.139, l - 0.39, w - 0.076, 0.22],
+        [sill, -l + 0.169, l - 0.81, w - 0.094, 0.225],
       ],
       0xffffff,
       1,
@@ -116,6 +138,7 @@ function buildBody(kind: number, near: boolean) {
     loft(
       [
         [sill - 0.04, -l + 0.39, l - 1.02, w - 0.09, 0.185],
+        [top - 0.12, back - (suv ? 0.061 : 0.145), 0.756, w - 0.153, 0.193],
         [top, back, 0.613, w - 0.195, 0.14],
       ],
       glass,
@@ -124,7 +147,8 @@ function buildBody(kind: number, near: boolean) {
     loft(
       [
         [top, back - 0.015, 0.668, w - 0.161, 0.17],
-        [h, back + 0.09, 0.55, w - 0.22, 0.135],
+        [h - 0.025, back + 0.012, 0.595, w - 0.214, 0.18],
+        [h, back + 0.223, 0.414, w - 0.287, 0.166],
       ],
       0xfdfcfa,
       1,
@@ -145,7 +169,22 @@ function buildBody(kind: number, near: boolean) {
         box(rear + 0.024, 0.448, 0.611 * side, 0.044, 0.032, 0.135, 0xc42a28)
       }
     }
-    box(l - 0.012, 0.48, 0, 0.083, 0.274, w * 1.13, 0x222627)
+    box(
+      l - 0.033,
+      suv ? 0.562 : 0.448,
+      0,
+      0.144,
+      suv ? 0.432 : 0.239,
+      w * (suv ? 1.36 : 1.13),
+      0x171b1d,
+    )
+    if (near) {
+      box(l + 0.015, suv ? 0.782 : 0.734, 0, 0.047, 0.032, 1.44, chrome)
+      box(l + 0.024, 0.34, 0, 0.05, 0.036, 1.42, 0x21262a)
+      for (let i = -5; i <= 5; i++)
+        box(l + 0.04, suv ? 0.561 : 0.448, i * 0.102, 0.017, suv ? 0.363 : 0.2, 0.015, 0x586063)
+      box(l + 0.05, 0.681, 0, 0.018, 0.063, 0.113, chrome)
+    }
     for (const s of [-1, 1]) {
       const a = rear + 0.048
       box(a + 0.032, 0.773, s * 0.499, 0.113, 0.157, 0.435, 0x58212a)
@@ -162,7 +201,23 @@ function buildBody(kind: number, near: boolean) {
         true,
       )
       mark(4)
-      box(l - 0.046, 0.734, 0.573 * s, 0.094, 0.135, 0.524, 0xffefd4, 3)
+      box(l - 0.02, 0.738, 0.542 * s, 0.052, 0.094, 0.409, 0xabc5d1, 3)
+      if (near) {
+        b.beam([l, 0.729, 0.674 * s], [l - 0.284, 0.787, (w - 0.058) * s], 0.13, 0x62777c, 0.123, true)
+        mark(2)
+        b.beam(
+          [l + 0.01, 0.774, 0.688 * s],
+          [l - 0.253, 0.838, (w - 0.057) * s],
+          0.063,
+          0xe5f5fc,
+          0.044,
+          true,
+        )
+        mark(3)
+        box(l - 0.013, 0.452, 0.724 * s, 0.051, 0.151, 0.151, dark)
+        box(l + 0.021, 0.458, 0.724 * s, 0.031, 0.036, 0.142, 0xd3dad7)
+        box(l - 0.006, 0.268, 0.635 * s, 0.052, 0.046, 0.358, chrome)
+      }
       if (near) {
         box(a - 0.036, 0.741, s * 0.412, 0.02, 0.02, 0.219, 0xffc080, 5)
         box(a - 0.035, 0.805, s * 0.491, 0.018, 0.011, 0.413, 0xfd5452, 4)
@@ -355,7 +410,8 @@ function buildBody(kind: number, near: boolean) {
   if (near) {
     for (const side of [-1, 1]) {
       const x = (l + 0.089) * side
-      b.quad([x, 0.476, 0.268], [x, 0.622, 0.268], [x, 0.622, -0.268], [x, 0.476, -0.268], 0xffffff)
+      const dz = -side * 0.268
+      b.quad([x, 0.476, dz], [x, 0.622, dz], [x, 0.622, -dz], [x, 0.476, -dz], 0xffffff)
       mark(6)
     }
   }
@@ -364,7 +420,7 @@ function buildBody(kind: number, near: boolean) {
   return g
 }
 
-export function cars(parent: T.Scene, traffic: Traffic) {
+export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
   const group = new T.Group()
   group.name = 'moving-traffic'
   const sheet = document.createElement('canvas')
@@ -440,20 +496,20 @@ export function cars(parent: T.Scene, traffic: Traffic) {
       if(abs(feature-6.)<.4)diffuseColor.rgb=texture2D(plate,vec2(1.-tagUV.x,tagUV.y)).rgb;
       if(feature>.5&&feature<2.5){
         vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normalize(vNormal)),viewMatrix);
-        float outline=.014+.08*sin(ray.z*18.+.16*sin(ray.z*105.))+.06*sin(ray.x*37.);
+        float outline=.145+.112*sin(ray.z*13.+.7*sin(ray.z*64.))+.105*sin(ray.x*29.)+.047*sin(ray.y*115.+ray.x*71.);
         float sky=smoothstep(outline-.047,outline+.06,ray.y);
         vec3 reflection=mix(vec3(.04,.057,.047),mix(vec3(.57,.72,.78),vec3(.105,.26,.48),max(ray.y,0.)),sky);
         float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
-        float coat=feature<1.5?.065+.21*fresnel:.224+.37*fresnel;
+        float coat=feature<1.5?.047+.235*fresnel:.314+.345*fresnel;
         diffuseColor.rgb=mix(diffuseColor.rgb,reflection*.53,coat);
-        totalEmissiveRadiance+=reflection*coat*(1.-night*.91)*.34;
+        totalEmissiveRadiance+=reflection*coat*(1.-night*.91)*.2;
       }
       if(abs(feature-2.)<.4){
         float glint=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.32,.45),.08+.41*glint);
         totalEmissiveRadiance+=vec3(.94,.76,.48)*night*.044;
       }
-      if(feature>2.5&&feature<5.5)totalEmissiveRadiance+=diffuseColor.rgb*((feature<3.5?2.5:.9)*night+(abs(feature-4.)<.4?brake*1.6:.11));
+      if(brake>=0.&&feature>2.5&&feature<5.5)totalEmissiveRadiance+=diffuseColor.rgb*((feature<3.5?2.5:.9)*night+(abs(feature-4.)<.4?brake*1.6:.11));
     `,
       )
   }
@@ -489,6 +545,7 @@ export function cars(parent: T.Scene, traffic: Traffic) {
         '#include <color_fragment>\ndiffuseColor.a*=1.-smoothstep(.38,1.,max(abs(shade.x),abs(shade.y)));',
       )
   }
+  const parked = parkingFleet(parent, data, paint, shadow, buildBody)
   const contacts = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadow, 640)
   contacts.frustumCulled = false
   contacts.name = 'tyre-shadows'
@@ -506,6 +563,7 @@ export function cars(parent: T.Scene, traffic: Traffic) {
     }
     const field = c instanceof T.PerspectiveCamera
     const eye = field ? c.position : center
+    parked(eye, field ? 0 : span)
     contacts.count = 0
     lights.start(c, span)
     for (const v of traffic.active) {

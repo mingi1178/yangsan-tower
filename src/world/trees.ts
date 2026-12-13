@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { branches } from './branches'
+import { entryFrame } from './towerSite'
 import { Batch, random, TAU, ink, pick, surface, clamp } from './batch'
 import type { Height, Point } from '../model'
 
@@ -49,7 +51,7 @@ function bareCrown() {
       dx = Math.sin(a) * len,
       dy = -Math.cos(a) * len
     ctx.strokeStyle = pick(['#99918a', '#c2bbb4', '#b1aaa4', '#a69f95'], rnd())
-    ctx.lineWidth = Math.max(1.75, width)
+    ctx.lineWidth = Math.max(0.89, width)
     ctx.beginPath()
     ctx.moveTo(x, y)
     ctx.quadraticCurveTo(x + dx * 0.42 + dy * (rnd() - 0.5) * 0.18, y + dy * 0.46, x + dx, y + dy)
@@ -68,7 +70,7 @@ function bareCrown() {
       )
     }
   }
-  for (let i = -4; i <= 4; i++) grow(256, 434, i * 0.32, 124 - rnd() * 22, 6.5, 5)
+  for (let i = -4; i <= 4; i++) grow(256, 434, i * 0.32, 124 - rnd() * 43, 4.8, 6)
   // A solid centre texel also keeps the unmapped trunk opaque.
   ctx.fillStyle = '#aaa49d'
   ctx.fillRect(253, 253, 6, 6)
@@ -203,8 +205,16 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
   let winter: T.MeshLambertMaterial | undefined
   const bare: T.BufferGeometry[] = []
   const shapes = [false, true].map((f) => [0, 1, 2].map((l) => treeGeometry(f, l)))
+  const court: number[] = []
+  let woody: T.BufferGeometry | undefined
+  const bark = surface()
   const buckets = Array.from({ length: 32 }, () => [] as number[])
   for (let i = 0; i < source.length; i += 5) {
+    const [u, v] = entryFrame(source[i] * 0.1, source[i + 2] * 0.1)
+    if (source[i + 4] !== 1 && v > 6 && v < 71 && u > -29 && u < 35) {
+      court.push(i)
+      continue
+    }
     const col = Math.floor((source[i] * 0.1 + 1000) / 500),
       row = Math.floor((source[i + 2] * 0.1 + 1000) / 500)
     buckets[2 * (row * 4 + col) + Number(source[i + 4] === 1)].push(i)
@@ -257,6 +267,8 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     cell.push(new T.Vector3((Math.floor(n / 2) % 4) * 500 - 750, 0, Math.floor(n / 8) * 500 - 750))
   }
   for (const [n, bin] of buckets.entries()) populate(parent, n, bin)
+  const borderIndex = instances.length
+  populate(parent, 40, court)
   function extend(host: T.Group, coords: Int16Array, height: Height) {
     const offset = source.length
     const more = new Int16Array(offset + (coords.length / 2) * 5)
@@ -292,6 +304,7 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     if (s === 3 && !winter) {
       winter = surface({ map: bareCrown(), side: T.DoubleSide, alphaTest: 0.16 })
       winter.onBeforeCompile = mat.onBeforeCompile
+      woody = branches()
       for (let i = 0; i < 3; i++) bare.push(treeGeometry(false, i, true))
     }
     for (const [i, mesh] of instances.entries()) {
@@ -328,6 +341,14 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       const x = Math.max(Math.abs(cell[i].x - origin.x) - 250, 0),
         z = Math.max(Math.abs(cell[i].z - origin.z) - 250, 0)
       const dist = Math.hypot(x, z, field ? Math.max(0, origin.y - 92) : 0)
+      if (i === borderIndex && active === 3 && woody) {
+        const nearby = field
+          ? Math.hypot(origin.x - 35, origin.z + 20, origin.y) < 106
+          : span < 295 && Math.hypot(origin.x - 35, origin.z + 20) < 260
+        instances[i].material = nearby ? bark : winter!
+        instances[i].geometry = nearby ? woody : bare[0]
+        continue
+      }
       const close = field ? dist < 77 : span < 395 && dist < 175
       const medium = field ? dist < 550 : span < 1100 && dist < 550
       const detail = clamp(close && !low && !lite ? 2 : medium && (!lite || dist < 125) ? 1 : 0, 0, 2)

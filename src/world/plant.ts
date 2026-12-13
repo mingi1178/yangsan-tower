@@ -1,3 +1,4 @@
+import { towerSite } from './towerSite'
 import * as T from 'three'
 import { Batch, TAU, local, surface } from './batch'
 import { label, litSurface, polar } from './signs'
@@ -15,7 +16,8 @@ export function recoveryCentre(
   obstacles: Obstacles,
 ) {
   const group = new T.Group()
-  group.rotation.y = -2.48399317
+  group.position.set(towerSite.x, 0, towerSite.z)
+  group.rotation.y = -towerSite.angle
   group.name = 'recovery-centre-471335245'
   const walls = new Batch(),
     metal = new Batch(),
@@ -25,6 +27,7 @@ export function recoveryCentre(
     rib = 0x8695a1,
     steel = 0x516171
   const sign = litSurface(0.08)
+  const wash = { value: 0 }
   const roof: XZ[] = plantRoof()
   const top = roof.map(([x, z]) => new T.Vector2(x, z))
   for (const [i, j, k] of T.ShapeUtils.triangulateShape(top, [])) {
@@ -54,83 +57,114 @@ export function recoveryCentre(
   }
   // The process hall starts behind the shaft, leaving a full-height
   // opening under the overhanging roof on the southeast side.
-  walls.box(10.86, 15.61, -9.82, 0.59, 33.38, 28.44, 0x7c8992)
-  for (let i = 0; i < 24; i++) metal.box(10.528, 1.34 * i, -9.82, 0.046, 0.034, 28.44, 0x5d6971)
-  for (let i = 0; i < 7; i++) metal.box(10.528, 15.48, -22.29 + 4.16 * i, 0.048, 33.45, 0.074, 0x53616f)
-  // The far bay carries a framed display and pale enamel panels.
-  walls.box(75.41, 15.4, -34.18, 18.42, 33.81, 20.79, ivory)
-  walls.box(75.41, 23.73, -44.62, 17.69, 15.81, 0.36, steel)
-  walls.box(75.41, 23.72, -44.86, 17.16, 15.26, 0.18, 0x769aaa)
-  walls.box(75.41, 18.38, -45, 17.1, 4.45, 0.21, 0xc5d5d2)
+  walls.box(10.86, 15.61, -3.23, 0.59, 33.38, 33.7, 0x7c8992)
+  for (let i = 0; i < 24; i++) metal.box(10.528, 1.34 * i, -3.23, 0.046, 0.034, 33.7, 0x5d6971)
+  walls.box(80.3, 15.4, -25.98, 28.6, 33.81, 12.62, ivory)
+  walls.box(80.48, 23.73, -32.43, 20.69, 15.81, 0.36, steel)
+  walls.box(80.48, 23.72, -32.69, 19.16, 15.26, 0.18, 0x769aaa)
+  walls.box(80.48, 18.38, -32.84, 19.1, 4.45, 0.21, 0xc5d5d2)
   for (let k = 0; k < 3; k++) {
-    const x = 70.3 + 5.07 * k
-    metal.box(x, 12.01, -44.55, 4.67, 4.56, 0.21, 0x385565)
-    for (let j = -1; j <= 1; j++) metal.box(x + j * 1.53, 12.03, -44.68, 0.069, 4.61, 0.097, 0xd0dddf)
-    metal.box(x, 8.09 - k * 1.53, -44.65, 5.03, 1.44, 0.21, 0x6082ab)
+    const x = 74.9 + 5.57 * k
+    metal.box(x, 12.01, -32.43, 5.14, 4.56, 0.21, 0x385565)
+    for (let j = -1; j <= 1; j++) metal.box(x + j * 1.71, 12.03, -32.58, 0.069, 4.61, 0.097, 0xd0dddf)
+    metal.box(x, 8.09 - k * 1.53, -32.44, 5.42, 1.44, 0.21, 0x6082ab)
   }
-  label(group, [75.41, 18.13, -45.17], 15.8, 2.26, Math.PI, '양산시 자원회수시설', '', '', '#254159')
+  label(group, [80.48, 18.13, -33.06], 15.8, 2.26, Math.PI, '양산시 자원회수시설', '', '', '#254159')
   for (const [x, y, z] of [
-    [9.15, 15.77, -9.1],
+    [9.15, 15.77, -8.53],
     [8.96, 15.77, 0.36],
-    [-10.85, 15.77, -10.76],
+    [-10.85, 15.77, -9.81],
   ]) {
     walls.box(x, y, z, 0.87, 33.08, 0.87, 0xadb7bd)
     metal.box(x, y, z - 0.45, 0.091, 32.92, 0.04, steel)
   }
-  // Long wall with panelled stair cores, translucent curtain screen and a recessed lobby.
-  walls.box(48, 15.55, -0.07, 76, 34, 10.7, 0xc6d1d7)
-  walls.box(47.68, 15.4, -13.76, 73.65, 33.8, 17.63, ivory)
-  for (let x = 13; x < 67; x += 2) {
-    const z = verge(x) + 3.1
-    walls.box(x, 15.43, (z - 20.97) / 2, 2.07, 33.68, -20.97 - z, 0x435460)
+  // The long high wall holds its place on the river side. The corrected
+  // shaft stands closer to the curved screen than to this elevation.
+  walls.box(55.64, 15.55, 15.45, 77.54, 34, 9.08, 0xc6d1d7)
+  walls.box(52.62, 15.4, -3.46, 83.66, 33.8, 33.57, ivory)
+  for (let x = 12; x < 67; x += 2) {
+    const z = verge(x) + 2.83
+    walls.box(x, 15.43, (z - 19.8) / 2, 2.07, 33.68, -19.8 - z, 0x435460)
   }
   for (let j = 0; j < 25; j++) {
     const y = 1.29 * j + 0.42
-    metal.box(48, y, 5.35, 76, 0.042, 0.12, rib)
+    metal.box(55.64, y, 20.03, 77.54, 0.042, 0.12, rib)
     if (j % 3 === 1)
       for (let k = 0; k < 5; k++)
-        metal.box(17 + ((k * 17 + j * 7) % 62), y + 0.63, 5.39, 3.05, 0.68, 0.11, 0xa3b6ca)
+        metal.box(23 + ((k * 17 + j * 7) % 68), y + 0.63, 20.09, 3.05, 0.68, 0.11, 0xa3b6ca)
   }
   for (let i = 0; i < 33; i++) {
-    const x = 23.3 + i * 1.5
-    glazing.box(x, 16.1, 5.6, 1.48, 22, 0.3, 0x516371)
-    metal.box(x - 0.74, 16.27, 5.86, 0.065, 22.4, 0.26, rib)
+    const x = 30.3 + i * 1.5
+    glazing.box(x, 16.1, 20.28, 1.48, 22, 0.3, 0x516371)
+    metal.box(x - 0.74, 16.27, 20.54, 0.065, 22.4, 0.26, rib)
   }
-  for (let j = 0; j < 14; j++) metal.box(47.5, 5.3 + j * 1.62, 5.85, 49.5, 0.11, 0.16, 0x768a8e, 0, 0.7)
+  for (let j = 0; j < 14; j++)
+    metal.box(54.5, 5.3 + j * 1.62, 20.53, 49.5, 0.11, 0.16, 0x768a8e, 0, 0.7)
   for (let i = 0; i < 6; i++) {
-    const x = 24.6 + i * 9.16
-    walls.box(x, 4.35, 6.19, 6.35, 8.6, 2.3, 0xe0e2e2)
-    metal.box(x, 7.93, 7.24, 6.77, 0.43, 0.76, rib)
-    metal.box(x, 2.68, 7.45, 5.3, 5.36, 0.27, 0x536568)
-    for (let j = 0; j < 10; j++) metal.box(x, 0.65 + 0.44 * j, 7.62, 5.18, 0.13, 0.16, 0x79878e)
+    const x = 31.6 + i * 9.16
+    walls.box(x, 4.35, 20.87, 6.35, 8.6, 2.3, 0xe0e2e2)
+    metal.box(x, 7.93, 21.92, 6.77, 0.43, 0.76, rib)
+    metal.box(x, 2.68, 22.13, 5.3, 5.36, 0.27, 0x536568)
+    for (let j = 0; j < 10; j++) metal.box(x, 0.65 + 0.44 * j, 22.3, 5.18, 0.13, 0.16, 0x79878e)
   }
-  // Leave the river side of the stack visible under the same eaves.
-  for (const side of [-1, 1]) {
-    walls.box(side * 9.45, 15.54, 5.06, 1.42, 33.56, 4.88, ivory)
-    for (let j = 0; j < 21; j++) metal.box(side * 9.45, 1.47 * j, 7.53, 1.42, 0.048, 0.06, silver)
-    metal.box(side * 8.74, 16.14, 6.91, 0.076, 32.12, 1.26, steel)
+  // Seen through the high opening there is sky on either side of the
+  // cylinder. Only a narrow, panelled projection runs toward the gate.
+  walls.box(10.03, 15.41, 9.64, 5.09, 33.64, 6.86, 0xcaced0)
+  walls.box(13.85, 15.54, 15.71, 6.35, 33.58, 7.15, 0xb8c2c8)
+  walls.box(10.56, 16.96, 10.87, 11.1, 5.71, 7.19, 0xb5bbc2)
+  walls.box(9.74, 13.9, 11.2, 9.41, 0.39, 6.34, 0x505c66)
+  for (let i = 0; i < 22; i++) {
+    const y = i * 1.44 + 0.45
+    metal.box(9.02, y, 13.1, 3.12, 0.031, 0.058, 0x90979b)
+    metal.box(7.45, y, 9.64, 0.072, 0.039, 6.86, 0x8b9094)
+    metal.box(10.64, y, 16.08, 0.092, 0.039, 6.76, 0x7c878f)
   }
+  for (let j = 0; j < 8; j++) {
+    const y = 14.13 + 0.803 * j
+    metal.box(10.56, y, 14.49, 11.1, 0.039, 0.059, 0x80858b)
+    metal.box(4.97, y, 10.87, 0.077, 0.039, 7.21, 0x777f87)
+  }
+  for (let j = 0; j < 5; j++) metal.box(5.04 + j * 2.72, 16.96, 14.5, 0.039, 5.71, 0.067, 0x848b91)
   walls.box(0, 1.22, 5.66, 17.6, 2.54, 1.05, 0xb7b9bc)
-  walls.box(0, 31.64, 6.94, 17.6, 1.42, 0.85, 0x53606b)
   const entry = new T.Group()
   entry.name = 'tower-entry-ne'
   entry.rotation.y = -Math.PI / 2
-  entry.position.z = -1.72
   group.add(entry)
   const lobby = entrance(entry, sign)
+  // An amber wash ends at the edge of the plant's overhang, leaving
+  // the silver cladding and the long process hall in shadow.
+  const soffit = surface()
+  soffit.onBeforeCompile = (shader) => {
+    shader.uniforms.wash = wash
+    shader.vertexShader =
+      'varying vec3 site;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsite=position;')
+    shader.fragmentShader =
+      'varying vec3 site;uniform float wash;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+    float attenuation=1.-smoothstep(6.,27.,length(site.xz*vec2(1.,.8)+vec2(6.,0.)));
+    float strips=smoothstep(0.,.032,abs(fract(site.z*1.1)-.5)+fwidth(site.z)*.08);
+    float ceiling=1.-step(.006,abs(site.y-32.31));
+    float spill=(1.-smoothstep(10.,19.,length(site.xz)))*(1.-smoothstep(31.91,32.82,site.y))*(.45+.25*cos(.21*site.y));
+    totalEmissiveRadiance+=vec3(.96,.265,.013)*wash*mix(spill,attenuation*(.67+.33*strips),ceiling);`,
+      )
+  }
   curvedScreen(group, metal, obstacles)
   // Sheet seams and roof monitors.
-  for (let i = -6; i < 85; i += 1.53) {
+  for (let i = -6; i < 94; i += 1.53) {
     const z = verge(i) + 0.34
-    const high = Math.abs(i) > 6.1 ? 5.42 : -Math.sqrt(Math.max(0, 6.47 ** 2 - i * i))
+    const high =
+      Math.abs(i) > 6.1 ? (i > 17 ? 19.85 : 13.16) : -Math.sqrt(Math.max(0, 6.47 ** 2 - i * i))
     metal.box(i, 33.024, (z + high) / 2, 0.033, 0.047, high - z, 0xbec5c9)
   }
   for (let j = 0; j < 8; j++) {
     const x = 23.68 + j * 5.61
-    walls.box(x, 33.61, -17.95, 2.91, 1.17, 22.6, 0x939e9f)
-    metal.box(x, 34.22, -17.95, 3.3, 0.18, 22.89, 0xe7e9e5)
+    walls.box(x, 33.61, -0.74, 2.91, 1.17, 18.63, 0x939e9f)
+    metal.box(x, 34.22, -0.74, 3.3, 0.18, 18.93, 0xe7e9e5)
     for (let i = 0; i < 6; i++)
-      metal.box(x - 1.49, 33.15 + i * 0.14, -17.95, 0.18, 0.071, 22.3, 0x49545b)
+      metal.box(x - 1.49, 33.15 + i * 0.14, -0.74, 0.18, 0.071, 18.38, 0x49545b)
   }
   for (let j = 0; j < 36; j++) {
     const a = (j * TAU) / 36
@@ -138,37 +172,39 @@ export function recoveryCentre(
     metal.beam(polar(6.49, a, 33.82), polar(6.49, a + TAU / 36, 33.82), 0.063, steel)
   }
   // South-west white gable and lower service annex.
-  const angle = -1.611
-  const p = (u: number, y: number, v: number) => local(85.38, y, -22.04, angle, u, v)
-  walls.box(...p(-2.27, 16, 0), 50.44, 33.24, 0.64, ivory, angle)
+  const angle = -1.585
+  const p = (u: number, y: number, v: number) => local(94.65, y, -8.51, angle, u, v)
+  walls.box(...p(-2.27, 16, 0), 52.84, 33.24, 0.64, ivory, angle)
   for (let i = 0; i < 23; i++) {
     const y = 0.69 + 1.4 * i
-    metal.box(...p(-2.27, y, 0.34), 50.28, 0.043, 0.05, 0xa8bac4, angle)
+    metal.box(...p(-2.27, y, 0.34), 52.5, 0.043, 0.05, 0xa8bac4, angle)
     if (i % 3 === 0)
       for (let j = 0; j < 4; j++)
         metal.box(...p(((i * 7 + j * 11) % 44) - 21, y + 0.68, 0.35), 4.3, 1.29, 0.084, 0xb0c2d2, angle)
   }
   riverMural(group, p(-11.64, 26.14, 0.52), angle)
-  walls.box(93.41, 7.47, -21.5, 19.4, 16.12, 40, ivory)
-  for (let i = 0; i < 14; i++) metal.box(103.15, 1 + i, -21.5, 0.21, 0.111, 40, rib)
+  walls.box(102.99, 7.47, -5.34, 17.98, 16.12, 40, ivory)
+  walls.box(113.77, 7.47, -16.43, 4.5, 16.12, 17.69, ivory)
+  for (let i = 0; i < 14; i++) metal.box(111.98, 1 + i, -5.34, 0.21, 0.111, 40, rib)
   for (let i = 0; i < 6; i++) {
-    walls.box(92.6, 16, -5.97 - i * 5.99, 12, 0.96, 1.74, 0x8e9aa1)
-    metal.box(92.6, 16.5, -5.97 - i * 5.99, 12.3, 0.14, 1.9, ivory)
+    walls.box(102.9, 16, 10.39 - i * 5.99, 12, 0.96, 1.74, 0x8e9aa1)
+    metal.box(102.9, 16.5, 10.39 - i * 5.99, 12.3, 0.14, 1.9, ivory)
   }
   // Framed loading doors, pipes and the sheet-metal returns of the annex.
   for (let i = 0; i < 6; i++) {
-    const z = -5.31 - i * 6.3
-    metal.box(103.31, 12, z, 0.19, 1.17, 4.59, 0x425961)
-    for (let j = -1; j <= 1; j++) metal.box(103.43, 12, z + 1.17 * j, 0.08, 1.26, 0.071, 0xb5c1c9)
-    if (i % 2) metal.box(103.34, 2.83, z, 0.19, 5.66, 4.17, 0x8b999d)
+    const z = 10.68 - i * 6.3
+    const x = i > 2 ? 116.06 : 112.04
+    metal.box(x, 12, z, 0.19, 1.17, 4.59, 0x425961)
+    for (let j = -1; j <= 1; j++) metal.box(x + 0.12, 12, z + 1.17 * j, 0.08, 1.26, 0.071, 0xb5c1c9)
+    if (i % 2) metal.box(x + 0.03, 2.83, z, 0.19, 5.66, 4.17, 0x8b999d)
   }
   for (let j = 0; j < 4; j++) {
-    const x = 25.13 + j * 13.7
-    metal.box(x, 13.39, 6.09, 13.68, 1.38, 0.48, 0x6a777e)
-    metal.box(x, 12.55, 6.31, 13.68, 0.22, 0.79, 0xb6bfc0)
-    metal.box(x, 22.16, 6.03, 0.15, 17.33, 0.34, 0x9fadb2)
+    const x = 32.13 + j * 13.7
+    metal.box(x, 13.39, 20.77, 13.68, 1.38, 0.48, 0x6a777e)
+    metal.box(x, 12.55, 20.99, 13.68, 0.22, 0.79, 0xb6bfc0)
+    metal.box(x, 22.16, 20.71, 0.15, 17.33, 0.34, 0x9fadb2)
   }
-  walls.add(group, surface(), 'recovery-shell')
+  walls.add(group, soffit, 'recovery-shell')
   metal.add(group, surface(), 'roof-and-screens')
   glazing.add(
     group,
@@ -177,7 +213,7 @@ export function recoveryCentre(
   )
   scene.add(group)
   const utilities = plantUtilities(scene, buildings, low, obstacles)
-  return { group, entry, sign, lobby, utilities }
+  return { group, entry, sign, wash, lobby, utilities }
 }
 
 /** u is visitor's right as seen from the forecourt, v points toward parking. */
@@ -185,7 +221,8 @@ function entrance(entry: T.Group, sign: T.Material) {
   const tile = new Batch(),
     trim = new Batch(),
     glass = new Batch(),
-    crest = new Batch()
+    crest = new Batch(),
+    jamb = new Batch()
   const pale = 0xe3e1dd,
     edge = 0xb9bec3,
     bronze = 0x9d6e4b
@@ -194,18 +231,21 @@ function entrance(entry: T.Group, sign: T.Material) {
     lintel = 26.43
   for (const s of [-1, 1]) {
     const pier = (casing + reveal) / 2
-    tile.box(s * pier, 16.17, 8.73, casing - reveal, 33.23, 5.66, 0xd8dfe3)
+    tile.box(s * pier, 16.17, 11.14, casing - reveal, 33.23, 0.84, 0xd8dfe3)
     for (let j = 0; j < 48; j++) {
       const y = 0.68 * j + 0.31
       trim.box(s * pier, y, 11.575, casing - reveal - 0.02, 0.014, 0.018, 0x919999)
       for (const x of [pier - 1.28, pier + 1.18])
         trim.box(s * x, y + 0.34, 11.569, 0.012, 0.669, 0.019, 0xb0b7bb)
     }
-    trim.box(s * (reveal + 0.03), 16.44, 8.68, 0.104, 20.27, 5.84, 0x919796)
+    jamb.box(s * (reveal + 0.03), 16.44, 11.135, 0.104, 20.27, 0.84, 0xb4b8b5)
     trim.box(s * reveal, 16.44, 11.566, 0.071, 20.27, 0.11, 0xe9eceb)
     trim.box(s * (casing - 0.08), 16.47, 11.63, 0.152, 32.8, 0.15, edge)
   }
-  tile.box(0, (32.42 + lintel) / 2, 10.39, 2 * reveal, 32.42 - lintel, 2.36, pale)
+  tile.box(0, (32.42 + lintel) / 2, 11.14, 2 * reveal, 32.42 - lintel, 0.84, pale)
+  jamb.box(0, lintel, 11.135, 2 * reveal, 0.092, 0.84, 0xc6c9ca)
+  const revealLight = surface({ emissive: 0xff960d, emissiveIntensity: 0 })
+  jamb.add(entry, revealLight, 'portal-reveals')
   tile.box(0, 32.63, 11.26, 2 * casing + 0.33, 1.61, 1.49, 0xc0cad3)
   trim.box(0, 31.81, 11.966, 2 * casing + 0.35, 0.097, 0.184, 0x434f59)
   trim.box(0, lintel + 0.097, 11.62, 2 * reveal, 0.19, 0.14, 0x595f67)
@@ -241,7 +281,7 @@ function entrance(entry: T.Group, sign: T.Material) {
         point(i, 1),
         point(i + 1, 1),
         point(i + 1, -1),
-        orange ? 0xe88d37 : 0x283b82,
+        orange ? 0xf2851d : 0x1a34a5,
         0.67,
         1,
       )
@@ -305,20 +345,36 @@ function entrance(entry: T.Group, sign: T.Material) {
   )
   for (const s of [-1, 1]) {
     trim.box(s * 4.65, 2.65, 11.16, 0.75, 4.31, 1.06, 0xd4d2ce)
-    trim.beam([s * 4.63, 1.38, 12.39], [s * 5.12, 5.06, 12.39], 3.39, bronze, 0.75, true)
-    trim.box(s * 4.51, 3.5, 12.38, 0.24, 2.58, 2.93, 0xb18863)
+    const left = s === -1
+    const mid = left ? 12.39 : 13.63
+    // Leave a clear side passage between the bronze pier and the doors.
+    trim.beam([s * 4.63, 1.38, mid], [s * 5.12, 5.06, mid], left ? 3.39 : 0.974, bronze, 0.75, true)
+    trim.box(s * 4.51, 3.5, mid, 0.24, 2.58, left ? 2.93 : 0.944, 0xb18863)
+    if (!left) trim.box(4.88, 4.51, 12.22, 0.92, 0.68, 2.14, bronze)
     trim.box(s * 4.47, 1.855, 12.49, 0.51, 0.08, 1.13, 0x775332)
-    for (let i = 0; i < 3; i++)
+    for (let i = left ? 0 : 2; i < 3; i++)
       trim.box(s * 4.376, 3.41, 11.48 + i * 0.912, 0.037, 2.806, 0.015, 0x613e2d)
     if (s === -1) {
       for (const end of [11.29, 13.49])
         strips.beam([-4.363, 2.154, 12.14], [-4.363, 4.764, end], 0.041, 0xfff7dc, 0.056, true)
     }
     // Handrails sit on the sloping stone edge outside the painted risers.
-    tile.line([s * 5.47, 1.82, 12.32], [s * 5.47, 0.12, 16.06], 0.24, 0.442, 0xbc9680)
+    const inset = left ? 0 : 0.844
+    tile.line(
+      [s * 5.47, 1.82 - 0.46 * inset, 12.32 + inset],
+      [s * 5.47, 0.12, 16.06],
+      0.24,
+      0.442,
+      0xbc9680,
+    )
     for (const y of [0.67, 0.89, 1.11])
-      trim.beam([s * 5.47, 1.82 + y, 12.31], [s * 5.47, 0.21 + y, 16.02], 0.056, 0x8a9594)
-    for (let i = 0; i < 4; i++)
+      trim.beam(
+        [s * 5.47, 1.82 + y - 0.46 * inset, 12.31 + inset],
+        [s * 5.47, 0.21 + y, 16.02],
+        0.056,
+        0x8a9594,
+      )
+    for (let i = left ? 0 : 1; i < 4; i++)
       trim.cylinder(s * 5.47, 2.04 - i * 0.553, 12.37 + 1.158 * i, 0.045, 0.944, 0x969e9e, 7)
   }
   tile.box(0, 0.952, 11.65, 10.77, 1.86, 1.39, 0xc7c9cd)
@@ -386,20 +442,22 @@ function entrance(entry: T.Group, sign: T.Material) {
   soffit.add(entry, under, 'canopy-soffit')
   // Shallow ramp next to the stair, with a landing and parallel railings.
   const ramp = (k: number, side = 0, y = 0): Point => [
-    7.044 + 2.265 * k + side,
-    1.889 - 1.716 * k + y,
-    12.193 + 12.27 * k,
+    7.044 + 2.796 * k + side,
+    1.889 - 1.694 * k + y,
+    12.36 + 12.12 * k,
   ]
   const stone = 0xb3aea0
-  tile.line(ramp(0, 0, -0.171), ramp(1, 0, -0.171), 1.984, 0.182, stone)
-  tile.box(6.751, 1.03, 11.968, 2.82, 1.742, 0.81, stone)
+  tile.line(ramp(0, 0, -0.181), ramp(1, 0, -0.181), 1.984, 0.182, stone)
+  tile.box(6.16, 0.969, 12.352, 3.96, 1.834, 1.579, stone)
   for (let j = 0; j < 44; j++)
     trim.beam(ramp(j / 44, -0.961, 0.013), ramp(j / 44, 0.961, 0.013), 0.027, 0x968674, 0.006, true)
   for (const s of [-1, 1]) {
     tile.quad(ramp(0, s, -1.83), ramp(0, s), ramp(1, s), ramp(1, s, -0.23), stone, 0.56, 1)
+    const start = s < 0 ? 0.067 : 0
     for (const dy of [0.37, 0.56, 0.78, 1.01])
-      trim.beam(ramp(0, s, dy), ramp(1, s, dy), 0.046, 0x838b8d)
-    for (let j = 0; j < 10; j++) trim.cylinder(...ramp(j / 9, s, -0.135), 0.04, 1.162, 0x747e80, 8)
+      trim.beam(ramp(start, s, dy), ramp(1, s, dy), 0.046, 0x838b8d)
+    for (let j = 0; j < 10; j++)
+      trim.cylinder(...ramp(start + ((1 - start) * j) / 9, s, -0.135), 0.04, 1.162, 0x747e80, 8)
   }
   tile.add(entry, surface(), 'lobby-panels')
   trim.add(entry, surface(), 'lobby-metal')
@@ -408,7 +466,7 @@ function entrance(entry: T.Group, sign: T.Material) {
   const downlight = new T.PointLight(0xffefcd, 0, 18, 2)
   downlight.position.set(0, 4.43, 14.69)
   entry.add(downlight)
-  return { glow, under, panes, downlight, title: title.material }
+  return { glow, under, panes, downlight, revealLight, brand: brand.material, title: title.material }
 }
 
 // Individual channel letters stand proud of the fascia and cast real shadows.

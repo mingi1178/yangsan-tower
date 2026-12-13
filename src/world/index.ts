@@ -58,7 +58,7 @@ export function buildWorld(data: Data, low: boolean) {
   const train = station && tracks.length ? createTrain(scene, new TrainRun(tracks[0])) : null
   const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low, bikeLights)
-  const fleet = cars(scene, traffic)
+  const fleet = cars(scene, traffic, data)
   const furniture = streetKit(scene, data, traffic, obstacles)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {

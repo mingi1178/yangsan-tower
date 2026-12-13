@@ -23,7 +23,7 @@ try {
     const bearing = (Math.atan2(curb.x - foot.x, foot.z - curb.z) * 180) / Math.PI
     const road = c.data.city.roads.find((r) => r.id === 471335246)
     const delta = road.points.map((p) => entry.worldToLocal(camera.position.clone().fromArray(p)))
-    const lateral = Math.min(...delta.map((p) => Math.abs(p.x)))
+    const lateral = Math.min(...delta.map((p) => p.x))
     const forward = Math.max(...delta.map((p) => p.z))
     camera.position.copy(local(2, 1.92, 31.2))
     camera.lookAt(local(0, 9.57, 10.3))
@@ -32,14 +32,19 @@ try {
     return { bearing, lateral, forward, foot: foot.toArray() }
   })
   console.log(result)
-  assert.ok(Math.abs(result.bearing - 52.3) < 1 && result.lateral < 1 && result.forward > 60)
+  assert.ok(
+    Math.abs(result.bearing - 52.3) < 1 &&
+      result.lateral > 10 &&
+      result.lateral < 13 &&
+      result.forward > 57,
+  )
   await shot(page, 'lobby')
   await page.evaluate(() => {
     const { c, world: w } = ys,
       p = c.perspective,
       loc = (u, y, v) => w.plant.entry.localToWorld(p.position.clone().set(u, y, v))
-    p.position.copy(loc(-0.6, 1.8, 41.6))
-    p.lookAt(loc(-2, 17, 7))
+    p.position.copy(loc(15.3, 1.8, 51.7))
+    p.lookAt(loc(8, 7, 4))
     p.updateMatrixWorld()
   })
   await shot(page, 'from-parking')

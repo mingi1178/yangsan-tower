@@ -1,3 +1,4 @@
+import { towerSite } from '../world/towerSite'
 import * as T from 'three'
 import { clamp } from '../world/batch'
 import type { Obstacles } from '../world/collision'
@@ -15,7 +16,7 @@ export class Drone {
     return this.position.y - this.height(this.position.x, this.position.z)
   }
   get heading() {
-    return Math.atan2(-this.position.x, this.position.z)
+    return Math.atan2(towerSite.x - this.position.x, this.position.z - towerSite.z)
   }
   constructor(
     private height: Height,
@@ -101,7 +102,13 @@ const keys: Key[] = [
 ]
 const curve = (index: 0 | 1) =>
   new T.CatmullRomCurve3(
-    keys.map((k) => new T.Vector3(...k[index])),
+    keys.map((k, i) => {
+      const p = new T.Vector3(...k[index])
+      const t = T.MathUtils.smoothstep(i, index ? 8 : 9, index ? 10 : 12)
+      p.x += towerSite.x * t
+      p.z += towerSite.z * t
+      return p
+    }),
     false,
     'catmullrom',
     0.43,

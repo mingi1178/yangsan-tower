@@ -1,3 +1,4 @@
+import { towerSite } from './towerSite'
 import * as T from 'three'
 import { arcPaint, landscapePanel } from './facilityArt'
 import { canvasMap } from './architecture'
@@ -8,19 +9,7 @@ import type { Obstacles } from './collision'
 // In the plant's local coordinates the entry faces -X. Its projecting
 // roof continues past the tower. The curved wall starts one bay further
 // back, leaving an open, shaded recess beside the white cylinder.
-const eaves = new T.CatmullRomCurve3(
-  [
-    [-11.52, -11.58],
-    [-4.9, -17.13],
-    [3.9, -22.54],
-    [12.56, -27.38],
-    [25.37, -34.18],
-    [38.62, -39.39],
-    [52.17, -42.99],
-    [67.58, -44.61],
-    [84.47, -45.04],
-  ].map(([x, z]) => new T.Vector3(x, 0, z)),
-)
+const eaves = new T.CatmullRomCurve3(towerSite.eaves.map(([x, z]) => new T.Vector3(x, 0, z)))
 export const verge = (x: number) => {
   let a = 0,
     b = 1
@@ -33,11 +22,11 @@ export const verge = (x: number) => {
 }
 export function plantRoof() {
   const outer: [number, number][] = [
-    [-11.52, 8.17],
-    [10.3, 8.17],
-    [13.4, 6.34],
-    [86.89, 5.66],
-    [86.26, -1.75],
+    [-11.52, 9.86],
+    [-8.12, 13.65],
+    [14.82, 13.65],
+    [17, 20.28],
+    [95.18, 20.28],
   ]
   for (let i = 32; i >= 0; i--) {
     const p = eaves.getPoint(i / 32)
@@ -48,7 +37,9 @@ export function plantRoof() {
 export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles) {
   const skin = new Batch()
   landscapePanel(group)
-  const count = 32,
+  const straights = 32,
+    ret = 12,
+    count = straights + ret,
     rows = 16
   const line = new T.CatmullRomCurve3(
     Array.from({ length: 17 }, (_, i) => {
@@ -56,10 +47,22 @@ export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles)
       return new T.Vector3(x, 0, verge(x))
     }),
   )
-  const frames = Array.from({ length: count + 1 }, (_, i) => ({
-    p: line.getPointAt(i / count),
-    n: line.getTangentAt(i / count),
-  }))
+  // The perforated metal wraps around the end of the hall. Use the
+  // same curved section around the corner, with the north end of the
+  // screen set behind the free-standing frame of the entrance.
+  const corner = line.getPoint(0),
+    tangent = line.getTangent(0)
+  const turn = new T.CubicBezierCurve3(
+    new T.Vector3(7.96, 0, -7.94),
+    new T.Vector3(7.96, 0, -19.37),
+    corner.clone().addScaledVector(tangent, -2.24),
+    corner,
+  )
+  const frames = Array.from({ length: count + 1 }, (_, i) => {
+    const path = i < ret ? turn : line,
+      t = i < ret ? i / ret : (i - ret) / straights
+    return { p: path.getPointAt(t), n: path.getTangentAt(t) }
+  })
   const point = (i: number, t: number, d = 0): Point => {
     const { p, n } = frames[i]
     const u = (t - 0.5) * 2.04
@@ -84,7 +87,7 @@ export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles)
     )
     metal.quad(at(i, 0, -0.38), at(i, 4.26, -0.38), at(j, 4.26, -0.38), at(j, 0, -0.38), 0x758492)
     metal.beam(at(i, 0.12, -0.24), at(i, 3.7, -0.24), 0.086, 0xb2b9bc)
-    if (i % 4 === 0) metal.beam(at(i, 24.8, -1.21), at(i, 32.3, -0.84), 0.265, 0x566373, 0.36)
+    if (i % 4 === 0) metal.beam(at(i, 24.8, -1.21), at(i, 32.3, -2.67), 0.265, 0x566373, 0.36)
     metal.beam(at(i, 25.51, 0.22), at(j, 25.51, 0.22), 0.19, 0xb9c3c8, 0.235)
   }
   for (const i of [0, count]) {
@@ -97,7 +100,8 @@ export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles)
     )
     metal.quad(at(i, 0, -0.36), at(i, 3.52, -0.36), at(i, 3.52, -2.65), at(i, 0, -2.65), 0x8b9698)
   }
-  const world = (p: Point) => new T.Vector3(...p).applyEuler(group.rotation).toArray() as Point
+  const world = (p: Point) =>
+    new T.Vector3(...p).applyEuler(group.rotation).add(group.position).toArray() as Point
   for (let i = 0; i <= count; i++) {
     for (let j = 0; j < rows; j++) {
       const t = j / rows,
@@ -119,7 +123,7 @@ export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles)
       const c = point(i + 1, u),
         d = point(i + 1, t)
       const tone = i % 4 === 0 ? 0x929b9b : 0xadb6b8
-      skin.quad(a, b, c, d, tone, 0.78 + 0.19 * t, 0.78 + 0.19 * u, 1, 1, i, j)
+      skin.quad(a, b, c, d, tone, 0.78 + 0.19 * t, 0.78 + 0.19 * u, 1, 1, i - ret, j)
       metal.beam(a, d, 0.07, j % 3 ? 0x8a989f : 0xc2cbce, j % 3 ? 0.04 : 0.103)
       if (!j) metal.quad(a, d, point(i + 1, 0, -2.82), point(i, 0, -2.82), 0x394d56)
       if (j === rows - 1) metal.quad(b, c, point(i + 1, 1, -2.82), point(i, 1, -2.82), 0xd8dfdc)

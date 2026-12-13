@@ -1,6 +1,8 @@
 import * as T from 'three'
 import type { Data, Point } from '../model'
 import { Batch, pick, random, local, surface } from './batch'
+import { towerParking, wayfinder } from './entryParking'
+import { entryFrame } from './towerSite'
 import { label } from './signs'
 import { photoSpot, brickMaterial, cycleRacks } from './court'
 import { leaves } from './trees'
@@ -9,82 +11,93 @@ import { strip } from './transport'
 export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Group) {
   const pavers = new Batch(),
     garden = new Batch(),
-    fixtures = new Batch(),
-    parked = new Batch()
+    fixtures = new Batch()
   const rand = random(7204),
     stone = 0xb9b6a7,
     brick = 0xb7876c
+  const sprays = new Batch()
   const bed = (x: number, z: number, w: number, d: number) => {
     pavers.box(x, 0.12, z, w, 0.22, d, 0x9c9c88)
     pavers.box(x, 0.26, z, w - 0.25, 0.11, d - 0.24, 0x544d40)
-    const n = Math.floor(w / 0.64)
-    for (let i = 0; i < n; i++) {
-      const u = x - w * 0.5 + 0.4 + i * 0.64,
-        h = 0.4 + 0.6 * rand()
-      garden.cylinder(
-        u,
-        0.32,
-        z + rand() * 0.25 - 0.12,
-        0.56,
-        h,
-        pick([0x588544, 0x4a7e36, 0x7b9d34], rand()),
-        6,
-        0.4,
-      )
-      if (i % 3 === 0)
-        garden.cylinder(
-          u,
-          0.21 + h,
-          z - 0.15,
-          0.28,
-          0.22,
-          pick([0xe3948d, 0xf3d28a, 0xeab2c7], rand()),
-          6,
-          0.2,
+    for (let j = 0; j < (w - 0.4) * (d - 0.39) * 5; j++) {
+      const u = x + (rand() - 0.5) * (w - 0.49),
+        v = z + (rand() - 0.5) * (d - 0.41)
+      const col = pick([0x485331, 0x607338, 0x384e2b, 0x516539], rand())
+      const y = 0.32 + 0.46 * rand()
+      garden.cylinder(u, 0.28, v, 0.12, y * 0.7, col, 5, 0.23)
+      for (let i = 0; i < 4; i++) {
+        const a = i * 2.398 + j
+        const q = (s: number, dy: number, o: number) => local(u, 0.32 + y * dy, v, a, s, o)
+        sprays.quad(
+          q(-0.33, -0.23, 0.15),
+          q(-0.35, 0.86, -0.11),
+          q(0.36, 1, -0.12),
+          q(0.33, 0, 0.17),
+          col,
+          0.51,
+          1.42,
         )
+      }
     }
   }
   const path = new Batch()
-  path.box(46, 0.062, 8.25, 72, 0.157, 3.14, 0xbba991)
-  path.box(7, 0.061, 8.28, 9.34, 0.15, 3.26, 0xbba991)
+  path.box(54.25, 0.062, 23.57, 77.1, 0.157, 2.62, 0xbba991)
   path.add(plant, surface(), 'service-walk')
-  // Entry axis extends to the north east. The parking row lies along the
-  // river-facing side of the access lane, the plaza spans its inner end.
+  // Cut the brick paving against the bend in the road. Keep the crossing
+  // between the ramp and the parking aisle free of planters and benches.
   const court = new Batch()
-  court.box(-2.96, 0.08, 22.45, 23.52, 0.23, 22.08, brick)
-  court.box(-9.6, 0.076, 36.99, 9.88, 0.232, 7.72, brick)
+  const pt = (u: number, v: number): Point => [u, 0.195, v]
+  court.quad(pt(-12.4, 11.4), pt(-9.68, 21.7), pt(12.3, 21.7), pt(12.3, 11.4), brick)
+  court.quad(pt(-9.68, 21.7), pt(-4.72, 32.12), pt(7.04, 32.12), pt(7.04, 21.7), brick)
+  court.quad(pt(7.04, 21.7), pt(7.04, 31.19), pt(11.2, 31.19), pt(11.2, 21.7), brick)
+  court.quad(pt(11.2, 21.7), pt(11.2, 23), pt(12.3, 23), pt(12.3, 21.7), brick)
   court.add(entry, brickMaterial(), 'paving', false)
-  pavers.box(-2.83, 0.094, 32.8, 23.74, 0.212, 1.64, stone)
+  for (const [[x, z], [a, c]] of [
+    [
+      [-12.4, 11.4],
+      [-9.68, 21.7],
+    ],
+    [
+      [-9.68, 21.7],
+      [-4.72, 32.12],
+    ],
+    [
+      [-4.72, 32.12],
+      [7.08, 32.12],
+    ],
+    [
+      [7.08, 32.12],
+      [7.08, 31.21],
+    ],
+    [
+      [7.08, 31.21],
+      [11.2, 31.21],
+    ],
+  ])
+    pavers.line([x, 0.002, z], [a, 0.002, c], 0.172, 0.202, stone)
   photoSpot(entry)
   cycleRacks(entry)
-  for (const s of [-1, 1]) {
-    const u = s < 0 ? -11.55 : 6.96
-    bed(u, 26.53, 3.23, 1.56)
-    pavers.box(u, 0.31, 25.21, 3.26, 0.252, 0.85, 0x574536)
-    for (let j = 0; j < 4; j++) pavers.box(u, 0.59, 24.83 + j * 0.205, 3.52, 0.13, 0.163, 0xbd9160)
-    for (const f of [-1, 1]) pavers.box(u + 1.27 * f, 0.38, 25.15, 0.24, 0.44, 0.92, 0x46535a)
-  }
-  bed(-9.55, 16.14, 5.81, 1.64)
-  bed(9.77, 19.21, 2.05, 14.1)
-  bed(-9.5, 29.3, 5.42, 1.38)
-  bed(-10.4, 21.08, 3.62, 1.52)
+  towerParking(entry)
+  wayfinder(parent)
+  bed(-9.34, 16.14, 5.41, 1.64)
+  bed(11.34, 16.6, 1.22, 11.52)
+  bed(-10.18, 20.33, 2.56, 1.42)
   // The conifers separate the ramp and the photo area. Narrow at the
   // top with organic sprays that catch the sun from either direction.
-  const sprays = new Batch()
   const rng = random(8312)
   for (const [x, z, h, r] of [
     [-6.44, 14.69, 4.5, 0.99],
     [-7.85, 15.44, 3.64, 1.13],
     [-9.21, 14.66, 5.71, 1.54],
     [-8.88, 17.63, 4.74, 1.21],
-    [-10.52, 18.67, 6.28, 1.36],
+    [-10.13, 18.67, 6.28, 1.36],
     [6.45, 14.93, 3.59, 0.72],
     [6.81, 16.32, 3.29, 0.76],
     [6.83, 18.7, 3.88, 0.94],
     [7.29, 20.63, 3.27, 0.79],
     [6.81, 21.96, 4.68, 0.94],
-    [10.07, 14.08, 6.24, 1.86],
-    [10.13, 17.54, 5.41, 1.27],
+    [11.24, 14.08, 6.24, 1.86],
+    [11.42, 17.54, 5.41, 1.27],
   ]) {
     garden.cylinder(x, 0.061, z, 0.086, h * 0.93, 0x71553f, 8, 0.022)
     for (let j = 0; j < 42; j++) {
@@ -149,23 +162,55 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
     pavers.box(6.18, 0.373, 20.31 + k * 0.79, 0.194, 0.39, 0.112, 0x404440)
     pavers.box(6.18, 0.233, 20.31 + k * 0.79, 0.442, 0.058, 0.173, 0x424543)
   }
-  sprays.add(entry, surface({ map: leaves(), alphaTest: 0.34 }), 'evergreen-border')
-  // Kerbs and the short approach road. The final bays at the south-west
-  // end give way to the forecourt. Leave enough room for the through lane.
-  pavers.box(0.99, 0.055, 46.48, 11.83, 0.142, 39.02, 0x777d80)
-  for (const x of [-4.68, 6.81]) pavers.box(x, 0.214, 46.57, 0.23, 0.22, 38.66, 0xc7c5b7)
-  for (let j = 0; j <= 14; j++) pavers.box(3.91, 0.14, 27.87 + j * 2.625, 5.36, 0.017, 0.097, 0xf1efdf)
-  pavers.box(1.17, 0.135, 46.1, 0.106, 0.02, 36.79, 0xe4e3cf)
-  pavers.box(-0.24, 0.092, 29.92, 2.85, 0.14, 5.81, 0xbca184)
-  for (const x of [-8.62, 9.56]) {
-    for (const z of [19.8, 28.79, 36.92, 54.48]) {
-      pavers.cylinder(x, -0.1, z, 0.106, 4.36, 0x51595e, 9, 0.081)
-      pavers.cylinder(x, 4.19, z, 0.248, 0.41, 0xf8e3bb, 10, 0.309)
-      pavers.cylinder(x, 4.61, z, 0.36, 0.113, 0x4a5054, 10, 0.107)
+  // Clipped evergreen hedge at the closed end of the parking aisle.
+  for (let j = 0; j < 122; j++) {
+    const u = 12.1 + 11.58 * rng(),
+      v = 15.48 - 0.96 * rng(),
+      h = 0.74 + rng() * 0.62
+    const green = pick([0x385529, 0x314c2b, 0x507d3d, 0x445f33, 0x608342], rng())
+    if (j % 3 === 0) garden.cylinder(u, 0.035, v, 0.28, h * 0.89, green, 6, 0.38)
+    for (let k = 0; k < 3; k++) {
+      const angle = k * 1.16 + u
+      const side = (w: number, x: number, y: number) => local(u, y, v, angle, w, x)
+      sprays.quad(
+        side(-0.58, 0, h - 0.81),
+        side(-0.53, 0.31, h + 0.26),
+        side(0.53, 0.31, h + 0.24),
+        side(0.58, 0, h - 0.81),
+        green,
+        0.34,
+        1.25,
+      )
     }
   }
-  label(entry, [5.62, 1.62, 28.51], 1.65, 1.53, 0, '양산타워', 'ENTRANCE', '#233d64')
-  pavers.box(5.62, 1.37, 28.436, 1.72, 2.34, 0.135, 0x506372)
+  sprays.add(entry, surface({ map: leaves(), alphaTest: 0.34 }), 'evergreen-border')
+  // A tall swan-neck street lamp and a low blue marker flank the
+  // planted side of the cycle stands in the south-east ground views.
+  const lamp = (t: number): Point => [
+    -14.6 - 1.61 * (1 - Math.cos(t)),
+    9.37 + 1.46 * Math.sin(t),
+    12.65 + 0.62 * (1 - Math.cos(t)),
+  ]
+  pavers.cylinder(-14.6, -0.25, 12.65, 0.118, 9.7, 0xabb2ad, 10, 0.059)
+  pavers.cylinder(-14.6, 0, 12.65, 0.176, 1.39, 0x869195, 10, 0.128)
+  for (let i = 0; i < 10; i++) pavers.beam(lamp(i * 0.157), lamp((i + 1) * 0.157), 0.096, 0xa8b1b4)
+  pavers.box(-16.21, 10.78, 13.27, 0.89, 0.172, 0.418, 0x868e94, -0.367)
+  pavers.box(-16.21, 10.67, 13.27, 0.733, 0.119, 0.33, 0xfdf3d3, -0.367)
+  pavers.box(-11.48, 1.016, 22.73, 0.412, 2.32, 0.253, 0x20528b)
+  pavers.box(-11.64, 1.09, 22.73, 0.091, 2.18, 0.269, 0xbac8d2)
+  pavers.box(-11.48, 2.193, 22.73, 0.438, 0.046, 0.268, 0x6f919e)
+  for (const [i, letter] of [...'양산타워'].entries())
+    label(entry, [-11.432, 1.93 - i * 0.216, 22.866], 0.202, 0.186, 0, letter, '', '', '#f0f9ff', 0.05)
+  for (const [x, z] of [
+    [11.58, 20.84],
+    [-5.83, 31.36],
+    [24.61, 32.29],
+    [24.45, 50.78],
+  ]) {
+    pavers.cylinder(x, -0.1, z, 0.106, 4.36, 0x51595e, 9, 0.081)
+    pavers.cylinder(x, 4.19, z, 0.248, 0.41, 0xf8e3bb, 10, 0.309)
+    pavers.cylinder(x, 4.61, z, 0.36, 0.113, 0x4a5054, 10, 0.107)
+  }
   pavers.add(entry, surface(), 'entry-court')
   garden.add(entry, surface(), 'planting')
   // The atlas and the lap markings share the post-construction alignment.
@@ -216,37 +261,13 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   label(parent, [-103.7, 5.46, -121], 12.5, 2.51, 1.355, '남부유수지체육공원', '', '#26746b')
   fixtures.add(parent, surface(), 'sports-park')
   const lines = new Batch()
-  const forecourt: Point[] = []
-  for (let j = 2; j < 14; j++) {
-    const [x, , z] = local(0, 0, 0, 2.48399317, -29.183 - j * 2.625, 2.15)
-    forecourt.push([x, z, 2.48399317 + Math.PI / 2])
-  }
-  const other = data.city.bays.filter(([x, z]) => Math.hypot(x, z) > 69)
-  for (const [x, z, a] of [...other, ...forecourt]) {
-    const nearby = Math.hypot(x, z) < 68
-    const y = nearby ? 0.13 : data.height(x, z)
-    const car = (u: number, h: number, v: number) => local(x, y + h, z, a, u, v)
+  for (const [x, z, a] of data.city.bays) {
+    const [u, v] = entryFrame(x, z)
+    if (u > 6 && u < 24 && v > 15 && v < 55) continue
     for (const side of [-1, 1]) {
-      const p = car(0, 0, side * 1.29)
+      const p = local(x, 0, z, a, 0, side * 1.29)
       lines.box(p[0], data.height(p[0], p[2]) + 0.124, p[2], 4.98, 0.022, 0.094, 0xebe9dd, a)
-    }
-    if (rand() < (nearby ? 0.51 : 0.42) && (nearby || Math.hypot(x, z) > 100)) continue
-    const color = pick(
-      [0x424855, 0x8596a4, 0xd1d3d4, 0xf2f0e8, 0xfafaf7, 0x535658, 0xb65947, 0x435d76, 0x4b525e],
-      rand(),
-    )
-    const h = rand() > 0.8 ? 1.79 : 1.43
-    parked.box(...car(0, 0.22, 0), 3.16, 0.4, 1.64, 0x30393e, a)
-    parked.box(...car(0, 0.67, 0), 4.33, 0.73, 1.81, color, a)
-    parked.box(...car(-0.17, (h + 1) / 2, 0), 2.78, h - 1, 1.65, 0x334b5a, a)
-    parked.box(...car(-0.22, h, 0), 2.46, 0.114, 1.64, color, a)
-    if (Math.hypot(x, z) < 340) {
-      for (const sign of [-1, 1]) {
-        parked.box(...car(2.17, 0.77, sign * 0.59), 0.08, 0.14, 0.51, 0xe5e4d5, a)
-        parked.box(...car(-2.17, 0.77, sign * 0.62), 0.08, 0.18, 0.54, 0xba3025, a)
-      }
     }
   }
   lines.add(parent, surface(), 'parking-lines', false)
-  parked.add(parent, surface(), 'parked-cars')
 }

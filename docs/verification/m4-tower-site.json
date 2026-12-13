@@ -1,0 +1,68 @@
+{
+  "method": "Manual approximate points, not survey coordinates. Map datum unchanged.",
+  "roofM": 33,
+  "deckM": 122,
+  "releaseBaseXZ": {
+    "3692": [
+      18.2,
+      7.18
+    ],
+    "13192": [
+      18.7,
+      7.05
+    ],
+    "34007": [
+      17.12,
+      6.66
+    ],
+    "13968": [
+      16.33,
+      5.37
+    ],
+    "25982": [
+      18.19,
+      4.73
+    ],
+    "45441": [
+      14.54,
+      11.06
+    ],
+    "16062": [
+      19.2,
+      7.97
+    ],
+    "16681": [
+      18.25,
+      6.85
+    ]
+  },
+  "medianXZ": [
+    18.193,
+    6.95
+  ],
+  "medianRadialDeviationM": 1.27,
+  "maxMedianShiftWithinHeightSweepM": 1.56,
+  "renderBaseXZ": [
+    18.2,
+    6.95
+  ],
+  "renderHeartXZ": [
+    34.695,
+    -5.46
+  ],
+  "imageHeartMedianXZ": [
+    34.519,
+    -5.6
+  ],
+  "heartOffsetM": 0.22,
+  "aisleMidXZ": [
+    36.771,
+    -26.723
+  ],
+  "userParkingXZ": [
+    37.231,
+    -27.614
+  ],
+  "aisleOffsetM": 1.0,
+  "northwestCentersWithinOSM": 15
+}

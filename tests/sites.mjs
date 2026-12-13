@@ -1,14 +1,14 @@
 import { launch, open, shot } from './browser.mjs'
 const view = {
   plant: [-24, 22, 38, 235, 24, 242],
-  entrance: [7, 15.5, -5, 59, 15, 61],
-  entryplan: [9, 1, -4, 180, 90, 162],
-  creeksign: [0, 19, 7, 331, 12, 95],
-  towerhead: [0, 123, 0, 257, 8, 64],
+  entrance: [25.2, 15.5, 1.95, 59, 15, 61],
+  entryplan: [24, 1, -6, 180, 90, 162],
+  creeksign: [18.2, 19, 13.95, 331, 12, 95],
+  towerhead: [18.2, 123, 6.95, 257, 8, 64],
   stationfront: [-440, 13, 120, 274, 5, 236],
   park: [-31, 1, -189, 219, 42, 333],
   bridge: [-270, -2, 215, 129, 21, 202],
-  ...Object.fromEntries([0, 90, 180, 270].map((a) => ['tower-' + a, [0, 80, 0, a, 9, 297]])),
+  ...Object.fromEntries([0, 90, 180, 270].map((a) => ['tower-' + a, [18.2, 80, 6.95, a, 9, 297]])),
 }
 const b = await launch()
 try {

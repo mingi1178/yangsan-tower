@@ -1,3 +1,4 @@
+import { atTower, entryFrame, towerSite } from './towerSite'
 import { volumes } from './frontage'
 import { Vector3 } from 'three'
 import { flue, link, squareFlue, tanks, tankRadius } from './plantLayout'
@@ -34,10 +35,23 @@ export class Obstacles {
       for (let j = 0; j < outline.length; j++) {
         const a = outline[j],
           q = outline[(j + 1) % outline.length]
-        this.add('wall', [a[0], b.base, a[1]], [q[0], b.base, q[1]], 0.56, -2, h - b.base + 1.7)
+        // The face lies at the outside of the panels. Keep the landing
+        // usable on the narrow side of the door.
+        const front = b.id === '471335245' ? Math.max(entryFrame(...a)[1], entryFrame(...q)[1]) : 0
+        this.add(
+          'wall',
+          [a[0], b.base, a[1]],
+          [q[0], b.base, q[1]],
+          front > 11 ? 0.148 : 0.56,
+          -2,
+          h - b.base + 1.7,
+        )
       }
       this.roof(outline, h)
     }
+    this.add('pier', atTower(-4.82, 0, 11.36), atTower(-4.82, 0, 14.08), 0.82, 0, 4.85)
+    this.add('pier', atTower(4.82, 0, 13.143), atTower(4.82, 0, 14.08), 0.82, 0, 4.85)
+    this.add('canopy', atTower(-5.8, 0, 13.1), atTower(5.8, 0, 13.1), 4.54, 4.71, 6.46)
     for (const [rad, low, high] of [
       [6.4, 0, 106],
       [7.6, 105, 110],
@@ -45,7 +59,8 @@ export class Obstacles {
       [6.45, 132, 136],
       [3.46, 134, 160],
     ]) {
-      this.add('tower', [-rad, 0, 0], [rad, 0, 0], rad * 2, low, high)
+      const { x, z } = towerSite
+      this.add('tower', [x - rad, 0, z], [x + rad, 0, z], rad * 2, low, high)
     }
     this.add('station', [-449, 0, 210], [-427, 0, 12], 30, 7, 29)
     this.add('station-annex', [-424.56, 0, 140.46], [-420.87, 0, 110.22], 9.13, -1.61, 15.45)

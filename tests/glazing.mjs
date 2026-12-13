@@ -57,7 +57,7 @@ try {
         profile++
       }
     }
-    const from = pt(-10.40637, 121.6, 6.15431)
+    const from = pt(-10.40637, 121.6, 6.15431).add(w.landmark.group.position)
     const water = w.terrain.plane
     let exits = 0,
       river = 0,
