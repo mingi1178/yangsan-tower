@@ -74,6 +74,7 @@ function slopes(data: Int16Array, inner: Height) {
 function backdrop(
   height: Height,
   ctx: T.Texture,
+  roads: T.DataTexture,
   skyline: Int16Array,
   low: boolean,
   night: { value: number },
@@ -105,35 +106,75 @@ function backdrop(
       for (let i = 0; i < n; i++) {
         const h = next[i][1]
         const c = r < 6040 ? 0xffffff : h > 32 ? pick([0x557868, 0x597d68, 0x4c7664], rnd()) : 0x8d9b8e
-        land.quad(row[i], next[i], next[i + 1], row[i + 1], c)
+        land.quad(row[i], row[i + 1], next[i + 1], next[i], c)
       }
       row = next
     }
   }
   const geo = land.geometry()
   const pos = geo.getAttribute('position'),
+    normal = geo.getAttribute('normal'),
     uv = geo.getAttribute('uv')
-  for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / 12000, 0.5 - pos.getZ(i) / 12000)
+  // Shared finite-difference normals remove the large triangular facets of
+  // the outer ridge even though the rings have different sample intervals.
+  const nrm = new T.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      z = pos.getZ(i)
+    uv.setXY(i, 0.5 + x / 12000, 0.5 - z / 12000)
+    if (Math.max(Math.abs(x), Math.abs(z)) < 1001) continue
+    const h = 33
+    nrm.set(height(x - h, z) - height(x + h, z), 2 * h, height(x, z - h) - height(x, z + h)).normalize()
+    normal.setXYZ(i, nrm.x, nrm.y, nrm.z)
+  }
   ctx.colorSpace = T.SRGBColorSpace
   ctx.anisotropy = 4
-  const mat = surface({ map: ctx })
+  const mat = new T.MeshPhongMaterial({
+    map: ctx,
+    vertexColors: true,
+    side: T.DoubleSide,
+    specular: 0x596767,
+    shininess: 60,
+  })
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.valleyLinks = { value: roads }
     shader.uniforms.dry = season
     shader.uniforms.afterDark = night
     shader.fragmentShader =
-      'uniform float dry;uniform float afterDark;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
+      'uniform sampler2D valleyLinks;uniform float dry;uniform float afterDark;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
       float edge=max(abs(vMapUv.x-.5),abs(vMapUv.y-.5));
       vec4 t=texture2D(map,vMapUv);
       diffuseColor.rgb*=mix(t.rgb,mix(vec3(.14,.27,.19),vec3(1.),smoothstep(.496,.504,edge)),smoothstep(.46,.49,edge));
-      float green=smoothstep(.006,.09,diffuseColor.g-diffuseColor.r);
+      float channel=smoothstep(.08,.39,1.-t.a)*(1.-smoothstep(.46,.49,edge));
+      float waterDepth=clamp((.5-t.a)*2.5,.04,.96);
+      vec3 waterColor=mix(vec3(.17,.391,.359),vec3(.024,.145,.18),waterDepth);
+      diffuseColor.rgb=mix(diffuseColor.rgb,waterColor,channel);
+      float green=smoothstep(.006,.09,diffuseColor.g-diffuseColor.r)*(1.-channel);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.04,.86,.57),green*dry);
-      float streets=smoothstep(.22,.42,t.r)*(1.-green);
-      totalEmissiveRadiance+=vec3(1.,.65,.32)*afterDark*.057*streets;
+      float streets=smoothstep(.22,.42,t.r)*(1.-green)*(1.-channel);
+      vec2 district=(vMapUv-.5)*vec2(1.,-1.)*1.5625+.5;
+      float link=texture2D(valleyLinks,district).r;
+      float coverage=smoothstep(.04,.385,link)*(1.-smoothstep(.232,.316,edge));
+      float lane=smoothstep(.56,.88,link);
+      vec3 paving=mix(vec3(.149,.155,.16),vec3(.423,.409,.36),lane);
+      diffuseColor.rgb=mix(diffuseColor.rgb,paving,coverage);
+      channel*=1.-coverage;
+      float light=mix(.015*streets, .043+.026*lane,coverage);
+      totalEmissiveRadiance+=vec3(1.,.68,.36)*afterDark*light;
     `,
-      )
+        )
+        .replace(
+          '#include <lights_phong_fragment>',
+          `
+        #include <lights_phong_fragment>
+        material.specularStrength*=channel;
+        normal=normalize(mix(normal,viewMatrix[1].xyz,channel));
+      `,
+        )
   }
   const floor = new T.Mesh(geo, mat)
   floor.name = 'GLO-30 · outer valley'
@@ -186,7 +227,12 @@ function backdrop(
   return mesh
 }
 
-export function horizon(scene: T.Scene, height: Height, low: boolean) {
+export function horizon(
+  scene: T.Scene,
+  height: Height,
+  low: boolean,
+  extend: (host: T.Group, points: Int16Array, level: Height) => void,
+) {
   const fog = new T.FogExp2(0xc6dadd, 0)
   scene.fog = fog
   const group = new T.Group()
@@ -202,14 +248,34 @@ export function horizon(scene: T.Scene, height: Height, low: boolean) {
       pending = Promise.all([
         unpack('ridge.bin.gz'),
         unpack('skyline.bin.gz'),
+        unpack(low ? 'valley-low.bin.gz' : 'valley.bin.gz'),
         new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'scene/region.webp'),
       ])
-        .then(([raw, blocks, tex]) => {
-          if (raw.byteLength !== 401 * 401 * 2 || blocks.byteLength % 14)
-            throw new Error('잘못된 원경 자료')
-          group.add(
-            backdrop(slopes(new Int16Array(raw), height), tex, new Int16Array(blocks), low, night, dry),
+        .then(([raw, blocks, surrounding, tex]) => {
+          const size = low ? 1536 : 3072,
+            bytes = size * size
+          if (
+            raw.byteLength !== 401 * 401 * 2 ||
+            blocks.byteLength % 14 ||
+            surrounding.byteLength < bytes ||
+            (surrounding.byteLength - bytes) % 4
           )
+            throw new Error('잘못된 원경 자료')
+          const roads = new T.DataTexture(
+            new Uint8Array(surrounding, 0, bytes),
+            size,
+            size,
+            T.RedFormat,
+          )
+          roads.magFilter = T.LinearFilter
+          roads.minFilter = T.LinearMipmapLinearFilter
+          roads.generateMipmaps = true
+          roads.anisotropy = 2
+          roads.needsUpdate = true
+          const level = slopes(new Int16Array(raw), height)
+          const valley = backdrop(level, tex, roads, new Int16Array(blocks), low, night, dry)
+          extend(valley, new Int16Array(surrounding, bytes), level)
+          group.add(valley)
         })
         .catch((err) => {
           pending = undefined

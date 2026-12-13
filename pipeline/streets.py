@@ -33,7 +33,10 @@ ARTERIAL = {"motorway", "primary", "secondary", "tertiary", "motorway_link"}
 
 
 def dimensions(w):
-    t = w.tags
+    return way_dimensions(w.id, w.tags)
+
+
+def way_dimensions(way_id, t):
     kind = t["highway"]
     n = int(t.get("lanes", "0")) if t.get("lanes", "").isdigit() else 0
     one = t.get("oneway", "") in ("yes", "-1", "1") or kind.startswith("motorway")
@@ -48,21 +51,21 @@ def dimensions(w):
         width = n * 3.15 + 1.0
     if kind == "secondary" and not one:
         width = 13.2
-    if w.id in (170472153, 170472156, 170472136, 279969682):
+    if way_id in (170472153, 170472156, 170472136, 279969682):
         width = 11.4
-    if w.id == 1381404489:
+    if way_id == 1381404489:
         width = 4.8
-    if w.id in (892174888, 892174893, 490344069, 1381404493):
+    if way_id in (892174888, 892174893, 490344069, 1381404493):
         width = 3.3
     if t.get("footway") == "sidewalk":
         width = 1.95
-    if w.id in (659444609, 659444610):
+    if way_id in (659444609, 659444610):
         width = 10.1
     if not n:
         n = max(1, round(width / 3.5))
     if kind in WALK:
         n = 0
-    return *dim(w.id, width, n), one
+    return *dim(way_id, width, n), one
 
 
 def smoothway(line):

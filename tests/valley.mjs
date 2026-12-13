@@ -1,0 +1,73 @@
+import { launch, open, shot } from './browser.mjs'
+import fs from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const b = await launch()
+try {
+  const { page, errors } = await open(b, 1440, 900, false, { reducedMotion: 'reduce' })
+  await page.evaluate(async () => {
+    const e = ys.explorer
+    await e.enter('drone')
+    for (let i = 0; i < 400 && e.drone.altitude < 2800; i++) e.move(0, 0, 1, 0.04, true)
+    e.tick(0)
+  })
+  const rows = {}
+  for (const [name, season, hour] of [
+    ['summer', 1, 15],
+    ['winter', 3, 15],
+    ['night', 1, 21],
+  ]) {
+    await page.evaluate(
+      ([season, hour]) => {
+        ys.day.minute = hour * 60
+        ys.day.season = season
+        ys.day.update(0.001)
+      },
+      [season, hour],
+    )
+    await shot(page, 'valley-' + name, process.env.PREFIX || '')
+    rows[name] = await page.evaluate(() => {
+      const r = ys.renderer,
+        g = r.getContext(),
+        cam = ys.c.active
+      r.render(ys.world.scene, cam)
+      const buffer = new Uint8Array(g.drawingBufferWidth * g.drawingBufferHeight * 4)
+      g.readPixels(0, 0, g.drawingBufferWidth, g.drawingBufferHeight, g.RGBA, g.UNSIGNED_BYTE, buffer)
+      const sample = (cx, cz, radius) => {
+        const rgb = [[], [], []]
+        for (let x = -radius; x <= radius; x += 2)
+          for (let z = -radius; z <= radius; z += 2) {
+            const pt = cam.position
+              .clone()
+              .set(cx + x, -5.35, cz + z)
+              .project(cam)
+            const offset =
+              Math.floor(((pt.x + 1) * g.drawingBufferWidth) / 2) +
+              g.drawingBufferWidth * Math.floor(((pt.y + 1) * g.drawingBufferHeight) / 2)
+            rgb.forEach((list, i) => list.push(buffer[offset * 4 + i]))
+          }
+        return rgb.map((list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)])
+      }
+      const compare = (a, b, r) => {
+        const inside = sample(...a, r),
+          outside = sample(...b, r)
+        return { inside, outside, delta: Math.max(...inside.map((v, i) => Math.abs(v - outside[i]))) }
+      }
+      return {
+        south: compare([-400, 960], [-400, 1040], 12),
+        north: compare([-189, -970], [-164, -1030], 6),
+        east: compare([983, -299], [1020, -333], 2),
+      }
+    })
+    console.log(name, JSON.stringify(rows[name]))
+  }
+  if (process.env.REPORT) await fs.writeFile(process.env.REPORT, JSON.stringify(rows, null, 2) + '\n')
+  for (const edges of Object.values(rows)) {
+    for (const [name, site] of Object.entries(edges)) {
+      assert.ok(site.delta <= (name === 'north' ? 32 : 17), JSON.stringify(site))
+      assert.ok(site.outside[2] > site.outside[0])
+    }
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await b.close()
+}

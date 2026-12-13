@@ -1,0 +1,145 @@
+{
+  "browser": "158.0.8127.109",
+  "modes": [
+    "drone",
+    "rail",
+    "drive",
+    "walk",
+    "tour",
+    "deck"
+  ],
+  "groups": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "touch": false,
+      "warm": {
+        "geometries": 188,
+        "textures": 72,
+        "programs": 60,
+        "objects": 294,
+        "tiles": 11,
+        "requests": 26,
+        "jsEventListeners": 121
+      },
+      "checkpoints": [
+        {
+          "roundTrips": 6,
+          "metrics": {
+            "geometries": 188,
+            "textures": 72,
+            "programs": 60,
+            "objects": 294,
+            "tiles": 11,
+            "requests": 26,
+            "jsEventListeners": 121
+          }
+        },
+        {
+          "roundTrips": 12,
+          "metrics": {
+            "geometries": 188,
+            "textures": 72,
+            "programs": 60,
+            "objects": 294,
+            "tiles": 11,
+            "requests": 26,
+            "jsEventListeners": 121
+          }
+        },
+        {
+          "roundTrips": 18,
+          "metrics": {
+            "geometries": 188,
+            "textures": 72,
+            "programs": 60,
+            "objects": 294,
+            "tiles": 11,
+            "requests": 26,
+            "jsEventListeners": 121
+          }
+        },
+        {
+          "roundTrips": 24,
+          "metrics": {
+            "geometries": 188,
+            "textures": 72,
+            "programs": 60,
+            "objects": 294,
+            "tiles": 11,
+            "requests": 26,
+            "jsEventListeners": 121
+          }
+        }
+      ]
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "touch": true,
+      "warm": {
+        "geometries": 183,
+        "textures": 70,
+        "programs": 59,
+        "objects": 281,
+        "tiles": 7,
+        "requests": 22,
+        "jsEventListeners": 121
+      },
+      "checkpoints": [
+        {
+          "roundTrips": 6,
+          "metrics": {
+            "geometries": 183,
+            "textures": 70,
+            "programs": 59,
+            "objects": 281,
+            "tiles": 7,
+            "requests": 22,
+            "jsEventListeners": 121
+          }
+        },
+        {
+          "roundTrips": 12,
+          "metrics": {
+            "geometries": 183,
+            "textures": 70,
+            "programs": 59,
+            "objects": 281,
+            "tiles": 7,
+            "requests": 22,
+            "jsEventListeners": 121
+          }
+        },
+        {
+          "roundTrips": 18,
+          "metrics": {
+            "geometries": 183,
+            "textures": 70,
+            "programs": 59,
+            "objects": 281,
+            "tiles": 7,
+            "requests": 22,
+            "jsEventListeners": 121
+          }
+        },
+        {
+          "roundTrips": 24,
+          "metrics": {
+            "geometries": 183,
+            "textures": 70,
+            "programs": 59,
+            "objects": 281,
+            "tiles": 7,
+            "requests": 22,
+            "jsEventListeners": 121
+          }
+        }
+      ]
+    }
+  ]
+}

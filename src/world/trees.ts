@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, random, TAU, ink, pick, surface, clamp } from './batch'
-import type { Point } from '../model'
+import type { Height, Point } from '../model'
 
 /** A seeded leaf cluster. The trunk and the placement of the sprays remain 3D. */
 export function leaves() {
@@ -203,15 +203,18 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
   const types: number[] = []
   const summer: Float32Array[] = []
   const positions: number[][] = []
+  const usesDetail: boolean[] = []
   const obj = new T.Object3D()
-  for (const [n, bin] of buckets.entries()) {
-    if (!bin.length) continue
+  function populate(host: T.Object3D, n: number, bin: number[], ground?: Height) {
+    if (!bin.length) return
     const kind = n % 2
     const mesh = new T.InstancedMesh(shapes[kind][0], mat, bin.length)
     for (const [k, i] of bin.entries()) {
-      const h = source[i + 3] * 0.01,
+      const h = ground ? 5 + rand() * 9.4 : source[i + 3] * 0.01,
         r = h * (0.87 + rand() * 0.42)
-      obj.position.set(source[i] / 10, source[i + 1] / 100 - 0.21, source[i + 2] / 10)
+      const x = source[i] / 10,
+        z = source[i + 2] / 10
+      obj.position.set(x, ground ? ground(x, z) - 0.72 : source[i + 1] / 100 - 0.21, z)
       obj.rotation.y = rand() * TAU
       obj.scale.set(r, h, r)
       obj.updateMatrix()
@@ -229,16 +232,39 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       )
     }
     mesh.name = 'canopy-' + n
-    mesh.castShadow = true
+    mesh.castShadow = !ground
     mesh.receiveShadow = true
     mesh.computeBoundingSphere()
     mesh.boundingSphere!.radius += 11
-    parent.add(mesh)
+    host.add(mesh)
+    usesDetail.push(!ground)
     summer.push(new Float32Array(mesh.instanceColor!.array))
     positions.push(bin)
     instances.push(mesh)
     types.push(kind)
     cell.push(new T.Vector3((Math.floor(n / 2) % 4) * 500 - 750, 0, Math.floor(n / 8) * 500 - 750))
+  }
+  for (const [n, bin] of buckets.entries()) populate(parent, n, bin)
+  function extend(host: T.Group, coords: Int16Array, height: Height) {
+    const offset = source.length
+    const more = new Int16Array(offset + (coords.length / 2) * 5)
+    more.set(source)
+    source = more
+    // The same leaf atlas and low-detail crowns continue beyond the boundary.
+    const quadrants = Array.from({ length: 8 }, () => [] as number[])
+    for (let i = 0; i < coords.length; i += 2) {
+      const x = coords[i],
+        z = coords[i + 1],
+        mark = offset + i * 2.5
+      const fir = Number(rand() < 0.28)
+      source[mark] = x
+      source[mark + 2] = z
+      source[mark + 4] = fir
+      quadrants[(x < 0 ? 0 : 4) + (z < 0 ? 0 : 2) + fir].push(mark)
+    }
+    const start = instances.length
+    for (const [q, bin] of quadrants.entries()) populate(host, q + 32, bin, height)
+    setSeason(active, start)
   }
   let active = 1
   const spring = [
@@ -248,8 +274,8 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     0xb85b32, 0xc28a39, 0xe7bf3c, 0x909338, 0xbd4826, 0xe2842e, 0x9b7836, 0xcbad3d, 0xec9f47, 0x79802b,
   ]
   const leafless = [0xb7a088, 0xab9a80, 0x877762, 0xa3917d]
-  function setSeason(s: number) {
-    if (s === active) return
+  function setSeason(s: number, from = 0) {
+    if (s === active && !from) return
     active = s
     if (s === 3 && !winter) {
       winter = surface({ map: bareCrown(), side: T.DoubleSide, alphaTest: 0.16 })
@@ -257,8 +283,10 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       for (let i = 0; i < 3; i++) bare.push(treeGeometry(false, i, true))
     }
     for (const [i, mesh] of instances.entries()) {
+      if (i < from) continue
       const fir = !!types[i]
       mesh.material = s === 3 && !fir ? winter! : mat
+      if (!usesDetail[i]) mesh.geometry = (s === 3 && !fir ? bare : shapes[types[i]])[0]
       const colors = mesh.instanceColor!
       if (s === 1) colors.array.set(summer[i])
       else {
@@ -284,6 +312,7 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     const field = camera instanceof T.PerspectiveCamera
     const origin = field ? camera.position : focus
     for (let i = 0; i < cell.length; i++) {
+      if (!usesDetail[i]) continue
       const x = Math.max(Math.abs(cell[i].x - origin.x) - 250, 0),
         z = Math.max(Math.abs(cell[i].z - origin.z) - 250, 0)
       const dist = Math.hypot(x, z, field ? Math.max(0, origin.y - 92) : 0)
@@ -293,5 +322,5 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       instances[i].geometry = (active === 3 && !types[i] ? bare : shapes[types[i]])[detail]
     }
   }
-  return { instances, types, shapes, update, mat, setSeason }
+  return { instances, types, shapes, update, mat, setSeason, extend }
 }

@@ -194,7 +194,7 @@ def build():
     checks = verify(d, t)
     triangles = terrain_glb(t, DEST / "overview.glb")
     tower_glb(DEST / "tower.glb")
-    horizon_assets(DEST)
+    horizon_assets(DEST, t.water)
     roads = street_data(d, t)
     tracks = rail_data(d)
     exclusions(roads, tracks)

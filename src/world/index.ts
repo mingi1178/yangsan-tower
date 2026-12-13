@@ -22,7 +22,6 @@ import { streets, lots } from './transport'
 
 export function buildWorld(data: Data, low: boolean) {
   const scene = new T.Scene()
-  const beyond = horizon(scene, data.height, low)
   const sky = new T.HemisphereLight(0xd9eeff, 0xe6e5e3, 1.16)
   const sun = new T.DirectionalLight(0xfff0d9, 3.06)
   sun.position.set(-2080, 2030, 170)
@@ -66,6 +65,7 @@ export function buildWorld(data: Data, low: boolean) {
   const plant = recoveryCentre(scene)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
+  const beyond = horizon(scene, data.height, low, trees.extend)
   return {
     obstacles,
     traffic,

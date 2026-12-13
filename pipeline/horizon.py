@@ -10,9 +10,12 @@ import rasterio as rio
 import shapely as sh
 from PIL import Image
 from rasterio.warp import Resampling, reproject, transform_bounds
+from scipy import ndimage as nd
 
 from .geo import xz
 from .ingest import RAW, SENTINEL, SNAP, grid, sha
+from .terrain import mask, smooth
+from .valley import collect_roads, surroundings
 
 
 def regional_asset(href):
@@ -128,22 +131,55 @@ def regional_surface():
     return {"url": url, "windowSha256": sha(target)}
 
 
-def horizon_assets(dest):
+def valley_material(rgb, water):
+    """Grade the satellite context and continue the two mapped channels.
+
+    The bounds of the OSM geometry extend far beyond the cropped 2 km scene.
+    Use the same distance ramp as the central water shader. Bright pixels
+    crossing the river in Sentinel-2 are retained so bridges stay legible.
+    The alpha channel marks water for the seasonal shader, not transparency.
+    """
+    river = mask(water, step=5, n=2400)
+    depth = np.maximum(0, nd.distance_transform_edt(river) * 5 - 2.5)
+
+    def average(a):
+        return a.reshape(1200, 2, 1200, 2).mean(axis=(1, 3))
+
+    cover = average(river)
+    a = np.moveaxis(rgb, 0, 2).astype("float32")
+    r, g, b = a.transpose(2, 0, 1)
+    bridge = smooth(84, 132, np.minimum(r, g)) * smooth(43, 87, b)
+    wet = cover * (1 - bridge)
+    h = average(smooth(0, 30, depth)) * 0.92 / np.maximum(cover, 0.001) + 0.038
+    # Retain ridges and clearings but match the foliage and lightly weathered
+    # concrete of the closer model. Avoid pure white industrial roofs.
+    base = a * [0.79, 0.77, 0.8] + [41, 42, 38]
+    forest = smooth(3, 19, g - r) * (1 - smooth(65, 135, r))
+    woodland = a * [0.87, 1.06, 0.75] + [45, 51, 34]
+    base += (woodland - base) * forest[:, :, None]
+    # Mapped grassy floodplain, fading into the true-colour context.
+    banks = (1 - smooth(10, 65, nd.distance_transform_edt(cover == 0) * 10)) * (
+        1 - bridge
+    )
+    base += (np.array([148, 169, 112]) - base) * (banks * 0.53)[:, :, None]
+    channel = wet * (0.50 + h * 0.4)
+    return np.clip(np.dstack([base, 255 * (1 - channel)]), 0, 255).astype("uint8")
+
+
+def horizon_assets(dest, water):
     # A separate 10 m/pixel landscape is only visible after entering a perspective view.
     source = gzip.decompress((SNAP / "region.rgb.gz").read_bytes())
     image = np.frombuffer(source, dtype="uint8").reshape(3, 1200, 1200)
-    image = np.clip(
-        image.astype("float32") * 0.95 + np.array([23, 36, 27])[:, None, None], 0, 255
-    )
-    Image.fromarray(np.moveaxis(image.astype("uint8"), 0, 2)).save(
-        dest / "region.webp", quality=71
-    )
+    material = valley_material(image, water)
+    surroundings(dest, image, material)
+    Image.fromarray(material).save(dest / "region.webp", quality=81, method=5)
     (dest / "skyline.bin.gz").write_bytes((SNAP / "skyline.bin.gz").read_bytes())
 
 
 def collect(meta):
     meta["regional"] = regional_asset(meta["overture"]["url"])
     meta["regional"]["surface"] = regional_surface()
+    meta["regional"]["transport"] = collect_roads()
 
 
 if __name__ == "__main__":
