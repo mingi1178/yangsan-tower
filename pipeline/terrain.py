@@ -199,7 +199,6 @@ class Terrain:
         apron *= smooth(-12, -4, v) * (1 - smooth(46, 60, v))
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
         bank = fountain.fit(bank, x, z, smooth)
-        bank = playfields.fit(bank, x, z, smooth)
         seoksan_terraces(bank, x, z)
         # Two flat surfaces inside the expressway maintenance campus.
         # Taper the car park into the access road and keep the higher tennis
@@ -213,10 +212,16 @@ class Terrain:
         courts = smooth(66, 75, u) * (1 - smooth(112, 119, u))
         courts *= smooth(-34, -22, v) * (1 - smooth(23, 31, v))
         bank = mix(bank, 12.34, courts)
-        # A continuous shelf for the red asphalt. A longitudinal profile
-        # from the centre line is blended across both shoulders. Without it
+        # Keep the through lanes level across Sinju-ro and its intersection
+        # with Sapnyang-ro. Use the same approach as the red cycling paths.
+        # Blend the longitudinal profile across both shoulders. Without it
         # one edge follows the steep levee up to 1.2 m above the opposite edge.
-        for keys in [(490344069,), (892174898, 1446179072)]:
+        for keys, inner, outer in [
+            ((490344069,), 3.6, 9.5),
+            ((892174898, 1446179072), 3.6, 9.5),
+            ((130211348,), 11.2, 19.6),
+            ((668874502,), 11.2, 18.7),
+        ]:
             axis = sh.line_merge(sh.MultiLineString([d.ways[i].shape for i in keys]))
             stations = np.arange(0, axis.length + 1, 1.0)
             line = sh.get_coordinates(sh.line_interpolate_point(axis, stations))
@@ -224,11 +229,13 @@ class Terrain:
                 bank, (line[:, ::-1] / S + N // 2).T, order=1, mode="nearest"
             )
             profile = nd.gaussian_filter1d(profile, 6, mode="nearest")
-            on_bank = mask(axis.buffer(10)) & ~self.wet
+            on_bank = mask(axis.buffer(outer + 0.5)) & ~self.wet
             pts = sh.points(x[on_bank], z[on_bank])
             inset = sh.distance(axis, pts)
             level = np.interp(sh.line_locate_point(axis, pts), stations, profile)
-            bank[on_bank] = mix(bank[on_bank], level, 1 - smooth(3.6, 9.5, inset))
+            bank[on_bank] = mix(bank[on_bank], level, 1 - smooth(inner, outer, inset))
+        # Set the level fields last so shoulder blending cannot tilt a pitch.
+        bank = playfields.fit(bank, x, z, smooth)
         terminal_terrace(bank, x, z)
         self.h = nd.gaussian_filter(np.where(self.wet, WATER_Y - 1.45, bank), 0.65)
         self.h = np.round(self.h, 2)

@@ -337,3 +337,50 @@ def test_sapnyang_frontage():
         assert all(stall.distance(other) > 0.09 for other in stalls)
         stalls.append(stall)
     assert len(stalls) == 16
+
+
+def test_sinju_shopping_street():
+    from pipeline.profiles import SINJU_SITE as site
+    from pipeline.streets import road_line
+
+    blocks = {q["id"]: q for q in city["buildings"]}
+    assert not blocks.keys() & {"1369845986", "1369817968"}
+    assert blocks["672510326"]["finish"]["style"] == "sinju-cafe"
+    assert blocks["672510328"]["finish"]["style"] == "community"
+    stores = [blocks[str(i)] for i in range(672510334, 672510340)]
+    assert [b["levels"] for b in stores] == [2, 5, 5, 2, 5, 5]
+    assert all(b["method"] == "register" for b in stores)
+    shops = sh.union_all([sh.Polygon(b["rings"][0]) for b in stores])
+    roads = {r["id"]: r for r in city["roads"]}
+    road = roads[site["way"]]
+    line = road_line(road)
+    assert road["width"] == 17.8 and road["lanes"] == 6
+    assert shops.distance(line) > road["width"] / 2 + 5.8
+    assert shops.distance(road_line(roads[672510333])) > 1.62
+    p = np.diff(np.array(road["points"]), axis=0)
+    assert (abs(p[:, 1]) / np.linalg.norm(p[:, [0, 2]], axis=1)).max() < 0.041
+    paths = [
+        672601552,
+        672601549,
+        672601553,
+        672601554,
+        672601558,
+        672601559,
+        672809497,
+    ]
+    for s, way in zip(site["crossings"], paths, strict=True):
+        path = road_line(roads[way])
+        assert path.distance(line.interpolate(s)) < 0.018
+    trees = np.frombuffer(
+        gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    grates = sh.points(trees[trees[:, 4] == 7][:, [0, 2]] * 0.1)
+    assert len(grates) == len(site["beds"]) + len(site["school"]) == 30
+    assert min(sh.distance(grates, shops)) > 4.5
+    near_shops = line.offset_curve(site["offset"])
+    for point in grates:
+        s = line.project(point)
+        beds = site["beds"] if point.distance(near_shops) < 1.0 else site["school"]
+        assert min(abs(s - bed) for bed in beds) < 0.09
+        assert abs(line.distance(point) - abs(site["offset"])) < 0.082
+        assert min(abs(s - cross) for cross in site["crossings"]) > 5.3

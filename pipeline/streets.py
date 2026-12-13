@@ -192,14 +192,26 @@ def street_data(d, t):
         elif w.id in (672628629, 672628630):
             source = sh.LineString([*source.coords[:-1], source.interpolate(-2.21)])
         if w.id == 672510332:
-            # Stay on the narrow walk between the community wing at
-            # Sinju-ro 35 and the two access lanes behind the building.
+            # Follow the walk between the shop at Sinju-ro 35-1 and
+            # the two access lanes behind the building.
             source = sh.LineString(
                 [
                     *source.coords[:-5],
                     (-705.87, -803.56),
                     (-704.64, -805.49),
                     (-681.1, -827.71),
+                ]
+            )
+        if w.id == 672510333:
+            # The original diagonal cuts through the northwest corner of
+            # the post office. Retain both pedestrian crossing junctions.
+            source = sh.LineString(
+                [
+                    *source.coords[:-2],
+                    (-750.62, -760.49),
+                    (-738.58, -772.06),
+                    (-729.21, -780.06),
+                    source.coords[-1],
                 ]
             )
         if w.id == 490344065:

@@ -32,7 +32,7 @@
   "672601572": {"name": "우남퍼스트빌 관리동","pad": [-761.84,-642.85],"degrees": 47.3,"style": "community","roof": "lead","use": "public","register": "1264116006","plan": [[9.01,-6.5],[9.08,6.69],[-5.66,7.32],[-6.07,0.88],[-9.88,1.07],[-9.87,-6.5]],"outer": false,"height": 7.52,"photo": true},
   "0bc370c0-4931-45b9-9519-b7935160d46a": {"name": "우남퍼스트빌 상가동","pad": [-807.13,-746.77,20.05,12.48],"degrees": -132.7,"style": "store","roof": "lead","use": "commercial","register": "1264116012"},
   "672628589": {"name": "현진에버빌 경로당","pad": [-665,-447,18.12,8.49],"degrees": -3.2,"style": "community","roof": "pearl","use": "public","register": "12641100191570"},
-  "61557726-189e-4e4c-b6d3-04de1255da56": {"name": "현진에버빌 상가동","pad": [-612,-546,28.82,11.12],"degrees": -133.25,"style": "store","roof": "lead","use": "commercial","register": "12641100191563"},
+  "61557726-189e-4e4c-b6d3-04de1255da56": {"name": "현진에버빌 상가동","pad": [-612,-546,28.82,11.12],"degrees": -133.25,"style": "sinju-bake","roof": "lead","use": "commercial","register": "12641100191563"},
   "672628621": {"name": "물금우미린 관리동 남관","pad": [-724,-281,21.15,9.67],"degrees": 41.6,"style": "community","roof": "pearl","use": "public","register": "12641100230803"},
   "672628620": {"name": "물금우미린 관리동 북관","pad": [-740,-298,21.39,10.07],"degrees": 51.5,"style": "community","roof": "pearl","use": "public","register": "12641100230803","shared": true},
   "8996c719-46df-4d5f-8b95-8d4f938ed5ec": {"omit": true},

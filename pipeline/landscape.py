@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, tower_site
-from .profiles import GEUMO_SITE, SAP_SITE, TERMINAL, YANGJU_SITE
+from .profiles import GEUMO_SITE, SAP_SITE, SINJU_SITE, TERMINAL, YANGJU_SITE
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -628,7 +628,12 @@ def landscape(d, t, roads, buildings, dest, walks):
     clear = ~sh.contains_xy(apron.buffer(17.46), cx - 999.5, cz - 999.5)
     cx, cz, sizes, kind = cx[clear], cz[clear], sizes[clear], kind[clear]
     wells = {}
-    for site, flag in [(GEUMO_SITE, 3), (YANGJU_SITE, 4), (SAP_SITE, 6)]:
+    for site, flag in [
+        (GEUMO_SITE, 3),
+        (YANGJU_SITE, 4),
+        (SAP_SITE, 6),
+        (SINJU_SITE, 7),
+    ]:
         street_axis = road_line(next(q for q in roads if q["id"] == site["way"]))
         stations = np.asarray(site["beds"] + site.get("school", []))
         centres = sh.get_coordinates(street_axis.interpolate(stations))

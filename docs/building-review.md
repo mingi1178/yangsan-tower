@@ -312,3 +312,15 @@
 - [비젼플라자](https://bizno.net/article/2772000587) 사선 코너와 [야간 띠창](verification/m4-night-sap-vision.webp), [서린프라자](https://bizno.net/article/6200304378)의 [6층 입면](verification/m4-sap-199.webp)을 확인했다. [센텀타워](https://bizno.net/article/5130690198)와 [뉴양산프라자](https://bizno.net/article/6211040564)는 [상가 골목](verification/m4-sap-north.webp)에서 보이도록 북쪽 경계 너머 원래 평면까지 이었다.
 - [삽량로 201](https://bizno.net/article/5108137852)에서 [낮의 둥근 지붕](verification/m4-sap-oil.webp)과 [밤의 하부 조명](verification/m4-night-sap-oil.webp)을 확인했다. 지붕은 통과할 수 있는 높이에 설치하고 주유대, 기둥, 배전함을 별도로 충돌 처리한다. 세차기, 주유기 수와 가격판의 글씨는 재구성했다.
 - [중앙분리대와 정차 구획](verification/m4-sap-line.webp), [상가 쪽 승강장](verification/m4-sap-visionwalk.webp), [건너편](verification/m4-sap-opposite.webp). [도로](https://www.openstreetmap.org/way/170472141) 중 823 m를 폭 20.4 m의 왕복 6차로로 맞추고 시점은 좁아지게 했다. [양주로 교차로](verification/m4-sap-cross.webp)는 도로마다 다른 횡단보도 좌표에서 정지선 위치를 역산했다. 차로 수와 재료, 실내, 수목, 신호 시간은 사진과 치수에 근거한 근사다.
+
+## 13카 신주로 점포
+
+- [수정 전](verification/m4-before-sj-latte.webp) 도로 한가운데에 있던 작은 동을 없앴다. [더리터 양산범어점](https://local.lazyscheme.com/places/lssj99kltgaswwxl7p/)과 [빵무라](https://bizno.net/article/8940903220)가 함께 쓰는 **신주로 66 현진에버빌 상가동**에 세 점포를 넣고 [보도에서 문 앞까지](verification/m4-sj-latte.webp) 포장을 이었다. [주간](verification/m4-sj-rise.webp)과 [야간](verification/m4-night-sj-rise.webp) 대조.
+- [신주로 35](https://bizno.net/article/7511000112)와 [35-1](https://bizno.net/article/8159001718) 지점, [중개사무소](https://bizno.net/article/2945900087) 주소, 건축물대장과 두 동의 윤곽을 대조해 주민복지관과 상가의 배정을 바로잡았다. 상가 한쪽 벽과 겹치던 얇은 지물을 제외했다. [앞면](verification/m4-sj-compose.webp)과 [옆면](verification/m4-sj-back.webp)의 간판 순서와 색, 출입문 위치는 상권 자료를 토대로 추정했다. 점포별 사진으로 재확인이 필요하다.
+
+## 14바 신주로 상가
+
+- [41~49번지 6동](../data/overrides/14-sinju.json)을 수치지형도 윤곽, [건축물대장](../data/README.md#건축물대장), 상가 자료와 대조했다. [상공](verification/m4-sj-office.webp)에서 북서쪽부터 지상 2·5·5·2·5·5층이다. [양산황산우체국](https://bizno.net/article/6218303433)은 2층 9.05 m이고 [창 배치와 우체통](verification/m4-sj-mail.webp)은 추정이다. 남양프라자도 입점 층과 배색은 부분 추정이다.
+- 45번지 [서점 거리 사진](https://bizno.net/article/6212024108)과 [청록색 차양](verification/m4-sj-books.webp), 47번지 [제과점](https://bizno.net/article/6211799841)과 [황산정육점](https://bizno.net/article/6305800646). [7층으로 보이던 건물을 2층으로 수정](verification/m4-sj-front.webp)하고 태권도장 간판을 옥상까지 올렸다. [야간 거리](verification/m4-night-sj-front.webp).
+- 47-1번지 [스타덤PC 쪽](https://bizno.net/article/2781801591)에는 [붉은 차양과 진열대](verification/m4-sj-fruit.webp)를 배치했다. [야간](verification/m4-night-sj-fruit.webp)에도 보인다. 사진 시점의 홈마트가 현재도 영업하는지는 미확인이다. [카페051](https://cafe051.com/board_RQbl241/236)의 간판은 49번지 모서리에, 나머지 점포는 [삽량로 쪽](verification/m4-sj-corner.webp)에 두었다. 같은 주소에서 점포가 바뀐 경우에는 사진과 상호 자료의 시점이 다르다.
+- [신주로](https://www.openstreetmap.org/way/668874502)의 [차선과 가로수](verification/m4-sj-street.webp)를 정리했다. 왕복 주행 4개 차로와 가장자리 공간을 합쳐 17.8 m로 추정했다. 보행로 7개가 가로지르는 곳에 횡단보도를 넣고 노면과 맞췄다. 우체국 모서리를 통과하던 보행로를 옮기고 길 양쪽 식재 30개를 포장과 맞췄다.

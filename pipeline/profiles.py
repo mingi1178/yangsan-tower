@@ -85,12 +85,14 @@ WALKS = (
 RIVERSIDE = WALKS + CYCLEWAYS
 GEUMO_SITE = json.loads((SCHEDULES / "geumo-road.json").read_text())
 YANGJU_SITE = json.loads((SCHEDULES / "yangju-road.json").read_text())
+SINJU_SITE = json.loads((SCHEDULES / "sinju-road.json").read_text())
 SAP_SITE = json.loads((SCHEDULES / "sapnyang-road.json").read_text())
 TERMINAL = json.loads((SCHEDULES / "terminal.json").read_text())
 YANGJU = (YANGJU_SITE["west"], YANGJU_SITE["way"])
 GEUMO = GEUMO_SITE["way"]
 OTHER = (
     *YANGJU,
+    SINJU_SITE["way"],
     GEUMO,
     130211214,
     659444612,
@@ -113,6 +115,9 @@ def dim(i, width, n):
         return 10.45, 3
     if i in RAMPS:
         return (6.95, 1) if i in (957203199, 468186414, 37377941) else (5.65, 1)
+    if i == SINJU_SITE["way"]:
+        # Two moving lanes and a kerb lane in each direction on Sinju-ro.
+        return SINJU_SITE["width"], 6
     if i == SAP_SITE["way"]:
         return SAP_SITE["width"], 6
     if i in RIVER + SAPRYANG:
@@ -407,6 +412,7 @@ def profile_links(roads, t):
         ([YANGJU[0], 170472136], (-80.99, -623.67)),
         ([YANGJU[1], 130211214], (398.38, -573.11)),
         ([YANGJU[1], 170472141], (688.86, -891.83)),
+        ([SINJU_SITE["way"], 130211348], (-670.87, -648.69)),
         ([GEUMO, 279969682], (-220.4, 602.43)),
         ([130211214, 170472141], (435, -920)),
         (

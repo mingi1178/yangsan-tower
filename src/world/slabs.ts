@@ -15,6 +15,7 @@ import { parkBuilding } from './nambu'
 import { civilOffice } from './geumoro'
 import { wolriEnd, wolriStore } from './wolri'
 import { seoksanEnd, kumhoFrame } from './seoksan'
+import { sinjuShops } from './sinjuShops'
 import { sinjuWall, vivaEntry } from './sinju'
 import { lhParking } from './carPark'
 import { brickNursery } from './nursery'
@@ -470,6 +471,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
 }
 
 export function neighbourhoodWing(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('sinju-')) return sinjuShops(k, b)
   if (b.finish!.style.startsWith('park-')) return parkBuilding(k, b)
   if (b.finish!.style === 'office') return civilOffice(k, b)
   if (['gaeum', 'bays'].includes(b.finish!.style)) return wolriStore(k, b)

@@ -65,7 +65,7 @@ export function doorPair(k: Kit, f: Wall, x: number, y: number, out = 0.18, w = 
   bar(f, x, y + 0.029, out + 0.153, w + 0.227, 0.108, 0.606, 0x939695)
 }
 
-function awning(k: Kit, f: Wall, x: number, y: number, width: number, cloth: number) {
+export function awning(k: Kit, f: Wall, x: number, y: number, width: number, cloth: number) {
   const p = (u: number, v: number) => f.at(x + u * width * 0.5, y - 0.394 * v, 0.425 + v)
   k.detail.quad(p(-1, 0), p(-1, 1), p(1, 1), p(1, 0), cloth, 0.86, 1)
   for (const s of [-1, 1]) {

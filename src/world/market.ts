@@ -13,10 +13,12 @@ import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
 import { terminalShelters, sapMain } from './sapRoad'
 import { fuel } from './fuel'
 import { intercity } from './terminal'
+import { sinjuShops } from './sinjuShops'
 import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('hs-')) return sinjuShops(k, b)
   if (b.use === 'warehouse') return workshop(k, b)
   if (b.finish!.style in yangjuShops) return yangjuFront(k, b)
   if (b.finish!.style in geumoShops) return geumoFront(k, b)

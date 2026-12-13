@@ -3,6 +3,7 @@ import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
 import { sapMain, paintSap } from './sapRoad'
 import { busStreet, terminalStreet } from './terminalStreet'
+import { paintSinju, sinjuRoad } from './sinjuRoad'
 import { yangju, paintYangju } from './yangjuRoad'
 import { geumoStreet, paintGeumo } from './geumoRoad'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
@@ -316,6 +317,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
     if (driveMarkings[r.id]) paintDrive(paint, p, height, w, driveMarkings[r.id])
     if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)
+    if (r.id === sinjuRoad) {
+      paintSinju(paint, r)
+      continue
+    }
     if (r.id === yangju) {
       paintYangju(paint, road, r)
       continue

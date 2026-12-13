@@ -1,5 +1,6 @@
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
+import { sinjuWalk, sinjuRoad } from './sinjuRoad'
 import { yangju, yangjuWalk } from './yangjuRoad'
 import { geumoStreet, geumoWalk } from './geumoRoad'
 import { cheongun, cheongunWalk } from './boulevard'
@@ -136,6 +137,10 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
     if (!r.drive || r.tunnel) continue
     if (r.id === 229418558) sideStreet(curb, r, data.height)
+    if (r.id === sinjuRoad) {
+      sinjuWalk(curb, poles, r, data.height, obs, lamp)
+      continue
+    }
     if (r.id === sapMain) {
       sapFootway(curb, poles, r, data.height, obs, lamp)
       continue
