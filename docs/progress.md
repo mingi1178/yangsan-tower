@@ -124,3 +124,8 @@
 - 기존 강 윤곽을 정밀 지형 밖까지 사용하고 위성영상으로 교량과 둔치를 구분했다. 주변에 [지상 도로·철도 3,684구간과 수목 16,990그루](../data/README.md#고도-확장-후의-배경-자료)를 추가했다. 데스크톱과 작은 화면 모두 경계를 통과하는 폭 8.4 m 이상 지상 도로 29곳의 중심이 원경 도로 위에 있다. 경계 밖 도로는 시각 자료다.
 - [브라우저 검사](verification/m4-valley.json)에서 고도 약 2,825 m로 이동해 양산천 남쪽·북쪽과 다방천 동쪽의 경계 안팎 20~40 m 지점 색상 중앙값을 비교했다. 여름 15시 RGB 채널 최대 차이는 93·90·81에서 4·14·1로 줄었다. 하폭 차이와 지형 간략화가 남는 북쪽 겨울 장면은 25다. 각 수치는 8비트 출력의 차이다. 재검사 명령은 `node tests/valley.mjs`다.
 - 반사, 원경, 상세 구역이 한 번씩 준비된 뒤 6개 원근 모드와 디오라마를 기기별 24회 오갔다. [활성 자원 수](verification/m4-resources.json)는 관찰 구간에서 변하지 않았다. `node tests/resources.mjs`로 기하, 텍스처, 셰이더, 장면 객체, 구역 수, 장면 요청, 이벤트 리스너를 검사한다. 기기 전체의 RAM 사용량을 측정한 결과와 구별한다.
+
+### 지상 식생과 야간 주행
+
+- [여름 둑길](verification/m4-grass-walk.webp) · [반대 방향](verification/m4-grass-riverView.webp) · [가을 아침](verification/m4-flora-autumn-8-walk.webp) · [겨울 오후](verification/m4-flora-winter-15-walk.webp) · [주거지](verification/m4-grass-urban.webp). 지면 분류도 B 채널을 보도·건물·차로·광장을 제외한 잔디 영역으로 사용한다. 카메라 주변에만 휘어진 풀잎을 반복 사용하고 저사양 설정에서는 생략한다. 갈대, 자갈과 나무 외곽을 바꾸고 잎 밖으로 튀어나온 가지를 줄였다.
+- [주행등](verification/m4-dipped-drive.webp) · [교량 야경](verification/m4-dipped-bridgecar.webp). 운행 차량 위치와 경사에 따라 가까운 차량 최대 16대의 전조등과 제동등이 노면에 닿는 영역을 계산한다. 고가와 하부 도로의 높이를 구별한다. 두 광원의 밝기, 주행등 범위는 시각적 연출이다. `HOUR=21 node tests/road.mjs drive bridgecar urban below`로 다시 확인한다.

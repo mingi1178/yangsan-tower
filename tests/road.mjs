@@ -6,6 +6,11 @@ try {
   const { page, errors } = await open(b, m ? 390 : 1344, m ? 844 : 825, m, { reducedMotion: 'reduce' })
   if (process.env.CLEAN !== '0')
     await page.addStyleTag({ content: '.hud,header{display:none!important}' })
+  if (process.env.HOUR !== undefined)
+    await page.evaluate((h) => {
+      ys.day.minute = Math.round(h * 60)
+      ys.day.update(0)
+    }, Number(process.env.HOUR))
   const all = {
     lobbyWalk: 'lobby',
     walk: '',

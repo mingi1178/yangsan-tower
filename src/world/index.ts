@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Data } from '../model'
 import { lampField } from './night'
+import { meadow } from './meadow'
 import { makeLand } from './land'
 import { forest } from './trees'
 import { horizon } from './horizon'
@@ -61,12 +62,13 @@ export function buildWorld(data: Data, low: boolean) {
   scene.add(buildings)
   const facades = architecture(buildings, data.city.buildings)
   const landmark = tower(scene, data.tower)
-  const tiles = detailTiles(scene, data, low)
+  const tiles = detailTiles(scene, data, low, terrain.seasonMix)
   const plant = recoveryCentre(scene)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
   const beyond = horizon(scene, data.height, low, trees.extend)
   return {
+    meadow: meadow(scene, data, terrain.seasonMix, low),
     obstacles,
     traffic,
     fleet,

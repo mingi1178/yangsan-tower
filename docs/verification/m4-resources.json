@@ -16,10 +16,10 @@
       ],
       "touch": false,
       "warm": {
-        "geometries": 188,
-        "textures": 72,
-        "programs": 60,
-        "objects": 294,
+        "geometries": 190,
+        "textures": 74,
+        "programs": 63,
+        "objects": 302,
         "tiles": 11,
         "requests": 26,
         "jsEventListeners": 121
@@ -28,10 +28,10 @@
         {
           "roundTrips": 6,
           "metrics": {
-            "geometries": 188,
-            "textures": 72,
-            "programs": 60,
-            "objects": 294,
+            "geometries": 190,
+            "textures": 74,
+            "programs": 63,
+            "objects": 302,
             "tiles": 11,
             "requests": 26,
             "jsEventListeners": 121
@@ -40,10 +40,10 @@
         {
           "roundTrips": 12,
           "metrics": {
-            "geometries": 188,
-            "textures": 72,
-            "programs": 60,
-            "objects": 294,
+            "geometries": 190,
+            "textures": 74,
+            "programs": 63,
+            "objects": 302,
             "tiles": 11,
             "requests": 26,
             "jsEventListeners": 121
@@ -52,10 +52,10 @@
         {
           "roundTrips": 18,
           "metrics": {
-            "geometries": 188,
-            "textures": 72,
-            "programs": 60,
-            "objects": 294,
+            "geometries": 190,
+            "textures": 74,
+            "programs": 63,
+            "objects": 302,
             "tiles": 11,
             "requests": 26,
             "jsEventListeners": 121
@@ -64,10 +64,10 @@
         {
           "roundTrips": 24,
           "metrics": {
-            "geometries": 188,
-            "textures": 72,
-            "programs": 60,
-            "objects": 294,
+            "geometries": 190,
+            "textures": 74,
+            "programs": 63,
+            "objects": 302,
             "tiles": 11,
             "requests": 26,
             "jsEventListeners": 121
@@ -82,10 +82,10 @@
       ],
       "touch": true,
       "warm": {
-        "geometries": 183,
-        "textures": 70,
-        "programs": 59,
-        "objects": 281,
+        "geometries": 185,
+        "textures": 72,
+        "programs": 62,
+        "objects": 288,
         "tiles": 7,
         "requests": 22,
         "jsEventListeners": 121
@@ -94,10 +94,10 @@
         {
           "roundTrips": 6,
           "metrics": {
-            "geometries": 183,
-            "textures": 70,
-            "programs": 59,
-            "objects": 281,
+            "geometries": 185,
+            "textures": 72,
+            "programs": 62,
+            "objects": 288,
             "tiles": 7,
             "requests": 22,
             "jsEventListeners": 121
@@ -106,10 +106,10 @@
         {
           "roundTrips": 12,
           "metrics": {
-            "geometries": 183,
-            "textures": 70,
-            "programs": 59,
-            "objects": 281,
+            "geometries": 185,
+            "textures": 72,
+            "programs": 62,
+            "objects": 288,
             "tiles": 7,
             "requests": 22,
             "jsEventListeners": 121
@@ -118,10 +118,10 @@
         {
           "roundTrips": 18,
           "metrics": {
-            "geometries": 183,
-            "textures": 70,
-            "programs": 59,
-            "objects": 281,
+            "geometries": 185,
+            "textures": 72,
+            "programs": 62,
+            "objects": 288,
             "tiles": 7,
             "requests": 22,
             "jsEventListeners": 121
@@ -130,10 +130,10 @@
         {
           "roundTrips": 24,
           "metrics": {
-            "geometries": 183,
-            "textures": 70,
-            "programs": 59,
-            "objects": 281,
+            "geometries": 185,
+            "textures": 72,
+            "programs": 62,
+            "objects": 288,
             "tiles": 7,
             "requests": 22,
             "jsEventListeners": 121

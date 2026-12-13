@@ -5,9 +5,10 @@ import type { Height, Point } from '../model'
 /** A seeded leaf cluster. The trunk and the placement of the sprays remain 3D. */
 export function leaves() {
   const sheet = document.createElement('canvas')
-  sheet.width = sheet.height = 256
+  sheet.width = sheet.height = 512
   const ctx = sheet.getContext('2d')!,
     rand = random(193322)
+  ctx.scale(2, 2)
   const dot = (x: number, y: number, rx: number, ry: number, t: number, c: number) => {
     const v = Math.min(255, Math.floor(c))
     ctx.fillStyle = `rgb(${v} ${v} ${Math.floor(v * 0.94)})`
@@ -17,19 +18,19 @@ export function leaves() {
   }
   // Layers of shaded twigs, broken silhouette and sunlit tips.
   dot(128, 128, 65, 64, 0, 153)
-  for (let k = 0; k < 148; k++) {
+  for (let k = 0; k < 164; k++) {
     const angle = rand() * TAU,
-      r = Math.sqrt(rand()) * 94
+      r = Math.sqrt(rand()) * 97
     const x = 128 + r * Math.cos(angle),
       y = 128 + r * Math.sin(angle)
-    const w = 11 + rand() * 14
+    const w = 8.3 + rand() * 16.5
     const lum = 172 + rand() * 60 - 0.17 * (y - 128)
-    dot(x, y, w * 0.83, w * 0.71, angle, lum * 0.79)
-    for (let i = 0; i < 19; i++) {
+    dot(x, y, w * 0.7, w * 0.61, angle, lum * 0.79)
+    for (let i = 0; i < 26; i++) {
       const a = rand() * TAU,
         dy = w * Math.sin(a) * rand(),
         dx = w * Math.cos(a) * rand()
-      dot(x + dx, y + dy, 2.5 + rand() * 6, 1.6 + rand() * 2.2, angle + rand(), lum + rand() * 41 - dy)
+      dot(x + dx, y + dy, 1.7 + rand() * 4.6, 1.1 + rand() * 2, angle + rand(), lum + rand() * 41 - dy)
     }
   }
   const tex = new T.CanvasTexture(sheet)
@@ -84,10 +85,11 @@ function treeGeometry(fir: boolean, level: number, bare = false) {
     for (let j = 0; j < 9; j++) {
       const a = j * 2.4,
         y = 0.27 + 0.024 * j,
-        r = 0.18 + rand() * 0.1
+        r = (fir ? 0.1 : 0.153) + rand() * 0.053 - j * 0.005
       const p: Point = [r * Math.cos(a), y + 0.216, r * Math.sin(a)]
       b.beam([0, y, 0], p, 0.016, 0x846b48)
-      b.beam(p, [p[0] * 1.12, y + 0.38, p[2] * 0.94], 0.008, 0x705d42)
+      const end: Point = [p[0] * 1.13, y + 0.253, p[2] * 1.15]
+      b.beam(p, end, 0.0065, 0x705d42)
     }
   }
   const mark = b.pos.length / 3
@@ -111,7 +113,17 @@ function treeGeometry(fir: boolean, level: number, bare = false) {
       y + v * j * g,
       z + u * i * s + v * j * a * f,
     ]
-    b.quad(pt(-1, -1), pt(-1, 1), pt(1, 1), pt(1, -1), 0xf9ffe8, 0.68 * shade, 1.5 * shade)
+    b.quad(pt(-1, -1), pt(-1, 1), pt(1, 1), pt(1, -1), 0xf9ffe8, 0.62 * shade, 1.32 * shade)
+    if (level === 0 || bare) return
+    // Bow the foliage outward. In profile a planar clump turns into a straight
+    // line; four sloped faces retain irregular shaded volume as the eye orbits.
+    const n = b.pos.length / 3,
+      bulge = Math.min(u, v) * 0.49
+    b.pos.push(x + s * g * bulge, y + f * bulge, z - a * g * bulge)
+    b.uv.push(0.5, 0.5)
+    b.col.push(0.968 * shade, 1.03 * shade, 0.8 * shade)
+    b.idx.length -= 6
+    for (let i = 0; i < 4; i++) b.idx.push(n - 4 + i, n - 4 + ((i + 1) % 4), n)
   }
   const w = fir ? 0.276 : 0.437
   if (bare) {
@@ -147,7 +159,7 @@ function treeGeometry(fir: boolean, level: number, bare = false) {
         const cx = radius * Math.cos(a),
           cz = radius * Math.sin(a),
           cy = y + rand() * 0.086 - 0.055
-        const light = 0.87 + (0.47 * j) / n + rand() * 0.26
+        const light = 0.84 + (0.37 * j) / n + rand() * 0.22
         spray(cx, cy, cz, scale, scale * 0.97, a + Math.PI / 2, rand() * 0.62 + 0.28, light)
         if (level === 2) {
           spray(cx, cy, cz, scale, scale * 0.77, a - 0.43, 1.31 + rand() * 0.61, light)

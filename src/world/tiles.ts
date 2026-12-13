@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { unpack, type Data, type Tile, type Point } from '../model'
-import { Batch, pick, random, surface, local, TAU } from './batch'
+import { Batch, pick, random, surface, local } from './batch'
+import { riverbank } from './shore'
 import { buildingStyle, canvasMap } from './architecture'
 interface Cell {
   id: number
@@ -146,54 +147,9 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
   }
 }
 
-function shoreline(tile: Cell, data: Data, parent: T.Group, low: boolean) {
-  const rng = random(4511 + tile.id),
-    bank = new Batch()
-  for (const [x, z, angle] of tile.shore) {
-    const pt = (dx: number, dz: number): Point => {
-      const [u, , v] = local(x, 0, z, angle, dx, dz)
-      return [u, data.height(u, v), v]
-    }
-    const side = pt(0, 3)[1] > pt(0, -3)[1] ? 1 : -1
-    const dense = rng() < 0.43
-    for (let j = 0; j < (low ? 2 : 4); j++) {
-      const [a, h, b] = pt((rng() - 0.5) * 2.85, side * (0.27 + 1.32 * rng()))
-      const size = 0.15 + rng() * 0.59
-      if (h < -5.81) continue
-      bank.box(
-        a,
-        h - 0.09,
-        b,
-        size,
-        0.27 + size * 0.31,
-        size * 0.78,
-        pick([0xa59d83, 0x95937f, 0x8b8772, 0x8a8b7a, 0xb4ad90], rng()),
-        angle + rng(),
-        0.53,
-        false,
-      )
-    }
-    if (!dense) continue
-    for (let j = 0; j < (low ? 4 : 9); j++) {
-      const [a, y, b] = pt((rng() - 0.5) * 3.2, side * (1.5 + rng() * 1.88))
-      const t = rng() * TAU,
-        h = 0.32 + rng() * 0.59,
-        col = pick([0x8d9954, 0x708642, 0x9ea65d, 0x516d3b], rng())
-      const dx = Math.cos(t) * 0.183,
-        dz = Math.sin(t) * 0.183
-      bank.tri(
-        [a - dx, y - 0.11, b - dz],
-        [a + dx * 1.74, y + h, b + 0.1],
-        [a + dx, y - 0.11, b + dz],
-        col,
-      )
-    }
-  }
-  if (bank.idx.length) bank.add(parent, surface(), 'river-gravel', false)
-}
-
 /** Bound cache of sixteen independently optional detail layers. No tile owns a camera. */
-export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
+export function detailTiles(scene: T.Scene, data: Data, low: boolean, season: { value: T.Vector2 }) {
+  const shoreline = riverbank(data, low, season)
   const cells = new Map<number, T.Group>(),
     loading = new Map<number, Promise<void>>(),
     failed = new Set<number>()
@@ -211,7 +167,7 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
         const obj = new T.Group()
         obj.name = 'detail-' + k
         entrances(tile, data, obj, low)
-        shoreline(tile, data, obj, low)
+        shoreline(tile.id, tile.shore, obj)
         obj.visible = active.has(k)
         scene.add(obj)
         cells.set(k, obj)

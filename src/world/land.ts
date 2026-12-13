@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Data, Height, Point } from '../model'
+import { grassFibres } from './meadow'
 import { Batch, TAU, surface } from './batch'
 
 export function setMapUV(g: T.BufferGeometry) {
@@ -84,11 +85,13 @@ export function makeLand(parent: T.Scene, data: Data) {
   data.soil.anisotropy = 8
   const seasonMix = { value: new T.Vector2() }
   const ground = new T.MeshLambertMaterial({ map: data.soil })
+  const fibres = { value: grassFibres() }
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.grassFibres = fibres
     shader.uniforms.seasonMix = seasonMix
     shader.uniforms.landMask = { value: data.land }
     shader.fragmentShader =
-      'uniform sampler2D landMask;uniform vec2 seasonMix;\n' +
+      'uniform sampler2D grassFibres;uniform sampler2D landMask;uniform vec2 seasonMix;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -97,7 +100,9 @@ export function makeLand(parent: T.Scene, data: Data) {
      float fade=clamp(1.-length(fwidth(vMapUv))*3800.,0.,1.);
      diffuseColor.rgb*=1.+(grain-.5)*fade*.145;
      float vegetation=smoothstep(.08,.69,texture2D(landMask,vMapUv).r);
-     vec3 soil=diffuseColor.rgb;
+     float blade=texture2D(grassFibres,vMapUv*314.).r;
+     float variation=texture2D(grassFibres,vMapUv*87.).r;
+     vec3 soil=diffuseColor.rgb*(1.+vegetation*((blade-.585)*.72+(variation-.585)*.24));
      vec3 grass=soil*vec3(1.29,1.14,.78);
      float lum=dot(soil,vec3(.23,.68,.09));
      vec3 dry=lum*vec3(1.49,1.08,.66);

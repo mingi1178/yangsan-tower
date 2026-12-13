@@ -232,7 +232,13 @@ def landscape(d, t, roads, buildings, dest):
     cover = np.where(
         (street == 1) | (walkmask == 1) | (land == 7) | (land == 6), 0, growth
     )
-    fields = np.stack([cover, smooth(0, 30, -shore), smooth(0, 13, shore)], axis=2)
+    # The blue channel authorizes an eye-level grass patch. Keep a margin on
+    # both sides of narrow paths because the final atlas uses 2 m texels.
+    meadow = (growth > 0.26) & (bdist > 1.6) & (near > 2.1) & (walkmask == 0)
+    meadow &= ((land < 5) | (land == 8)) & (plaza == 0) & (shore > 0.55)
+    meadow[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
+    meadow = nd.minimum_filter(meadow, size=3)
+    fields = np.stack([cover, smooth(0, 30, -shore), meadow], axis=2)
     Image.fromarray(np.uint8(fields[::2, ::2] * 255)).save(
         dest / "land.png", optimize=True
     )

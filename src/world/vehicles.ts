@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Traffic, vehicles, paints } from '../sim/traffic'
 import { Batch, ink, TAU } from './batch'
+import { headlights } from './headlights'
 import { canvasMap } from './architecture'
 import type { Point } from '../model'
 
@@ -391,6 +392,7 @@ export function cars(parent: T.Scene, traffic: Traffic) {
   sign.fillText('양 산   순 환', 192, 55)
   const line = { value: canvasMap(board, false) }
   const night = { value: 0 }
+  const lights = headlights(parent, night)
   const paint = new T.MeshPhongMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -505,11 +507,13 @@ export function cars(parent: T.Scene, traffic: Traffic) {
     const field = c instanceof T.PerspectiveCamera
     const eye = field ? c.position : center
     contacts.count = 0
+    lights.start(c, span)
     for (const v of traffic.active) {
       const s = v.sample(a),
         point = v.at(s),
         t = v.direction(s)
       const dist = (eye.x - point[0]) ** 2 + (eye.z - point[2]) ** 2
+      lights.add(v, point, t, dist)
       const near = selected === v.id || (field ? dist < 170 * 170 : span < 480 && dist < 310 * 310)
       const g = groups[v.kind + (near ? 4 : 0)]
       const i = g.mesh.count++
@@ -529,6 +533,7 @@ export function cars(parent: T.Scene, traffic: Traffic) {
         contacts.setMatrixAt(contacts.count++, matrix)
       }
     }
+    lights.end()
     contacts.instanceMatrix.needsUpdate = true
     for (const { mesh, stop, spin } of groups) {
       mesh.visible = mesh.count > 0
@@ -549,5 +554,5 @@ export function cars(parent: T.Scene, traffic: Traffic) {
       }
     }
   }
-  return { group, night, update, visitBodies, select: (id: string) => (selected = id) }
+  return { group, night, lights, update, visitBodies, select: (id: string) => (selected = id) }
 }

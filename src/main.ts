@@ -192,6 +192,7 @@ async function start() {
       )
         return
       if (!reduced() && moving) world.terrain.waves.value += dt
+      world.meadow(c.active, lite)
       world.trees.update(c.active, c.state.center, c.state.width, lite)
       world.furniture.update()
       world.crowd.update(
