@@ -1,3 +1,5 @@
+import { annex } from './annex'
+import type { Obstacles } from './collision'
 import * as T from 'three'
 import type { Building, Point } from '../model'
 import { canvasMap } from './architecture'
@@ -322,9 +324,13 @@ function walkway(b: Batch) {
     for (let k = 0; k < 20; k++) {
       const side = Math.sign(d) * 1.791
       b.beam(at(k / 20, 0.13, side), at(k / 20, 3.19, side), 0.127, chalk)
-      b.beam(at(k / 20, 0.11, side), at((k + 1) / 20, 3.15, side), 0.182, silver)
+      const y = k % 2 === 0 ? 0.22 : 3.13
+      b.beam(at(k / 20, y, side), at((k + 1) / 20, 3.35 - y, side), 0.146, chalk)
+      b.beam(at(k / 20, 0.174, side), at((k + 1) / 20, 0.174, side), 0.142, zinc)
+      b.beam(at(k / 20, 3.06, side), at((k + 1) / 20, 3.06, side), 0.104, chalk)
     }
   }
+  for (let i = 0; i < 31; i++) b.beam(at(i / 31, 3.429, -1.82), at(i / 31, 3.429, 1.82), 0.058, silver)
   for (const t of [0.21, 0.82])
     for (const d of [-1.43, 1.43]) b.beam(at(t, -5.71, d), at(t, -0.1, d), 0.36, zinc)
 }
@@ -459,8 +465,8 @@ function serviceBlock(b: Batch, building: Building) {
         b.beam(at(-1.27, 0, 1.21), at(1.27, 0, 1.21), 0.049, silver)
       }
   }
-  if (office || id === '659270498') {
-    const center = office ? [-61.6, 154.67] : [-3, 104]
+  if (office) {
+    const center = [-61.6, 154.67]
     const p = (dx: number, dy: number, dz: number) => local(center[0], h + dy, center[1], 0.881, dx, dz)
     b.box(...p(0, 0.74, 2), 36, 1.55, 6.41, 0xe0e6e5, 0.881)
     b.box(...p(0, 1.55, 2), 36.42, 0.21, 6.72, 0xc3ceca, 0.881)
@@ -471,7 +477,12 @@ function serviceBlock(b: Batch, building: Building) {
   }
 }
 
-export function plantUtilities(scene: T.Scene, buildings: Building[], low: boolean) {
+export function plantUtilities(
+  scene: T.Scene,
+  buildings: Building[],
+  low: boolean,
+  obstacles: Obstacles,
+) {
   const group = new T.Group()
   group.name = 'district-heating'
   const detail = new Batch(),
@@ -479,6 +490,7 @@ export function plantUtilities(scene: T.Scene, buildings: Building[], low: boole
   for (const building of buildings.filter(campusBlock)) {
     const t = tanks.find((t) => t.id === building.id)
     if (t) tank(skins, detail, t.x, t.z, building.h, t === tanks[0])
+    else if (building.id === '659270498') annex(detail, building, obstacles)
     else serviceBlock(detail, building)
   }
   chimney(detail)

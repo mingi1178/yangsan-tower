@@ -5,7 +5,7 @@
 주민편익시설에서 출발해 양산타워 전망에서 크게 보이는 건물, 현장에서 구분하기 쉬운 공공시설, 주거 단지, 상가와 외곽 순으로 확인한다. 지도 이름은 촬영 당시 입주자나 지금의 영업 상태를 보증하지 않는다. 타워와 역, 요금소처럼 별도 형상으로 그리는 시설도 포함한다.
 
 - [x] **01 양산주민편익시설** · 강변로 264-1, 광장과 주차장, 옥상 태양광
-- [ ] **02 양산타워와 자원회수시설** · 정문, 소각동 곡면, 남쪽 저층 부속동과 연결통로
+- [x] **02 양산타워와 자원회수시설** · 정문, 소각동 곡면, 남쪽 저층 부속동과 연결통로
 - [ ] **03 양산 열병합발전소** · 서면 사진과 사각 굴뚝, 원통형 굴뚝과 탱크, 증설동
 - [ ] **04 남양산역과 역 뒤 주상복합** · 승강장 하부, 강변 출입구, 저층부 높이
 - [ ] **05 양주문화체육센터와 수질정화공원** · 실내체육관, 소공연장, 태양광, 인라인장
@@ -38,3 +38,10 @@
 - [기존 정면](verification/m4-original-resident-gate.webp) · [수정 후 정면](verification/m4-resident-gate.webp) · [안내 기둥](verification/m4-resident-pylon.webp) · [계단](verification/m4-resident-steps.webp) · [입구 근경](verification/m4-resident-close.webp) · [야간](verification/m4-night-resident-close.webp). 전면 유리의 하늘과 수목 반사는 시선 방향에 맞춘 근사다. 태극기는 [행정안전부 설명](https://www.mois.go.kr/chd/sub/a07/qna/screen.do)의 가로세로 비율과 구성을 참고했다.
 - [평면](verification/m4-resident-plan.webp)에서 서쪽 28면, 동쪽 97면을 그렸다. 주차면 수, 실내 불빛과 후면 개구부, 안내판 도안은 추정이다. 실내를 개방하지 않는다.
 - ‘탐색 → 주민편익시설’에서 방문한다. [가로 화면](verification/m4-resident-walk-1440.webp) · [320px 화면](verification/m4-resident-walk-320.webp). 눈높이 1.7 m, 접근로 20.85 m다. 지면과 동선, 계단 식재 이격은 [공간 검사](../tests/test_scene.py), 접근과 이탈은 [브라우저 검사](../tests/resident.mjs)에서 재검증한다.
+
+### 02 양산타워와 자원회수시설
+
+[양산시 안내](https://www.yangsan.go.kr/yangsantower/contents.do?mid=0401000000), [2004년 계획안](https://jeun96.com/projects/?bmode=view&idx=2704090)과 [국제신문 전경](https://www.kookje.co.kr/news2011/asp/newsbody.asp?key=20251112.22006003364)을 사용자 제공 정면·측면·상공 사진 및 항공영상과 교차 확인했다. 계획안과 다른 부분은 준공 뒤 사진에 맞췄다.
+
+- [정문 저각](verification/m4-side-low-portal.webp) · [황혼](verification/m4-dusk-low-portal.webp) · [측면](verification/m4a-oblique.webp) · [전망층 하부](verification/m4-side-under-disc.webp). 정문 왼쪽에 잘못된 직육면체가 생기지 않도록 소각동 돌출부의 식재와 개방된 부분을 분리했다. 수직창, 흰 기둥, 상부 현판과 곡면 외벽은 사용자 사진을 우선했다.
+- [남쪽 저층동 수정 전](verification/m4a-before-recovery-annex.webp) · [수정 후](verification/m4a-recovery-annex.webp) · [연결부](verification/m4a-recovery-courtyard.webp). OSM 659270498의 네 모서리를 유지하고 전면 흰 띠와 세로 슬릿, 옥상의 회색 지붕·녹색 방수면·데크·차양을 나눴다. 긴 유리 통로의 대각 부재와 소각동 쪽 연결부도 수정했다. 전용 용도, 차양의 재질, 식재와 창문 분할은 추정이다. 앞쪽 별동과 입구 자전거 옆의 식재를 서로 구별한다.

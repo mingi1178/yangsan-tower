@@ -151,7 +151,10 @@ export function recoveryCentre(
   riverMural(group, p(-11.64, 26.14, 0.52), angle)
   walls.box(93.41, 7.47, -21.5, 19.4, 16.12, 40, ivory)
   for (let i = 0; i < 14; i++) metal.box(103.15, 1 + i, -21.5, 0.21, 0.111, 40, rib)
-  for (let i = 0; i < 5; i++) walls.box(92.6, 16, -6 - i * 7, 12, 0.96, 2.65, 0xb8c3c0)
+  for (let i = 0; i < 6; i++) {
+    walls.box(92.6, 16, -5.97 - i * 5.99, 12, 0.96, 1.74, 0x8e9aa1)
+    metal.box(92.6, 16.5, -5.97 - i * 5.99, 12.3, 0.14, 1.9, ivory)
+  }
   // Framed loading doors, pipes and the sheet-metal returns of the annex.
   for (let i = 0; i < 6; i++) {
     const z = -5.31 - i * 6.3
@@ -173,7 +176,7 @@ export function recoveryCentre(
     'plant-glass',
   )
   scene.add(group)
-  const utilities = plantUtilities(scene, buildings, low)
+  const utilities = plantUtilities(scene, buildings, low, obstacles)
   return { group, entry, sign, lobby, utilities }
 }
 
