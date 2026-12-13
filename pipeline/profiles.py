@@ -52,7 +52,18 @@ RAMPS = (
 CHEONGUN = (659444609, 659444610, 800631678, 488866617, 170417862, 275735653)
 RIVER = (170472136, 170472156, 279969682)
 SAPRYANG = (130211348, 170472153, 170472141)
-RIVERSIDE = (
+# The two red ribbons follow the floodplain on opposite banks of Dabangcheon.
+# The first continues south under the Yangsancheon footbridge. Its source
+# tag is footway. Preserve the source IDs and original map for provenance.
+BIKE_ROUTES = {
+    "east": ((490344069,), "양산천 자전거길", 4.35),
+    "creek": ((892174898, 1446179072), "다방천 자전거길", 3.92),
+    "west": ((573971765,), "남양산역 둑길", 4.56),
+    "south": ((1381404494,), "양산천 자전거길", 4.18),
+}
+CYCLEWAYS = tuple(i for ids, _, _ in BIKE_ROUTES.values() for i in ids)
+WALKS = (
+    892174895,
     892174888,
     892174890,
     892174891,
@@ -61,15 +72,14 @@ RIVERSIDE = (
     892174889,
     490344074,
     892182613,
-    490344069,
     892182612,
     573971774,
     1381404488,
     1381404489,
     1381404487,
-    573971765,
     1381404493,
 )
+RIVERSIDE = WALKS + CYCLEWAYS
 OTHER = (
     130211214,
     659444612,
@@ -96,6 +106,8 @@ def dim(i, width, n):
         return 8.25, 2
     if i in (1500221270, 473814346, 305952962):
         return 12.8, 4
+    if i == 892174895:
+        return 2.48, 0
     if i in RIVERSIDE:
         return (4.8 if i == 1381404489 else max(3.2, width)), 0
     return width, n
@@ -256,13 +268,40 @@ def profile_links(roads, t):
             y[:] = np.maximum(
                 nd.gaussian_filter1d(y, 1.3, mode="nearest"), clearance + pad
             )
+        if i in CYCLEWAYS:
+            # Hold the slope below 7% on the approaches. The lower bench
+            # at the confluence is narrower than one DEM sample.
+            for k in (1, -1):
+                a = y[::k]
+                grade = np.r_[0, np.cumsum(np.diff(s)[::k] * 0.068)]
+                a[:] = np.maximum.accumulate(a + grade) - grade
         r["points"] = p.round(3).tolist()
 
+    # Match the narrow footbridge to the shoulders of the two red paths.
+    # The terrain between those shoulders is the stream bed, not the deck.
+    south = np.array(roads[490344069]["points"])
+    surface = south[
+        np.argmin(np.linalg.norm(south[:, [0, 2]] - [-142.98, 38.52], axis=1)), 1
+    ]
+    join = max(roads[i]["points"][0][1] for i in (892174888, 892174898, 892174897))
+    for i in (892174888, 892174898, 892174897, 892174899):
+        p = np.array(roads[i]["points"])
+        delta = (surface if i == 892174899 else join) - p[0, 1]
+        p[:, 1] += delta * np.clip(1 - chain(p[:, [0, 2]]) / 12, 0, 1)
+        if i == 892174888:
+            p[1, 1] = join
+        roads[i]["points"] = p.round(3).tolist()
+    deck = np.array(roads[892174895]["points"])
+    length = chain(deck[:, [0, 2]])
+    # Ease down onto a level landing at the turn onto the lower path.
+    ramp = np.clip((length - 2) / (length[-1] - 6.5), 0, 1)
+    deck[:, 1] = surface + (join - surface) * (ramp * ramp * (3 - 2 * ramp))
+    roads[892174895]["points"] = deck.round(3).tolist()
     # The short footbridge over Dabangcheon spans a separate lower
     # riverside walk. Grade its two approaches on the dry bank.
     bridge = np.array(roads[490344068]["points"])
     s = chain(bridge[:, [0, 2]])
-    bridge[:, 1] = np.interp(s, [0, 12, 25, 58, s[-1]], [0.79, 1.32, 1.51, 0.34, -0.66])
+    bridge[:, 1] = np.interp(s, [0, 12, 25, 58, s[-1]], [0.79, 1.44, 1.66, 1.25, -0.66])
     roads[490344068]["points"] = bridge.round(3).tolist()
     for k in (490344077, 490344079, 490344070, 490344076):
         p = np.array(roads[k]["points"])
@@ -286,6 +325,7 @@ def profile_links(roads, t):
         (37377941, 468186413, 957203199),
         (37377942, 468186415, 468186414),
         (892218809, 229395187),
+        (892174898, 1446179072),
         (892174888, 892174890, 892174891, 892174892),
         (1381404487, 1381404489, 1381404488),
     ]:

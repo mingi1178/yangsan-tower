@@ -375,7 +375,7 @@ export class Explorer {
     const yaw = this.strideYaw + this.rotation
     const p = this.c.perspective
     const anchor = this.forward.set(pose.x, pose.y + 1.08 * person.scale, pose.z)
-    const back = 3.94 * this.distance
+    const back = (person.way.cycling ? 4.55 : 3.94) * this.distance
     const eye = this.chaseEye
       .set(
         -Math.sin(yaw) * back,
@@ -386,7 +386,11 @@ export class Explorer {
     const clear = this.world.obstacles.sweep(anchor, eye, 0.19)
     if (clear < 1) eye.lerpVectors(anchor, eye, Math.max(0, clear - 0.035))
     if (eye.distanceToSquared(anchor) < 1.24)
-      return this.exit('보행자가 가려져 디오라마로 돌아왔습니다.')
+      return this.exit(
+        person.way.cycling
+          ? '자전거가 가려져 디오라마로 돌아왔습니다.'
+          : '보행자가 가려져 디오라마로 돌아왔습니다.',
+      )
     p.position.copy(eye)
     p.lookAt(anchor)
   }

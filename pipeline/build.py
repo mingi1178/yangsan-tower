@@ -247,7 +247,7 @@ def build():
         [
             {k: p[k] for k in ("mode", "points", "width") if k in p}
             for p in network["paths"]
-            if p["mode"] in ("rail", "walk")
+            if p["mode"] in ("rail", "walk", "cycle")
         ],
     )
     presets = [

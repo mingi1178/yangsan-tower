@@ -2,6 +2,45 @@ import * as T from 'three'
 import type { Data, Point } from '../model'
 import { Batch, random, local, TAU, pick, ink, surface } from './batch'
 
+// Query only the few path sections that can intersect a reed clump. Keep
+// both the base and overhanging leaves out of the travelled surface.
+function clearOfTrail(data: Data) {
+  type Section = { x: number; z: number; dx: number; dz: number; l2: number; r: number }
+  const index = new Map<number, Section[]>()
+  const cell = (x: number, z: number) => Math.floor(x / 16) + Math.floor(z / 16) * 256
+  for (const road of data.city.roads) {
+    if (road.raised || road.tunnel || road.lanes !== 0) continue
+    for (let k = 1; k < road.points.length; k++) {
+      const [x, , z] = road.points[k - 1],
+        [a, , b] = road.points[k]
+      const dx = a - x,
+        dz = b - z,
+        r = road.width / 2
+      const section = { x, z, dx, dz, l2: dx * dx + dz * dz || 1, r }
+      const lo = cell(Math.min(x, a) - r - 1, 0),
+        hi = cell(Math.max(x, a) + r + 1, 0)
+      for (let j = cell(0, Math.min(z, b) - r - 1); j <= cell(0, Math.max(z, b) + r + 1); j += 256)
+        for (let i = lo; i <= hi; i++) {
+          const id = i + j
+          const list = index.get(id)
+          if (list) list.push(section)
+          else index.set(id, [section])
+        }
+    }
+  }
+  return (x: number, z: number, size: number) => {
+    const near = index.get(cell(x, z))
+    if (!near) return true
+    for (const e of near) {
+      const u = x - e.x,
+        v = z - e.z,
+        t = Math.max(0, Math.min(1, (u * e.dx + v * e.dz) / e.l2))
+      if ((u - t * e.dx) ** 2 + (v - t * e.dz) ** 2 < (e.r + size) ** 2) return false
+    }
+    return true
+  }
+}
+
 // A cluster of flexible reed leaves, seed heads and the dark litter beneath.
 // Each sample stands on its own mapped bank; there is no strip in the water.
 function reeds() {
@@ -47,6 +86,7 @@ function reeds() {
 }
 
 export function riverbank(data: Data, low: boolean, season: { value: T.Vector2 }) {
+  const clear = clearOfTrail(data)
   const stone = new T.IcosahedronGeometry(1, 0)
   stone.computeVertexNormals()
   const rock = new T.MeshLambertMaterial()
@@ -98,8 +138,10 @@ export function riverbank(data: Data, low: boolean, season: { value: T.Vector2 }
         dummy.position.set(a, h - 0.05, b)
         dummy.rotation.set(rng() * 0.73, angle + rng(), rng() * 0.61 - 0.32)
         dummy.updateMatrix()
+        const colour = ink(pick([0xa59d89, 0x959388, 0x8b877e, 0x808178, 0xaea894], rng()))
+        if (!clear(a, b, size)) continue
         stones.setMatrixAt(count, dummy.matrix)
-        stones.setColorAt(count++, ink(pick([0xa59d89, 0x959388, 0x8b877e, 0x808178, 0xaea894], rng())))
+        stones.setColorAt(count++, colour)
       }
       if (!dense) continue
       for (let j = 0; j < (low ? 3 : 6); j++) {
@@ -109,6 +151,7 @@ export function riverbank(data: Data, low: boolean, season: { value: T.Vector2 }
         const col = pick([0xaabd67, 0x8aa45a, 0xb5b567, 0x7e9f4c], rng())
         const t = angle + rng() * 1.53
         const w = h * (0.48 + 0.23 * rng())
+        if (!clear(a, b, w + 0.082)) continue
         for (let k = 0; k < 2; k++) {
           const dx = Math.cos(t + k * 1.52) * w,
             dz = Math.sin(t + k * 1.52) * w

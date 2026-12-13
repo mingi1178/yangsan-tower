@@ -26,7 +26,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   const signs = new T.Group()
   signs.name = 'wayfinding'
   const walks = new Set(
-    data.mobility.paths.filter((p) => p.mode === 'walk').map((p) => p.sourceWayIds[0]),
+    data.mobility.paths
+      .filter((p) => p.mode === 'walk' || p.mode === 'cycle')
+      .flatMap((p) => p.sourceWayIds),
   )
   const curb = new Batch(),
     park = new Batch()
@@ -74,7 +76,18 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       w = r.width
     if (walks.has(r.id) && r.id !== 471335246) {
       const path = new Path(p)
-      if (r.id === 1381404489) {
+      if (r.id === 892174895) {
+        const wood = random(895)
+        for (let d = 0; d < path.length; d += 0.194) {
+          park.line(
+            path.at(d),
+            path.at(d + 0.182),
+            w - 0.06,
+            0.032,
+            pick([0x97694e, 0x956246, 0xa47555, 0x966950], wood()),
+          )
+        }
+      } else if (r.id === 1381404489) {
         for (let i = 0; i < path.length; i += 0.54) {
           const a = path.at(i),
             b = path.at(i + 0.472)
@@ -93,7 +106,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
               )
           }
         }
-      } else {
+      } else if (r.kind !== 'cycleway' && !r.raised) {
         for (const side of [-1, 1])
           strip(curb, p, 0.106, 0.032, side * (w / 2 - 0.087), 0xdcd2b6, data.height)
         strip(curb, p, 0.058, 0.035, 0, 0xf7ecbd, data.height)
@@ -107,7 +120,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         if (!r.raised) start[1] = data.height(start[0], start[2])
         if (start[1] < -4.91) continue
         lamp(start, theta, -side, 0.74, 4.04)
-        if (!r.raised && d % 3 < 1) {
+        if (!r.raised && r.kind !== 'cycleway' && d % 3 < 1) {
           const q = move(a, theta, 5, 0, w / 2 + 0.93)
           q[1] = data.height(q[0], q[2])
           if (q[1] > -4.51) bench(q, theta)

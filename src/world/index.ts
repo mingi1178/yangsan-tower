@@ -48,7 +48,7 @@ export function buildWorld(data: Data, low: boolean) {
   const terrain = makeLand(scene, data)
   const obstacles = new Obstacles(data)
   reservePlaza(data.city)
-  streets(scene, data.city, data.height, obstacles)
+  const bikeLights = streets(scene, data.city, data.height, obstacles)
   lots(scene, data.city, data.height)
   parks(scene, data.city, data.height, obstacles)
   overhead(scene, data.city.overhead, obstacles)
@@ -56,7 +56,7 @@ export function buildWorld(data: Data, low: boolean) {
   const station = railway(scene, data.alignment, data.height, low, obstacles)
   const train = station && tracks.length ? createTrain(scene, new TrainRun(tracks[0])) : null
   const traffic = new Traffic(data.mobility)
-  const crowd = pedestrians(scene, data.mobility, low)
+  const crowd = pedestrians(scene, data.mobility, low, bikeLights)
   const fleet = cars(scene, traffic)
   const furniture = streetKit(scene, data, traffic, obstacles)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)

@@ -44,7 +44,7 @@ def test_mapped_building_clearance():
     footprints = [sh.Polygon(v["rings"][0], v["rings"][1:]) for v in city["buildings"]]
     tree = sh.STRtree(footprints)
     for k, r in paths.items():
-        half = {"car": 1.25, "rail": 1.56, "walk": 0.56}[r["mode"]]
+        half = {"car": 1.25, "rail": 1.56, "walk": 0.56, "cycle": 1.27}[r["mode"]]
         assert not tree.query(lines[k], predicate="dwithin", distance=half).size, k
 
 
@@ -86,3 +86,26 @@ def test_two_level_crossings():
         assert not cross.is_empty, (high, low)
         for p in sh.get_parts(cross):
             assert y(high, p) - y(low, p) > floor, (high, low)
+
+
+def test_cycleways_match_paint_and_exclude_pedestrians():
+    bikes = [v for v in paths.values() if v["mode"] == "cycle"]
+    bike_ids = {i for v in bikes for i in v["sourceWayIds"]}
+    walk_ids = {
+        i for v in paths.values() if v["mode"] == "walk" for i in v["sourceWayIds"]
+    }
+    roads = {r["id"]: r for r in city["roads"]}
+    assert bike_ids == {i for i, r in roads.items() if r["kind"] == "cycleway"}
+    assert {490344069, 892174898, 1446179072} <= bike_ids
+    assert not bike_ids.intersection(walk_ids)
+    assert {892174888, 1381404489} <= walk_ids
+    for bike in bikes:
+        points = np.array(bike["points"])
+        grade = np.diff(points[:, 1]) / np.diff(bike["sM"])
+        assert np.max(np.abs(grade)) < 0.07
+        centre = np.array(roads[bike["sourceWayIds"][0]]["points"])
+        for i in bike["sourceWayIds"][1:]:
+            nxt = np.array(roads[i]["points"])
+            assert np.allclose(centre[-1], nxt[0], atol=0.001)
+            centre = np.vstack([centre, nxt[1:]])
+        assert np.allclose(centre, points, atol=0.001)

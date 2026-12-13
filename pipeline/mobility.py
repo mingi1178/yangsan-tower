@@ -6,12 +6,13 @@ import numpy as np
 import shapely as sh
 
 from .profiles import (
+    BIKE_ROUTES,
     EAST,
     NORTH,
     RIVER,
-    RIVERSIDE,
     SAPRYANG,
     SOUTH,
+    WALKS,
     WEST,
     chain,
     normal,
@@ -310,15 +311,23 @@ def build_network(d, rows, rail):
     ]:
         zone(key, [(a, -margin, margin + 5, "a"), (b, -margin, margin + 5, "b")])
 
-    for i in RIVERSIDE:
+    for i in WALKS:
         assert d.ways[i].tags.get("access") not in ("no", "private")
         lane = add("walk-" + str(i), point(i), (i,), 1.5, [], "양산천 산책로", "walk")
         lane["width"] = roads[i]["width"]
         lane["next"] = [
             "walk-" + str(j)
-            for j in RIVERSIDE
-            if j != i and set(d.ways[i].refs) & set(d.ways[j].refs)
+            for j in WALKS
+            if j != i
+            and (
+                set(d.ways[i].refs) & set(d.ways[j].refs)
+                or {i, j} == {892174888, 892174895}
+            )
         ]
+    for key, (ids, name, speed) in BIKE_ROUTES.items():
+        assert all(d.ways[i].tags.get("access") not in ("no", "private") for i in ids)
+        bike = add("cycle-" + key, route(ids), ids, speed, [], name, "cycle")
+        bike["width"] = min(roads[i]["width"] for i in ids)
     # A level strip inside the modelled plaza, clear of the railings and sculpture.
     a = 2.48399317
 

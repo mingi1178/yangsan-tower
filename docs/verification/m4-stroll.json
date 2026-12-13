@@ -1,7 +1,9 @@
 {
-  "ways": 13,
-  "samples": 382679,
-  "turns": 1257,
+  "ways": 15,
+  "samples": 273716,
+  "turns": 1214,
+  "cycling": 66853,
+  "clipped": 0,
   "aborts": 0,
   "occluded": 0,
   "contacts": 0,

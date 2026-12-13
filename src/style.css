@@ -645,7 +645,7 @@ body[data-field] #transport {
 #actions {
   gap: 9px;
 }
-#more {
+:is(#more, #ride-bike) {
   font-weight: 680;
   font-size: 14px;
   gap: 8px;
@@ -763,14 +763,14 @@ body:is([data-mode='walk'], [data-mode='drone']) #keys {
   #actions {
     gap: 6px;
   }
-  #more,
+  :is(#more, #ride-bike),
   #action {
     padding: 0 15px;
     min-height: 44px;
     gap: 6px;
     font-size: 13px;
   }
-  #more svg,
+  :is(#more, #ride-bike) svg,
   #action svg {
     width: 18px;
   }

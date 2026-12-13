@@ -1,0 +1,50 @@
+{
+  "ground": {
+    "samples": 49380,
+    "missed": 0,
+    "byRoute": {
+      "cycle-east": 0.003,
+      "cycle-creek": 0.0061,
+      "cycle-west": 0.0033,
+      "cycle-south": 0.0005
+    },
+    "worst": [
+      "cycle-creek",
+      1303.0019999999815,
+      688.062090960013,
+      -301.88368302295777
+    ],
+    "p99": 0.0019,
+    "max": 0.0061,
+    "walkers": 103,
+    "riders": 42
+  },
+  "mouse": {
+    "hit": "bike-cycle-creek-0",
+    "button": "bike-cycle-east-10",
+    "sizes": [
+      [
+        1280,
+        720
+      ]
+    ]
+  },
+  "touch": {
+    "hit": "bike-cycle-west-12",
+    "button": "bike-cycle-east-10",
+    "sizes": [
+      [
+        320,
+        640
+      ],
+      [
+        360,
+        740
+      ],
+      [
+        844,
+        390
+      ]
+    ]
+  }
+}

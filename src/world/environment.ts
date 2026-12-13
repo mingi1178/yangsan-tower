@@ -82,6 +82,8 @@ export class Environment extends Day {
     }
     if (train) train.lighting.emissiveIntensity = 0.27 + night * 2.16
     fleet.night.value = night
+    this.w.crowd.lighting.emissiveIntensity = 0.075 + 3.35 * night
+    this.w.crowd.lights.value = night
     furniture.light.emissiveIntensity = 0.04 + night * 2.28
     lamps.night.value = night
     this.w.illuminate(night)

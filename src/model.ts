@@ -50,7 +50,7 @@ export interface City {
 export interface Route {
   plaza?: Lot
   id: string
-  mode: 'rail' | 'walk' | 'car'
+  mode: 'rail' | 'walk' | 'car' | 'cycle'
   points: Point[]
   stops: { sM: number; dwellS: number }[]
   name: string

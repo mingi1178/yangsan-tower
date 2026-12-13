@@ -7,7 +7,7 @@ import shapely as sh
 from scipy import ndimage as nd
 
 from .geo import REGION, pieces
-from .profiles import dim, profile_links
+from .profiles import CYCLEWAYS, dim, profile_links
 
 WIDTHS = {
     "motorway": 11.8,
@@ -174,6 +174,16 @@ def street_data(d, t):
             continue
         width, lanes, one = dimensions(w)
         source = smoothway(w.shape) if kind.startswith("motorway") else w.shape
+        # Short missing approaches at the creek mouth. The aerial shows the
+        # crossing ending at two paths along the water, under Gangbyeon-ro.
+        # Stop the railing at the edge of the southern cycleway.
+        landing = (-161.74, 3.55)
+        if w.id == 892174895:
+            source = sh.LineString([(-143.87, 36.81), *source.coords, landing])
+        elif w.id == 892174888:
+            source = sh.LineString([landing, (-181.32, 16.33), *source.coords])
+        elif w.id in (892174898, 892174897):
+            source = sh.LineString([landing, *source.coords])
         if w.id == 471335252:
             # Reconstruct the service perimeter where the historic alignment
             # cuts through the newer wing. No simulation lane is assigned.
@@ -210,7 +220,7 @@ def street_data(d, t):
             roads.append(
                 {
                     "id": w.id,
-                    "kind": kind,
+                    "kind": "cycleway" if w.id in CYCLEWAYS else kind,
                     "width": width,
                     "lanes": lanes,
                     "one": one,

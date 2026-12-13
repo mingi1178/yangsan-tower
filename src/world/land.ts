@@ -188,8 +188,14 @@ export function makeLand(parent: T.Scene, data: Data) {
             vec2 wobble=vec2((n-.5)*.022,(n2-.5)*.053+(n-.5)*.02)*distortion;
             vec3 ref=texture2D(reflectMap,sampleAt+wobble).rgb;
             float amount=reflectStrength*(1.-smoothstep(.425,.492,edge))*(.115+.56*pow(grazing,2.)+.146*reflectNight);
+            // Light scattered by the water surface has lower contrast
+            // than the lamps themselves, especially near the horizon.
+            ref /= 1.+ref*reflectNight*1.65;
             outgoingLight=mix(outgoingLight,ref*vec3(.86,.95,.95),amount);
-            outgoingLight+=max(ref-.148,vec3(.0))*amount*reflectNight*.91;
+            // Keep streetlamps legible without blowing the ripples out to white
+            // when the view grazes the river from the low cycleway.
+            vec3 gleam=max(ref-.148,vec3(.0));
+            outgoingLight+=gleam/(1.+gleam*.9)*amount*reflectNight*.49;
           }
           #include <opaque_fragment>
        `,

@@ -169,3 +169,16 @@
 - [OSM 471335245](https://www.openstreetmap.org/way/471335245)의 돌출부를 별개 유리 건물로 해석한 오류를 사용자 화면과 [양산시 광장 사진](https://www.yangsan.go.kr/yangsantower/contents.do?mid=0301000000)으로 확인했다. 현관 바로 왼쪽 X 26.41, Z 3.11 주변의 임의 상자와 지붕, 유리, 충돌체 및 식재 제한을 제거했다. 원본 지도는 보존했다. 측면의 실제 곡면 본관과 연결 통로 앞의 낮은 별동은 유지했다. 별동의 용도는 미확인이다.
 - `node tests/landmark.mjs`로 상자 영역 81곳을 검사했다. 이전에는 광선 81개와 충돌 검사 77개가 막혔고 수정 후 둘 다 0개였다. 측면 개방부 84곳에서 탑신이 보였고 원반 단면에서 빈틈 119곳과 금속 107곳, 경계 13개를 확인했다. 지리·장면 시험 17개와 시뮬레이션 시험 8개, 입구·보행·회전·유리·비행 검사를 통과했다.
 - 다음은 양산천의 붉은 자전거도로를 산책로와 분리하고 포장과 이동 경로를 검수하는 작업이다.
+
+### M4 · 양산천 자전거도로와 다방천 보행교
+
+[붉은 길 전](verification/m4-was-cycle-east.webp) · [후](verification/m4-path-cycle-east.webp) · [타워 앞](verification/m4-path-cycle-tower.webp) · [역 앞](verification/m4-path-cycle-west.webp) · [다방천](verification/m4-bank-cycle-track.webp) · [합류부](verification/m4-bank-cycle-joint.webp) · [보행교 진입 전](verification/m4-old-creek-crossing.webp) · [후](verification/m4-bank-creek-crossing.webp) · [위에서](verification/m4-bank-creek-bank.webp)
+
+- 사용자 제보와 [양산시 자전거 안내서](https://ubike.yangsan.go.kr/bike/images/course/bikecourse_01_01.pdf#page=70)의 사진·노선 개요를 대조했다. [경로별 근거와 설정](05-mobility.md#양산천과-다방천-자전거도로)에 따라 빨간 자전거도로에 잔골재 질감과 부분적으로 닳은 양방향 노면 표시를 넣었다. 산책로 포장, 입구 벽돌, 운동장 트랙은 별개다. 차선과 표시 간격, 개별 구간 색상은 추정이다.
+- 다방천에서 두 지도 선분을 이어 꺾임부 틈을 없앴다. 붉은 포장 양쪽의 둔치 높이를 고르게 하고, 자전거도로의 최대 경사는 7% 아래로 조절했다. 항공사진에서 보이는 짧은 목재 보행교 OSM 892174895와 둔치 사이의 끊긴 접근로를 이었다. 북쪽 끝의 평탄한 참에서 892174888로 걸어서 이동할 수 있다. 검증되지 않은 입구와 출입 제한 길은 연결하지 않았다. 지형 64,204삼각형, 수목 21,268그루다.
+
+[자전거 선택](verification/m4-path-cycle-hover.webp) · [추적](verification/m4-path-cycle-follow.webp) · [측면](verification/m4-path-cycle-side.webp) · [보행교 아래](verification/m4-path-cycle-underpass.webp) · [야간](verification/m4-path-cycle-night.webp) · [모바일 선택](verification/m4-path-mobile-cycle-choices.webp) · [모바일 저녁](verification/m4-path-mobile-cycle-dusk.webp)
+
+- 양산천 → 자전거 버튼을 누르거나 움직이는 자전거를 클릭·탭한다. 산책 모드의 추적 기능을 공유한다. 주행 거리에 맞춰 두 바퀴와 페달을 회전시키고 다리를 굽힌다. 가로등과 전조등은 실제로 그린 포장면을 밝히며 물에 비친 조명은 반사 화면 크기를 반영한다. 4개 자전거 경로 총 4,722 m, 자전거 42대, 보행 경로 16개, 보행자 103명이다.
+- [바퀴와 입력](verification/m4-cycling.json) 검사 49,380곳에서 누락 0, 포장과의 높이 편차 99백분위 1.9 mm, 최대 6.1 mm. [사람과 자전거 추적](verification/m4-stroll.json) 273,716개 시점 중 자전거 66,853개였다. 탑승자 충돌·추적 이탈·시야 차단·카메라 충돌 0건. [보행 경로](verification/m4-footpaths.json) 27,522곳 중 막힘 0건. 수치는 모형 내부 정합도다. 지리·장면 18개와 시뮬레이션 9개를 통과했다.
+- 다음 작업은 사용자가 제공한 양산주민편익시설 정면·항공·근접·안내탑 사진에 맞춰 471840293의 추정 2층 외관을 교체하는 것이다. 서쪽에서 본 열병합발전소 사진, 남양산역과 동쪽 건물, 원경, 기기별 성능 확인이 남았다.

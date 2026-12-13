@@ -80,6 +80,18 @@ class Terrain:
         bank = mix(
             bank, np.minimum(bank, terrace), strength * (1 - smooth(-13, 6, toe))
         )
+        # Ease the two Dabangcheon ramps into the floodplain instead of
+        # following the embankment stair-step of the 30 m raster.
+        for way, x0, z0, bottom, grade in [
+            (490344069, -199, 80, -3.95, 0.048),
+            (1446179072, 680, -303, -3.18, 0.057),
+        ]:
+            offset = nd.distance_transform_edt(~mask(d.ways[way].shape.buffer(1.7))) * S
+            local = 1 - smooth(0, 10, offset)
+            local *= 1 - smooth(74, 96, np.hypot(x - x0, z - z0))
+            bank = mix(
+                bank, np.minimum(bank, bottom + grade * np.maximum(0, x - x0)), local
+            )
         # Namyangsan station faces a cycleway along the levee crest. The
         # second, lower path is separated by a grassy slope. Do not borrow
         # a 30 m sample of rail viaduct for the top of the bank.
@@ -88,6 +100,22 @@ class Terrain:
         crest *= smooth(-80, -25, z) * (1 - smooth(252, 331, z))
         levee = 0.26 - 3.95 * smooth(2.1, 17.5, offset)
         bank = mix(bank, levee, crest)
+        # A continuous shelf for the red asphalt. A longitudinal profile
+        # from the centre line is blended across both shoulders. Without it
+        # one edge follows the steep levee up to 1.2 m above the opposite edge.
+        for keys in [(490344069,), (892174898, 1446179072)]:
+            axis = sh.line_merge(sh.MultiLineString([d.ways[i].shape for i in keys]))
+            stations = np.arange(0, axis.length + 1, 1.0)
+            line = sh.get_coordinates(sh.line_interpolate_point(axis, stations))
+            profile = nd.map_coordinates(
+                bank, (line[:, ::-1] / S + N // 2).T, order=1, mode="nearest"
+            )
+            profile = nd.gaussian_filter1d(profile, 6, mode="nearest")
+            on_bank = mask(axis.buffer(10)) & ~self.wet
+            pts = sh.points(x[on_bank], z[on_bank])
+            inset = sh.distance(axis, pts)
+            level = np.interp(sh.line_locate_point(axis, pts), stations, profile)
+            bank[on_bank] = mix(bank[on_bank], level, 1 - smooth(3.6, 9.5, inset))
         self.h = nd.gaussian_filter(np.where(self.wet, WATER_Y - 1.45, bank), 0.65)
         self.h = np.round(self.h, 2)
         self.h[N // 2, N // 2] = 0

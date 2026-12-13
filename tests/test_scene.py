@@ -89,7 +89,7 @@ def test_static_alignment():
     assert alignment == [
         {k: p[k] for k in ("mode", "points", "width") if k in p}
         for p in paths
-        if p["mode"] in ("rail", "walk")
+        if p["mode"] in ("rail", "walk", "cycle")
     ]
 
 

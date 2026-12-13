@@ -9,6 +9,7 @@ import {
   RotateCw,
   LoaderCircle,
   Footprints,
+  Bike,
   Car,
   ListFilter,
   X,
@@ -80,6 +81,7 @@ export function fieldUI(e: Explorer) {
   const action = el<HTMLButtonElement>('#action'),
     actions = el('#actions'),
     more = el('#more'),
+    bike = el('#ride-bike'),
     back = el('#back'),
     bar = el('#return-bar')
   const fieldName = el('#field-name'),
@@ -91,6 +93,26 @@ export function fieldUI(e: Explorer) {
     align = el('#align'),
     north = el('#north'),
     zoom = el('#zooms')
+  icon(bike, Bike)
+  bike.append('자전거')
+  bike.onclick = () => {
+    // Start with a real northbound rider approaching the pedestrian bridge.
+    let nearest = Infinity,
+      id = ''
+    for (const rider of w.crowd.riders) {
+      if (rider.way.id !== 'cycle-east') continue
+      const pose = rider.way.sample(rider.start + rider.way.speed * (sim.elapsed + sim.remainder))
+      const score = Math.hypot(pose.x + 274, pose.z - 292) + (pose.dz > 0 ? 440 : 0)
+      if (score < nearest) {
+        nearest = score
+        id = rider.id
+      }
+    }
+    if (id) {
+      returnTo = bike
+      void e.enter('walk', id)
+    }
+  }
   icon(back, ArrowLeft)
   back.append('돌아가기')
   icon(home, Layers)
@@ -183,6 +205,7 @@ export function fieldUI(e: Explorer) {
       actions.toggleAttribute('data-retry', value === 'retry')
       action.disabled = value === 'wait'
       more.hidden = true
+      bike.hidden = value !== 'walk' || w.crowd.riders.length === 0
       if (value) {
         const [node, str] = start[value]
         icon(action, node)
@@ -221,7 +244,7 @@ export function fieldUI(e: Explorer) {
         fieldName.prepend(place)
         sub.textContent = '6층 홍보관  ·  지상 120 m'
       } else if (e.pedestrian) {
-        fieldName.textContent = '보행자 추적'
+        fieldName.textContent = e.pedestrian.way.cycling ? '자전거 추적' : '보행자 추적'
         sub.textContent =
           (e.pedestrian.way.id === 'walk-1381404489' ? '양산천 보행교' : '산책로') +
           '  ·  ' +
@@ -256,6 +279,12 @@ export function fieldUI(e: Explorer) {
         e.mode === 'drone'
           ? `지표 위 ${Math.round(e.drone.altitude)} m`
           : `${e.tour.chapter + 1} / 3  ·  ${e.tour.name}`
+      if (sub.textContent !== str) sub.textContent = str
+    }
+    if (e.pedestrian?.way.cycling) {
+      const { way, start } = e.pedestrian
+      const speed = way.sample(start + way.speed * (sim.elapsed + sim.remainder)).pace
+      const str = way.name + '  ·  ' + (speed * 3.6).toFixed(1) + ' km/h'
       if (sub.textContent !== str) sub.textContent = str
     }
     if (e.mode === 'walk' && !e.pedestrian && !e.walker.lobby) {

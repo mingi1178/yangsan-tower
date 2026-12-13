@@ -197,7 +197,12 @@ def landscape(d, t, roads, buildings, dest):
             continue
         w = r["width"]
         dest_list = walk if r["kind"] in WALK else trans
-        dest_list.append((line.buffer(w * 0.5, quad_segs=2), 2 if r["raised"] else 1))
+        # Keep the same subdued cycleway colour when the real surface
+        # occupies less than one pixel or blends with the edge of a bank.
+        value = 2 if r["raised"] else 1
+        if r["kind"] == "cycleway":
+            value = 4 if r["id"] in (573971765, 1381404494) else 3
+        dest_list.append((line.buffer(w * 0.5, quad_segs=2), value))
     walkmask = draw_grid(walk, n)
     street = draw_grid(trans, n)
     near = nd.distance_transform_edt(street == 0).astype("float32")
@@ -205,6 +210,8 @@ def landscape(d, t, roads, buildings, dest):
     color[sidewalk] = [209, 201, 179]
     color[street == 1] = [119, 123, 122]
     color[(walkmask == 1) & (street == 0)] = [205, 187, 158]
+    color[(walkmask == 3) & (street == 0)] = [172, 99, 86]
+    color[(walkmask == 4) & (street == 0)] = [91, 127, 128]
     foliage = np.logical_and.reduce(
         (shore > 5, bdist > 3, near > 2.1, walkmask == 0, (land < 5) | (land == 8))
     )
@@ -375,7 +382,9 @@ def landscape(d, t, roads, buildings, dest):
         dest / "ground.webp", quality=88, method=4
     )
     cover = np.where(
-        (street == 1) | (walkmask == 1) | (land == 7) | (land == 6), 0, growth
+        (street == 1) | ((walkmask != 0) & (walkmask != 2)) | (land == 7) | (land == 6),
+        0,
+        growth,
     )
     # The blue channel authorizes an eye-level grass patch. Keep a margin on
     # both sides of narrow paths because the final atlas uses 2 m texels.

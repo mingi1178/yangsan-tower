@@ -94,6 +94,10 @@ export function riverReflection(
     mirror.reflectMap.value = target.texture
     mirror.reflectNight.value = day.lights
     const shadow = r.shadowMap.needsUpdate
+    const fullHeight = w.lamps.resolution.value
+    // Point size is expressed in render pixels. The reflection target
+    // is deliberately smaller, particularly in portrait on a dense screen.
+    w.lamps.resolution.value = y
     // The main draw owns shadow refreshes, avoiding a truncated shadow atlas.
     r.shadowMap.needsUpdate = false
     const prior = r.getRenderTarget()
@@ -104,6 +108,7 @@ export function riverReflection(
       metrics.triangles = r.info.render.triangles
     } finally {
       r.setRenderTarget(prior)
+      w.lamps.resolution.value = fullHeight
       r.shadowMap.needsUpdate = shadow
     }
   }

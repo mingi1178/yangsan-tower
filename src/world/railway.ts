@@ -47,7 +47,7 @@ export function railway(
     }
   }
   const paths = routes
-    .filter((r) => r.mode === 'walk')
+    .filter((r) => r.mode === 'walk' || r.mode === 'cycle')
     .map((r) => ({ path: new Path(r.points), radius: (r.width ?? 3) / 2 + 2.08 }))
   for (let u = 17; u < mid.length; u += 32) {
     const p = mid.at(u),

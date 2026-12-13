@@ -1,5 +1,8 @@
 import * as T from 'three'
+import type { cycleSurface } from './cycleway'
+import { litSurface } from './signs'
 import { Batch, ink, surface, TAU } from './batch'
+import { axle, wheel, wheelbase, crank, bikeFrame, helmet, distantBike } from './bicycles'
 import { people } from '../sim/walkers'
 import type { Network, Point } from '../model'
 
@@ -143,17 +146,30 @@ function simple() {
   return b.geometry()
 }
 
-export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
-  const walkers = people(network)
-  const byId = new Map(walkers.map((w) => [w.id, w]))
-  const visible = walkers.map((w) => ({ walker: w, position: new T.Vector3(), shown: false }))
+export function pedestrians(
+  scene: T.Scene,
+  network: Network,
+  low: boolean,
+  lit: ReturnType<typeof cycleSurface>,
+) {
+  const all = people(network)
+  const walkers = all.filter((w) => !w.way.cycling)
+  const riders = all.filter((w) => w.way.cycling)
+  const byId = new Map(all.map((w) => [w.id, w]))
+  const visible = all.map((w) => ({ walker: w, position: new T.Vector3(), shown: false, yaw: 0 }))
   const group = new T.Group()
   group.name = 'promenade'
   scene.add(group)
   const parts: T.InstancedMesh[] = []
   const material = surface()
-  function batch(geometry: T.BufferGeometry, n: number, name: string, mat: T.Material = material) {
-    const mesh = new T.InstancedMesh(geometry, mat, Math.max(1, walkers.length * n))
+  function batch(
+    geometry: T.BufferGeometry,
+    n: number,
+    name: string,
+    mat: T.Material = material,
+    count = all.length,
+  ) {
+    const mesh = new T.InstancedMesh(geometry, mat, Math.max(1, count * n))
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.frustumCulled = false
     mesh.name = name
@@ -167,6 +183,46 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
     limbs = batch(limb(), 10, 'arms-and-legs'),
     shoes = batch(shoe(), 2, 'trainers'),
     far = batch(simple(), 1, 'people-distant')
+  const frame = batch(bikeFrame(), 1, 'bike-frame', material, riders.length)
+  const wheels = batch(wheel(), 2, 'bike-wheels', material, riders.length)
+  const hats = batch(helmet(), 1, 'bike-helmets', material, riders.length)
+  const small = batch(distantBike(), 1, 'bike-distant', material, riders.length)
+  const lighting = litSurface()
+  const lenses = new Batch()
+  lenses.box(-0.282, 0.806, 0, 0.025, 0.046, 0.081, 0xff2011)
+  lenses.box(0.502, 0.994, 0, 0.021, 0.049, 0.062, 0xfff3d5)
+  lenses.box(-0.155, 1.315, 0, 0.029, 0.024, 0.208, 0x778677)
+  const bulbs = batch(lenses.geometry(false), 1, 'bike-lights', lighting, riders.length)
+  const lights = lit.power
+  const halo = new T.MeshBasicMaterial({
+    color: 0xff3019,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    side: T.DoubleSide,
+  })
+  halo.onBeforeCompile = (s) => {
+    s.uniforms.intensity = lights
+    s.vertexShader =
+      'varying vec2 spot;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nspot=uv*2.-1.;')
+    s.fragmentShader =
+      'varying vec2 spot;uniform float intensity;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.a*=intensity*.62*pow(max(0.,1.-length(spot)),3.);',
+      )
+  }
+  const flare = batch(
+    new T.PlaneGeometry(0.488, 0.468).rotateY(-Math.PI / 2),
+    1,
+    'bike-tail',
+    halo,
+    riders.length,
+  )
+  const bases = new T.Matrix4(),
+    rotation = new T.Matrix4()
+  let riding = false
   const shade = new T.MeshBasicMaterial({
     color: 0x302327,
     transparent: true,
@@ -184,7 +240,13 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
         '#include <color_fragment>\ndiffuseColor.a*=1.-smoothstep(.09,1.,dot(q,q));',
       )
   }
-  const shadows = batch(new T.PlaneGeometry(1.12, 0.75).rotateX(-Math.PI / 2), 1, 'footfall', shade)
+  const shadows = batch(
+    new T.PlaneGeometry(1.12, 0.75).rotateX(-Math.PI / 2),
+    1,
+    'footfall',
+    shade,
+    all.length + riders.length,
+  )
   const m = new T.Matrix4()
   let dx = 1,
     dz = 0,
@@ -201,25 +263,31 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
     si = 0,
     w = 1,
     h = 1,
+    steer = 0,
   ) {
-    m.set(
-      dx * co * w,
-      -dx * si * h,
-      -dz * w,
-      x + u * dx - t * dz,
-      si * w * Math.hypot(dx, dz),
-      co * h * Math.hypot(dx, dz),
-      0,
-      y + v * Math.hypot(dx, dz),
-      dz * co * w,
-      -dz * si * h,
-      dx * w,
-      z + u * dz + t * dx,
-      0,
-      0,
-      0,
-      1,
-    )
+    if (riding) {
+      m.set(co * w, -si * h, 0, 0, si * w, co * h, 0, 0, 0, 0, w, 0, 0, 0, 0, 1)
+      if (steer) m.premultiply(rotation.makeRotationY(-steer))
+      m.setPosition(u, v, t).premultiply(bases)
+    } else
+      m.set(
+        dx * co * w,
+        -dx * si * h,
+        -dz * w,
+        x + u * dx - t * dz,
+        si * w * Math.hypot(dx, dz),
+        co * h * Math.hypot(dx, dz),
+        0,
+        y + v * Math.hypot(dx, dz),
+        dz * co * w,
+        -dz * si * h,
+        dx * w,
+        z + u * dz + t * dx,
+        0,
+        0,
+        0,
+        1,
+      )
     mesh.setMatrixAt(mesh.count, m)
     if (color !== white) mesh.setColorAt(mesh.count, ink(color))
     mesh.count++
@@ -230,9 +298,84 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
       s = Math.hypot(a, b)
     part(limbs, c, (x0 + x1) / 2, (y0 + y1) / 2, z, -b / s, a / s, w, s)
   }
+  function ride(
+    pose: ReturnType<(typeof all)[number]['way']['sample']>,
+    w: (typeof all)[number],
+    top: number,
+    trouser: number,
+    near: boolean,
+  ) {
+    // The same per-rider transform drives frame, wheels and both kinetic chains.
+    bases
+      .makeRotationY(-Math.atan2(pose.dz, pose.dx))
+      .multiply(rotation.makeRotationZ(pose.pitch))
+      .multiply(rotation.makeRotationX(pose.lean))
+      .scale(scale.setScalar(w.scale))
+      .setPosition(x, y, z)
+    if (!near) {
+      part(small, top)
+      return
+    }
+    const d = pose.travel / w.scale
+    part(frame, white)
+    part(bulbs, white)
+    if (lights.value > 0.01) part(flare, white, -0.304, 0.806)
+    const turn = -d / axle
+    for (const side of [-1, 1]) {
+      part(
+        wheels,
+        white,
+        side * wheelbase * 0.5,
+        axle,
+        0,
+        Math.cos(turn),
+        Math.sin(turn),
+        1,
+        1,
+        side === 1 ? pose.steer : 0,
+      )
+      part(shadows, white, side * 0.446, 0.027)
+    }
+    const phase = w.phase * TAU - d / 0.619
+    const hip = 0.969 + Math.sin(2 * phase) * 0.006
+    const u = -0.205
+    const lean = -0.55
+    part(
+      bodies,
+      top,
+      u + 0.87 * Math.sin(lean),
+      hip - 0.87 * Math.cos(lean),
+      0,
+      Math.cos(lean),
+      Math.sin(lean),
+    )
+    part(heads[2], white, 0.139, -0.06)
+    part(hats, white, 0.139, -0.06)
+    for (const side of [-1, 1]) {
+      const z = 0.113 * side
+      const px = crank[0] + side * 0.165 * Math.cos(phase)
+      const py = crank[1] + side * 0.165 * Math.sin(phase)
+      link(0x3a4146, z, 0.018, crank[0], crank[1], px, py)
+      part(shoes, 0xf5f0e4, px - 0.093, py, z)
+      const reach = px - 0.093 - u,
+        height = hip - py - 0.081
+      const span = Math.hypot(reach, height)
+      const bend = Math.sqrt(Math.max(0.0001, 0.419 ** 2 - 0.25 * span * span)) / span
+      const kx = u + 0.5 * reach + height * bend,
+        ky = hip - 0.5 * height + reach * bend
+      link(trouser, z, 0.092, u, hip, kx, ky)
+      link(trouser, z, 0.071, kx, ky, px - 0.093, py + 0.081)
+      const arm = 0.205 * side
+      link(top, arm, 0.073, 0.044, 1.37, 0.15, 1.108)
+      link(top, arm, 0.056, 0.15, 1.108, 0.391, 1.054)
+      link(0x232934, arm, 0.048, 0.393, 1.054, 0.459, 1.014)
+    }
+  }
+  const scale = new T.Vector3()
   function update(time: number, c: T.Camera, focus: T.Vector3, span: number) {
     const field = c instanceof T.PerspectiveCamera,
       eye = field ? c.position : focus
+    lit.count.value = 0
     group.visible = field || span < 1460
     if (!group.visible) return
     for (const p of parts) p.count = 0
@@ -252,7 +395,17 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
       dz = pose.dz * w.scale
       const top = tops[w.color],
         trouser = pants[w.coat]
-      if (dist > (low ? 65 : 115) ** 2 || (!field && span > 316)) {
+      riding = w.way.cycling
+      const detailed = dist <= (low ? 65 : 115) ** 2 && (field || span <= 316)
+      if (riding) {
+        if (lights.value > 0.01 && dist < 57 * 57 && lit.count.value < lit.beams.length) {
+          lit.beams[lit.count.value++].set(x, z, pose.dx, pose.dz)
+        }
+        item.yaw = Math.atan2(dz, dx)
+        ride(pose, w, top, trouser, detailed)
+        continue
+      }
+      if (!detailed) {
         part(far, top)
         continue
       }
@@ -296,5 +449,5 @@ export function pedestrians(scene: T.Scene, network: Network, low: boolean) {
       }
     }
   }
-  return { walkers, group, update, visible, byId }
+  return { walkers, riders, group, update, visible, byId, lighting, lights }
 }

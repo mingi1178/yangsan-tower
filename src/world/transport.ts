@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cycleSurface, cycleRuns } from './cycleway'
 import type { City, Height, Point, Street } from '../model'
 import type { Obstacles } from './collision'
 import { Batch, clamp, lerp, local, surface } from './batch'
@@ -29,6 +30,7 @@ export function strip(
   side: number,
   color: number,
   ground?: Height,
+  shoulder?: Batch,
 ) {
   const offsets = sections(points)
   let l: Point | undefined,
@@ -44,7 +46,19 @@ export function strip(
     }
     if (l && r) {
       const step = length(points[i - 1], p)
-      batch.quad(l, r, right, left, color, 1, 1, step, width, along, -width / 2)
+      const span = shoulder ? 2 : width
+      batch.quad(l, r, right, left, color, 1, 1, step, span, along, -span / 2)
+      if (shoulder && ground) {
+        // Tie the slightly raised asphalt back into the floodplain.
+        const toe = (p: Point, q: Point): Point => {
+          const gap = Math.max(0.16, p[1] - ground(p[0], p[2]))
+          const x = p[0] + (p[0] - q[0]) * gap * 0.36
+          const z = p[2] + (p[2] - q[2]) * gap * 0.36
+          return [x, Math.min(p[1] - 0.12, ground(x, z) - 0.19), z]
+        }
+        shoulder.quad(toe(l, r), l, left, toe(left, right), 0x878157, 0.68)
+        shoulder.quad(toe(right, left), right, r, toe(r, l), 0x878157, 0.68)
+      }
       along += step
     }
     l = left
@@ -212,30 +226,35 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     paint = new Batch(),
     works = new Batch(),
     rails = new Batch(),
+    cycles = new Batch(),
     paths = new Batch()
-  for (const r of city.roads) {
+  const roads = city.roads.filter((r) => r.kind !== 'cycleway' || r.raised)
+  for (const r of [...roads, ...cycleRuns(city.roads)]) {
     const w = r.width,
       p = r.points
     if (r.tunnel) continue
     const trail = isWalk(r)
-    const top = trail ? paths : road
+    const cycle = r.kind === 'cycleway'
+    const top = cycle ? cycles : trail && r.id !== 892174895 ? paths : road
     const ground = r.raised || r.drive ? undefined : height
     const color = trail
-      ? r.id === 1381404489
+      ? r.id === 1381404489 || r.id === 892174895
         ? 0x9a7255
-        : r.id === 892174898 || r.id === 1446179072
-          ? 0xc99679
-          : r.id === 490344070 || r.id === 659474501 || r.id === 573971765
-            ? 0x508984
+        : cycle
+          ? r.id === 573971765 || r.id === 1381404494
+            ? 0x567e83
             : r.id === 490344069
-              ? 0xb66550
-              : 0xc6b599
+              ? 0xb06659
+              : 0xc17e70
+          : r.id === 490344070 || r.id === 659474501
+            ? 0x508984
+            : 0xc6b599
       : w < 5
         ? 0x989b97
         : r.kind === 'motorway'
           ? 0x64696b
           : 0x747877
-    strip(top, p, w, 0, 0, color, ground)
+    strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
     if (r.raised) {
       if (r.id === 659818714) {
         gangbyeonWalk(works, rails, r, height, obstacles)
@@ -266,6 +285,15 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
                 angle,
               )
           } else {
+            if (r.id === 892174895) {
+              if (i === p.length - 1) continue
+              for (const h of [0.19, 0.53, 0.775])
+                rails.line(move(a, 0, 0, h, 0), move(b, 0, 0, h, 0), 0.037, 0.042, 0x584940, k)
+              const mid = move(mix3(a, b, 0.5), signedYaw(a, b), 0, 0.5, k)
+              works.box(...mid, 0.063, 1, 0.063, 0x48443f)
+              if (i === p.length - 2)
+                works.box(...move(b, signedYaw(a, b), 0, 0.5, k), 0.11, 1.05, 0.11, 0x48443f)
+            }
             works.line(move(a, 0, 0, 1, 0), move(b, 0, 0, 1, 0), 0.08, 0.11, 0x514f47, k)
             const q = move(a, signedYaw(a, b), 0, 0.51, k)
             works.box(...q, 0.1, 1.02, 0.1, 0x4d5552)
@@ -324,6 +352,8 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     }
   }
   road.add(parent, asphalt(), 'streets', false)
+  const bikeLights = cycleSurface()
+  cycles.add(parent, bikeLights.mat, 'cycleways', false)
   paths.add(parent, pavers(), 'paths', false)
   paint.add(
     parent,
@@ -333,6 +363,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
   )
   works.add(parent, surface(), 'bridges')
   rails.add(parent, surface(), 'barrier-trim', false)
+  return bikeLights
 }
 export function lots(parent: T.Object3D, city: City, height: Height) {
   const b = new Batch()

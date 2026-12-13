@@ -16,13 +16,15 @@ try {
       aborts = 0,
       occluded = 0,
       contacts = 0,
-      turns = 0
+      turns = 0,
+      cycling = 0,
+      clipped = 0
     const issues = {}
     const log = (way, issue, d) => {
       const k = way.id + ' ' + issue
       if (!(k in issues)) issues[k] = Math.round(d * 10) / 10
     }
-    for (const person of w.crowd.walkers) {
+    for (const person of w.crowd.byId.values()) {
       const way = person.way
       if (ways.has(way)) continue
       ways.add(way)
@@ -35,6 +37,22 @@ try {
         const q = way.sample(d)
         chest.set(q.x, q.y + 1.08 * person.scale, q.z)
         e.tick(dt)
+        if (way.cycling) {
+          cycling++
+          for (const [h, r, fore, aft] of [
+            [0.34, 0.21, 0.66, 0.66],
+            [1.02, 0.31, 0.44, 0.21],
+            [1.56, 0.2, 0.21, 0.03],
+          ]) {
+            const a = chest.clone().set(q.x - q.dx * aft, q.y + h, q.z - q.dz * aft)
+            const b = chest.clone().set(q.x + q.dx * fore, q.y + h, q.z + q.dz * fore)
+            if (ob.sweep(a, b, r) < 1) {
+              log(way, 'rider ' + ob.last, d)
+              clipped++
+              break
+            }
+          }
+        }
         if (!e.pedestrian) {
           log(way, 'exit', d)
           aborts++
@@ -53,11 +71,11 @@ try {
       }
       e.exit()
     }
-    return { ways: ways.size, samples, turns, aborts, occluded, contacts, issues }
+    return { ways: ways.size, samples, turns, cycling, clipped, aborts, occluded, contacts, issues }
   })
   console.log(report)
   if (process.env.REPORT) await fs.writeFile(process.env.REPORT, JSON.stringify(report, null, 2) + '\n')
-  assert.equal(report.aborts + report.contacts + report.occluded, 0)
+  assert.equal(report.aborts + report.contacts + report.occluded + report.clipped, 0)
   assert.deepEqual(errors, [])
 } finally {
   await b.close()

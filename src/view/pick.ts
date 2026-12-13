@@ -89,14 +89,14 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
           body('rail', w.train.run.id, '2호선 열차', coach.matrixWorld, 17.2, 4.08, 2.75)
       }
     if (w.crowd.group.visible)
-      for (const { walker, position, shown } of w.crowd.visible) {
+      for (const { walker, position, shown, yaw } of w.crowd.visible) {
         if (shown)
           body(
             'walk',
             walker.id,
-            '보행자',
-            upright.makeTranslation(position),
-            0.58 * walker.scale,
+            walker.way.cycling ? '자전거' : '보행자',
+            upright.makeRotationY(-yaw).setPosition(position),
+            (walker.way.cycling ? 1.72 : 0.58) * walker.scale,
             1.79 * walker.scale,
             0.58 * walker.scale,
           )
