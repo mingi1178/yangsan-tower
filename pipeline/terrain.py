@@ -46,6 +46,36 @@ def water_outline(d):
     )
 
 
+def seoksan_terraces(bank, x, z):
+    """Restore level yards lost in the east hillside's 30 m height samples.
+
+    The footprints are surveyed. Bench elevations and transitions are
+    estimated from nearby ground, not surveyed apartment floor datums.
+    """
+    for name, cx, cz, angle, left, right, north, south, grade, shoulder in [
+        ("gyeseok", 967, -156, 24.6, -14, 48, -58, 50, 7.01, 41),
+        ("wolri", 622, 834, 7.9, -41, -18, 6, 49, 1.62, 15),
+        ("ildong", 702, 961, 9.5, -21, 59, -58, 50, 8.94, 59),
+    ]:
+        reach = max(abs(left), abs(right), abs(north), abs(south)) + 2 * shoulder
+        inside = (np.abs(x - cx) < reach) & (np.abs(z - cz) < reach)
+        s, c = np.sin(np.radians(angle)), np.cos(np.radians(angle))
+        u = (x[inside] - cx) * c + (z[inside] - cz) * s
+        v = (z[inside] - cz) * c - (x[inside] - cx) * s
+        delta = np.hypot(u - np.clip(u, left, right), v - np.clip(v, north, south))
+        level = grade + 0.0038 * v + 0.0041 * u
+        if name == "ildong":
+            # The east street sits above the housing court. Keep a
+            # separate landing at the gate and a slope up to the shops.
+            level += 0.8 * smooth(27, 45, u) + 0.035 * np.maximum(u - 45, 0)
+        elif name == "gyeseok":
+            level += 0.002 * v + 0.041 * np.maximum(u - 14, 0)
+        else:
+            level += 0.005 * v + 0.018 * np.maximum(u - right, 0)
+        level += np.minimum(0, u - left) * (0.071 if name == "ildong" else 0.019)
+        bank[inside] = mix(bank[inside], level, 1 - smooth(0, shoulder, delta))
+
+
 class Terrain:
     def __init__(self, d: District):
         self.dsm = raster("dem", 801, 10)
@@ -109,6 +139,7 @@ class Terrain:
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
         bank = fountain.fit(bank, x, z, smooth)
         bank = playfields.fit(bank, x, z, smooth)
+        seoksan_terraces(bank, x, z)
         # Two flat surfaces inside the expressway maintenance campus.
         # Taper the car park into the access road and keep the higher tennis
         # terrace separate from the adjoining wooded slope.

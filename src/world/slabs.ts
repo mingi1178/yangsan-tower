@@ -3,6 +3,7 @@ import human from '../../data/overrides/human-plans.json'
 import beomeo from '../../data/overrides/beomeo-plans.json'
 import sinju from '../../data/overrides/sinju-plans.json'
 import seoksan from '../../data/overrides/seoksan-plans.json'
+import wolri from '../../data/overrides/wolri-plans.json'
 import jungbu from '../../data/overrides/jungbu-plans.json'
 import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
@@ -10,6 +11,7 @@ import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
 import { beomeoBays, beomeoWall } from './beomeo'
+import { wolriEnd, wolriStore } from './wolri'
 import { seoksanEnd, kumhoFrame } from './seoksan'
 import { sinjuWall, vivaEntry } from './sinju'
 import { lhParking } from './carPark'
@@ -25,6 +27,7 @@ const shapes: Record<string, Form> = {
   ...beomeo,
   ...sinju,
   ...seoksan,
+  ...wolri,
   ...yangju,
   ...cheong,
   ...jungbu,
@@ -52,6 +55,9 @@ const liveries: Record<string, number[]> = {
   kumho: [0xf8f3e8, 0xa18f82, 0xa49586, 0xd5cdc0, 0xa5543b, 0x8a8885],
   royalII: [0xf4f1e7, 0x82786b, 0xb7a893, 0xe0ddd4, 0xc7a15b, 0x83715c],
   yangwoo: [0xf1efea, 0x82756a, 0xbbbfc7, 0xd8d9da, 0xbf8268, 0xa7a6a8],
+  kukdong: [0xf4f1ec, 0xd3c7ad, 0xdecdb4, 0xe5e3da, 0xb7bfba, 0x7d998a],
+  sinwoo: [0xf5f2ea, 0x877267, 0xb99887, 0xf1ece6, 0x726963, 0xcd8057],
+  mirage: [0xf6f2f2, 0xc49b98, 0xe1ced7, 0xe4e0e1, 0xb4969d, 0xb59c98],
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
   ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
   cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
@@ -190,6 +196,12 @@ function landing(
   k.bar(f, u, y - 0.029, 1.186, w + 0.4, 0.243, 2.65, stone)
   k.bar(f, u, y + 2.964, 1.03, w + 0.33, 0.446, 2.385, trim)
   k.bar(f, u, y + 3.239, 1.03, w + 0.47, 0.116, 2.54, stone)
+  if (theme === 'sinwoo') {
+    for (const side of [-1, 1])
+      k.bar(f, u + side * (r + 0.036), (y + top) / 2, 0.318, 0.223, top - y, 0.174, 0x9f7c69)
+    k.bar(f, u, top + 0.097, -0.357, f.w + 0.34, 0.29, 1.14, 0xb89c8f)
+    k.bar(f, u, y + 2.91, 0.942, w + 0.329, 0.762, 2.473, 0x665953)
+  }
   if (theme === 'viva') vivaEntry(k, f, y, w, dong)
   if (theme === 'lynn') {
     k.bar(f, u, top + 0.48, -2.88, f.w + 2.42, 0.429, 8.404, 0xf8f6ed)
@@ -377,6 +389,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     if (role === 'stair') {
       landing(k, g, b, f, lo, num, colors, rand, !!runs)
     } else if (role === 'end') {
+      if (wolriEnd(k, b, f, theme, num, lo)) continue
       if (seoksanEnd(k, g, b, f, theme, num, lo, rand)) continue
       if (sinjuWall(k, g, b, f, theme, num, lo, rand)) continue
       if (west && beomeoWall(k, g, b, f, theme, num, lo, rand)) continue
@@ -455,6 +468,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
 }
 
 export function neighbourhoodWing(k: Kit, b: Building) {
+  if (['gaeum', 'bays'].includes(b.finish!.style)) return wolriStore(k, b)
   if (b.finish!.style === 'parking') return lhParking(k, b)
   if (b.finish!.style === 'dongwon') return dongwon(k, b)
   const { style } = b.finish!,

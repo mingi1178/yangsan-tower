@@ -722,6 +722,9 @@ def test_district_slabs():
             201,
             [25, 25, 20, 20, 20, 20, 25, 25, 20, 20, 20, 20, 20, 20, 25, 25, 20],
         ),
+        ("양산극동", 102, [24, 24]),
+        ("신우석산", 101, [6, 6]),
+        ("석산일동미라주", 102, [18, 20, 21, 14]),
         ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
         ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
     ]:
@@ -931,3 +934,36 @@ def test_entrance_paths():
         assert y.min() > 0
         covered += y.sum() * 0.5
     assert abs(covered - walks.area) < walks.area * 0.0006
+
+
+def test_seoksan_aprons():
+    from scipy.ndimage import map_coordinates
+
+    terrain = (
+        np.frombuffer(
+            gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+        ).reshape(801, 801)
+        * 0.01
+    )
+    for b in city["buildings"]:
+        if not b.get("home") or not b["name"].startswith(
+            ("신우석산 ", "양산극동 ", "석산일동미라주 ")
+        ):
+            continue
+        p = np.asarray(b["rings"][0])
+        y = map_coordinates(terrain, p[:, ::-1].T / 2.5 + 400, order=1)
+        assert np.ptp(y) < 0.625, b["name"]
+    checked = set()
+    for road in city["roads"]:
+        if road["id"] not in (469929049, 469363033, 666002818, 666002820):
+            continue
+        d = np.diff(np.array(road["points"]), axis=0)
+        assert np.max(np.abs(d[:, 1]) / np.linalg.norm(d[:, ::2], axis=1)) < 0.136, (
+            road["id"]
+        )
+        checked.add(road["id"])
+    assert len(checked) == 4
+    rows = {b["id"]: b for b in city["buildings"]}
+    assert "666002809" not in rows
+    assert rows["666002807"]["levels"] == 1
+    assert rows["wolri-7"]["levels"] == 2

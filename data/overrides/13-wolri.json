@@ -1,0 +1,17 @@
+{
+  "672625521": {"register": "1264117472","name": "양산극동 103동","home": "ks3","degrees": -65.338,"pad": [936.35,-118.2]},
+  "672625525": {"register": "1264117471","name": "양산극동 102동","home": "ks2","degrees": -65.754,"pad": [964.44,-179.68]},
+  "666002811": {"register": "1264117417","name": "신우석산 102동","home": "sw2","degrees": 98.25,"pad": [657.43,793.81],"use": "apartments","height": 16.25},
+  "666002809": {"omit": true},
+  "666002774": {"register": "1264117418","name": "신우석산 101동","home": "sw1","degrees": 95.7,"pad": [595.47,839.87],"use": "apartments"},
+  "1389551096": {"register": "1264117514","name": "석산일동미라주 104동","home": "mirShort","degrees": 10,"pad": [688.72,926.75]},
+  "1389551094": {"register": "1264117515","name": "석산일동미라주 105동","home": "mirEnd","degrees": -80.8,"pad": [724.7,937.66]},
+  "1389551095": {"register": "1264117519","name": "석산일동미라주 103동","home": "mirLong","degrees": -80.5,"pad": [704.45,992.86]},
+  "1389551097": {"register": "1264117520","name": "석산일동미라주 102동","home": "mirShort","degrees": 9,"pad": [678.29,987.97],"outer": true},
+  "0c484e3a-837d-4bdb-8bdd-9dbdbdf3869a": {"name": "석산일동미라주 111동","pad": [743,960],"degrees": 9.6,"style": "community","roof": "terracotta","use": "public","register": "1264117511","plan": [[4.89,-8.26],[4.89,7.5],[-4.62,7.52],[-4.62,-8.26]],"outer": false,"rise": 0.898},
+  "ild-senior": {"name": "석산일동미라주 107동 노인정","pad": [741,976],"degrees": 9.6,"style": "community","roof": "terracotta","use": "public","register": "1264117518","add": true,"plan": [[3.95,-5.37],[3.91,5.26],[-3.19,5.24],[-3.15,-5.39]],"outer": false,"rise": 0.864},
+  "ild-guard": {"name": "석산일동미라주 106동 경비실","pad": [752.85,922.3,4.87,9.85],"degrees": 9.6,"style": "guard","roof": "terracotta","use": "public","register": "1264117516","add": true,"rise": 0.783},
+  "wolri-7": {"name": "월리길 7","pad": [617,843],"degrees": 2.67,"style": "gaeum","roof": "cream","use": "commercial","register": "1264117419","add": true,"plan": [[5.83,-4.85],[5.82,4.82],[-6.57,4.82],[-6.56,-4.87]],"outer": false},
+  "666002807": {"name": "월리길 10","pad": [659.96,834.5,30.35,9.02],"degrees": 124.92,"style": "bays","roof": "lead","use": "commercial","register": "1264117379"},
+  "72f3f4c8-2318-44fc-a19a-796f75d27590": {"name": "석금산로 184","pad": [683,877],"degrees": 6,"style": "shed","roof": "teal","use": "commercial","register": "12641100247370","plan": [[12.47,-8.31],[8.72,9.37],[-11.95,10.4],[-6.76,-12.92]],"outer": false,"rise": 0.614}
+}

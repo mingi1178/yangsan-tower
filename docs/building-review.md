@@ -237,3 +237,16 @@
 | [e편한세상남양산2차](https://hogangnono.com/apt/9kd47) · [동 배치](https://m.richgo.ai/realty/danji/a7DjTdz) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/A62682106) | 주거 17동, 상가, 복리동. 20·25층 동들의 측벽 윗부분과 세로 선, 층별 줄눈을 반영했다. 217동은 세 갈래의 배치를 바로잡았다. | [서쪽](verification/m4-seoksan-west.webp) |
 | [양산신도시동원로얄듀크2차](https://hogangnono.com/apt/9kj98) · [동 배치](https://m.richgo.ai/realty/danji/a6FVtwi) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/A62682109) | 구역 안의 101·107동, 상가와 경로당. 10층 101동은 도로를 피하도록 북쪽으로 0.5 m 조정했다. | [남쪽 전경](verification/m4-seoksan-s.webp) |
 | [양우내안애6차에코뷰](https://hogangnono.com/apt/aJxdc) · [동 배치](https://m.richgo.ai/realty/danji/a0HRlOD) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/157b95464f77428331f7) | 주거동 5개, 어린이집·경로당과 상가. 608동 표제부는 하나지만 수치지형도의 높이가 다른 두 부분으로 나눠 각각 28·15층으로 표현했다. 두 부분의 간섭을 피하도록 낮은 쪽을 약 1 m 옮겼다. 바깥 동들은 원경 처리 대상이다. | [608동과 남쪽 경계](verification/m4-seoksan-yi.webp) |
+
+## 13아 계석로와 월리길
+
+- [x] [동쪽 아파트와 맞은편 건물 14곳](../data/overrides/13-wolri.json) · [대표 평면](../data/overrides/wolri-plans.json). 아래 사진은 각 단지의 외장, 수치지형도·지도는 규모와 배치의 근거다. 건축물대장에 높이가 없는 신우석산 102동만 101동 기준으로 추정했다.
+
+| 사진과 위치 | 판단과 수정 | 결과 |
+| --- | --- | --- |
+| [양산극동](https://hogangnono.com/apt/9ki20) · [동 배치](https://m.richgo.ai/realty/danji/a9kGpNc) · [단지 거리 사진](https://bizno.net/article/5148284709) | 계석로 10의 2·3동은 각각 24층, 66.3 m. OSM 윤곽을 썼다. 단지 사진의 105 표기 방식을 참고해 102·103동으로 표시했다. 측면 리브, 저층부 크림색 도장과 갈색 띠, 정면 발코니를 구분했다. | [서쪽](verification/m4-gye-far.webp) · [측면](verification/m4-gye-front.webp) |
+| [신우석산 배치](https://m.richgo.ai/realty/danji/a9daQku) · [월리길 양쪽](https://bizno.net/article/3032562932) · [남쪽 골목](https://bizno.net/article/6171738016) | 월리길 1의 101동은 상업 건물에서 공동주택으로 변경하고 서쪽 도로를 피하도록 2.5 m 조정했다. 월리길 9의 102동은 두 주택으로 나뉜 부분을 하나로 합쳤다. 6층, 16.25 m. 현관 앞 흰 울타리와 영어 도색, 낮은 돌출 지붕은 사진 기준이다. | [101동](verification/m4-wolri-lane.webp) · [밤](verification/m4-night-wolri-lane.webp) · [102동](verification/m4-wolri-end.webp) |
+| [석산일동미라주](https://hogangnono.com/apt/9kk9a) · [동 배치](https://m.richgo.ai/realty/danji/a5TmbyD) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/6631c55771de8a9b138d) | 석금산로 171의 102~105동은 18·20·21·14층, 경비실과 노인정은 면적·항공사진 기준으로 추정 배치했다. 111동은 석금산로 169, 단층으로 구분했다. 101동은 경계 밖이다. | [단지](verification/m4-ildong-e.webp) · [104동](verification/m4-ildong-wall.webp) |
+| [가음당](https://bizno.net/article/3032562932) · [월리길 10](https://juso.zzxxccvv.com/a/경남/양산시/월리길/10) · [석금산로 184](https://juso.zzxxccvv.com/a/경남/양산시/석금산로/184) | 월리길 7의 2층 점포는 목재 차양과 양옆 조명을 추가했다. 월리길 10과 석금산로 184는 8층 추정을 각각 1층 4.5 m와 1층 10.52 m로 정정했다. 184번지 외벽은 추정. | [수정 전](verification/m4-before-wol-ri.webp) · [수정 후](verification/m4-wol-ri.webp) · [점포](verification/m4-wolri-7.webp) · [밤](verification/m4-night-wolri-7.webp) |
+
+- 30 m 지형에서 부지와 동쪽 산비탈이 섞인 구간은 진입로와 기단을 함께 조정했다. 2.5 m 지형 격자에서 105동 바닥 모서리 간 높이 차가 약 3 m에서 0.5 m 미만으로 줄었다. 석금산로 구간의 최대 종단 경사는 모델 기준 약 30%에서 13%로 바뀌었다. 고도와 경사 모두 현장 실측값은 아니다.

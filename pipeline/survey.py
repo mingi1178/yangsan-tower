@@ -11,7 +11,17 @@ from .ledger import DATA, SCHEDULES, schedules
 # One metre-based footprint per apartment type, including the stair cores.
 # The facade roles use the same edge order when rendered in Three.js.
 HOMES = json.loads((SCHEDULES / "home-plans.json").read_text())
-for name in ("modern", "seoksan", "sinju", "beomeo", "human", "yangju", "cheong", "jungbu"):
+for name in (
+    "modern",
+    "wolri",
+    "seoksan",
+    "sinju",
+    "beomeo",
+    "human",
+    "yangju",
+    "cheong",
+    "jungbu",
+):
     HOMES.update(json.loads((SCHEDULES / f"{name}-plans.json").read_text()))
 
 
