@@ -1,11 +1,13 @@
 import * as T from 'three'
 import human from '../../data/overrides/human-plans.json'
+import beomeo from '../../data/overrides/beomeo-plans.json'
 import jungbu from '../../data/overrides/jungbu-plans.json'
 import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
 import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
+import { beomeoBays, beomeoWall } from './beomeo'
 import { lhParking } from './carPark'
 import { brickNursery } from './nursery'
 import { dongwon } from './dongwon'
@@ -14,7 +16,7 @@ import type { Dwellings } from './dwellingGlass'
 
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
-const shapes: Record<string, Form> = { ...human, ...yangju, ...cheong, ...jungbu }
+const shapes: Record<string, Form> = { ...human, ...beomeo, ...yangju, ...cheong, ...jungbu }
 const chalk = 0xf6f4ed,
   stone = 0xbab5ad,
   zinc = 0xa3aeb1,
@@ -22,6 +24,10 @@ const chalk = 0xf6f4ed,
 const liveries: Record<string, number[]> = {
   // paint, low storeys, return, spandrels, trim and stair caps
   human: [0xf7f3e2, 0xcfc7b4, 0xeae2d0, 0xe4e5df, 0xac9a83, 0x985247],
+  bora: [0xf8f6ec, 0xaaa4a0, 0xd7cabb, 0xece9e5, 0x5e5553, 0x807778],
+  first: [0xf6f2e6, 0xa79282, 0xbeb0a5, 0xebe2d7, 0x80645b, 0x74737c],
+  ever: [0xf3f1ec, 0x87827b, 0xc1ad95, 0xe5e2d9, 0x795948, 0x8c8a81],
+  lynn: [0xf9f8f4, 0x888879, 0xc8d7d3, 0xc8dce0, 0x93a9a8, 0x80888f],
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
   ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
   cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
@@ -160,6 +166,12 @@ function landing(
   k.bar(f, u, y - 0.029, 1.186, w + 0.4, 0.243, 2.65, stone)
   k.bar(f, u, y + 2.964, 1.03, w + 0.33, 0.446, 2.385, trim)
   k.bar(f, u, y + 3.239, 1.03, w + 0.47, 0.116, 2.54, stone)
+  if (theme === 'lynn') {
+    k.bar(f, u, top + 0.48, -2.88, f.w + 2.42, 0.429, 8.404, 0xf8f6ed)
+    k.bar(f, u, top + 0.72, -2.88, f.w + 2.56, 0.126, 8.51, 0xb9bbac)
+    for (const s of [-1, 1])
+      k.bar(f, u + s * (f.mid - 0.47), (lo + top) * 0.5, 0.211, 0.653, top - lo, 0.386, 0xd5d1c3)
+  }
   if (theme === 'cheong') {
     // Exposed central window column and pitched entrance hood.
     const accent = [0xb1b59b, 0xb8aba6, 0xd0c192, 0x9c978e][Number(dong) % 4]
@@ -275,6 +287,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     origin: [x, z],
   } = b.home!
   const { theme, outline, runs } = shapes[key],
+    west = ['bora', 'first', 'ever', 'lynn'].includes(theme),
     colors = liveries[theme]
   const [coat, base, flank, band, trim, ridge] = colors
   const at: At = (u, y, v) => local(x, y, z, axis, u, v)
@@ -295,9 +308,11 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     const f = wallAt(t[(i + 1) % t.length], p),
       { mid, w } = f
     const role = String(outline[i][2] || '')
-    patch(k.solid, f, 0, w, b.base, h + 0.155, 0, coat, 0.68, 1.058)
+    const skirt =
+      theme === 'bora' && (role === 'wide' || role === 'back') && w > 8 ? lo + floor : b.base
+    patch(k.solid, f, 0, w, skirt, h + 0.155, 0, coat, 0.68, 1.058)
     const plinth = lo + (theme === 'ssang' ? 4 : 2) * floor
-    patch(k.detail, f, 0, w, b.base, plinth, 0.048, base)
+    patch(k.detail, f, 0, w, skirt, plinth, 0.048, base)
     k.bar(f, mid, h + 0.164, -0.011, w + 0.086, runs ? 0.229 : 0.554, 0.246, runs ? ridge : chalk)
     if (theme === 'human' && role === 'wide' && w > 28) {
       // A dark panel bank follows the south roof pitch on the straight bars.
@@ -318,6 +333,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     if (role === 'stair') {
       landing(k, g, b, f, lo, num, colors, rand, !!runs)
     } else if (role === 'end') {
+      if (west && beomeoWall(k, g, b, f, theme, num, lo, rand)) continue
       const span = Math.min(3.68, w * 0.305)
       patch(k.detail, f, 0, w * 0.192, plinth, h - 0.12, 0.09, flank)
       patch(k.detail, f, w * 0.833, w, plinth, h - 0.12, 0.09, band)
@@ -384,7 +400,8 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
       if (['easy', 'blue', 'ipark', 'jung'].includes(theme))
         patch(sign, f, mid - 1.33, mid + 1.33, lo + 2 * floor + 0.41, lo + 2 * floor + 1.62, 0.11)
     } else if (w > 1.65 && (role || w > 4.28)) {
-      windows(k, g, b, f, lo, role || 'service', colors, rand)
+      if (west) beomeoBays(k, g, b, f, theme, role, lo, colors, rand)
+      else windows(k, g, b, f, lo, role || 'service', colors, rand)
     }
   }
 }

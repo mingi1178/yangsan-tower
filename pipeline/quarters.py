@@ -28,6 +28,17 @@ def parking():
             yield strip, strip
 
 
+def furniture():
+    for project, record in yards():
+        for kind, u, v in record.get("features", []):
+            w, d = {"play": (12, 8), "pergola": (7, 5), "art": (5.6, 5.6)}[kind]
+            yield (
+                project(u - w / 2, v - d / 2, w, d),
+                kind,
+                round(float(np.deg2rad(record["axis"][2])), 6),
+            )
+
+
 def paths():
     out = []
     # Some sites meet at different angles. Keep parking and access
@@ -41,6 +52,8 @@ def paths():
         for project, record in yards():
             for dims in record.get(group, []):
                 out.append((project(*dims), index))
+    for plot, kind, _ in furniture():
+        out.append((plot, 4 if kind == "play" else 2))
     return out
 
 
@@ -51,6 +64,8 @@ def beds():
 
 
 def reserved():
+    for plot, _, _ in furniture():
+        yield plot.buffer(0.64)
     for project, record in yards():
         for dims in record.get("clear", []):
             yield project(*dims)

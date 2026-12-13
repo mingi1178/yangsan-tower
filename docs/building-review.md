@@ -197,3 +197,15 @@
 - [양주로 58](https://juso.zzxxccvv.com/a/경남/양산시/양주로/58), [62](https://juso.zzxxccvv.com/a/경남/양산시/양주로/62)와 국토교통부 건축물대장 표제부를 비교했다. 701~711동은 15층 39.03 m와 18층 47.13 m, 평면 8종이다. 서쪽 4동은 수치지형도, 나머지는 OSM과 항공영상에 맞췄다. 꺾인 두 동과 길이가 다른 동들은 면적과 방향에 따라 배정했다. 같은 면적의 701~703동 및 705~706동 순서는 특히 불확실하다.
 - [단지 서쪽](verification/m4-lh-seven.webp) · [남쪽](verification/m4-lh-track.webp) · [밤](verification/m4-night-lh-track.webp). [어린이집 정보공시](https://info.childcare.go.kr/info/pnis/search/preview/SummaryInfoSlPu.jsp?STCODE_POP=48330000553&flag=YJ)의 시립휴먼시아어린이집 주소는 관리동 1층이다. 주민복지관으로 등록된 2층 건물에 표시했다. 상가와 복지관 창호, 표지의 위치와 색은 추정했다. 나무 및 주차장과 겹친 자동 추출 윤곽 네 개를 제외했다.
 - 주차동 [수정 전](verification/m4-before-lh-spiral.webp) · [수정 후](verification/m4-lh-spiral.webp). 4층은 대장, 두 곡면 경사로와 옥상 개방 주차선은 항공사진을 따랐다. 대장에 높이가 없어 옥상 바닥 13.18 m와 내부 구조는 추정했다. 두 면의 진입로, 화단, 단지 노면 주차 246면은 모형 수치다. 지상층 차량 배치와 옥상 표시는 별개다.
+
+## 13마 범어로와 신주로
+
+| 자료 | 확인한 점과 모형에서 추정한 부분 | 브라우저 |
+| --- | --- | --- |
+| [반도유보라2차](https://hogangnono.com/apt/9jOdf) · [동 배치](https://m.richgo.ai/realty/danji/a6ZHiGW) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/5d8e5822b6d9fe622b53) | 범어로 57의 주거 7동. 101·103·105·107동은 세 갈래, 102·106동은 긴 판, 104동은 짧은 판이다. 수치지형도와 OSM의 층수가 다른 105·106동은 동 번호와 표제부 기준 24·22층이다. [단지 사진](https://yangsan.land119.co.kr/entry/양산반도유보라2차-아파트-소개-및-사진)에서 낮은 층의 기둥과 후퇴한 통로, 원형 화단의 붉은 조형물을 확인했다. 내부 통과는 지원하지 않는다. | [전경](verification/m4-w-aerial.webp) · [안뜰](verification/m4-w-heart.webp) · [상가](verification/m4-w-shop.webp) |
+| [우남퍼스트빌](https://hogangnono.com/apt/9k473) · [동 배치](https://m.richgo.ai/realty/danji/a9bDKjG) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/d608e91d12ce35a81f1f) | 신주로 40 주거 9동. 북쪽 101·102동은 29층 82.5 m, 남쪽 106동은 17층 47.2 m다. 104동의 사각 격자 도색과 검은 돌출부를 비슷한 판상동에 적용했다. 신주로 36의 별도 상가 주소를 확인했다. | [수정 전](verification/m4-before-w-first.webp) · [수정 후](verification/m4-w-first.webp) · [104동](verification/m4-w-mural.webp) · [야간](verification/m4-night-w-first.webp) |
+| [현진에버빌](https://hogangnono.com/apt/9k3c7) · [동 배치](https://m.richgo.ai/realty/danji/a7YfXOo) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/A62681406) | 신주로 64 주거 6동, 긴 측면이 꺾인 세 동과 짧은 세 동을 나눴다. 푸른 회색 수직부와 옥상 세 겹의 띠를 참고했다. 신주로 66 상가를 두 개로 나눈 윤곽을 합쳤다. | [근경](verification/m4-w-lawn.webp) |
+| [물금우미린](https://hogangnono.com/apt/9k546) · [동 배치](https://m.richgo.ai/realty/danji/a0pkrsg) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/43d6c3a7378048778edc) | 범어로 77 주거 8동. 102·106동은 세 갈래, 101·105동은 짧은 단일 계단실이다. [단지 안 사진](https://zippoom.com/부동산/경남-양산시-물금읍-우미린아파트/kv95w2)의 밝은 회색과 청록색을 참고했다. 중앙 저층부 관리동 두 부분에 같은 대장을 적용한 것은 추정이다. | [주거동](verification/m4-w-linn.webp) · [놀이 공간](verification/m4-w-green.webp) |
+
+- [네 단지 전경](verification/m4-w-join.webp). 평면 12종과 주거동 30개의 표제부를 연결했다. 대장과 연계한 저층 8곳 중 우남 관리동은 높이가 미등록이라 7.52 m로 추정했다. 좁은 보행로가 끝나는 곳에서는 실제 모델 외벽부터 보도 끝단 반경을 차감했다. OSM 외곽 보행로와 겹치지 않게 우미린 104동과 우남 관리동 위치를 각각 약 1.3 m와 3 m 조정했다.
+- 항공사진과 지도에서 확인한 단지 진입로, 화단과 주차 열을 분리했다. 조형물의 정확한 위치, 놀이대 기종, 쉼터와 점포 구성은 대표 표현이다. 어린이 놀이 공간 네 곳(7단지 포함), 쉼터 세 곳과 조형물 한 곳의 바닥과 충돌 여유를 지형 생성기와 공유한다.

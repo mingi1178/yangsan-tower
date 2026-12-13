@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
-from . import civic, downtown, housing, tower_site
+from . import civic, downtown, housing, quarters, tower_site
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -238,6 +238,10 @@ def build():
             "sports": rectangles(fields),
             "parking": rectangles(lots),
             "bays": bays,
+            "courts": [
+                [k, round(p.centroid.x, 2), round(p.centroid.y, 2), a]
+                for p, k, a in quarters.furniture()
+            ],
             "yard": freight,
         },
     )

@@ -703,6 +703,10 @@ def test_district_slabs():
         ("현대롯데청어람", 201, [15] * 4 + [14] + [15] * 7),
         ("뜰안채", 101, [15] * 6),
         ("양산물금7단지", 701, [15] * 3 + [18] * 3 + [15] * 3 + [18] * 2),
+        ("반도유보라2차", 101, [27, 26, 27, 27, 24, 22, 26]),
+        ("우남퍼스트빌", 101, [29, 29, 18, 18, 19, 17, 18, 21, 19]),
+        ("현진에버빌", 101, [23, 28, 21, 19, 23, 23]),
+        ("물금우미린", 101, [23, 28, 27, 25, 23, 28, 27, 26]),
         ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
         ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
     ]:
@@ -790,3 +794,26 @@ def test_lh7_car_park():
     assert index["494956688"]["levels"] == 2
     assert index["494964511"]["levels"] == 3
     assert "어린이집" in index["494956688"]["name"]
+
+
+def test_small_estate_courts():
+    from pipeline.quarters import furniture
+    from pipeline.streets import road_line
+
+    fixed = sh.STRtree(
+        [sh.Polygon(b["rings"][0]) for b in city["buildings"]]
+        + [
+            road_line(r).buffer(r["width"] / 2)
+            for r in city["roads"]
+            if not r["tunnel"] and not r["raised"]
+        ]
+        + [sh.Point(x, z).buffer(2.5) for x, z, _ in city["bays"]]
+    )
+    entries = list(furniture())
+    assert len(city["courts"]) == len(entries) >= 8
+    for i, (shape, k, a) in enumerate(entries):
+        kind, x, z, axis = city["courts"][i]
+        assert (k, a) == (kind, axis)
+        assert shape.centroid.distance(sh.Point(x, z)) < 0.008
+        assert not len(fixed.query(shape, predicate="intersects")), (kind, x, z)
+        assert all(not shape.intersects(q[0]) for q in entries[:i])

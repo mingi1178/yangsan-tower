@@ -176,6 +176,12 @@ def street_data(d, t):
             continue
         width, lanes, one = dimensions(w)
         source = smoothway(w.shape) if kind.startswith("motorway") else w.shape
+        # Five short courtyard paths end at the residential facade. Stop
+        # their end caps at the outer landing after fitting the actual plans.
+        if w.id in (672628595, 672628596, 672628597):
+            source = sh.LineString([source.interpolate(1.42), *source.coords[1:]])
+        elif w.id in (672628629, 672628630):
+            source = sh.LineString([*source.coords[:-1], source.interpolate(-2.21)])
         if w.id == 490344065:
             # Bend around LH7's eastern spiral ramp. Retain both junctions
             # and the same service-road connection at the inner parking row.

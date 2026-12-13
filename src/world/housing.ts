@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { modernBlock, southernFacilities } from './estate'
+import { smallCourts } from './smallCourts'
 import { districtBlock, neighbourhoodWing } from './slabs'
 import { southGates } from './geumo'
 import { honorsGate } from './honors'
@@ -417,6 +418,7 @@ export function residences(
     else if (b.group === 12 && b.finish) southernFacilities(k, b)
     else if (b.group === 11 && b.finish) residentsHall(k, b)
   }
+  smallCourts(k, data.city.courts)
   honorsGate(k)
   southGates(k)
   g.finish(parent, materials, low)
