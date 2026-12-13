@@ -387,6 +387,21 @@ def profile_links(roads, t):
     ]:
         p, q = roads[i]["points"][a], roads[j]["points"][b]
         p[1] = q[1] = max(p[1], q[1])
+    # Spread the shared abutment elevation across both approaches. Adjusting
+    # just the last vertex left a 0.64 m kink beneath the rear axle of a bus.
+    for i, direction in [
+        (170472136, -1),
+        (1500221270, 1),
+        (1500221269, 1),
+        (305952962, 1),
+    ]:
+        p = np.array(roads[i]["points"])[::direction]
+        s = chain(p[:, [0, 2]])
+        y = p[:, 1]
+        ramp = np.interp(s, [0, 30], [y[0], np.interp(30, s, y)])
+        y[s <= 30] = np.maximum(y, ramp)[s <= 30]
+        roads[i]["points"] = p[::direction].round(3).tolist()
+
     for i, j, a in [
         (37377941, 275739729, 0),
         (468186414, 275739729, -1),
@@ -444,6 +459,31 @@ def profile_links(roads, t):
                 (56 - np.linalg.norm(p[:, [0, 2]] - center, axis=1)) / 24, 0, 1
             )
             roads[i]["points"] = p.round(3).tolist()
+
+    # The mapped footway on the Gangbyeon-ro cantilever wandered between
+    # 4.2 and 7.1 m from the road centre. Maintain a separate clear width on
+    # the outside of the 10.30 m deck and carry both access paths up to it.
+    span = np.array(roads[170472156]["points"])
+    walk = span.copy()
+    walk[:, [0, 2]] += normal(span[:, [0, 2]]) * 6.235
+    walk[:, 1] += 0.12
+    roads[659818714]["points"] = walk.round(3).tolist()
+    for i, end in [(659818712, walk[0]), (659818715, walk[-1])]:
+        a = np.array(roads[i]["points"])
+        s = chain(a[:, [0, 2]])
+        a += (end - a[0]) * np.clip(1 - s / 32, 0, 1)[:, None]
+        roads[i]["points"] = a.round(3).tolist()
+
+    # Blending towards the intersection must not pull a road under
+    # an uphill bank at the outer end of a transition.
+    rd = roads[130211214]
+    p = np.array(rd["points"])
+    q = p[:, [0, 2]]
+    edge = normal(q) * rd["width"] * 0.49
+    top = np.maximum.reduce([t.height(*(q + edge * f).T) for f in (-1, 0, 1)])
+    y = np.maximum(p[:, 1], top + 0.18)
+    p[:, 1] = np.maximum(y, nd.gaussian_filter1d(y, 1.24, mode="nearest"))
+    rd["points"] = p.round(3).tolist()
 
 
 def exclusions(roads, tracks):
@@ -512,7 +552,8 @@ def exclusions(roads, tracks):
             ((374, -319), 23.8),
             ((398.38, -573.11), 10.2),
             ((688.86, -891.83), 10.2),
-            ((-80.99, -623.67), 7.7),
+            ((-80.99, -623.67), 11.2),
+            ((10.61, 663.92), 11.8),
         ]:
             flags[np.linalg.norm(m - pos, axis=1) < radius] &= ~8
         if (flags != 15).any():

@@ -228,8 +228,20 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const commercial = ['beomeo', 'beomgu', 'leaders'].includes(gate.zone)
     const local = lane.id.startsWith('yangju-')
     const sap = lane.id.startsWith('sap')
-    const span = local ? 5.55 : commercial ? 9.74 : sap ? 9.43 : 6.56
-    const centre = local ? 1.36 : commercial ? 0.12 : sap ? 3.112 : -1.64
+    const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
+    const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
+    const span = schoolArm ? 5.83 : bank ? 4.9 : local ? 5.55 : commercial ? 9.74 : sap ? 9.43 : 6.56
+    const centre = schoolArm
+      ? 1.045
+      : bank
+        ? 0.135
+        : local
+          ? 1.36
+          : commercial
+            ? 0.12
+            : sap
+              ? 3.112
+              : -1.64
     mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
     if (gate.zone.startsWith('yangju-') && !local && !sap) {
       const st = gate.zone === 'yangju-station'
@@ -244,20 +256,31 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       for (let k = shift - reach; k < shift + reach - 0.2; k += 0.92)
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
-    const shopping = gate.zone.startsWith('geumo-')
+    const shopping = gate.zone.startsWith('geumo-') || gate.zone === 'into-bank'
+    if (schoolArm || gate.zone === 'into-bank') {
+      const offset = schoolArm ? 2.03 : bank ? 2.44 : 4.72
+      const stripes = bank ? 10 : 12
+      for (let i = 0; i < stripes; i++) {
+        const t = i - (stripes - 1) * 0.5 - offset
+        mark.line(a(2.69, 0.089, t), a(6.17, 0.089, t), 0.475, 0, white)
+      }
+    }
     // The eastbound terminal bay is still tapering at the stop line.
-    const u =
-      gate.id === 'terminal-sapa'
-        ? 10.774
-        : local
-          ? 4.65
-          : gate.zone === 'yangju-station'
-            ? 2.37
-            : shopping
-              ? 2.38
-              : commercial
-                ? 6.086
-                : centre + span / 2 + 0.65
+    const u = bank
+      ? 3.25
+      : schoolArm
+        ? 4.604
+        : gate.id === 'terminal-sapa'
+          ? 10.774
+          : local
+            ? 4.65
+            : gate.zone === 'yangju-station'
+              ? 2.37
+              : shopping
+                ? 2.38
+                : commercial
+                  ? 6.086
+                  : centre + span / 2 + 0.65
     const stand = commercial || shopping || sap || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)

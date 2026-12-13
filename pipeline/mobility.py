@@ -3,13 +3,12 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 """
 
 import numpy as np
-import shapely as sh
 
-from . import buses, fountain, resident, tower_site
+from . import buses, fountain, resident, seoksan_flow, tower_site
+from .lanes import bend, clean, connect, corner, cut, project
 from .profiles import (
     BIKE_ROUTES,
     EAST,
-    GEUMO,
     NORTH,
     RIVER,
     SAPRYANG,
@@ -20,40 +19,6 @@ from .profiles import (
     chain,
     normal,
 )
-
-
-def clean(points):
-    p = np.array(points, dtype=float)
-    return p[np.r_[True, np.diff(chain(p[:, [0, 2]])) > 0.025]]
-
-
-def project(p, anchor):
-    return sh.LineString(p[:, [0, 2]]).project(sh.Point(anchor[0], anchor[-1]))
-
-
-def cut(p, a=None, b=None):
-    s = chain(p[:, [0, 2]])
-    lo = 0 if a is None else (a if np.isscalar(a) else project(p, a))
-    hi = s[-1] if b is None else (b if np.isscalar(b) else project(p, b))
-    assert hi > lo, (a, b)
-    stations = np.r_[lo, s[(s > lo + 0.05) & (s < hi - 0.05)], hi]
-    return np.stack([np.interp(stations, s, c) for c in p.T], axis=1)
-
-
-def connect(*curves):
-    result = [curves[0].copy()]
-    for curve in curves[1:]:
-        a, b = result[-1][-1], curve[0]
-        gap = np.linalg.norm((a - b)[[0, 2]])
-        assert gap < 4, (a, b)
-        result[-1][-1] = (a + b) * 0.5
-        result.append(curve[1:].copy())
-    return clean(np.vstack(result))
-
-
-def bend(a, b, control):
-    t = np.linspace(0, 1, 17)[:, None]
-    return a * (1 - t) ** 2 + 2 * t * (1 - t) * np.array(control) + b * t * t
 
 
 def build_network(d, rows, rail):
@@ -109,6 +74,52 @@ def build_network(d, rows, rail):
         add(key + "2", cut(p, a, b), ids, speed, [key + "3"], label)
         add(key + "3", cut(p, b), ids, speed, [], label)
 
+    def zone(key, moves, phases=(), node=None):
+        items = []
+        for lane, start, span, group in moves:
+            length = lanes[lane]["sM"][-1]
+            pos = (
+                length + start
+                if isinstance(start, (int, float))
+                else project(np.array(lanes[lane]["points"]), start)
+            )
+            assert 0 < pos < length, (lane, pos, length)
+            items.append(
+                {
+                    "id": key + "-" + lane,
+                    "enter": lane,
+                    "exit": lanes[lane]["next"] or [lane],
+                    "sM": round(pos, 3),
+                    "clearM": round(span, 3),
+                    "group": group,
+                    "conflicts": [
+                        key + "-" + other for other, *_, g in moves if g != group
+                    ],
+                }
+            )
+        junctions.append(
+            {
+                "id": key,
+                "node": node,
+                "movements": items,
+                "kind": "signal" if phases else "merge",
+            }
+        )
+        if phases:
+            signals.append(
+                {
+                    "id": key,
+                    "phases": [
+                        {
+                            "seconds": sec,
+                            "allow": [m["id"] for m in items if m["group"] == g],
+                        }
+                        for sec, g in phases
+                    ],
+                }
+            )
+
+    # The two pedestrian crossings flank the T at Yangsanyeok 1-gil.
     # Mainline and loop exits. Access from each expressway direction to
     # Yangsan-daero, and from the arterial back to either expressway direction.
     split(
@@ -182,26 +193,18 @@ def build_network(d, rows, rail):
     # Through corridors. Direction-specific offsets do not change the
     # reference elevation of a bridge or trigger a turn at a projection.
     for prefix, ids, name, side, v, interval in [
-        ("river", RIVER, "강변로", 2.44, 12.2, 8.8),
         ("sap", SAPRYANG, "삽량로", 2.24, 12, 9.7),
         ("over", (170417863, 170417861), "금오로 고가", 2.12, 15.6, 9.7),
     ]:
         for letter, sign in [("a", 1), ("b", -1)]:
-            if prefix == "river" and sign == -1:
-                continue
             key = prefix + letter
             add(key, route(ids, sign * side)[::sign], ids, v, [], name)
             entry(key, interval)
 
-    # Right-hand turns between the east bank of the stream and Geumo 13-gil.
-    # Cut the northbound route before and after the T; the through route and
-    # the neighbourhood branch share an actual vertex at each fork.
+    # The two approaches to the tower share the riverside route with
+    # the Seoksan school loop. Keep the Yangju fork on the north link.
     river = route(RIVER, -2.44)[::-1]
-    turn = project(river, d.nodes[1816054385])
-    before = cut(river, b=turn - 18)
-    after = cut(river, a=turn + 18)
-    add("bank-in", before, RIVER, 11, ["bank-mid", "geumo-s"], "강변로")
-    add("bank-mid", cut(river, turn - 18, turn + 18), RIVER, 11, ["riverb"], "강변로")
+    after = cut(river, a=project(river, d.nodes[1816054385]) + 18)
     # Yangju-ro skirts the school, runs behind the arboretum and leaves
     # the model at the north edge. Only model the two protected right
     # turns at the river, keeping a through lane past both branch points.
@@ -215,36 +218,7 @@ def build_network(d, rows, rail):
     add("bank-n", downstream, RIVER, 12.2, [], "강변로")
     # Illustrative arrivals stay below the combined service rate of
     # the two successive river merges with 9.74 m buses dwelling.
-    entry("bank-in", 11)
-    toward_bank = cut(route((GEUMO,), 4.72), b=chain(point(GEUMO)[:, [0, 2]])[-1] - 16)
-    from_bank = cut(route((-GEUMO,), 4.72), a=16)
-
-    def corner(x, y):
-        # Tangents intersect on the east side of Gangbyeon-ro.
-        u, v = x[-1], y[0]
-        t = x[-1] - x[-2]
-        a, _ = np.linalg.solve(np.column_stack([t, y[1] - v])[[0, 2]], (v - u)[[0, 2]])
-        control = u + t * a
-        control[1] = (u[1] + v[1]) * 0.5
-        return bend(u, v, control)
-
-    add(
-        "geumo-n",
-        connect(toward_bank, corner(toward_bank, after)),
-        (GEUMO, 279969682),
-        8.3,
-        ["riverb"],
-        "금오13길",
-    )
-    add(
-        "geumo-s",
-        connect(corner(before, from_bank), from_bank),
-        (279969682, GEUMO),
-        8.3,
-        [],
-        "금오13길",
-    )
-    entry("geumo-n", 13.2)
+    seoksan_flow.connect_district(d, route, add, entry, zone, river, after)
 
     # Keep through traffic in the inner lane beside deliveries. Both
     # directions are offset from the same resampled axis.
@@ -301,52 +275,6 @@ def build_network(d, rows, rail):
     for key, gap in [("west-in", 7.9), ("east", 7.4), ("yangsan-s", 10.5)]:
         entry(key, gap)
 
-    def zone(key, moves, phases=(), node=None):
-        items = []
-        for lane, start, span, group in moves:
-            length = lanes[lane]["sM"][-1]
-            pos = (
-                length + start
-                if isinstance(start, (int, float))
-                else project(np.array(lanes[lane]["points"]), start)
-            )
-            assert 0 < pos < length, (lane, pos, length)
-            items.append(
-                {
-                    "id": key + "-" + lane,
-                    "enter": lane,
-                    "exit": lanes[lane]["next"] or [lane],
-                    "sM": round(pos, 3),
-                    "clearM": round(span, 3),
-                    "group": group,
-                    "conflicts": [
-                        key + "-" + other for other, *_, g in moves if g != group
-                    ],
-                }
-            )
-        junctions.append(
-            {
-                "id": key,
-                "node": node,
-                "movements": items,
-                "kind": "signal" if phases else "merge",
-            }
-        )
-        if phases:
-            signals.append(
-                {
-                    "id": key,
-                    "phases": [
-                        {
-                            "seconds": sec,
-                            "allow": [m["id"] for m in items if m["group"] == g],
-                        }
-                        for sec, g in phases
-                    ],
-                }
-            )
-
-    # The two pedestrian crossings flank the T at Yangsanyeok 1-gil.
     # Reserve the side-street phase even with only the through lanes active.
     zone(
         "terminal",
@@ -417,17 +345,6 @@ def build_network(d, rows, rail):
             stop = project(np.asarray(lane["points"]), centre) - setback
             moves.append((name, stop - lane["sM"][-1], setback * 2, "through"))
         zone(key, moves, [(seconds, "through"), (63 - seconds, "")], node)
-    for key, node, seconds in [
-        ("geumo-school", 2612431974, 33),
-        ("geumo-market", 4636909623, 46),
-        ("geumo-south", 2612431972, 37),
-    ]:
-        moves = []
-        for name in ("geumo-n", "geumo-s"):
-            lane = lanes[name]
-            stop = project(np.asarray(lane["points"]), d.nodes[node]) - 12.6
-            moves.append((name, stop - lane["sM"][-1], 25.2, "through"))
-        zone(key, moves, [(seconds, "through"), (60 - seconds, "")], node)
     # The school crossing reserves a phase for pedestrians and the
     # unmodelled side street. Other two nodes have through traffic on
     # both axes. Timing is illustrative, not a live traffic signal feed.
@@ -470,9 +387,6 @@ def build_network(d, rows, rail):
         )
     for key, a, b, margin in [
         ("into-school", "bank-school", "yangju-w", 22),
-        # The 36 m through link starts at a fork. A full bus centre must
-        # enter this link before its front can reach the priority line.
-        ("into-bank", "bank-mid", "geumo-n", 22),
         ("ramp-out", "exit-e", "exit-w", 20),
         ("ramp-in", "exit-n", "exit-s", 18),
         ("into-sw", "sw2", "join-w", 23),

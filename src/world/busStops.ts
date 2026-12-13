@@ -16,6 +16,26 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
   const { at } = road
   const { sM, side, offset, bay } = stop
   const wing = r.width / 2
+  const river = bay > 0 && r.id !== sapMain
+  // Edge flags refer to whole source segments. Join the first remaining
+  // pavement on each side, even when those two distances differ by metres.
+  const limit = (direction: number) => {
+    const bit = side < 0 ? 1 : 2
+    const boundary = river ? 18 : 8.31
+    if (r.id === sapMain || !r.edge) return boundary
+    let best = Infinity
+    for (let j = 0; j < r.edge.length; j++) {
+      const flags = r.edge[j]
+      if (!(flags & bit) || (!r.raised && !(flags & 8))) continue
+      const distance = (road.path.s[j + (direction < 0 ? 1 : 0)] - sM) * direction
+      if (distance > 0) best = Math.min(best, distance)
+    }
+    if (best < 6.26 || best > boundary + 7) return boundary
+    return Math.max(river ? 18 : 6.26, best + 0.086)
+  }
+  const left = limit(-1),
+    right = limit(1)
+  const extent = (u: number) => (u < 0 ? left : right)
   const recess = (u: number) => bay * clamp((18 - Math.abs(u)) / 9.88, 0, 1)
   const pad = (u: number, v: number, h = 0) => {
     const width = wing + recess(u)
@@ -23,21 +43,25 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
     // Roll the two ends back down to the adjacent walking surface.
     const p = at(sM + u, side * (width + v), 0)
     const floor = p[1] + 0.212
-    const end = clamp((Math.abs(u) - 5.2) / (bay ? 12.8 : 3.12), 0, 1)
+    const end = clamp((Math.abs(u) - 5.2) / (extent(u) - 5.2), 0, 1)
     const blend = r.raised ? 0 : Math.max(clamp((v - 1.51) / 3.19, 0, 1) * 0.43, end * 0.8)
-    p[1] = lerp(floor, k.height(p[0], p[2]) + 0.159, blend) + h
+    const top = lerp(floor, k.height(p[0], p[2]) + 0.159, blend)
+    p[1] = (r.raised ? floor : lerp(top, p[1] + 0.111, end * end)) + h
     return p
   }
   const back = offset - wing - bay + (stop.post ? 1.07 : 1.203)
   const curb = k.solid
   const sign = wallAt(pad(2.86 * side, offset - bay - wing), pad(-2.86 * side, offset - bay - wing))
   const y = pad(0, offset - bay - wing)[1]
-  const river = bay > 0 && r.id !== sapMain
-  const length = river ? 18 : 8.31
+  const depthAt = (u: number) => {
+    if (r.raised) return lerp(back, 0.27, clamp((Math.abs(u) - 8.3) / (extent(u) - 8.3), 0, 1))
+    const end = clamp((Math.abs(u) - (river ? 8.12 : 5.4)) / (extent(u) - (river ? 8.12 : 5.4)), 0, 1)
+    return lerp(back, 2.535, end)
+  }
   const n = river ? 10 : 6
   for (let j = -n; j < n; j++) {
-    const u = (j * length) / n,
-      v = ((j + 1) * length) / n
+    const u = (j * extent(j)) / n,
+      v = ((j + 1) * extent(j + 1)) / n
     // The two terminal bays already have a shaped sidewalk and approach.
     if (river) {
       const near = (s: number) => at(sM + s, side * (wing - 0.072), 0.021)
@@ -52,8 +76,8 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
       )
     }
     if (r.id !== sapMain) {
-      const depth = river ? Math.max(2.22, back - (bay - recess(u)) * 0.56) : back
-      const next = river ? Math.max(2.22, back - (bay - recess(v)) * 0.56) : back
+      const depth = depthAt(u)
+      const next = depthAt(v)
       const floor = (s: number, t: number) => {
         const q = pad(s, t)
         q[1] = Math.min(q[1] - 0.265, k.height(q[0], q[2]) - 0.17)
@@ -63,8 +87,10 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
       curb.quad(floor(u, 0), pad(u, 0), pad(v, 0), floor(v, 0), 0x80837f)
       curb.quad(floor(u, depth), pad(u, depth), pad(v, next), floor(v, next), 0x91928a)
       curb.beam(pad(u, 0.079, -0.074), pad(v, 0.079, -0.074), 0.206, 0xccccc5, 0.185)
-      k.detail.line(pad(u, 0.493, 0.035), pad(v, 0.493, 0.035), 0.316, 0, amber)
-      k.detail.line(pad(u, 0.75, 0.017), pad(u, depth, 0.017), 0.034, 0, 0x8e8c85)
+      if (Math.min(depth, next) > 0.76) {
+        k.detail.line(pad(u, 0.493, 0.035), pad(v, 0.493, 0.035), 0.316, 0, amber)
+        k.detail.line(pad(u, 0.75, 0.017), pad(u, depth, 0.017), 0.034, 0, 0x8e8c85)
+      }
       if (j === -n || j === n - 1) {
         const end = j === -n ? u : v
         const d = j === -n ? depth : next
@@ -83,6 +109,13 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
         curb.beam(pad(a, back - 0.096, h), pad(b, back - 0.096, h), 0.073, rim)
       curb.beam(pad(a, back - 0.096, -0.155), pad(a, back - 0.096, 1.122), 0.089, dark)
       k.obstacles.add('platform-rail', pad(a, back - 0.092), pad(b, back - 0.092), 0.108, -0.28, 1.12)
+    }
+    // Return the two ends to the bridge parapet, beyond the bus doors.
+    for (const s of [-1, 1]) {
+      const at = (t: number, h = 0) => pad(s * lerp(8.3, extent(s), t), lerp(back - 0.096, 0.166, t), h)
+      for (const h of [0.487, 1.11]) curb.beam(at(0, h), at(1, h * 0.54), 0.073, rim)
+      for (let j = 0; j <= 3; j++) curb.beam(at(j / 3, -0.2), at(j / 3, 1.12 - 0.17 * j), 0.092, dark)
+      k.obstacles.add('platform-rail', at(0), at(1), 0.105, -0.3, 1.12)
     }
     // Connect the rear opening to ground level. At the control centre
     // the west deck sits nearly two metres above the adjoining lane.

@@ -16,12 +16,25 @@ from .streets import road_line
 # Line, path IDs (including connecting arcs), signed-direction platform IDs.
 # Terminal names beyond the model boundary are intentionally not inferred.
 LEGS = (
-    ("8", "rivera", (4629, 4544)),
-    ("8", "bank-in bank-mid riverb bank-school bank-n", (4737, 4630)),
-    ("26", "geumo-n riverb bank-school bank-n", (4546, 4763, 4737, 4630)),
-    ("순환20-1", "bank-in geumo-s", (4764, 4545)),
+    (
+        "8",
+        "rivera bend-in geumo-s seoksan-s estate-turn geumo-exit",
+        (4629, 4544, 4764, 4829, 5167, 4830, 5168),
+    ),
+    ("26", "rivera bend-in geumo-s market-s geumo-exit", (4629, 4544, 4764, 4545)),
+    (
+        "8",
+        "bank-in geumo15-e seoksan-n geumo-n riverb bank-school bank-n",
+        (5169, 5170, 5076, 5171, 5075, 4763, 4737, 4630),
+    ),
+    ("26", "market-n geumo-n riverb bank-school bank-n", (4546, 4763, 4737, 4630)),
+    (
+        "순환20-1",
+        "bank-in bank-approach bend-out geumo-s market-s geumo-exit",
+        (4764, 4545),
+    ),
     ("56", "yangju-w bank-n", (3397, 3398, 3404, 3405)),
-    ("1100", "geumo-n riverb yangju-e", (4546, 4763, 3410, 3411, 3406, 3407)),
+    ("1100", "market-n geumo-n riverb yangju-e", (4546, 4763, 3410, 3411, 3406, 3407)),
     ("1300", "sapa", (4314, 3393)),
     ("1500", "sapb", (3396, 4313)),
     ("10", "sapa", (4419, 4314)),

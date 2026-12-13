@@ -384,9 +384,15 @@ export class Traffic {
       // Commit to a stop before the amber dilemma zone. Re-evaluating
       // only ETA on every frame makes a slowing queue switch from go to
       // stop after the last safe braking point.
-      if (g.state !== 'amber') v.yielding = undefined
+      if (g.state === 'red' || v.yielding !== turn) v.yielding = undefined
       const canStop = distance >= 1.01 + (v.speed * v.speed) / 7.2
-      if (g.state === 'amber' && canStop && g.left < distance / Math.max(1, v.speed) + 0.64)
+      if (
+        g.signal &&
+        g.state !== 'red' &&
+        canStop &&
+        ((g.left < 3.35 && lacksSpace && tail < 7.6) ||
+          (g.state === 'amber' && g.left < distance / Math.max(1, v.speed) + 0.64))
+      )
         v.yielding = turn
       const clearing =
         v.yielding === turn ||

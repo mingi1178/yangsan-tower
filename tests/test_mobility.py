@@ -162,15 +162,26 @@ def test_geumo_shop_frontage():
     signals = [j for j in routes["junctions"] if j["id"].startswith("geumo-")]
     assert len(signals) == 3
     for j in signals:
-        assert {m["enter"] for m in j["movements"]} == {"geumo-n", "geumo-s"}
+        expected = {
+            "geumo-school": {"market-n", "geumo-s", "seoksan-n"},
+            "geumo-market": {"market-n", "market-s"},
+            "geumo-south": {"market-n", "market-s", "geumo15-e", "seoksan-s"},
+        }
+        assert {m["enter"] for m in j["movements"]} == expected[j["id"]]
         for m in j["movements"]:
             stop = lines[m["enter"]].interpolate(m["sM"])
             centre = min(sh.points(GEUMO_SITE["junctions"]), key=stop.distance)
-            assert abs(stop.distance(centre) - np.hypot(12.6, 4.72)) < 0.36
+            arm = m["enter"]
+            offset = 2.03 if arm.startswith(("geumo15-", "seoksan-")) else 4.72
+            distance = 14.7 if arm == "seoksan-s" else 12.6
+            assert abs(stop.distance(centre) - np.hypot(distance, offset)) < 0.36
     # No vehicle is introduced or removed in front of the shops. The
     # branch touches the river road on real right turns at both ends.
     assert paths["geumo-n"]["next"] == ["riverb"]
-    assert paths["bank-in"]["next"] == ["bank-mid", "geumo-s"]
+    assert paths["bank-in"]["next"] == ["bank-approach", "geumo15-e"]
+    assert paths["bank-approach"]["next"] == ["bank-mid", "bend-out"]
+    assert paths["rivera"]["next"] == ["river-s", "bend-in"]
+    assert paths["geumo-s"]["next"] == ["market-s", "seoksan-s"]
     merge = next(j for j in routes["junctions"] if j["id"] == "into-bank")
     assert all(m["sM"] > 6.1 for m in merge["movements"])
     towers = {q["id"]: q for q in city["buildings"]}
@@ -484,4 +495,28 @@ def test_bus_service_sources():
         for c in codes:
             assert line in BIS["stops"][str(c)]["lines"]
     assert {4544, 4737, 3393, 3396} <= visited
-    assert len(visited) == 29
+    assert len(visited) == 38
+
+
+def test_gangbyeon_footway_and_motor_bridge_landings():
+    from pipeline.profiles import chain
+
+    roads = {r["id"]: r for r in city["roads"]}
+    walk = np.array(roads[659818714]["points"])
+    road = np.array(roads[170472156]["points"])
+    offset = np.linalg.norm((walk - road)[:, [0, 2]], axis=1)
+    clear = (roads[659818714]["width"] + roads[170472156]["width"]) / 2
+    assert np.min(offset) > clear and np.max(offset) < clear + 0.15
+    assert np.allclose(walk[:, 1] - road[:, 1], 0.12, atol=0.002)
+    for end, i in [(walk[0], 659818712), (walk[-1], 659818715)]:
+        assert np.linalg.norm(end - roads[i]["points"][0]) < 0.01
+    for i, direction in [
+        (170472136, -1),
+        (1500221270, 1),
+        (1500221269, 1),
+        (305952962, 1),
+    ]:
+        p = np.array(roads[i]["points"])[::direction]
+        s = chain(p[:, [0, 2]])
+        grade = np.diff(p[:, 1]) / np.diff(s)
+        assert max(abs(grade[s[:-1] < 26])) < 0.06, i

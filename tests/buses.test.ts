@@ -17,7 +17,7 @@ const served = new Set(net.buses!.flatMap((s) => s.calls.map((c) => c.id)))
 
 test('service follows the right-hand platform and keeps both ends inside the kerb', () => {
   const sim = new Traffic(net, 0)
-  assert.equal(served.size, 29)
+  assert.equal(served.size, 38)
   let samples = 0,
     minimum = Infinity
   for (const svc of net.buses!) {
