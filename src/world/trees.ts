@@ -238,7 +238,7 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
         z = source[i + 2] / 10
       obj.position.set(x, ground ? ground(x, z) - 0.72 : source[i + 1] / 100 - 0.21, z)
       obj.rotation.y = rand() * TAU
-      if (source[i + 4] === 3) {
+      if (source[i + 4] >= 3) {
         // Pruned street trees share seasonal LODs with the forest. The
         // straight lower trunk belongs to the street furniture batch.
         obj.position.y += 1.965

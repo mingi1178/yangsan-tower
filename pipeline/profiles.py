@@ -84,8 +84,11 @@ WALKS = (
 )
 RIVERSIDE = WALKS + CYCLEWAYS
 GEUMO_SITE = json.loads((SCHEDULES / "geumo-road.json").read_text())
+YANGJU_SITE = json.loads((SCHEDULES / "yangju-road.json").read_text())
+YANGJU = (YANGJU_SITE["west"], YANGJU_SITE["way"])
 GEUMO = GEUMO_SITE["way"]
 OTHER = (
+    *YANGJU,
     GEUMO,
     130211214,
     659444612,
@@ -116,6 +119,8 @@ def dim(i, width, n):
         # Four through lanes plus turn lanes and a painted separator in
         # the commercial section west of the ramps.
         return 22.2, 6
+    if i in YANGJU:
+        return 11.8, 4
     if i == GEUMO:
         return 13.2, 4
     if i in (229543651, 672601505):
@@ -333,6 +338,7 @@ def profile_links(roads, t):
         NORTH,
         SOUTH,
         RIVER,
+        YANGJU,
         SAPRYANG,
         (170417863, 170417861),
         (1500221270, 473814346, 305952962),
@@ -394,6 +400,9 @@ def profile_links(roads, t):
     # Align both marked crossings at the Sapyang-ro crossroads and the two
     # arms meeting Cheongun-ro. Do not apply a planar snap to grade separations.
     for ids, center in [
+        ([YANGJU[0], 170472136], (-80.99, -623.67)),
+        ([YANGJU[1], 130211214], (398.38, -573.11)),
+        ([YANGJU[1], 170472141], (688.86, -891.83)),
         ([GEUMO, 279969682], (-220.4, 602.43)),
         ([130211214, 170472141], (435, -920)),
         (
@@ -474,7 +483,13 @@ def exclusions(roads, tracks):
         if key in (229543651, 672601505):
             centre = (-829.74, 12.09) if key == 229543651 else (-714.71, -97.83)
             flags[np.linalg.norm(m - centre, axis=1) < 16.41] &= ~8
-        for pos, radius in [((435, -920), 23.8), ((374, -319), 23.8)]:
+        for pos, radius in [
+            ((435, -920), 23.8),
+            ((374, -319), 23.8),
+            ((398.38, -573.11), 10.2),
+            ((688.86, -891.83), 10.2),
+            ((-80.99, -623.67), 7.7),
+        ]:
             flags[np.linalg.norm(m - pos, axis=1) < radius] &= ~8
         if (flags != 15).any():
             r["edge"] = flags.tolist()

@@ -8,6 +8,7 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 
 from .civic import site
 
@@ -28,10 +29,30 @@ def parking():
             yield strip, strip
 
 
+PLAY = json.loads(Path("data/overrides/play-sites.json").read_text())
+PADS = {"play": (12, 8), "swing": (8.3, 6.2), "climb": (10.9, 7.9)}
+
+
 def furniture():
+    for place in PLAY:
+        u, v, angle = place["x"], place["z"], place["axis"]
+        kind = place["kind"]
+        if kind in ("round", "shade"):
+            yield (
+                sh.Point(u, v).buffer(8, quad_segs=12),
+                kind,
+                round(float(np.deg2rad(angle)), 6),
+            )
+            continue
+        w, d = PADS[kind]
+        yield (
+            site(u, v, angle)(-w / 2, -d / 2, w, d),
+            kind,
+            round(float(np.deg2rad(angle)), 6),
+        )
     for project, record in yards():
         for kind, u, v in record.get("features", []):
-            w, d = {"play": (12, 8), "pergola": (7, 5), "art": (5.6, 5.6)}[kind]
+            w, d = {**PADS, "pergola": (7, 5), "art": (5.6, 5.6)}[kind]
             yield (
                 project(u - w / 2, v - d / 2, w, d),
                 kind,
@@ -53,7 +74,7 @@ def paths():
             for dims in record.get(group, []):
                 out.append((project(*dims), index))
     for plot, kind, _ in furniture():
-        out.append((plot, 4 if kind == "play" else 2))
+        out.append((plot, 4 if kind in PADS else 2))
     return out
 
 

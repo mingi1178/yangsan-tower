@@ -336,7 +336,17 @@ export class Traffic {
       const blocked =
         g.blockers.some((other) => other.occupants.size > 0) ||
         (!g.signal && this.priority.get(g.zone) !== v)
-      const boxed = gap < turn.exit - front + v.model.length + 3 && (leader?.speed || 0) < 3
+      // Forecast the tail of a queue slowing beyond the intersection.
+      // A binary 3 m/s threshold can close a gate with less than a metre
+      // left to brake when the car ahead decelerates on amber.
+      const tail = leader?.speed ?? Infinity
+      const lacksSpace = gap < turn.exit - front + v.model.length + 3
+      const boxed = lacksSpace && tail < 3.6
+      if (lacksSpace && tail < 6.5)
+        target = Math.min(
+          target,
+          Math.sqrt(5.7 * Math.max(0, distance - 1.05) + (Math.max(0, tail - 3.6) * 1.5) ** 2),
+        )
       const clearing = g.signal && g.left < distance / Math.max(1, v.speed) + 0.28 && g.left < 4.8
       mayEnter = !blocked && !boxed && g.state !== 'red' && !clearing
       if (!mayEnter) {

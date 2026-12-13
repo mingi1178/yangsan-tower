@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, tower_site
-from .profiles import GEUMO_SITE
+from .profiles import GEUMO_SITE, YANGJU_SITE
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -70,7 +70,8 @@ def landscape(d, t, roads, buildings, dest, walks):
             mode = 8
         if k.get("leisure") in ("pitch", "playground"):
             mode = 6 if k.get("sport") else 5
-            pitches.append(w)
+            if k.get("leisure") != "playground":
+                pitches.append(w)
         if k.get("amenity") == "parking" and not k.get("building"):
             mode = 7
             lots.append(w)
@@ -619,21 +620,23 @@ def landscape(d, t, roads, buildings, dest, walks):
         cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
     # Match the tree wells and the rendered paving, in metres along the road.
-    site = GEUMO_SITE
-    street_axis = road_line(next(q for q in roads if q["id"] == site["way"]))
-    stations = np.asarray(site["beds"])
-    centres = sh.get_coordinates(street_axis.interpolate(stations))
-    tangent = sh.get_coordinates(
-        street_axis.interpolate(stations + 1.25)
-    ) - sh.get_coordinates(street_axis.interpolate(stations - 1.25))
-    normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
-    holes = centres + site["offset"] * normal
-    for j, (east, south) in enumerate(holes):
-        clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
-        cx = np.r_[cx[clear], int(east + 1000)]
-        cz = np.r_[cz[clear], int(south + 1000)]
-        sizes = np.r_[sizes[clear], 4.92 + 0.53 * (j % 4)]
-        kind = np.r_[kind[clear], 3]
+    wells = {}
+    for site, flag in [(GEUMO_SITE, 3), (YANGJU_SITE, 4)]:
+        street_axis = road_line(next(q for q in roads if q["id"] == site["way"]))
+        stations = np.asarray(site["beds"] + site.get("school", []))
+        centres = sh.get_coordinates(street_axis.interpolate(stations))
+        tangent = sh.get_coordinates(
+            street_axis.interpolate(stations + 1.25)
+        ) - sh.get_coordinates(street_axis.interpolate(stations - 1.25))
+        normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
+        normal[len(site["beds"]) :] *= -1
+        wells[flag] = centres + site["offset"] * normal
+        for j, (east, south) in enumerate(wells[flag]):
+            clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
+            cx = np.r_[cx[clear], int(east + 1000)]
+            cz = np.r_[cz[clear], int(south + 1000)]
+            sizes = np.r_[sizes[clear], (4.92 if flag == 3 else 6.75) + 0.53 * (j % 4)]
+            kind = np.r_[kind[clear], flag]
     # All passes, including hand-placed courtyard trees, keep a margin
     # around marked stalls, school grounds and paths. Check final cell centres.
     excluded = sh.union_all(
@@ -654,6 +657,9 @@ def landscape(d, t, roads, buildings, dest, walks):
     # the narrow tree-lined park on the opposite side of the embankment.
     field = draw_grid([(d.areas[488845748].shape, 1)], n).astype(bool)
     keep &= ~field[cz, cx]
+    # The grates are set into the paving of the shopping street itself.
+    # The courtyard mask removes random trees, not these surveyed wells.
+    keep |= kind == 4
     meadow = field & (shore > 1.5) & (walkmask == 0) & (street == 0)
     color[meadow] = grass[meadow] * [1.04, 0.98, 0.95]
     growth[meadow] = 0.95
@@ -696,12 +702,13 @@ def landscape(d, t, roads, buildings, dest, walks):
     planted = np.array([cx - 999.5, h[cz, cx], cz - 999.5, sizes, kind]).T
     # The holes use road chainage. Resolve the last sub-metre offset after
     # raster exclusions so each trunk emerges from the centre of its grate.
-    trees = planted[kind == 3]
-    if len(trees):
-        nearest = np.argmin(
-            np.linalg.norm(trees[:, None, [0, 2]] - holes, axis=-1), axis=1
-        )
-        trees[:, [0, 2]] = holes[nearest]
-        trees[:, 1] = t.height(*holes[nearest].T)
-        planted[kind == 3] = trees
+    for flag, holes in wells.items():
+        trees = planted[kind == flag]
+        if len(trees):
+            nearest = np.argmin(
+                np.linalg.norm(trees[:, None, [0, 2]] - holes, axis=-1), axis=1
+            )
+            trees[:, [0, 2]] = holes[nearest]
+            trees[:, 1] = t.height(*holes[nearest].T)
+            planted[kind == flag] = trees
     return planted.round(2), pitches, lots

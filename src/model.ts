@@ -54,7 +54,7 @@ export interface City {
   buildings: Building[]
   roads: Street[]
   bays: Point[]
-  courts: ['play' | 'pergola' | 'art', number, number, number][]
+  courts: ['play' | 'pergola' | 'art' | 'swing' | 'climb' | 'round' | 'shade', number, number, number][]
   yard: [number, number, number, 0 | 1 | 2, 0 | 1][]
   parking: Lot[]
   sports: Lot[]

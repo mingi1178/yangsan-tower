@@ -18,8 +18,8 @@ def test_valley_at_boundary():
         for x, _, z in r["points"][:: len(r["points"]) - 1]:
             if max(abs(x), abs(z)) >= 999:
                 crossings.append((x, z, r["id"]))
-    assert len(crossings) == 32
-    assert {229543651, 672601505, 170472149}.issubset(way for _, _, way in crossings)
+    assert len(crossings) == 33
+    assert {229543651, 672601505, 170472149, 471832255}.issubset(way for _, _, way in crossings)
     for scale, suffix in [(1, ""), (2, "-low")]:
         n = SIZE // scale
         buf = gzip.decompress(Path(f"public/scene/valley{suffix}.bin.gz").read_bytes())

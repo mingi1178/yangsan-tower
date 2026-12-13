@@ -16,6 +16,7 @@ from .profiles import (
     SOUTH,
     WALKS,
     WEST,
+    YANGJU,
     chain,
     normal,
 )
@@ -201,7 +202,17 @@ def build_network(d, rows, rail):
     after = cut(river, a=turn + 18)
     add("bank-in", before, RIVER, 11, ["bank-mid", "geumo-s"], "강변로")
     add("bank-mid", cut(river, turn - 18, turn + 18), RIVER, 11, ["riverb"], "강변로")
-    add("riverb", after, RIVER, 12.2, [], "강변로")
+    # Yangju-ro skirts the school, runs behind the arboretum and leaves
+    # the model at the north edge. Only model the two protected right
+    # turns at the river, keeping a through lane past both branch points.
+    fork = project(after, d.nodes[2379980585])
+    northbound = cut(after, b=fork - 19)
+    downstream = cut(after, a=fork + 19)
+    add("riverb", northbound, RIVER, 12.2, ["bank-school", "yangju-e"], "강변로")
+    add(
+        "bank-school", cut(after, fork - 19, fork + 19), RIVER, 11, ["bank-n"], "강변로"
+    )
+    add("bank-n", downstream, RIVER, 12.2, [], "강변로")
     entry("bank-in", 7.5)
     toward_bank = cut(route((GEUMO,), 4.72), b=chain(point(GEUMO)[:, [0, 2]])[-1] - 16)
     from_bank = cut(route((-GEUMO,), 4.72), a=16)
@@ -232,6 +243,28 @@ def build_network(d, rows, rail):
         "금오13길",
     )
     entry("geumo-n", 8.4)
+
+    # Keep through traffic in the inner lane beside deliveries. Both
+    # directions are offset from the same resampled axis.
+    outward = cut(route(YANGJU, 1.64), a=18)
+    inward = cut(route(YANGJU, -1.64), a=18)[::-1]
+    add(
+        "yangju-e",
+        connect(corner(northbound, outward), outward),
+        (RIVER[0], *YANGJU),
+        8.1,
+        [],
+        "양주로 동행",
+    )
+    add(
+        "yangju-w",
+        connect(inward, corner(inward, downstream)),
+        (*YANGJU, RIVER[0]),
+        8.1,
+        ["bank-n"],
+        "양주로 서행",
+    )
+    entry("yangju-w", 9.5)
 
     # The Y junction has two through movements and a right turn in each
     # direction. No U-turn or shortcut between unconnected ways is inferred.
@@ -374,7 +407,34 @@ def build_network(d, rows, rail):
             stop = project(np.asarray(lane["points"]), d.nodes[node]) - 12.6
             moves.append((name, stop - lane["sM"][-1], 25.2, "through"))
         zone(key, moves, [(seconds, "through"), (60 - seconds, "")], node)
+    # The school crossing reserves a phase for pedestrians and the
+    # unmodelled side street. Other two nodes have through traffic on
+    # both axes. Timing is illustrative, not a live traffic signal feed.
+    for key, node, inset, cross, seconds in [
+        ("yangju-school", 4658728030, 15.2, (), 39),
+        ("yangju-station", 2379980583, 16.9, ("yangsan-s", "yangsan-n"), 26),
+        ("yangju-sap", 1435048752, 16.5, ("sapa", "sapb"), 26),
+    ]:
+        moves = []
+        for name in ("yangju-w", "yangju-e", *cross):
+            lane = lanes[name]
+            stop = project(np.asarray(lane["points"]), d.nodes[node]) - inset
+            moves.append(
+                (
+                    name,
+                    stop - lane["sM"][-1],
+                    2 * inset,
+                    "local" if name.startswith("yangju-") else "cross",
+                )
+            )
+        zone(
+            key,
+            moves,
+            [(seconds, "local"), (5, ""), (51 - seconds, "cross"), (5, "")],
+            node,
+        )
     for key, a, b, margin in [
+        ("into-school", "bank-school", "yangju-w", 22),
         # The 36 m through link starts at a fork. A full bus centre must
         # enter this link before its front can reach the priority line.
         ("into-bank", "bank-mid", "geumo-n", 22),

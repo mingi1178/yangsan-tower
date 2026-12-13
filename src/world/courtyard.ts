@@ -3,6 +3,7 @@ import type { Data, Point } from '../model'
 import { Batch, local } from './batch'
 import type { Obstacles } from './collision'
 import { geumoAxis } from './geumo'
+import { pharmacyBikes } from './yangjuRoad'
 import { parkedCycles } from './parkedCycles'
 
 type Place = (p: Point, yaw: number) => void
@@ -268,6 +269,8 @@ export function courtyard(
   lamp(at(240.15, -649.84), yaw, 1, 0.79, 4.14)
   yaw += Math.PI / 2
   rack(-646.61, -257.89, 2)
+  const street = data.city.roads.find((r) => r.id === 130211214)
+  if (street) pharmacyBikes(street, data.height, park, obs, slots)
   const bikes = parkedCycles(slots, low, 'courtyard-bicycles')
   parent.add(bikes)
 }

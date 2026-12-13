@@ -93,7 +93,7 @@ export function civilOffice(k: Kit, b: Building) {
 }
 
 type Banner = [string, string, string?]
-type Shop = { base: number; ground: Banner[]; upper: Banner[] }
+export type Shop = { base: number; ground: Banner[]; upper: Banner[] }
 export const geumoShops: Record<string, Shop> = {
   seoksan: {
     base: 0x8b8e91,
@@ -259,7 +259,7 @@ const sides: Banner[] = [
   ['던킨', '#f6ede4', '#bb344e'],
   ['담 꾹', '#5a4137'],
 ]
-function streetFacade(
+export function streetFacade(
   k: Kit,
   f: Wall,
   top: number,
@@ -267,6 +267,7 @@ function streetFacade(
   levels: number,
   signs: Banner[],
   corner: boolean,
+  repeatSign = true,
 ) {
   const { w, mid } = f,
     y = k.base(f)
@@ -336,7 +337,7 @@ function streetFacade(
     const size = corner ? w - 0.41 : Math.min(11.6, w - 0.825)
     const x = corner ? mid : j % 2 === 0 ? w - size * 0.5 - 0.485 : 0.485 + size * 0.5
     board(k, f, name, x - size / 2, x + size / 2, cap - 1.177, 1.131)
-    if (!corner && w > 20) {
+    if (!corner && w > 20 && repeatSign) {
       const a = j % 2 === 0 ? 0.412 : w - 7.762
       board(k, f, profile.upper[j % profile.upper.length], a, a + 7.05, cap - 1.047, 0.926)
     }

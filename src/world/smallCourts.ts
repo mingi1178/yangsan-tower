@@ -1,12 +1,21 @@
 import type { City, Point } from '../model'
 import { local, TAU } from './batch'
 import { wallAt, type Kit } from './buildingKit'
+import { compactPlay, roundPlay } from './playgrounds'
 import { playSet } from './playSet'
 
 /** Shared site plan with the terrain mask. At the edge of a sloping estate
  * follow the sampled ground under each leg, but keep the decking level. */
 export function smallCourts(k: Kit, sites: City['courts']) {
   for (const [kind, x, z, axis] of sites) {
+    if (kind === 'shade' || kind === 'round') {
+      roundPlay(k, x, z, axis, kind === 'shade')
+      continue
+    }
+    if (kind === 'swing' || kind === 'climb') {
+      compactPlay(k, x, z, axis, kind)
+      continue
+    }
     const h = k.height(x, z)
     const floor = (u: number, v: number): Point => {
       const q = local(x, h, z, axis, u, v)

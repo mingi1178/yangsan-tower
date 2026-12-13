@@ -1,6 +1,7 @@
 import * as T from 'three'
 import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
+import { yangju, paintYangju } from './yangjuRoad'
 import { geumoStreet, paintGeumo } from './geumoRoad'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
 import { rampId } from './memorial'
@@ -305,6 +306,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
     if (driveMarkings[r.id]) paintDrive(paint, p, height, w, driveMarkings[r.id])
     if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)
+    if (r.id === yangju) {
+      paintYangju(paint, road, r)
+      continue
+    }
     if (r.id === geumoStreet) {
       paintGeumo(paint, rails, r, obstacles)
       continue

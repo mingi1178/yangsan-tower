@@ -289,3 +289,10 @@
 ## 14다 남양산2길 60
 
 [장례식장 곁 창고](verification/m4-nb-depot.webp)의 파란색 남동측 지붕은 흰색 인접부와 마당을 공유한다. [남양산2길 60](https://www.openstreetmap.org/way/940706914) 창고시설의 지번 석산리 1439-6에 지상 2층 높이 8 m인 표제부 `1264117459`가 한 건이라 두 부분을 [동일한 시설](../data/overrides/14-nambu.json)로 해석했다. 종전 상업 5층을 제거했다. 항공의 지붕 경계와 색, 높이까지만 반영했고 창·주 출입구는 추정이다.
+
+## 14라 양주로 상가와 보호구역
+
+- [다섯 동](verification/m4-yj-shops.webp)에 [수치지형도 윤곽](https://www.data.go.kr/data/15125047/fileData.do), [표제부](../data/README.md#건축물대장), [상가정보](https://www.data.go.kr/data/15083033/fileData.do)를 대응시켰다. [양우빌딩](verification/m4-yj-woo.webp)과 [한울빌딩](verification/m4-yj-hanul.webp)은 각 5층, [네오월드빌딩](verification/m4-yj-pizza.webp)은 4층이다. [피자스쿨 사진](https://www.linktoplace.com/?action=view&no=14481)과 [현장 사진](https://bizno.net/article/6218524392)에서 확인되는 외형과 색을 참고했다. 건물별 업종을 대조했고, 모든 매장의 층·순서·영업 상태를 입증하지는 못한다.
+- 양주로 44 [롯데슈퍼](verification/m4-yj-super.webp) 2층 6.3 m. 처음에는 [상가 반대편](verification/m4-south-yj-line.webp)에 정면을 배치했다. 항공영상의 황색 횡단보도, 101동 옆 유치원과 배송차를 맞춰 보니 사진 방향은 [북쪽 양주로에서 서쪽으로](verification/m4-winter-yj-line.webp)였다. 정면을 돌리고 [남쪽 골목](https://www.openstreetmap.org/way/471714701)은 두 차로로 유지했다. [피닉스빌딩 동면](verification/m4-yj-bread.webp)은 [다원온누리약국 사진](https://bizno.net/article/7381101167)과 맞춰 빵집과 약국을 나란히 두고 양산역로 쪽에 자전거 보관대를 배치했다. [모서리 주간](verification/m4-yj-corner.webp) · [야간](verification/m4-night-yj-corner.webp).
+- [양주로](https://www.openstreetmap.org/way/471832255)의 왕복 네 차로와 보호구역은 거리 사진을 기준으로 모델링했다. [흰 울타리와 배송차](verification/m4-yj-line.webp), [반대편 적색 포장](verification/m4-yj-street.webp), [야간](verification/m4-night-yj-line.webp). 구간 외부로 이어지는 차로 수와 총폭 11.8 m, 가로수 21그루와 적색 포장 범위, 정차 위치와 신호 주기는 추정이다.
+- 차로 중심을 따라 강변로에서 우회전해 북쪽 경계로 이어지고 반대쪽도 우회전으로 합류한다. 직진 차로 2방향, 구간 신호 3곳, 합류 1곳을 연결했다. 청운로에서 출구 정체가 확정된 뒤 급제동하던 경우를 찾아 앞차가 느려질 때부터 제한 속도를 낮췄다. [10분 모의 주행](verification/m4-yangju-traffic.json)에서 신호·합류 2,405회, 차체 대조 1,932,053회, 접촉·급정지·신호 위반 0건이다. 최장 주행이 3.72 km로 늘어 유입 중단 후 대기열 해소까지 별도로 535초가 걸렸다.

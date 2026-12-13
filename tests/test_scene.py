@@ -1027,3 +1027,21 @@ def test_nambu_park():
         assert not sh.contains_xy(
             ground.buffer(-0.07), trees[:, 0] * 0.1, trees[:, 2] * 0.1
         ).any()
+
+
+def test_mapped_playgrounds():
+    from pipeline.geo import District
+    from pipeline.quarters import PLAY, furniture
+
+    d = District()
+    mapped = {
+        a.id
+        for a in d.areas.values()
+        if a.tags.get("leisure") == "playground"
+        and a.shape.intersects(sh.box(-1000, -1000, 1000, 1000))
+    }
+    assert {p["way"] for p in PLAY} == mapped
+    assert len(PLAY) == len(mapped) == 5
+    for p, (shape, kind, _) in zip(PLAY, furniture(), strict=False):
+        assert kind == p["kind"]
+        assert shape.intersection(d.areas[p["way"]].shape).area > 0.985 * shape.area

@@ -78,7 +78,7 @@ def test_two_level_crossings():
         ("track-A", "west-out", 8.6),
         ("track-B", "east", 8.6),
         ("sapa", "rivera", 6.5),
-        ("sapb", "riverb", 6.5),
+        ("sapb", "bank-n", 6.5),
         ("overa", "track-A", 10),
         ("overb", "track-B", 10),
     ]:
@@ -184,3 +184,67 @@ def test_geumo_shop_frontage():
         assert h - 0.45 < b["h"] - b["base"] - 0.85 < h + 1
     door = sh.Point(98.4, 642.86)
     assert all(door.distance(sh.Point(x, z)) > 3.8 for x, z, _ in city["bays"])
+
+
+def test_yangju_school_frontage():
+    from pipeline.geo import District
+    from pipeline.profiles import YANGJU_SITE as site
+    from pipeline.streets import road_line
+
+    roads = {r["id"]: r for r in city["roads"]}
+    way = roads[site["way"]]
+    axis = road_line(way)
+    assert way["lanes"] == 4 and way["width"] == 11.8
+    back = roads[471714701]
+    assert (back["lanes"], back["width"]) == (2, 6.2)
+    assert paths["yangju-w"]["next"] == paths["bank-school"]["next"] == ["bank-n"]
+    assert paths["riverb"]["next"] == ["bank-school", "yangju-e"]
+    assert abs(lines["yangju-w"].coords[0][1] + 1000) < 1
+    assert abs(lines["yangju-e"].coords[-1][1] + 1000) < 1
+    for b in city["buildings"]:
+        if b["id"] in {"488850003", "490248912", "660880404", "488805178", "488805175"}:
+            assert b["method"] == "register"
+            assert 13.75 < sh.Polygon(b["rings"][0]).distance(axis) < 15.61
+
+    def offset(s, t):
+        p = np.array(axis.interpolate(s).coords[0])
+        a, b = np.subtract(
+            axis.interpolate(s + 1.25).coords[0], axis.interpolate(s - 1.25).coords[0]
+        )
+        return sh.Point(p + np.array([-b, a]) * t / np.hypot(a, b))
+
+    trees = np.frombuffer(
+        gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    street = sh.points(trees[trees[:, 4] == 4][:, [0, 2]] * 0.1)
+    assert len(street) == len(site["beds"]) + len(site["school"])
+    for key, sign in [("beds", 1), ("school", -1)]:
+        for s in site[key]:
+            assert (
+                np.sum(sh.distance(street, offset(s, sign * site["offset"])) < 0.09)
+                == 1
+            )
+            assert min(abs(n - s) for n in site["crossings"]) > 3.02
+    # The moving lane accommodates a 2.47 m bus. Check all three loading
+    # positions against the simulated lane, the kerb and zebra bars.
+    for s, kind, _ in site["stops"]:
+        half = (1.83, 1.92, 2.19)[kind] / 2
+        end = (4.58, 4.76, 6.54)[kind] / 2
+        body = sh.LineString(
+            [offset(s - end, site["stopOffset"]), offset(s + end, site["stopOffset"])]
+        )
+        assert body.distance(lines["yangju-e"]) > half + 1.235 + 0.32
+        assert site["stopOffset"] + half < way["width"] / 2
+        assert min(abs(s - k) for k in site["crossings"]) > end + 2.04
+    d = District()
+    nodes = [j for j in routes["junctions"] if j["id"].startswith("yangju-")]
+    assert len(nodes) == 3
+    for j, s in zip(nodes, site["corners"], strict=True):
+        center = sh.Point(d.nodes[j["node"]])
+        assert abs(axis.project(center) - s) < 0.12
+        for m in j["movements"]:
+            stop = lines[m["enter"]].interpolate(m["sM"])
+            assert (
+                abs(m["clearM"] / 2 + m["sM"] - lines[m["enter"]].project(center))
+                < 0.03
+            )

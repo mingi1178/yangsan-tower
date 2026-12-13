@@ -386,6 +386,25 @@ function buildBody(kind: number, near: boolean) {
       box(2.23, 1.923, 0, 2.025, 0.85, 2.07, glass, 2)
       box(2.23, 2.398, 0, 1.98, 0.131, 2.09, 0xe6e9e9)
       box(2.06, 2.6, 0, 1.366, 0.29, 1.9, 0xdfe2dc)
+      if (near) {
+        // Recessed grille, mirrors and the framed cargo doors.
+        box(l - 0.005, 1.221, 0, 0.046, 0.31, 1.377, 0x222c33)
+        for (const y of [1.122, 1.241, 1.352]) box(l + 0.029, y, 0, 0.034, 0.026, 1.398, chrome)
+        box(l + 0.021, 0.737, 0, 0.116, 0.297, 1.048, 0x5e6769)
+        box(l + 0.049, 0.394, 0, 0.178, 0.111, 2.094, 0x43494b)
+        box(-l - 0.05, 0.366, 0, 0.179, 0.113, 2.065, chrome)
+        for (const side of [-1, 1]) {
+          for (const y of [0.918, 1.929, 2.936])
+            box(-l - 0.064, y, 0.953 * side, 0.057, 0.073, 0.219, chrome)
+          box(-l - 0.054, 1.433, side * 0.489, 0.067, 0.051, 0.426, chrome)
+          box(-l - 0.07, 1.441, side * 0.347, 0.038, 0.065, 0.163, dark)
+          box(-l - 0.045, 0.881, side * 0.534, 0.063, 0.079, 0.88, 0xe4ac38)
+          box(-l - 0.043, 2.989, side * 0.911, 0.041, 0.062, 0.177, 0xd33221, 4)
+          box(2.79, 1.897, side * 1.093, 0.046, 0.072, 0.221, 0x2a373c)
+          box(2.16, 1.487, side * 1.041, 1.205, 0.039, 0.025, 0x49545a)
+          box(1.697, 1.307, side * 1.035, 0.19, 0.056, 0.029, 0x373c3b)
+        }
+      }
       for (const s of [-1, 1]) {
         box(-l, 0.97, s * 0.529, 0.041, 0.068, 0.91, chrome)
         box(-l, 1.941, s * 0.657, 0.059, 2.081, 0.06, 0x53636b)
@@ -513,7 +532,7 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
     `,
       )
   }
-  const max = 384,
+  const max = 512,
     groups = Array.from({ length: 8 }, (_, i) => {
       const g = buildBody(i % 4, i >= 4)
       const stop = new T.InstancedBufferAttribute(new Float32Array(max), 1)

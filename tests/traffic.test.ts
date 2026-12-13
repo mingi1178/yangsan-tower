@@ -85,7 +85,14 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
     frame++
   }
   const snapshot = structuredClone(t.audit)
-  for (let n = 0; n < 9000 && t.active.length; n++) t.tick(STEP, false)
+  // The longest route is 3.72 km and now includes a 30 km/h school
+  // stretch with three new lights. Measure the drain instead of assuming
+  // all vehicles have gone after the old 450 s allowance.
+  let drain = 0
+  while (drain < 600 / STEP && t.active.length) {
+    t.tick(STEP, false)
+    drain++
+  }
   for (const g of t.gates.values()) if (g.occupants.size) ledger.add(g.id)
   const report = {
     seed: 42,
@@ -100,6 +107,7 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
     ledgerErrors: [...ledger],
     contacts: Object.fromEntries(crash),
     hardBrakeLanes: heavyBraking,
+    drainSeconds: +(drain * STEP).toFixed(2),
     remainingAfterDrain: t.active.length,
   }
   console.log(JSON.stringify(report).slice(0, 1500))

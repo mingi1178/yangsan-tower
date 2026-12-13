@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, ink, random } from './batch'
+import { deliveries, yangju } from './yangjuRoad'
 import { memorialSpots } from './memorial'
 import { sportsSpots } from './sportsSpots'
 import { entryFrame, towerSite } from './towerSite'
@@ -163,6 +164,8 @@ export function parkingFleet(
         x,
         z,
       })
+  const shopping = data.city.roads.find((r) => r.id === yangju)
+  if (shopping) spots.push(...deliveries(shopping))
   const hall = data.city.buildings.find((b) => b.finish?.style === 'memorial')
   if (hall)
     for (const { x, y, z, colour, angle } of memorialSpots(hall))
