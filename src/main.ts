@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { status } from './ui/status'
+import { orbitPivot } from './view/pivot'
 import { followPicker } from './view/pick'
 import { Repaint } from './view/repaint'
 import { loadData } from './model'
 import { riverReflection } from './world/reflection'
 import { Environment } from './world/environment'
+import { streetscape } from './world/detail'
 import { buildWorld } from './world'
 import { Cameras, reduced } from './view/camera'
 import { Explorer } from './view/explore'
@@ -60,8 +62,27 @@ async function start() {
   note('지형과 건물 구성 중')
   await frame()
   const low = innerWidth < 740 || matchMedia('(pointer:coarse)').matches
+  const info = gpu.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    info &&
+    /SwiftShader|llvmpipe|software renderer/i.test(gpu.getParameter(info.UNMASKED_RENDERER_WEBGL))
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  const constrained = !!software || (low && memory !== undefined && memory <= 4)
   const world = buildWorld(data, low)
   const c = new Cameras(data)
+  const sceneDetail = streetscape(world.scene, c)
+  c.findPivot = orbitPivot(world, c)
+  let invalid = false
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    if (gl.isContextLost() || invalid) return
+    invalid = true
+    console.error(
+      'WebGL',
+      gl.getProgramInfoLog(program),
+      gl.getShaderInfoLog(vertex),
+      gl.getShaderInfoLog(fragment),
+    )
+  }
   renderer.localClippingEnabled = true
   world.sim.paused = reduced()
   const explorer = new Explorer(c, world)
@@ -77,13 +98,8 @@ async function start() {
         if (c.preset !== 'tower' && c.pick(x, y, [world.landmark.group])) explorer.select('tower')
         return
       }
-      const hit = c.pick(x, y, [
-        data.tower,
-        world.buildings,
-        data.terrain,
-        world.scene.getObjectByName('rivers')!,
-      ])
-      if (hit) c.focus(hit.point)
+      const pivot = c.findPivot?.(x, y)
+      if (pivot) c.focus(pivot)
     },
     picker.capture,
   )
@@ -111,6 +127,8 @@ async function start() {
   }
   const setQuality = (enabled: boolean) => {
     lite = enabled
+    el('#lite').setAttribute('aria-checked', String(lite))
+    renderer.shadowMap.enabled = !(software && lite)
     const shadow = world.sun.shadow
     shadow.mapSize.setScalar(lite ? 1024 : low ? 2048 : 4096)
     shadow.map?.dispose()
@@ -125,10 +143,11 @@ async function start() {
       explorer.notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.'),
     )
   })
-  resize()
-  window.addEventListener('resize', resize)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFShadowMap
+  if (constrained) setQuality(true)
+  else resize()
+  window.addEventListener('resize', resize)
+  renderer.shadowMap.type = constrained ? T.BasicShadowMap : T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   let last = performance.now(),
@@ -158,6 +177,7 @@ async function start() {
       syncDay()
       syncStatus()
       world.tiles.update(c.active, c.state.center, c.state.width)
+      if (sceneDetail(lite)) renderer.shadowMap.needsUpdate = true
       const moving =
         (!world.sim.paused && !!world.traffic.lanes.size) ||
         day.running ||
@@ -183,6 +203,12 @@ async function start() {
       world.fleet.update(world.sim.alpha, c.active, c.state.center, c.state.width)
       reflections.update(now, lite)
       renderer.render(world.scene, c.active)
+      if (!renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = false
+      if (gpu.isContextLost() || lost) return
+      if (invalid) {
+        cancelAnimationFrame(frameID)
+        return fallback('그래픽 장치에서 장면을 그리지 못했습니다. 다시 시도해 주세요.')
+      }
       if (!ready) {
         ready = true
         el('#spinner').hidden = true
@@ -193,6 +219,8 @@ async function start() {
   }
   resume = () => {
     cancelAnimationFrame(frameID)
+    invalid = false
+    if (low && !lite) setQuality(true)
     controls.reset()
     resetClock()
     day.invalidate()
@@ -203,7 +231,7 @@ async function start() {
     frameID = requestAnimationFrame((now) => {
       try {
         draw(now)
-        if (!lost) recover()
+        if (!lost && !invalid && !gpu.isContextLost()) recover()
       } catch (error) {
         console.error(error)
         cancelAnimationFrame(frameID)

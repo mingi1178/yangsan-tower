@@ -24,9 +24,10 @@ const button = (selector) => document.querySelector(selector).click()
 window.addEventListener('error', (e) => {
   if (e.message) result.errors.push(e.message)
 })
+document.addEventListener('webglcontextlost', () => result.errors.push('GL context lost'), true)
 async function main() {
   await send('opening')
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 850; i++) {
     if (document.body.dataset.ready === 'true') break
     if (document.body.hasAttribute('data-failed'))
       throw new Error(document.querySelector('#error').innerText)
@@ -47,6 +48,10 @@ async function main() {
     button('#lite')
     button('#sky-close')
   }
+  const sample = document.createElement('canvas')
+  sample.width = 64
+  sample.height = 48
+  const context = sample.getContext('2d', { willReadFrequently: true })
   await send('ready')
   const hold = Number(options.get('hold') || 320)
   for (const label of (
@@ -79,7 +84,24 @@ async function main() {
     } while (performance.now() - start < hold)
     ts.sort((a, b) => a - b)
     const q = (f) => Math.round((ts[Math.floor((ts.length - 1) * f)] || 0) * 10) / 10
+    // Inspect the actual frame. A live HUD and a ready bit can outlast a lost GPU.
+    r.render(w.scene, c.active)
+    context.clearRect(0, 0, 64, 48)
+    context.drawImage(r.domElement, 0, 0, 64, 48)
+    const rgba = context.getImageData(0, 0, 64, 48).data
+    const tones = new Set()
+    let occupied = 0
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i + 3] < 8) continue
+      tones.add(rgba[i] + 256 * rgba[i + 1] + 65536 * rgba[i + 2])
+      occupied++
+    }
+    const error = gl.getError()
+    if (error || gl.isContextLost() || occupied < 48 || tones.size < 16)
+      throw Error('Invalid WebGL frame ' + label + ': ' + [error, occupied, tones.size])
     result.cases[label] = {
+      occupied,
+      tones: tones.size,
       mode: e.mode,
       frames: ts.length,
       p50: q(0.5),

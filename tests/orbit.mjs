@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { launch, open, shot } from './browser.mjs'
+
+const b = await launch()
+try {
+  const { page: p, errors } = await open(b, 1440, 900, false, { reducedMotion: 'reduce' })
+  const before = process.env.BEFORE === '1'
+  const prefix = before ? 'old-near-' : 'near-'
+  for (const target of ['court', 'crown', 'car']) {
+    const orig = await p.evaluate((target) => {
+      const { c, world: w } = ys
+      c.go('tower', true)
+      const a = c.state
+      a.width = 630
+      let pt = a.center.clone()
+      if (target === 'court') pt = w.plant.entry.localToWorld(pt.set(-0.25, 1.3, 20.8))
+      else if (target === 'car') {
+        const v = w.traffic.choices()[0].car
+        pt.fromArray(v.at(v.sample(w.sim.alpha)))
+        pt.y += 0.84
+      } else pt.set(0, 116, 0)
+      a.center.set(pt.x, target === 'crown' ? 0 : 116, pt.z)
+      a.pitch = ((target === 'car' ? 50 : target === 'court' ? 25 : 22) * Math.PI) / 180
+      a.yaw = ((target === 'court' ? 52.3 : 245) * Math.PI) / 180
+      c.apply()
+      const q = pt.clone().project(c.ortho)
+      c.pan((-q.x * c.w) / 2, (q.y * c.h) / 2)
+      c.zoom((target === 'crown' ? 58 : target === 'court' ? 43 : 38) / a.width)
+      window.trackPoint = pt
+      return [a.center.distanceTo(pt), pt.toArray()]
+    }, target)
+    await p.waitForTimeout(245)
+    await shot(p, target + '-start', prefix)
+    const read = () =>
+      p.evaluate(() => {
+        const { c } = ys
+        const spot = window.trackPoint.clone().project(c.ortho)
+        return [
+          c.state.center.distanceTo(window.trackPoint),
+          Math.hypot((spot.x * c.w) / 2, (spot.y * c.h) / 2),
+          c.state.yaw,
+          c.state.width,
+        ]
+      })
+    const first = await read()
+    await p.mouse.move(534, 442)
+    await p.mouse.down()
+    await p.mouse.move(594, 442, { steps: 10 })
+    await p.mouse.up()
+    const after = await read()
+    await shot(p, target + '-orbit', prefix)
+    console.log(
+      target,
+      JSON.stringify({ orig, first, after, deg: ((after[2] - first[2]) * 180) / Math.PI }),
+    )
+    if (!before) {
+      assert.ok(first[1] < 0.02)
+      assert.ok(after[1] < 2)
+      assert.ok(after[2] > first[2] && after[2] - first[2] < 0.25)
+      assert.equal(after[3], first[3])
+    }
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await b.close()
+}

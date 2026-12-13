@@ -1,6 +1,6 @@
 /** Local-only QA host for the Vite test build. No instrumentation is shipped in dist. */
 import { createServer } from 'node:http'
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { resolve, extname, sep } from 'node:path'
 const port = Number(process.env.PORT || 5189)
@@ -24,7 +24,12 @@ const server = createServer(async (req, res) => {
   if (!['127.0.0.1', 'localhost', '10.0.2.2'].includes(host?.split(':')[0]))
     return res.writeHead(400).end()
   const url = new URL(req.url, 'http://' + host)
-  const path = decodeURIComponent(url.pathname)
+  let path
+  try {
+    path = decodeURIComponent(url.pathname)
+  } catch {
+    return res.writeHead(400).end()
+  }
   if (req.method === 'POST' && path === '/__report') {
     if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
       return res.writeHead(403).end()
@@ -54,9 +59,12 @@ const server = createServer(async (req, res) => {
     const zipped =
       /^(html|css|js|mjs|json|glb|svg)$/.test(ext) && req.headers['accept-encoding']?.includes('gzip')
     const key = path + '-' + zipped
-    let bytes = cache.get(key)
+    const source = path === '/probe.mjs' ? 'tests/probe.mjs' : file
+    const { mtimeMs } = await stat(source)
+    const prior = cache.get(key)
+    let bytes = prior?.mtimeMs === mtimeMs ? prior.bytes : null
     if (!bytes) {
-      bytes = await readFile(path === '/probe.mjs' ? 'tests/probe.mjs' : file)
+      bytes = await readFile(source)
       if (probe)
         bytes = Buffer.from(
           bytes
@@ -64,7 +72,7 @@ const server = createServer(async (req, res) => {
             .replace('</body>', '<script type="module" src="/probe.mjs"></script></body>'),
         )
       if (zipped) bytes = gzipSync(bytes, { level: 7 })
-      if (!probe && path !== '/probe.mjs') cache.set(key, bytes)
+      if (!probe && path !== '/probe.mjs') cache.set(key, { bytes, mtimeMs })
     }
     const headers = {
       'Content-Type': types[ext] ?? 'application/octet-stream',

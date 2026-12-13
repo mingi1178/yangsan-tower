@@ -22,6 +22,16 @@ export class Cameras {
   ray = new T.Raycaster()
   drag = false
   custom = false
+  findPivot?: (x: number, y: number) => T.Vector3 | undefined
+  private pendingDepth = -1
+  private settleDepth() {
+    if (this.pendingDepth < 0 || this.active !== this.ortho) return
+    this.pendingDepth = -1
+    const p = this.findPivot?.(this.w / 2, this.h / 2)
+    if (!p || Math.max(Math.abs(p.x), Math.abs(p.z)) > 1000) return
+    this.state.center.copy(p)
+    this.apply()
+  }
   tween?: { from: Pose; to: Pose; elapsed: number; duration: number }
   constructor(public data: Data) {
     this.views = data.views
@@ -89,6 +99,7 @@ export class Cameras {
     return { center, yaw, pitch, width }
   }
   go(id: string, instant = false) {
+    this.pendingDepth = -1
     this.preset = id
     this.custom = false
     this.fly(this.makePose(this.getPreset(id)), instant)
@@ -101,6 +112,10 @@ export class Cameras {
     } else this.tween = { from: copy(this.state), to, elapsed: 0, duration: 0.84 }
   }
   tick(dt: number) {
+    if (this.pendingDepth >= 0 && !this.drag && !this.tween) {
+      this.pendingDepth = Math.max(0, this.pendingDepth - dt)
+      if (!this.pendingDepth) this.settleDepth()
+    }
     const t = this.tween
     if (t) {
       t.elapsed += dt
@@ -141,16 +156,25 @@ export class Cameras {
   orbit(dx: number, dy: number) {
     this.cancel()
     // Bearing increases clockwise from north. Drag the near face with the cursor.
-    this.state.yaw += dx * 0.006
-    this.state.pitch = clamp(this.state.pitch + dy * 0.005, 7 * radians, 90 * radians)
+    this.settleDepth()
+    const fine = T.MathUtils.smoothstep(this.state.width, 30, 330)
+    const speed = lerp(this.w < 720 ? 0.59 : 0.36, 1, fine)
+    this.state.yaw += dx * 0.006 * speed
+    this.state.pitch = clamp(this.state.pitch + dy * 0.005 * speed, 7 * radians, 90 * radians)
     this.apply()
   }
   pan(dx: number, dy: number) {
     this.cancel()
     const { center, yaw, pitch, width } = this.state,
       scale = width / this.w
-    const x = dx * scale,
-      y = (dy * scale) / Math.max(0.22, Math.sin(pitch))
+    const x = dx * scale
+    const cs = Math.cos(pitch)
+    const rise =
+      clamp(center.y + dy * scale * cs * (1 - T.MathUtils.smoothstep(width, 330, 900)), -7, 168) -
+      center.y
+    const y = (dy * scale - rise * cs) / Math.sin(pitch)
+    center.y += rise
+    this.pendingDepth = width < 900 ? 0.09 : -1
     center.x = clamp(center.x + Math.cos(yaw) * x - Math.sin(yaw) * y, -1000, 1000)
     center.z = clamp(center.z + Math.sin(yaw) * x + Math.cos(yaw) * y, -1000, 1000)
     this.apply()
@@ -168,9 +192,11 @@ export class Cameras {
   }
   focus(target: T.Vector3) {
     this.cancel()
-    this.fly({ ...this.state, center: target, width: Math.max(33, this.state.width * 0.38) })
+    this.pendingDepth = -1
+    this.fly({ ...this.state, center: target.clone(), width: Math.max(24, this.state.width * 0.38) })
   }
   north() {
+    this.settleDepth()
     this.cancel()
     this.fly({ ...this.state, yaw: Math.PI })
   }

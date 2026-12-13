@@ -203,13 +203,26 @@ export class Batch {
       this.quad(V, U, S, E, color)
     }
   }
-  geometry() {
+  geometry(uv = true) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))
-    g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    // Keep positions at centimetre precision. Large static meshes use normalized
+    // colours and normals. Preserve floating-point HDR colours on lit assets.
+    const compact = this.pos.length > 9000
+    if (compact && this.col.every((c) => c >= 0 && c <= 1)) {
+      const packed = new Uint16Array(this.col.length)
+      for (let i = 0; i < packed.length; i++) packed[i] = Math.round(this.col[i] * 65535)
+      g.setAttribute('color', new T.BufferAttribute(packed, 3, true))
+    } else g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3))
+    if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     g.setIndex(this.idx)
     g.computeVertexNormals()
+    if (compact) {
+      const n = g.getAttribute('normal').array
+      const packed = new Int8Array(n.length)
+      for (let i = 0; i < n.length; i++) packed[i] = Math.round(n[i] * 127)
+      g.setAttribute('normal', new T.BufferAttribute(packed, 3, true))
+    }
     g.computeBoundingSphere()
     this.pos = []
     this.col = []
@@ -218,7 +231,12 @@ export class Batch {
     return g
   }
   add(parent: T.Object3D, mat: T.Material = surface(), name = 'batch', cast = true, receive = true) {
-    const mesh = new T.Mesh(this.geometry(), mat)
+    const uv =
+      !(mat instanceof T.MeshLambertMaterial) ||
+      !!mat.map ||
+      !!mat.alphaMap ||
+      mat.onBeforeCompile !== T.Material.prototype.onBeforeCompile
+    const mesh = new T.Mesh(this.geometry(uv), mat)
     mesh.name = name
     mesh.castShadow = cast
     mesh.receiveShadow = receive

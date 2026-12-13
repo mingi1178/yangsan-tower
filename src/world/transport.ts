@@ -114,6 +114,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
   const road = new Batch(),
     paint = new Batch(),
     works = new Batch(),
+    rails = new Batch(),
     paths = new Batch()
   for (const r of city.roads) {
     const w = r.width,
@@ -147,9 +148,9 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
             obstacles.add('barrier', start, end, 0.37, 0, 0.87)
             works.line(a, b, 0.39, 0.25, 0xb3b0a4, k)
             works.line(move(a, 0, 0, 0.247, 0), move(b, 0, 0, 0.247, 0), 0.246, 0.55, 0xcdc9be, k)
-            works.line(move(a, 0, 0, 0.55, 0), move(b, 0, 0, 0.55, 0), 0.264, 0.083, 0x92948d, k)
+            rails.line(move(a, 0, 0, 0.55, 0), move(b, 0, 0, 0.55, 0), 0.264, 0.083, 0x92948d, k)
             if (i % 2 === 0)
-              works.box(
+              rails.box(
                 ...move(start, angle, 0, 0.795, 0),
                 0.16,
                 0.11,
@@ -224,6 +225,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     false,
   )
   works.add(parent, surface(), 'bridges')
+  rails.add(parent, surface(), 'barrier-trim', false)
 }
 export function lots(parent: T.Object3D, city: City, height: Height) {
   const b = new Batch()

@@ -286,7 +286,7 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     for (let i = 0; i < cell.length; i++) {
       const x = Math.max(Math.abs(cell[i].x - origin.x) - 250, 0),
         z = Math.max(Math.abs(cell[i].z - origin.z) - 250, 0)
-      const dist = Math.hypot(x, z)
+      const dist = Math.hypot(x, z, field ? Math.max(0, origin.y - 92) : 0)
       const close = field ? dist < 77 : span < 395 && dist < 175
       const medium = field ? dist < 550 : span < 1100 && dist < 550
       const detail = clamp(close && !low && !lite ? 2 : medium && (!lite || dist < 125) ? 1 : 0, 0, 2)

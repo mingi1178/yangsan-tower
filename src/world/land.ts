@@ -37,9 +37,11 @@ function reliefEdges(parent: T.Group, height: Height) {
         h = height(x, z),
         h2 = height(x2, z2)
       for (const [lo, hi, c] of layers) {
+        if (hi !== 0 && i !== 0) continue
         const a = hi === 0 ? h : hi,
           b = hi === 0 ? h2 : hi
-        edge.quad([x, lo, z], [x, a, z], [x2, b, z2], [x2, lo, z2], c, hi === 0 ? 0.84 : 0.93, 1)
+        const [u, vv] = hi === 0 ? [x2, z2] : v(2000)
+        edge.quad([x, lo, z], [x, a, z], [u, b, vv], [u, lo, vv], c, hi === 0 ? 0.84 : 0.93, 1)
       }
     }
   }
