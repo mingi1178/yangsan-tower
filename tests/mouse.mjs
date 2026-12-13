@@ -66,6 +66,27 @@ try {
     intercepted.length > 10 && intercepted.every(([, blocked]) => blocked),
     JSON.stringify(intercepted),
   )
+  for (const id of ['all', 'tower', 'river', 'station', 'ic', 'plan']) {
+    await page.click('[data-place="' + id + '"]')
+    for (const dx of [60, -60]) {
+      const pt = await page.evaluate(() => {
+        const { center, yaw, width } = ys.c.state
+        const near = center.clone()
+        near.x += Math.sin(yaw) * width * 0.12
+        near.z -= Math.cos(yaw) * width * 0.12
+        return near.toArray()
+      })
+      const projected = () =>
+        page.evaluate(
+          (pt) => (ys.c.state.center.clone().fromArray(pt).project(ys.c.ortho).x * innerWidth) / 2,
+          pt,
+        )
+      const before = await projected()
+      await drag('left', dx, 0)
+      const delta = (await projected()) - before
+      assert.ok(dx * delta > 0, JSON.stringify({ id, dx, delta }))
+    }
+  }
   const a = await pose()
   await drag('left', 48, 30)
   const b = await pose()
@@ -73,9 +94,23 @@ try {
   assert.deepEqual(b.center, a.center)
   await page.mouse.wheel(0, -120)
   await page.waitForFunction((w) => ys.c.state.width < w, b.width)
+  await page.click('#info')
+  await page.check('#flip-orbit')
+  await page.check('#flip-pan')
+  await page.keyboard.press('Escape')
+  const first = await pose()
+  await drag('middle', 60, 24)
+  const second = await pose()
+  assert.ok(Math.abs(second.projected[0] - first.projected[0] + 60) < 0.01)
+  assert.ok(Math.abs(second.projected[1] - first.projected[1] - 24) < 0.01)
+  await drag('left', 60, 0)
+  assert.ok((await pose()).yaw < second.yaw)
+  await page.reload()
+  await page.waitForSelector('body[data-ready="true"]')
+  assert.ok((await page.isChecked('#flip-orbit')) && (await page.isChecked('#flip-pan')))
   assert.deepEqual(errors, [])
   console.log(
-    'Mouse drag moved the point by (+102, −66) px in 6 orthographic tests. Free flight, walking, defaults, orbit and zoom passed.',
+    'Mouse drag moved the point by (+102, −66) px in 6 orthographic tests. Both orbit directions passed in all six presets. Free flight, walking, defaults, orbit and zoom passed.',
   )
 } finally {
   await browser.close()

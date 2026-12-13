@@ -259,7 +259,6 @@ export class Explorer {
   /** Drag the scene under the cursor. Leave two-finger pinch behaviour unchanged. */
   dragMove(dx: number, dy: number) {
     if (!this.inside) return this.pan(dx, dy)
-    if (this.mode !== 'walk' && this.mode !== 'drone') return this.orbit(dx, dy)
     this.interrupt()
     // Subdivide long pointer jumps so the same obstacle and path checks as WASD
     // apply at both high and low mouse polling rates.
@@ -272,7 +271,9 @@ export class Explorer {
     this.interrupt()
     if (!this.inside) return this.c.orbit(dx, dy)
     this.idle = 0
-    this.rotation -= dx * 0.0049
+    // An orbit moves the eye around a subject. A look-around turns in place.
+    const orbiting = this.mode === 'rail' || this.mode === 'drive'
+    this.rotation += dx * (orbiting ? 0.0049 : -0.0049)
     if (dy !== 0) this.autoTilt = false
     this.tilt = clamp(
       this.tilt + dy * 0.0045,

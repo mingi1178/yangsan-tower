@@ -5,6 +5,25 @@ export function inputs(
   c: Explorer,
   tap: (x: number, y: number, double: boolean) => void,
 ) {
+  function direction(name: string) {
+    const toggle = document.querySelector<HTMLInputElement>('#flip-' + name)!
+    const key = 'yangsan.flip.' + name
+    try {
+      toggle.checked = localStorage.getItem(key) === '1'
+    } catch {
+      // Browser settings may disable persistent storage.
+    }
+    toggle.onchange = () => {
+      try {
+        localStorage.setItem(key, toggle.checked ? '1' : '0')
+      } catch {
+        // The checkbox still applies to this tab.
+      }
+    }
+    return () => (toggle.checked ? -1 : 1)
+  }
+  const orbitX = direction('orbit')
+  const panX = direction('pan')
   const touches = new Map<number, { x: number; y: number }>()
   const held = new Set<string>()
   let panning = false,
@@ -43,9 +62,10 @@ export function inputs(
     if (before) {
       const after = pair()
       if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, after.x, after.y)
-      if (touches.size === 2) c.pan(after.x - before.x, after.y - before.y)
-    } else if (panning) c.dragMove(dx, dy)
-    else c.orbit(dx, dy)
+      if (touches.size === 2) c.pan((after.x - before.x) * panX(), after.y - before.y)
+    } else if (panning && (!c.inside || c.mode === 'drone' || c.mode === 'walk'))
+      c.dragMove(dx * panX(), dy)
+    else c.orbit(dx * orbitX(), dy)
   }
   canvas.onpointerup = (e) => {
     if (!touches.delete(e.pointerId)) return

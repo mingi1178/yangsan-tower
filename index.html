@@ -146,11 +146,16 @@
     <dialog id="guide" aria-labelledby="guide-title">
       <form method="dialog"><button class="round" aria-label="닫기" id="close"></button></form>
       <h2 id="guide-title">양산타워 일대</h2>
-      <p class="sub">경상남도 양산시 동면 · 35.32648° N &nbsp;129.02420° E</p>
+      <p class="sub">경상남도 양산시 동면 · <span>35.32648°&nbsp;N &nbsp;129.02420°&nbsp;E</span></p>
       <p>
         양산천과 다방천이 만나는 곳, 양산타워에서 동서남북으로 1 km씩 담았습니다. 자원회수시설의 굴뚝을
         활용한 타워는 철탑까지 160 m에 이릅니다.
       </p>
+      <h3>드래그 방향</h3>
+      <div id="directions">
+        <label><input type="checkbox" id="flip-orbit" />회전 좌우 반전</label>
+        <label><input type="checkbox" id="flip-pan" />이동 좌우 반전</label>
+      </div>
       <h3>모형을 둘러보려면</h3>
       <dl>
         <dt>회전</dt>

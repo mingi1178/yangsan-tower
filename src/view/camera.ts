@@ -140,7 +140,8 @@ export class Cameras {
   }
   orbit(dx: number, dy: number) {
     this.cancel()
-    this.state.yaw -= dx * 0.006
+    // Bearing increases clockwise from north. Drag the near face with the cursor.
+    this.state.yaw += dx * 0.006
     this.state.pitch = clamp(this.state.pitch + dy * 0.005, 7 * radians, 90 * radians)
     this.apply()
   }
