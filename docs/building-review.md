@@ -6,7 +6,7 @@
 
 - [x] **01 양산주민편익시설** · 강변로 264-1, 광장과 주차장, 옥상 태양광
 - [x] **02 양산타워와 자원회수시설** · 정문, 소각동 곡면, 남쪽 저층 부속동과 연결통로
-- [ ] **03 양산 열병합발전소** · 서면 사진과 사각 굴뚝, 원통형 굴뚝과 탱크, 증설동
+- [x] **03 양산 열병합발전소** · 서면 사진과 사각 굴뚝, 원통형 굴뚝과 탱크, 증설동
 - [ ] **04 남양산역과 역 뒤 주상복합** · 승강장 하부, 강변 출입구, 저층부 높이
 - [ ] **05 양주문화체육센터와 수질정화공원** · 실내체육관, 소공연장, 태양광, 인라인장
 - [ ] **06 남양산IC와 요금소** · 지붕, 차로, 방음벽과 관리동
@@ -47,3 +47,11 @@
 - [남쪽 저층동 수정 전](verification/m4a-before-recovery-annex.webp) · [수정 후](verification/m4a-recovery-annex.webp) · [연결부](verification/m4a-recovery-courtyard.webp). OSM 659270498의 네 모서리를 유지하고 전면 흰 띠와 세로 슬릿, 옥상의 회색 지붕·녹색 방수면·데크·차양을 나눴다. 긴 유리 통로의 대각 부재와 소각동 쪽 연결부도 수정했다. 전용 용도, 차양의 재질, 식재와 창문 분할은 추정이다. 앞쪽 별동과 입구 자전거 옆의 식재를 서로 구별한다.
 
 - [지상 위치와 주차장 대조](review/tower-site.md)에서 종전 원점과 보정한 지상 중심을 분리했다. 정문 오른쪽의 열린 틈, 계단과 경사로, 소각동 쪽으로 돌아가는 금속 외피와 처마 아래 조명을 낮은 시점에서 추가 확인했다.
+
+### 03 양산 열병합발전소
+
+[가스신문 서측 지상 사진](https://www.gasnews.com/news/articleView.html?idxno=115883), [준공 전경](https://www.kharn.kr/news/article.html?no=25375), [공사 중 남측 사진](https://www.idomin.com/news/articleView.html?idxno=835402), [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)과 사용자 제공 강변·전망대 사진을 대조했다. 촬영 시점에 따라 탱크 도장이 달라 최근 사진의 가로 띠를 우선했다.
+
+- [서쪽 수정 전](verification/m4h-before-heating-west.webp) · [수정 후](verification/m4h-heating-west.webp) · [지상](verification/m4h-heating-near.webp). 사각 굴뚝과 이어진 증설동에 28.1 m, 18.5 m, 8.65 m의 세 지붕을 두었다. 서측 짧은 창과 긴 창, 하단의 어두운 세로창, 남쪽으로 이어진 개방형 철골과 사선 부재가 기준이다. 서측 강변 부속동과 그 뒤쪽 고층부는 지도에 별도 평면이 없어 사진으로 추정했다.
+- [남쪽 상공](verification/m4h-heating-south.webp) · [탱크 앞마당](verification/m4h-heating-court.webp). 남측 ㄱ자 지붕의 태양광 네 줄, 녹색 지붕과 방수턱, 원통의 회색 띠, 낮은 원통, 연결부와 팬 네 개를 확인했다. 지붕 높이와 작은 설비·배관 형태는 외관을 위한 추정이다.
+- [서면](verification/m4h-glass-west.webp)에서 북쪽으로 돌아간 사선과 내부 가새를 확인했다. [남면](verification/m4h-glass-south.webp)의 어두운 직사각형은 사진에서 일부만 보인다. 재질이 불명확해 흰 벽 위의 불투명 패널로 표현했다. [전망대 근경](verification/m4h-glass-detail.webp) · [야간](verification/m4h-neon-south.webp) · [ㄷ자 유리 및 점등 검사](verification/m4-glazing.json). 연도의 내부 위치는 추정 모델에 포함하지 않았다.

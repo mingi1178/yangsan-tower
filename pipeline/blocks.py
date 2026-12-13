@@ -186,33 +186,88 @@ def building_data(d, t, roads):
             existing.append(g)
     # More recent aerial and deck views show a new dark-roofed wing under
     # the rectangular flue. Keep it separate from map-confirmed footprints.
-    extension = sh.orient_polygons(
-        sh.Polygon(
+    # The stacked roof and open steelwork in the west and south views
+    # occupy a strip formerly crossed by two service roads. The joint
+    # outline is for trees and map selection. Sub-roofs inform the camera.
+    stages = [
+        (
+            28.1,
             [
-                (-163, 170),
-                (-153.55, 170),
+                (-161.16, 175.96),
+                (-157.06, 175.96),
+                (-157.06, 169.64),
+                (-148, 169.64),
                 (-132.28, 152.76),
                 (-110.6, 180.02),
                 (-139, 205.2),
+                (-139, 208),
+                (-161.16, 208),
+            ],
+        ),
+        (
+            18.5,
+            [
+                (-161.16, 208),
+                (-139, 208),
                 (-139, 222.68),
-                (-163, 222.68),
-            ]
-        )
+                (-142.12, 226.87),
+                (-142.12, 229),
+                (-161.16, 229),
+            ],
+        ),
+        (8.65, [(-161.16, 229), (-142.12, 229), (-142.12, 249.6), (-161.16, 249.6)]),
+    ]
+    parts = [{"h": h, "rings": [ring]} for h, ring in stages]
+    extension = sh.orient_polygons(
+        sh.union_all([sh.Polygon(ring) for _, ring in stages])
     )
     buildings.append(
         {
             "id": "heating-extension",
             "use": "industrial",
             "levels": 4,
-            "h": 22.1,
+            "h": stages[0][0],
+            "parts": parts,
             "base": -1.4,
             "source": "photo",
             "method": "photo",
-            "name": "",
+            "name": "양산 열병합발전소 증설동",
             "rings": [[list(p) for p in extension.exterior.coords[:-1]]],
         }
     )
     existing.append(extension)
+    # Two distinct green roofs in the oblique imagery omitted by the
+    # original outline. Neither name is an assertion about indoor use.
+    for part, name, ring, levels, top in [
+        (
+            "north",
+            "열병합발전소 북쪽 고층부",
+            [(-97.09, 129.47), (-78.17, 115.14), (-70.25, 125.7), (-89.17, 139.89)],
+            7,
+            30.3,
+        ),
+        (
+            "bank",
+            "열병합발전소 강변 부속동",
+            [(-168.5, 127.9), (-156.3, 118.4), (-149, 127.8), (-161, 137.3)],
+            3,
+            13.7,
+        ),
+    ]:
+        buildings.append(
+            {
+                "id": "heating-" + part,
+                "name": name,
+                "use": "industrial",
+                "levels": levels,
+                "h": top,
+                "base": -1.4,
+                "source": "photo",
+                "method": "photo",
+                "rings": [ring],
+            }
+        )
+        existing.append(sh.Polygon(ring))
     # The western pitches in the original extract predate Yangju Culture
     # and Sports Center. The two halls share a plaza, not the same roof axis.
     for part, cx, cz, w, depth, angle, top in (

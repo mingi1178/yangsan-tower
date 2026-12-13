@@ -206,3 +206,10 @@
 
 - 청록은 녹백색 원통 조명, 따뜻한 하부 등과 청록색 띠다. 주황은 철탑과 차양, 상하부 창의 다른 색온도, 흰색 원통 상향등과 세로 창의 파란 점등을 사용한다. 기존 야간 등기구와 같은 버퍼를 쓰고 유니폼으로 조절한다.
 - `node tests/lights.mjs`로 데스크톱과 터치 화면에서 선택, 낮과 밤의 전환, 일몰 시각 유지, 화면 넘침을 검사한다. `PALETTE=amber HOUR=21 SEASON=3 node tests/facility.mjs tower-amber`는 사용자 사진을 근사한 카메라로 측면을 다시 찍는다. `node tests/climate.mjs`로 PNG 저장과 시간 재생도 확인한다.
+
+### M4 · 건물 검수 03
+
+[양산 열병합발전소](building-review.md#03-양산-열병합발전소) 9건을 대조했다. 상세 구역은 건물 649개, 수목 21,254그루다. 증설동에 가려진 구내도로를 정리하고 3개 지붕과 철골 사이를 따로 충돌 판정한다.
+
+- `npm run test:geo` 21건, `npm run test:sim` 10건, `npx tsc --noEmit` 및 Chrome `node tests/glazing.mjs` 통과. 굴뚝 북면에서 서면으로 빠져나가 강물까지 닿은 시료 554개와 반대편 등 13개를 확인했다.
+- `node tests/facility.mjs heating-near heating-west heating-south heating-court glass-west glass-south glass-detail`로 재촬영한다. 다음은 04 남양산역, 05 양주문화체육센터다.

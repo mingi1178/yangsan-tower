@@ -1,3 +1,4 @@
+import { heatingHall, tankCourt } from './cogeneration'
 import { annex } from './annex'
 import type { Obstacles } from './collision'
 import * as T from 'three'
@@ -25,8 +26,11 @@ function tankPaint(low: boolean) {
   sheet.height = sheet.width / 2
   const p = sheet.getContext('2d')!
   p.scale(sheet.width / 2048, sheet.height / 800)
-  p.fillStyle = '#e7e9e7'
+  p.fillStyle = '#eae7dd'
   p.fillRect(0, 0, 2048, 800)
+  // The earlier river photo shows blue strokes. In the later west view
+  // the warmer horizontal bands read more strongly than the old graphics.
+  p.globalAlpha = 0.24
   for (const x of [-2048, 0, 2048]) {
     p.save()
     p.translate(x, 0)
@@ -54,15 +58,22 @@ function tankPaint(low: boolean) {
     p.fill()
     p.restore()
   }
-  p.fillStyle = '#404a52'
+  p.globalAlpha = 1
+  for (const y of [42, 240, 362]) {
+    p.fillStyle = '#918776'
+    p.fillRect(0, y, 2048, 28)
+    p.fillStyle = '#cec3ae'
+    p.fillRect(0, y, 2048, 6)
+  }
+  p.fillStyle = '#3b3936'
   p.font = 'bold 66px "Apple SD Gothic Neo",sans-serif'
   p.textBaseline = 'middle'
-  p.fillText('한국지역난방공사', 869, 164, 447)
+  p.fillText('한국지역난방공사', 848, 147, 404)
   p.fillStyle = '#963b44'
   p.beginPath()
-  p.arc(810, 160, 30, Math.PI, 2 * Math.PI)
+  p.arc(801, 144, 30, Math.PI, 2 * Math.PI)
   p.fill()
-  for (let k = 0; k < 4; k++) p.fillRect(774 + 7 * k, 164 + 8 * k, 72 - 14 * k, 5)
+  for (let k = 0; k < 4; k++) p.fillRect(765 + 7 * k, 148 + 8 * k, 72 - 14 * k, 5)
   p.fillStyle = 'rgba(79,94,104,.18)'
   for (let j = 0; j < 20; j++) {
     p.fillRect(0, j * 40, 2048, 0.75)
@@ -173,13 +184,12 @@ function chimney(b: Batch) {
   }
   // The more recent photographs from the gallery show neutral horizontal bands.
   for (const [y, w] of [
-    [20, 1.8],
-    [32.72, 1.9],
-    [36.24, 2.93],
-    [48.65, 2.22],
-    [68.55, 1.49],
+    [26.22, 1.1],
+    [29.56, 1.6],
+    [33.88, 2.01],
+    [49.55, 2.47],
   ])
-    ring(y, w, 0.072, 0xa0a8aa)
+    ring(y, w, 0.072, 0x858d92)
   for (const y of [71.53, 72.68, 73.83, 78.1, 79.31]) ring(y, 0.37, 0.16, 0xd6c794)
   for (const y of [74.86, 75.9, 76.94, 77.98, 79.24]) {
     ring(y, 0.126, 0.47, 0xd5bd70)
@@ -283,6 +293,29 @@ export function rectangularStack(b: Batch, parent: T.Group) {
   }
   // Double-sided glass draws back faces first. Transmit the actual river
   // and far edge lights instead of baking a green patch into the facade.
+  // Cross braces can be seen through both side panes in the western
+  // street view and the construction aerial. Leave the volume hollow.
+  for (const s of [-1, 1]) {
+    const u = s * (r - 0.196)
+    for (let j = 0; j < 4; j++) {
+      const y = elbowLow + j * 8
+      for (const k of [0, 1]) {
+        b.beam(
+          at(u, y + 0.15, 0.21 + k * (glassDepth - 0.49)),
+          at(u, y + 7.85, glassDepth - 0.28 - k * (glassDepth - 0.49)),
+          0.086,
+          steel,
+        )
+      }
+      b.beam(at(u, y, 0.18), at(u, y, glassDepth - 0.22), 0.14, rim)
+    }
+  }
+  // The 2024 photo shows a dark rectangle on the upper south wall.
+  // Its material is unknown. The wall behind the panel stays opaque.
+  b.box(x, 68.53, z + r + 0.071, 6.84, 13.45, 0.119, 0x9ba5a7)
+  b.box(x, 68.53, z + r + 0.152, 6.57, 13.16, 0.116, 0x25343d)
+  for (let j = -2; j <= 2; j++) b.box(x + j * 1.31, 68.53, z + r + 0.218, 0.084, 13.07, 0.071, 0x4c585e)
+  for (let j = -4; j <= 4; j++) b.box(x, 68.53 + j * 1.46, z + r + 0.225, 6.54, 0.046, 0.047, 0x3e494a)
   const windows = new T.MeshPhongMaterial({
     vertexColors: true,
     transparent: true,
@@ -369,17 +402,18 @@ function serviceBlock(b: Batch, building: Building) {
   const walls = building.rings[0]
   const fan = id === coolers,
     works = id === '659270442',
-    office = id === '659270439'
-  const extension = id === 'heating-extension'
-  const roofColor = extension
-    ? 0x506862
-    : fan
-      ? 0x516467
-      : office
-        ? 0x67958c
-        : works
-          ? 0x879b78
-          : 0xbac9bb
+    office = id === '659270439',
+    head = id === 'heating-north',
+    bank = id === 'heating-bank'
+  const roofColor = fan
+    ? 0x516467
+    : office
+      ? 0x67958c
+      : works
+        ? 0x77947c
+        : head || bank
+          ? 0x477e65
+          : 0x5b7463
   const vertices = walls.map(([x, z]) => new T.Vector2(x, z))
   const at = (i: number): Point => [vertices[i].x, h, vertices[i].y]
   for (const [i, j, k] of T.ShapeUtils.triangulateShape(vertices, []))
@@ -394,14 +428,6 @@ function serviceBlock(b: Batch, building: Building) {
     bar(len / 2, h + 0.22, 0, len + 0.21, 0.61, 0.34, chalk)
     bar(len / 2, h + 0.55, 0, len + 0.33, 0.09, 0.43, silver)
     bar(len / 2, 0.53, 0.06, len, 1.26, 0.14, 0xbabebc)
-    if (extension) {
-      bar(len * 0.5, h - 3.05, 0.051, len, 6.28, 0.22, 0x50575f)
-      bar(len * 0.5, h - 6.21, 0.11, len, 0.18, 0.36, silver)
-      for (let k = 1; k < len / 3.66; k++) bar(k * 3.66, h - 3.16, 0.181, 0.061, 6, 0.16, 0x414951)
-      for (let k = 0; k < Math.floor(len / 8); k++)
-        bar(4 + k * 8, 7.43, 0.061, 5.4, 1.2, 0.14, 0x455261)
-      continue
-    }
     if (fan) {
       if (len > 18)
         for (let j = 0; j < 10; j++) {
@@ -409,6 +435,40 @@ function serviceBlock(b: Batch, building: Building) {
           bar(s, h * 0.55, 0.07, len / 10 - 0.46, h * 0.67, 0.189, 0x526166)
         }
       for (let k = 0; k < 13; k++) bar(len * 0.5, h * 0.25 + k * 0.479, 0.22, len, 0.12, 0.16, silver)
+      continue
+    }
+    if (bank) {
+      // Opaque horizontal returns on the small dark-sided riverside enclosure.
+      const face = i % 2 === 0
+      bar(len / 2, h * 0.5, 0.063, len - 0.155, h - 0.29, 0.145, face ? 0xb7ada5 : 0xe2dfd7)
+      for (const s of [0.26, len - 0.26]) bar(s, h * 0.5, 0.21, 0.46, h, 0.21, 0x787574)
+      for (const y of [3.1, 8.78, h - 0.87]) {
+        bar(len / 2, y, 0.172, len, 0.91, 0.148, 0x403c39)
+        bar(len / 2, y - 0.46, 0.285, len, 0.084, 0.21, silver)
+        for (let j = 1; j <= 6; j++) bar((len * j) / 7, y, 0.26, 0.095, 0.89, 0.091, zinc)
+      }
+      continue
+    }
+    if (head) {
+      for (let j = 1; j < len / 1.12; j++) bar(j * 1.12, h / 2, 0.009, 0.032, h, 0.043, 0xacaaa5)
+      if (i === 2) continue
+      const n = i === 0 ? 5 : 4
+      for (let j = 0; j < n; j++) {
+        const s = (len * (j + 0.55)) / (n + 0.1)
+        for (let k = 0; k < 7; k++) {
+          const y = 2.62 + k * 4.13
+          if ((i === 3 && k % 3 === 1 && j === 1) || (i === 1 && j === 3)) continue
+          const width = i === 3 && j === 2 ? 1.03 : i === 0 ? 1.88 : 1.51
+          bar(s, y, 0.099, width + 0.16, 1.61, 0.31, 0xc5c3c0)
+          bar(s, y, 0.238, width, 1.44, 0.082, 0x303940)
+          bar(s, y, 0.308, 0.054, 1.41, 0.065, 0x8296a1)
+          bar(s, y - 0.72, 0.32, width + 0.21, 0.097, 0.31, 0xaaa8a5)
+        }
+      }
+      if (i === 0 || i === 3) {
+        const s = i === 3 ? len - 0.34 : 0.36
+        bar(s, h / 2, 0.152, 0.47, h, 0.427, 0x59606a)
+      }
       continue
     }
     const n = Math.floor(len / (works ? 7.32 : 6.18))
@@ -433,37 +493,71 @@ function serviceBlock(b: Batch, building: Building) {
     for (let j = 1; j < h / 1.25; j++) bar(len * 0.5, j * 1.25, 0.012, len, 0.028, 0.037, 0xb4bdbf)
     if (len > 24) bar(len * 0.5, h - 0.84, 0.054, len, office ? 0.24 : 0.53, 0.14, 0x87a7bf)
   }
-  if (extension) {
-    for (let i = 0; i < 14; i++) {
-      const x = -160.31 + 9.24 * (i % 3),
-        z = 184.49 + 7.81 * Math.floor(i / 3)
-      b.box(x, h + 0.54, z, 1.8, 1.03, 1.42, 0xc5ccca)
-      b.box(x, h + 1.12, z, 2.05, 0.173, 1.59, 0xf1f1ea)
-    }
-    for (let k = 0; k < 3; k++) {
-      const z = 150.91 + 3.94 * k
-      b.beam([-146, 6.21, z], [-104, 6.21, z], 0.89, silver, 0.84, true)
-      b.beam([-146, 6.31, z], [-146, 1, z], 0.92, silver)
-      for (let j = 0; j < 5; j++) b.box(-141 + 8 * j, 3, z, 0.51, 6.31, 0.67, zinc)
+  if (fan) fans(b, h)
+  if (head) {
+    const a = -0.645
+    const at = (u: number, v: number, y: number) => local(-86.49, h + y, 127.58, a, u, v)
+    b.box(...at(-6.45, -1.53, 0.63), 6.67, 3.41, 8.18, 0x61666c, a)
+    b.box(...at(-6.45, -1.53, 2.38), 6.84, 0.17, 8.46, 0xb7c8c5, a)
+    b.box(...at(-6.45, -1.53, 2.51), 6.44, 0.11, 7.98, 0x455d55, a)
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 4; j++) {
+        const pos = (y: number) => at(4.74 + i * 2.4, -4.39 + j * 2.09, y)
+        b.box(...pos(0.656), 2.02, 1.31, 1.84, silver, a)
+        b.cylinder(...pos(1.247), 0.759, 0.152, 0x666f70, 10)
+        b.cylinder(...pos(1.39), 0.278, 0.08, 0xacb6b4, 10)
+      }
+    b.box(...at(0.52, -3.12, 0.97), 3.56, 2.02, 4.17, chalk, a)
+    b.box(...at(0.52, -3.12, 2.01), 3.74, 0.139, 4.29, 0x76a092, a)
+  }
+  if (bank) {
+    for (const u of [-4.2, 4.2]) {
+      const at = local(-158.74, h, 127.72, -0.66, u, 0)
+      b.cylinder(...at, 0.421, 0.55, 0x9c9fa4, 12)
+      b.cylinder(at[0], h + 0.54, at[2], 0.529, 0.22, chalk, 12)
     }
   }
-  if (fan) fans(b, h)
   if (works) {
-    // Tilted banks on the south-west roof follow the long side of the footprint.
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 19; j++) {
-        const at = (u: number, v: number, y: number) =>
-          local(-95, h + y, 194, -0.706, (j - 9) * 2.61 + u, (i - 1) * 6.7 + v)
-        b.box(...at(0, 0, 0.56), 0.19, 1.21, 0.17, zinc)
+    // Four rows, set back from the long south-east eave. Origin is the
+    // actual southern corner, so even the end modules stay on the L-shaped roof.
+    const [x, z] = walls[1]
+    const a = Math.atan2(walls[0][1] - z, walls[0][0] - x)
+    const place = (s: number, t: number, y: number) => local(x, h + y, z, a, s, -t)
+    for (let i = 0; i < 4; i++) {
+      const cross = 3.92 + i * 6.66
+      for (let j = 0; j < 20; j++) {
+        const at = (u: number, v: number, y: number) => place(3.61 + j * 2.59 + u, cross - v, y)
+        for (const v of [-1.46, 1.46]) {
+          const height = 1.19 - v * 0.222
+          b.box(...at(0, v, height / 2), 0.145, height, 0.143, zinc, a)
+        }
         b.quad(
           at(-1.26, -2.12, 1.67),
           at(-1.26, 2.12, 0.73),
           at(1.26, 2.12, 0.73),
           at(1.26, -2.12, 1.67),
-          j % 3 === 0 ? 0x476273 : 0x394e5e,
+          j % 3 === 0 ? 0x35475a : 0x2d3c4b,
         )
         b.beam(at(-1.27, 0, 1.21), at(1.27, 0, 1.21), 0.049, silver)
+        b.beam(at(-1.26, -2.12, 1.699), at(-1.26, 2.12, 0.749), 0.039, 0x8798a8)
       }
+      for (const v of [-2.12, 2.12])
+        b.beam(
+          place(2.28, cross - v, 1.18 - 0.222 * v),
+          place(54.15, cross - v, 1.18 - 0.222 * v),
+          0.11,
+          zinc,
+        )
+    }
+    for (let j = 0; j < 5; j++) {
+      const s = 10.84 + j * 9.8
+      b.box(...place(s, 13.94, 0.53), 1.12, 1.14, 1.34, silver, a)
+      b.box(...place(s, 13.94, 1.16), 1.36, 0.16, 1.58, chalk, a)
+    }
+    for (let j = 0; j < 3; j++) {
+      b.box(...place(51.41 + j * 4.2, 42.53, 0.51), 1.31, 1.04, 1.83, silver, a)
+      b.box(...place(51.41 + j * 4.2, 42.53, 1.09), 1.58, 0.146, 1.94, chalk, a)
+    }
   }
   if (office) {
     const center = [-61.6, 154.67]
@@ -491,8 +585,10 @@ export function plantUtilities(
     const t = tanks.find((t) => t.id === building.id)
     if (t) tank(skins, detail, t.x, t.z, building.h, t === tanks[0])
     else if (building.id === '659270498') annex(detail, building, obstacles)
+    else if (building.id === 'heating-extension') heatingHall(detail, building, obstacles)
     else serviceBlock(detail, building)
   }
+  tankCourt(detail, obstacles)
   chimney(detail)
   rectangularStack(detail, group)
   walkway(detail)

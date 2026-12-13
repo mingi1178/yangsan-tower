@@ -1,9 +1,9 @@
 {
   "faceErrors": 0,
   "blockers": {
-    "cooling-and-heating": 1
+    "cooling-and-heating": 2
   },
-  "waterChanges": 596,
+  "waterChanges": 554,
   "floor": 27,
   "head": 78,
   "depthFraction": 0.47000001538184666,
@@ -12,7 +12,7 @@
   "symmetry": 0,
   "south": 127,
   "seen": 1159,
-  "exits": 649,
-  "river": 596,
-  "farLights": 14
+  "exits": 603,
+  "river": 554,
+  "farLights": 13
 }

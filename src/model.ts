@@ -14,6 +14,7 @@ export interface Building {
   base: number
   name: string
   rings: XZ[][]
+  parts?: { h: number; rings: XZ[][] }[]
   source: string
   method: string
 }

@@ -188,6 +188,12 @@ def street_data(d, t):
         if w.id == tower_site.ROAD:
             source = tower_site.approach(source.coords[0])
             width, lanes = tower_site.LANE["width"], 1
+        # Survey line 659270445 cuts through the tall roof of the
+        # 2023 extension. Rejoin the short surviving access at the bend.
+        if w.id == 659270445:
+            continue
+        if w.id == 659270444:
+            source = sh.LineString([source.coords[0], (-128, 241), (-137, 254)])
         if w.id == 471335252:
             # Reconstruct the service perimeter where the historic alignment
             # cuts through the newer wing. No simulation lane is assigned.
@@ -199,8 +205,11 @@ def street_data(d, t):
                     (-162, 161),
                     (-170, 175),
                     (-170, 219),
-                    (-164, 228),
-                    (-121, 234),
+                    (-169, 248),
+                    (-164, 257),
+                    (-149, 259),
+                    (-137, 254),
+                    (-121, 238),
                     source.coords[-1],
                 ]
             )

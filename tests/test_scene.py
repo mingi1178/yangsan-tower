@@ -193,3 +193,43 @@ def test_resident_forecourt():
     right = (u > 92) & (u < 183) & (v > -8) & (v < 41)
     assert right.sum() >= 80 and abs(np.sin(angles[right] - ROTATION)).max() < 0.03
     assert ((u > -33) & (u < 0) & (v > -5) & (v < 28)).sum() >= 20
+
+
+def test_heating_campus():
+    additions = [b for b in city["buildings"] if b["id"].startswith("heating-")]
+    assert len(additions) == 3
+    for b in additions:
+        poly = sh.Polygon(b["rings"][0])
+        assert b["method"] == "photo"
+        for road in city["roads"]:
+            if road["kind"] != "service":
+                continue
+            centre = sh.LineString([(x, z) for x, _, z in road["points"]])
+            assert poly.distance(centre) > road["width"] / 2, (b["id"], road["id"])
+        if "parts" not in b:
+            continue
+        parts = [sh.Polygon(s["rings"][0]) for s in b["parts"]]
+        assert all(s.is_valid for s in parts)
+        assert sh.union_all(parts).equals(poly)
+        assert abs(sum(p.area for p in parts) - poly.area) < 0.01
+        assert [s["h"] for s in b["parts"]] == [b["h"], 18.5, 8.65]
+    block = next(b for b in city["buildings"] if b["id"] == "659270442")
+    roof = sh.Polygon(block["rings"][0])
+    points = np.array(block["rings"][0])
+    along = points[0] - points[1]
+    along /= np.linalg.norm(along)
+    across = np.array([along[1], -along[0]])
+    for i in range(4):
+        mid = 3.92 + i * 6.66
+        footprint = sh.Polygon(
+            [
+                points[1] + along * x + across * z
+                for x, z in [
+                    (2.28, mid - 2.12),
+                    (54.15, mid - 2.12),
+                    (54.15, mid + 2.12),
+                    (2.28, mid + 2.12),
+                ]
+            ]
+        )
+        assert roof.contains(footprint)
