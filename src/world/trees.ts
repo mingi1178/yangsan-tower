@@ -3,7 +3,7 @@ import { Batch, random, TAU, ink, pick, surface, clamp } from './batch'
 import type { Point } from '../model'
 
 /** A seeded leaf cluster. The trunk and the placement of the sprays remain 3D. */
-function leaves() {
+export function leaves() {
   const sheet = document.createElement('canvas')
   sheet.width = sheet.height = 256
   const ctx = sheet.getContext('2d')!,

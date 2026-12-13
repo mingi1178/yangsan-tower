@@ -62,6 +62,30 @@ try {
     p.updateMatrixWorld()
   })
   await shot(page, 'court-day')
+  for (const [name, width, height, pos, aim, fov] of [
+    ['court-autumn', 966, 725, [0.41, 1.57, 28.87], [0.47, 4.63, 10.5], 52],
+    ['court-pair', 960, 720, [-0.32, 1.939, 25.23], [0.074, 3.17, 11.076], 55],
+    ['court-bikes', 1050, 700, [-5.47, 1.68, 28.31], [1.04, 3.09, 11.026], 64],
+    ['court-side', 1024, 687, [5.28, 1.55, 24.68], [-2.34, 2.917, 14.26], 67],
+    ['court-door', 1056, 696, [1.12, 1.863, 17.85], [0.76, 3.88, 10.21], 59],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(
+      ({ pos, aim, fov }) => {
+        const { c, world: w } = ys,
+          p = c.perspective,
+          loc = (pt) => w.plant.entry.localToWorld(p.position.clone().fromArray(pt))
+        p.fov = fov
+        p.updateProjectionMatrix()
+        p.position.copy(loc(pos))
+        p.lookAt(loc(aim))
+        p.updateMatrixWorld()
+        w.beyond.sky.dome.position.copy(p.position)
+      },
+      { pos, aim, fov },
+    )
+    await shot(page, name)
+  }
   await page.setViewportSize({ width: 512, height: 548 })
   await page.evaluate(() => {
     const { c, world: w } = ys,

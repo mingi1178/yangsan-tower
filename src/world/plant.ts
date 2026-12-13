@@ -202,10 +202,15 @@ function entrance(entry: T.Group, sign: T.Material) {
     edge = 0xb9bec3,
     bronze = 0x9d6e4b
   for (const s of [-1, 1]) {
-    tile.box(s * 6.27, 15.98, 8.73, 3.94, 33.8, 5.66, pale)
-    for (let j = 0; j < 23; j++) trim.box(s * 6.27, 1.4 * j + 0.3, 11.581, 3.97, 0.025, 0.05, edge)
-    for (let j = -1; j <= 1; j++) trim.box(s * 6.27 + j * 1.86, 16.1, 11.58, 0.022, 32, 0.04, 0xc2c3c5)
-    trim.box(s * 4.34, 16.9, 9.35, 0.135, 21.42, 4.58, 0x7a838b)
+    tile.box(s * 5.55, 18.784, 8.73, 5.38, 28.177, 5.66, 0xd8dfe3)
+    tile.box(s * 6.27, 2.153, 8.73, 3.94, 5.156, 5.66, 0xdcdfe0)
+    for (let j = 0; j < 48; j++) {
+      const y = 0.68 * j + 0.31
+      trim.box(s * (y > 4.72 ? 5.55 : 6.27), y, 11.575, y > 4.72 ? 5.37 : 3.94, 0.014, 0.018, 0x919999)
+      trim.box(s * (j % 4 > 1 ? 5.81 : 5.26), y + 0.34, 11.568, 0.011, 0.669, 0.013, 0xbec4c6)
+    }
+    trim.box(s * 2.913, 16.9, 8.44, 0.104, 21.42, 6.35, 0x919796)
+    trim.box(s * 2.855, 16.85, 11.566, 0.071, 21.26, 0.11, 0xe9eceb)
     trim.box(s * 8.19, 16.47, 11.63, 0.152, 32.8, 0.15, edge)
   }
   tile.box(0, 30.02, 10.44, 16.49, 5.25, 2.26, pale)
@@ -270,7 +275,15 @@ function entrance(entry: T.Group, sign: T.Material) {
   )
   for (const s of [-1, 1]) {
     trim.box(s * 4.65, 2.65, 11.16, 0.75, 4.31, 1.06, 0xd4d2ce)
-    trim.beam([s * 4.63, 1.38, 12.15], [s * 5.12, 5.06, 12.15], 3.39, bronze, 0.75, true)
+    trim.beam([s * 4.63, 1.38, 12.39], [s * 5.12, 5.06, 12.39], 3.39, bronze, 0.75, true)
+    trim.box(s * 4.51, 3.5, 12.38, 0.24, 2.58, 2.93, 0xb18863)
+    trim.box(s * 4.47, 1.855, 12.49, 0.51, 0.08, 1.13, 0x775332)
+    for (let i = 0; i < 3; i++)
+      trim.box(s * 4.376, 3.41, 11.48 + i * 0.912, 0.037, 2.806, 0.015, 0x613e2d)
+    if (s === -1) {
+      for (const end of [11.29, 13.49])
+        strips.beam([-4.363, 2.154, 12.14], [-4.363, 4.764, end], 0.041, 0xfff7dc, 0.056, true)
+    }
     // Handrails sit on the sloping stone edge outside the painted risers.
     tile.line([s * 5.47, 1.82, 12.32], [s * 5.47, 0.12, 16.06], 0.24, 0.442, 0xbc9680)
     for (const y of [0.67, 0.89, 1.11])
@@ -285,9 +298,13 @@ function entrance(entry: T.Group, sign: T.Material) {
     tile.box(0, y, z, 10.72, 0.154, 0.33, 0xd5dadd)
     trim.box(0, y - 0.023, z + 0.171, 10.686, 0.108, 0.026, 0x90b9d9)
     trim.box(0, y + 0.055, z + 0.175, 10.68, 0.029, 0.03, 0xe9e5d6)
-    const offset = i < 4 ? 1.69 : 1.69 + 0.257 * (i - 3)
+    const offset = 1.332 + 0.09 * i
+    trim.box(-offset, y - 0.018, z + 0.189, 0.159 + 0.054 * i, 0.113, 0.014, 0x2e498e)
+    trim.box(1.69 + 0.16 * i, y - 0.018, z + 0.189, 0.25 + 0.119 * i, 0.113, 0.014, 0x2865a3)
+    trim.box(0, y + 0.078, z + 0.157, 10.71, 0.008, 0.017, 0x978e85)
+    // Return faces prevent light leaks through the ends of the stairs.
     for (const s of [-1, 1])
-      trim.box(s * offset, y - 0.015, z + 0.195, 0.39 + i * 0.056, 0.122, 0.017, 0x265ca7)
+      tile.box(s * 5.321, (y + 0.229) * 0.5, z, 0.14, Math.max(0.109, y - 0.08), 0.331, 0xb7b0a9)
   }
   const brow = (run: number, level: number, k: number): Point => [
     k * (5.627 + 0.41 * level),
@@ -298,7 +315,7 @@ function entrance(entry: T.Group, sign: T.Material) {
     r = brow(15.31, 0, 1),
     a = brow(15.31, 1, -1),
     b = brow(15.31, 1, 1)
-  const metal = 0xb38255
+  const metal = 0xbf9361
   trim.quad(r, b, a, l, metal, 0.94, 1)
   for (const i of [-1, 1]) {
     trim.quad(brow(10, 0, i), brow(10, 1, i), brow(15.31, 1, i), brow(15.31, 0, i), metal)
@@ -311,31 +328,49 @@ function entrance(entry: T.Group, sign: T.Material) {
   for (let i = 0; i < 6; i++) strips.cylinder((i - 2.5) * 1.85, 4.714, 13.4, 0.094, 0.067, 0xfff1bf, 8)
   strips.beam([-4.55, 4.81, 15.346], [-4.96, 6.19, 15.346], 0.044, 0xfff8dc, 0.143, true)
   strips.beam([-4.55, 4.76, 15.32], [-4.53, 4.76, 11.17], 0.09, 0xfffaed, 0.061, true)
-  label(entry, [1.64, 5.836, 15.376], 4.93, 0.924, 0, '양 산 타 워', '', '', '#fcf5e0', 0.34)
-  label(
+  raisedTitle(entry, sign)
+  const title = label(
     entry,
-    [3.01, 5.25, 15.374],
-    3.59,
-    0.437,
+    [3.055, 5.267, 15.36],
+    3.36,
+    0.334,
     0,
-    'Y A N G S A N   T O W E R',
+    'YANGSAN  TOWER',
     '',
     '',
-    '#fff0db',
-    0.38,
+    '#eddfce',
+    0.12,
   )
+  for (let i = -1; i < 3; i++) {
+    const x = (i - 1) * 1.051 + 0.62
+    trim.box(x, 3.531, 11.114, 0.776, 0.617, 0.025, 0xe3e0d0)
+    trim.box(x, 3.773, 11.134, 0.741, 0.105, 0.021, 0xb04334)
+    trim.box(x - 0.11, 3.56, 11.135, 0.497, 0.104, 0.024, 0x728d48)
+    for (let j = 0; j < 3; j++) trim.box(x, 3.442 - j * 0.072, 11.135, 0.61, 0.021, 0.017, 0x626b64)
+    if (i === 2) trim.box(x + 0.249, 3.456, 11.152, 0.114, 0.144, 0.026, 0x466587)
+  }
+  label(entry, [4.21, 4.077, 11.763], 0.347, 0.285, 0, '34', '', '#285663', '#ecede9', 0.16)
   const glow = litSurface(0.1),
     under = litSurface(0.075),
     panes = litSurface(0.12)
   strips.add(entry, glow, 'entry-strips', false)
   soffit.add(entry, under, 'canopy-soffit')
   // Shallow ramp next to the stair, with a landing and parallel railings.
-  tile.line([7.36, 1.44, 11.75], [7.36, 0.079, 24.22], 2.16, 0.18, 0xb3aea0)
+  const ramp = (k: number, side = 0, y = 0): Point => [
+    7.044 + 2.265 * k + side,
+    1.889 - 1.716 * k + y,
+    12.193 + 12.27 * k,
+  ]
+  const stone = 0xb3aea0
+  tile.line(ramp(0, 0, -0.171), ramp(1, 0, -0.171), 1.984, 0.182, stone)
+  tile.box(6.751, 1.03, 11.968, 2.82, 1.742, 0.81, stone)
+  for (let j = 0; j < 44; j++)
+    trim.beam(ramp(j / 44, -0.961, 0.013), ramp(j / 44, 0.961, 0.013), 0.027, 0x968674, 0.006, true)
   for (const s of [-1, 1]) {
-    for (const dy of [0.51, 0.82, 1.15])
-      trim.beam([7.36 + s, 1.44 + dy, 11.76], [7.36 + s, 0.079 + dy, 24.22], 0.072, 0x838b8d)
-    for (let j = 0; j < 10; j++)
-      trim.cylinder(7.36 + s, 1.44 - j * 0.151, 11.76 + j * 1.385, 0.05, 1.18, 0x747e80, 6)
+    tile.quad(ramp(0, s, -1.83), ramp(0, s), ramp(1, s), ramp(1, s, -0.23), stone, 0.56, 1)
+    for (const dy of [0.37, 0.56, 0.78, 1.01])
+      trim.beam(ramp(0, s, dy), ramp(1, s, dy), 0.046, 0x838b8d)
+    for (let j = 0; j < 10; j++) trim.cylinder(...ramp(j / 9, s, -0.135), 0.04, 1.162, 0x747e80, 8)
   }
   tile.add(entry, surface(), 'lobby-panels')
   trim.add(entry, surface(), 'lobby-metal')
@@ -344,5 +379,48 @@ function entrance(entry: T.Group, sign: T.Material) {
   const downlight = new T.PointLight(0xffefcd, 0, 18, 2)
   downlight.position.set(0, 4.43, 14.69)
   entry.add(downlight)
-  return { glow, under, panes, downlight }
+  return { glow, under, panes, downlight, title: title.material }
+}
+
+// Individual channel letters stand proud of the fascia and cast real shadows.
+// Widths and spacing are scaled from the close view, in metres.
+function raisedTitle(parent: T.Group, lit: T.Material) {
+  const b = new Batch(),
+    ink = 0xf6eadb,
+    z = 15.382
+  const ring = (x: number, y: number, r: number, w = 0.077) => {
+    const p = (i: number): Point => [
+      x + r * Math.cos((i * TAU) / 32),
+      y + r * Math.sin((i * TAU) / 32),
+      z,
+    ]
+    for (let i = 0; i < 32; i++) b.beam(p(i), p(i + 1), 0.122, ink, w)
+  }
+  const bar = (x: number, y: number, w: number, h: number) => b.box(x, y, z, w, h, 0.121, ink)
+  const ah = (x: number, y: number, h: number, ya = false) => {
+    bar(x, y, 0.082, h)
+    bar(x + 0.104, y + (ya ? 0.088 : 0.044), 0.128, 0.076)
+    if (ya) bar(x + 0.104, y - 0.09, 0.128, 0.074)
+  }
+  // 양
+  ring(0.022, 5.91, 0.139, 0.086)
+  ah(0.329, 5.893, 0.491, true)
+  ring(0.136, 5.441, 0.135, 0.081)
+  // 산
+  b.beam([1.034, 6.09, z], [0.855, 5.726, z], 0.122, ink, 0.088, true)
+  b.beam([1.022, 5.969, z], [1.207, 5.746, z], 0.122, ink, 0.085, true)
+  ah(1.378, 5.878, 0.519)
+  bar(1.008, 5.452, 0.082, 0.302)
+  bar(1.216, 5.342, 0.365, 0.082)
+  // 타
+  bar(1.957, 5.888, 0.083, 0.403)
+  for (let j = 0; j < 3; j++) bar(2.146, 5.732 + j * 0.159, 0.319, 0.079)
+  ah(2.459, 5.847, 0.561)
+  // 워
+  ring(3.137, 5.91, 0.147)
+  bar(3.148, 5.642, 0.493, 0.078)
+  bar(3.129, 5.537, 0.079, 0.157)
+  bar(3.543, 5.831, 0.074, 0.578)
+  bar(3.438, 5.556, 0.142, 0.063)
+  b.add(parent, lit, '양산타워')
 }

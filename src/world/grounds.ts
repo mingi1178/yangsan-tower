@@ -2,7 +2,8 @@ import * as T from 'three'
 import type { Data, Point } from '../model'
 import { Batch, pick, random, local, surface } from './batch'
 import { label } from './signs'
-import { photoSpot, brickMaterial } from './court'
+import { photoSpot, brickMaterial, cycleRacks } from './court'
+import { leaves } from './trees'
 import { strip } from './transport'
 
 export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Group) {
@@ -55,6 +56,7 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   court.add(entry, brickMaterial(), 'paving', false)
   pavers.box(-2.83, 0.094, 32.8, 23.74, 0.212, 1.64, stone)
   photoSpot(entry)
+  cycleRacks(entry)
   for (const s of [-1, 1]) {
     const u = s < 0 ? -11.55 : 6.96
     bed(u, 26.53, 3.23, 1.56)
@@ -66,51 +68,95 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   bed(9.77, 19.21, 2.05, 14.1)
   bed(-9.5, 29.3, 5.42, 1.38)
   bed(-10.4, 21.08, 3.62, 1.52)
-  // Multi-stemmed shrubs sit outside the stair rails. Small angled leaf
-  // clusters stay three-dimensional when walking around the entrance.
-  for (const [x, z, h] of [
-    [-6.6, 15.09, 4.5],
-    [-8.19, 16.61, 3.44],
-    [-9.21, 14.66, 4.88],
-    [6.04, 13.96, 3.48],
-    [8.49, 15.42, 4.65],
+  // The conifers separate the ramp and the photo area. Narrow at the
+  // top with organic sprays that catch the sun from either direction.
+  const sprays = new Batch()
+  const rng = random(8312)
+  for (const [x, z, h, r] of [
+    [-6.44, 14.69, 4.5, 0.99],
+    [-7.85, 15.44, 3.64, 1.13],
+    [-9.21, 14.66, 5.71, 1.54],
+    [-8.88, 17.63, 4.74, 1.21],
+    [-10.52, 18.67, 6.28, 1.36],
+    [6.45, 14.93, 3.59, 0.72],
+    [6.81, 16.32, 3.29, 0.76],
+    [6.83, 18.7, 3.88, 0.94],
+    [7.29, 20.63, 3.27, 0.79],
+    [6.81, 21.96, 4.68, 0.94],
+    [10.07, 14.08, 6.24, 1.86],
+    [10.13, 17.54, 5.41, 1.27],
   ]) {
-    garden.cylinder(x, 0.061, z, 0.112, h * 0.72, 0x71553f, 8, 0.062)
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.396,
-        r = 0.35 + rand() * 0.51,
-        y = h * (0.4 + rand() * 0.5),
-        u = x + r * Math.cos(a),
-        v = z + r * Math.sin(a)
-      garden.beam([x, y - 0.76, z], [u, y, v], 0.064, 0x614430)
-      garden.cylinder(u, y - 0.29, v, 0.488, 0.74, 0x326338, 6, 0.16)
-      for (let j = 0; j < 28; j++) {
-        const b = j * 2.37,
-          dy = rand() - 0.5,
-          rr = 0.34 + rand() * 0.44 - 0.18 * Math.abs(dy)
-        const p = u + rr * Math.cos(b),
-          q = v + rr * Math.sin(b),
-          t = y + dy * 1.08
-        const leaf = pick([0x4d812f, 0x579834, 0x286537, 0x759341, 0x378144], rand())
-        garden.quad(
-          [p - 0.13, t - 0.16, q],
-          [p + 0.23 * Math.sin(b), t + 0.1, q + 0.16],
-          [p + 0.18, t + 0.186, q - 0.08],
-          [p - 0.03, t - 0.06, q - 0.183],
+    garden.cylinder(x, 0.061, z, 0.086, h * 0.93, 0x71553f, 8, 0.022)
+    for (let j = 0; j < 42; j++) {
+      const k = j / 42,
+        b = j * 2.39,
+        w = r * (0.98 - k * 0.59) * (0.86 + 0.34 * rng()),
+        y = 0.69 + k * (h - 0.925) + 0.28 * rng()
+      const pt = (u: number, d: number, l = 0): Point => local(x, y + d, z, b, u, l)
+      garden.beam(pt(0, -0.38), pt(w * 0.85, 0), 0.037, 0x584734)
+      const base = 0.94 * w + 0.08
+      for (let l = -1; l <= 1; l++) {
+        const a = l * 0.19,
+          slant = 0.31 + rng() * 0.26
+        const leaf = pick([0x305336, 0x346242, 0x345c3a, 0x416640, 0x315a38, 0x395c3b], rng())
+        sprays.quad(
+          pt(0, -0.29, a - 0.26),
+          pt(0.26 * base, 0.29, a - 0.19),
+          pt(base + 0.22, slant, a + 0.18),
+          pt(base + 0.22, -0.063, a + 0.33),
           leaf,
-          0.61,
-          1.06,
+          0.63,
+          1.41,
+        )
+        sprays.quad(
+          pt(0.55 * base, -0.16, a - 0.41),
+          pt(base * 0.75, 0.424, a - 0.23),
+          pt(base, 0.47, a + 0.18),
+          pt(0.54 * base, -0.18, a + 0.397),
+          leaf,
+          0.67,
+          1.31,
         )
       }
     }
   }
+  for (const [x, z, w, d] of [
+    [-8, 14.03, 4.54, 4.4],
+    [6.52, 15.74, 1.51, 6.61],
+    [6.96, 20.84, 1.63, 4.37],
+  ]) {
+    pavers.box(x, 0.156, z, w, 0.118, d, 0x847c5a)
+    for (let i = 0; i < w * d * 18; i++) {
+      const px = x + (rng() - 0.5) * w,
+        pz = z + (rng() - 0.5) * d,
+        h = 0.23 + rng() * 0.19,
+        leaf = pick([0x677c2b, 0x9aab41, 0x7a892b, 0xb7ab4e, 0x86a041], rng())
+      sprays.quad(
+        [px - 0.12, 0.21, pz],
+        [px - 0.1, h, pz + 0.04],
+        [px + 0.11, h + 0.09, pz - 0.05],
+        [px + 0.11, 0.21, pz + 0.04],
+        leaf,
+        0.45,
+        1.16,
+      )
+    }
+  }
+  // Bench tucked against the right-hand planted bed.
+  for (let j = 0; j < 5; j++) pavers.box(5.987 + j * 0.099, 0.632, 20.31, 0.079, 0.064, 1.99, 0x9d7043)
+  for (const k of [-1, 1]) {
+    pavers.box(6.18, 0.549, 20.31 + k * 0.79, 0.496, 0.078, 0.096, 0x333938)
+    pavers.box(6.18, 0.373, 20.31 + k * 0.79, 0.194, 0.39, 0.112, 0x404440)
+    pavers.box(6.18, 0.233, 20.31 + k * 0.79, 0.442, 0.058, 0.173, 0x424543)
+  }
+  sprays.add(entry, surface({ map: leaves(), alphaTest: 0.34 }), 'evergreen-border')
   // Kerbs and the short approach road. The final bays at the south-west
   // end give way to the forecourt. Leave enough room for the through lane.
   pavers.box(0.99, 0.055, 46.48, 11.83, 0.142, 39.02, 0x777d80)
   for (const x of [-4.68, 6.81]) pavers.box(x, 0.214, 46.57, 0.23, 0.22, 38.66, 0xc7c5b7)
   for (let j = 0; j <= 14; j++) pavers.box(3.91, 0.14, 27.87 + j * 2.625, 5.36, 0.017, 0.097, 0xf1efdf)
   pavers.box(1.17, 0.135, 46.1, 0.106, 0.02, 36.79, 0xe4e3cf)
-  pavers.box(-0.24, 0.11, 29.92, 2.85, 0.17, 5.81, 0xbca184)
+  pavers.box(-0.24, 0.092, 29.92, 2.85, 0.14, 5.81, 0xbca184)
   for (const x of [-8.62, 9.56]) {
     for (const z of [19.8, 28.79, 36.92, 54.48]) {
       pavers.cylinder(x, -0.1, z, 0.106, 4.36, 0x51595e, 9, 0.081)
@@ -199,7 +245,7 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   fixtures.add(parent, surface(), 'sports-park')
   const lines = new Batch()
   const forecourt: Point[] = []
-  for (let j = 0; j < 14; j++) {
+  for (let j = 2; j < 14; j++) {
     const [x, , z] = local(0, 0, 0, 2.48399317, -29.183 - j * 2.625, 2.15)
     forecourt.push([x, z, 2.48399317 + Math.PI / 2])
   }
