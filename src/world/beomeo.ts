@@ -11,7 +11,7 @@ const woven = new WeakMap<Kit, ReturnType<Kit['art']['panel']>>()
 function screen(k: Kit) {
   const old = woven.get(k)
   if (old) return old
-  const panel = k.art.panel(154, 472, (c) => {
+  const panel = k.paint().panel(154, 472, (c) => {
     c.fillStyle = '#eeeada'
     c.fillRect(0, 0, 154, 472)
     for (let x = 51; x < 106; x += 4) {

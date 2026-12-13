@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+
 from .civic import site
 
 FIELDS = json.loads(Path("data/overrides/playfields.json").read_text())

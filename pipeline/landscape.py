@@ -26,7 +26,7 @@ def draw_grid(shapes, size, default=0, dtype="uint8"):
     )
 
 
-def landscape(d, t, roads, buildings, dest):
+def landscape(d, t, roads, buildings, dest, walks):
     rng = np.random.default_rng(42)
     # physical coverage map, one sample per metre
     n = 2000
@@ -457,7 +457,8 @@ def landscape(d, t, roads, buildings, dest):
         + downtown.courts()
         + fountain.courts()
         + playfields.courts()
-        + housing.courts(),
+        + housing.courts()
+        + [(walks, 2)],
         n,
     )
     open_yard = (civic_lots > 0) & (street == 0) & (walkmask == 0)
@@ -618,8 +619,13 @@ def landscape(d, t, roads, buildings, dest):
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
     # All passes, including hand-placed courtyard trees, keep a margin
     # around marked stalls. Test the final cell centres, not jitter seeds.
-    bay_mask = sh.union_all(housing.clearances())
+    bay_mask = sh.union_all([*housing.clearances(), walks.buffer(0.87, quad_segs=2)])
     keep = ~sh.contains_xy(bay_mask, cx - 999.5, cz - 999.5)
+    # For a tall tree the trunk alone is not enough clearance: the lower
+    # sprays can reach eye level. Preserve smaller shrubs beside the kerb.
+    edge = nd.distance_transform_edt(draw_grid([(walks, 1)], n) == 0)
+    keep &= edge[cz, cx] > np.clip(sizes * 0.355 + 0.41, 1.22, 3.92)
+    del edge
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes

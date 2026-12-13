@@ -3,11 +3,13 @@ import * as T from 'three'
 import { hasCustomShell } from './plantLayout'
 import { unpack, type Data, type Tile, type Point } from '../model'
 import { Batch, pick, random, surface, local } from './batch'
+import { courtPaving, type Paving } from './courtPaving'
 import { riverbank } from './shore'
 import { buildingStyle, canvasMap } from './architecture'
 interface Cell {
   id: number
   members: number[]
+  paving?: Paving
   shore: Point[]
 }
 
@@ -154,6 +156,7 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
 /** Bound cache of sixteen independently optional detail layers. No tile owns a camera. */
 export function detailTiles(scene: T.Scene, data: Data, low: boolean, season: { value: T.Vector2 }) {
   const shoreline = riverbank(data, low, season)
+  const pave = courtPaving()
   const cells = new Map<number, T.Group>(),
     loading = new Map<number, Promise<void>>(),
     failed = new Set<number>()
@@ -171,6 +174,7 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean, season: { 
         const obj = new T.Group()
         obj.name = 'detail-' + k
         entrances(tile, data, obj, low)
+        if (tile.paving) pave(obj, tile.id, tile.paving)
         shoreline(tile.id, tile.shore, obj)
         obj.visible = active.has(k)
         scene.add(obj)

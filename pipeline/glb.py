@@ -72,7 +72,7 @@ def terrain_glb(terrain, path):
     save_glb(
         path, [("land", xyz, mesh.triangles, {"sourceId": "GLO-30", "gridSpacingM": S})]
     )
-    return len(mesh.triangles)
+    return xyz, mesh.triangles
 
 
 def lathe(profile, segments=64):

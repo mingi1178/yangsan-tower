@@ -2,8 +2,10 @@
 
 import json
 from pathlib import Path
+
 import numpy as np
 import shapely as sh
+
 from .civic import site as area
 
 layout = json.loads(Path("data/overrides/fountain.json").read_text())

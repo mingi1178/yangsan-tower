@@ -171,7 +171,7 @@ def planting():
 south = site(0, 0, -39.3)
 
 
-def entrance_pads(group, depth=6.32):
+def entrance_axes(group):
     for row in read_survey().values():
         if row["group"] != group or "home" not in row:
             continue
@@ -185,8 +185,13 @@ def entrance_pads(group, depth=6.32):
             step /= np.linalg.norm(step)
             n = np.array([step[1], -step[0]])
             m = (a + q) / 2
-            edge = sh.LineString([m - 0.42 * n, m + depth * n])
-            yield edge.buffer(2.28, cap_style="flat")
+            yield m, n
+
+
+def entrance_pads(group, depth=6.32):
+    for m, n in entrance_axes(group):
+        edge = sh.LineString([m - 0.42 * n, m + depth * n])
+        yield edge.buffer(2.28, cap_style="flat")
 
 
 @cache

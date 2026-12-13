@@ -182,6 +182,17 @@ def street_data(d, t):
             source = sh.LineString([source.interpolate(1.42), *source.coords[1:]])
         elif w.id in (672628629, 672628630):
             source = sh.LineString([*source.coords[:-1], source.interpolate(-2.21)])
+        if w.id == 672510332:
+            # Stay on the narrow walk between the community wing at
+            # Sinju-ro 35 and the two access lanes behind the building.
+            source = sh.LineString(
+                [
+                    *source.coords[:-5],
+                    (-705.87, -803.56),
+                    (-704.64, -805.49),
+                    (-681.1, -827.71),
+                ]
+            )
         if w.id == 490344065:
             # Bend around LH7's eastern spiral ramp. Retain both junctions
             # and the same service-road connection at the inner parking row.

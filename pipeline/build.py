@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
-from . import civic, downtown, housing, quarters, tower_site
+from . import civic, courtwalks, downtown, housing, quarters, tower_site
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -137,11 +137,13 @@ def parking(lots, roads, t, shapes):
     return cells, special
 
 
-def detail_tiles(t, buildings):
+def detail_tiles(t, buildings, walks, terrain):
     """Own a whole feature once, even where a long edge projects into a neighbouring tile."""
     folder = DEST / "tiles"
     folder.mkdir(exist_ok=True)
     tiles = [{"members": [], "shore": []} for _ in range(16)]
+
+    courtwalks.paving(tiles, walks, terrain)
 
     def owner(x, z):
         return min(3, max(0, int((z + 1000) // 500))) * 4 + min(
@@ -208,14 +210,16 @@ def build():
     d = District()
     t = Terrain(d)
     checks = verify(d, t)
-    triangles = terrain_glb(t, DEST / "overview.glb")
+    terrain = terrain_glb(t, DEST / "overview.glb")
+    triangles = len(terrain[1])
     tower_glb(DEST / "tower.glb")
     horizon_assets(DEST, t.water)
     roads = street_data(d, t)
     tracks = rail_data(d)
     exclusions(roads, tracks)
     bldgs, shapes = building_data(d, t, roads)
-    trees, fields, lots = landscape(d, t, roads, shapes, DEST)
+    walks = courtwalks.links(roads, shapes)
+    trees, fields, lots = landscape(d, t, roads, shapes, DEST, walks)
     bays, freight = parking(lots, roads, t, shapes)
     toll = {**rectangles([d.areas[305952938]])[0], "kind": "toll"}
     emit(
@@ -317,7 +321,7 @@ def build():
         "junctions": len(network["junctions"]),
     }
     print(stats)
-    tiles = detail_tiles(t, bldgs)
+    tiles = detail_tiles(t, bldgs, walks, terrain)
     files = {
         p.name: {"byteLength": p.stat().st_size, "sha256": sha(p)}
         for p in sorted(DEST.iterdir())

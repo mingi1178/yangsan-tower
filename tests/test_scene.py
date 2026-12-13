@@ -707,6 +707,9 @@ def test_district_slabs():
         ("우남퍼스트빌", 101, [29, 29, 18, 18, 19, 17, 18, 21, 19]),
         ("현진에버빌", 101, [23, 28, 21, 19, 23, 23]),
         ("물금우미린", 101, [23, 28, 27, 25, 23, 28, 27, 26]),
+        ("신창비바패밀리", 101, [23, 24] + [25] * 12),
+        ("양산e편한세상2차", 101, [19] + [20] * 7 + [23, 25, 19, 25, 19, 21, 19]),
+        ("동원로얄듀크비스타3차", 303, [36, 37]),
         ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
         ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
     ]:
@@ -817,3 +820,102 @@ def test_small_estate_courts():
         assert shape.centroid.distance(sh.Point(x, z)) < 0.008
         assert not len(fixed.query(shape, predicate="intersects")), (kind, x, z)
         assert all(not shape.intersects(q[0]) for q in entries[:i])
+
+
+def test_sinju_edges():
+    from pipeline.streets import road_line
+
+    records = {b["id"]: b for b in city["buildings"]}
+    face = sh.Polygon(records["672510326"]["rings"][0])
+    road = next(r for r in city["roads"] if r["id"] == 672510332)
+    assert face.distance(road_line(road)) > road["width"] * 0.5 + 0.84
+    assert records["672601491"]["levels"] == 1
+    assert records["891407809"]["name"].endswith("304동")
+    expected = {
+        "양산물금대방노블랜드1차": {
+            105: 25,
+            106: 24,
+            110: 25,
+            111: 25,
+            112: 20,
+            115: 20,
+            116: 21,
+            117: 25,
+            118: 21,
+        },
+        "반도유보라1차": {101: 25, 106: 22, 107: 25, 108: 27},
+        "효성백년가약": {
+            104: 25,
+            105: 23,
+            106: 23,
+            107: 23,
+            108: 22,
+            109: 25,
+            110: 22,
+            111: 20,
+            113: 10,
+        },
+    }
+    for name, floors in expected.items():
+        filtered = {
+            int(b["name"].split()[-1][:-1]): b["levels"]
+            for b in records.values()
+            if b.get("home") and b["name"].startswith(name + " ")
+        }
+        assert filtered == floors
+    wing = next(b for b in records.values() if b["name"] == "효성백년가약 105동")
+    assert wing["method"] == "estimated" and 63 < wing["h"] - wing["base"] < 69
+
+
+def test_entrance_paths():
+    from pipeline import courtwalks, housing, quarters
+    from pipeline.streets import road_line
+
+    footprints = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
+    walks = courtwalks.links(city["roads"], footprints)
+    # This checks local connections as far as the lane edge. It does not
+    # assume private drives are continuous with public through routes.
+    targets = sh.STRtree(
+        [
+            road_line(r).buffer(r["width"] * 0.5, quad_segs=2)
+            for r in city["roads"]
+            if not r["tunnel"] and not r["raised"]
+        ]
+        + [p for p, t in quarters.paths() if t == 1]
+    )
+    connected = [
+        p
+        for p in sh.get_parts(walks)
+        if len(targets.query(p, predicate="dwithin", distance=0.245))
+    ]
+    access = sh.STRtree([*connected, *targets.geometries])
+    count = 0
+    for m, n in housing.entrance_axes(13):
+        spot = m + 3.85 * n
+        if max(abs(spot)) > 999.99:
+            continue
+        assert len(access.query(sh.Point(spot), predicate="dwithin", distance=0.22)), (
+            spot
+        )
+        count += 1
+    assert count >= 261
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    assert not sh.contains_xy(walks, trees[:, 0] * 0.1, trees[:, 2] * 0.1).any()
+    cars = np.asarray(city["bays"])
+    assert not sh.contains_xy(walks, cars[:, 0], cars[:, 1]).any()
+    covered = 0
+    for entry in manifest["tiles"]:
+        tile = json.loads(gzip.decompress((root / entry["url"]).read_bytes()))
+        if "paving" not in tile:
+            continue
+        pts, indices, trim = tile["paving"]
+        assert len(indices) % 3 == 0 and trim % 3 == 0
+        p = np.array(pts) * 0.01
+        assert p[:, [0, 2]].min() >= 0 and p[:, [0, 2]].max() <= 500
+        a, b, c = p[np.asarray(indices).reshape(-1, 3)].transpose(1, 0, 2)
+        y = np.cross(b - a, c - a)[:, 1]
+        assert y.min() > 0
+        covered += y.sum() * 0.5
+    assert abs(covered - walks.area) < walks.area * 0.0006

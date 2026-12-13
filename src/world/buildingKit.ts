@@ -100,6 +100,8 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
       0.295,
     )
   }
+  let murals: ReturnType<typeof signAtlas> | undefined
+  const paint = () => (murals ??= signAtlas(512))
   const lettering = new Map<string, Labelling>()
   const name = (title: string, bg: string, fg = '#fefdf1', size = 268, h = 54) => {
     const key = [title, bg, fg, size, h].join('|')
@@ -259,6 +261,7 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     }
     display.finish(parent, title, materials)
     art.finish(parent, title + '-names', 0.33)
+    murals?.finish(parent, title + '-murals', 0.008)
   }
   return {
     solid,
@@ -271,6 +274,7 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     entranceGlow,
     pool,
     art,
+    paint,
     height,
     base,
     name,

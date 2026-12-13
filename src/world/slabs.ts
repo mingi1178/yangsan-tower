@@ -1,6 +1,7 @@
 import * as T from 'three'
 import human from '../../data/overrides/human-plans.json'
 import beomeo from '../../data/overrides/beomeo-plans.json'
+import sinju from '../../data/overrides/sinju-plans.json'
 import jungbu from '../../data/overrides/jungbu-plans.json'
 import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
@@ -8,6 +9,7 @@ import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
 import { beomeoBays, beomeoWall } from './beomeo'
+import { sinjuWall, vivaEntry } from './sinju'
 import { lhParking } from './carPark'
 import { brickNursery } from './nursery'
 import { dongwon } from './dongwon'
@@ -16,7 +18,7 @@ import type { Dwellings } from './dwellingGlass'
 
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
-const shapes: Record<string, Form> = { ...human, ...beomeo, ...yangju, ...cheong, ...jungbu }
+const shapes: Record<string, Form> = { ...human, ...beomeo, ...sinju, ...yangju, ...cheong, ...jungbu }
 const chalk = 0xf6f4ed,
   stone = 0xbab5ad,
   zinc = 0xa3aeb1,
@@ -28,6 +30,12 @@ const liveries: Record<string, number[]> = {
   first: [0xf6f2e6, 0xa79282, 0xbeb0a5, 0xebe2d7, 0x80645b, 0x74737c],
   ever: [0xf3f1ec, 0x87827b, 0xc1ad95, 0xe5e2d9, 0x795948, 0x8c8a81],
   lynn: [0xf9f8f4, 0x888879, 0xc8d7d3, 0xc8dce0, 0x93a9a8, 0x80888f],
+  noble: [0xf2f1ec, 0x9c9088, 0xc9b5a7, 0xd7d5d3, 0x454958, 0x53585d],
+  viva: [0xf1eee6, 0xa57f6d, 0xacc3ca, 0xd9d8cf, 0x9b715e, 0x989493],
+  terrace: [0xf8f7ef, 0x887c70, 0xcbbbab, 0xe2e1d7, 0xb55f39, 0x81878d],
+  baek: [0xf8f6ed, 0x91857d, 0xd9cabc, 0xd8dfde, 0xcbb29e, 0x8c8480],
+  ubora: [0xf4f2e9, 0x857572, 0xc2a9a7, 0xe2d9da, 0x845253, 0xaa6047],
+  vista: [0xdedfdc, 0x565e6b, 0x4e5764, 0x72829c, 0x34486e, 0x697282],
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
   ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
   cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
@@ -166,6 +174,7 @@ function landing(
   k.bar(f, u, y - 0.029, 1.186, w + 0.4, 0.243, 2.65, stone)
   k.bar(f, u, y + 2.964, 1.03, w + 0.33, 0.446, 2.385, trim)
   k.bar(f, u, y + 3.239, 1.03, w + 0.47, 0.116, 2.54, stone)
+  if (theme === 'viva') vivaEntry(k, f, y, w, dong)
   if (theme === 'lynn') {
     k.bar(f, u, top + 0.48, -2.88, f.w + 2.42, 0.429, 8.404, 0xf8f6ed)
     k.bar(f, u, top + 0.72, -2.88, f.w + 2.56, 0.126, 8.51, 0xb9bbac)
@@ -197,17 +206,20 @@ function landing(
       k.solid.beam(f.at(side, y + 3.38, 2.23), f.at(side, y + 3.38, 0.33), 0.118, 0x626663)
     }
   }
-  doorPair(k, f, u, y + 0.091, 0.205, entrance)
-  k.bay(f, u - entrance * 0.5 + 0.07, u + entrance * 0.5 - 0.07, y + 0.19, y + 2.6, 0.243, 'lobby', 2)
-  patch(
-    k.name(dong + '동', '', '#f8f3de', 98, 37),
-    f,
-    u - 0.636,
-    u + 0.636,
-    y + 2.768,
-    y + 3.156,
-    2.242,
-  )
+  const door = theme === 'viva' ? u - w * 0.24 : u
+  const span = theme === 'viva' ? w * 0.352 : entrance
+  doorPair(k, f, door, y + 0.091, 0.205, span)
+  k.bay(f, door - span * 0.5 + 0.07, door + span * 0.5 - 0.07, y + 0.19, y + 2.6, 0.243, 'lobby', 2)
+  if (theme !== 'viva')
+    patch(
+      k.name(dong + '동', '', '#f8f3de', 98, 37),
+      f,
+      u - 0.636,
+      u + 0.636,
+      y + 2.768,
+      y + 3.156,
+      2.242,
+    )
   k.lights.box(...f.at(u, y + 2.726, 1.67), w * 0.57, 0.055, 0.107, 0xffebce, f.angle)
   k.entranceGlow(f, u, 2.47)
   k.obstacles.add('canopy', f.at(u - w / 2, y, 1.03), f.at(u + w / 2, y, 1.03), 2.462, 2.72, 3.34)
@@ -287,7 +299,9 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     origin: [x, z],
   } = b.home!
   const { theme, outline, runs } = shapes[key],
-    west = ['bora', 'first', 'ever', 'lynn'].includes(theme),
+    west = ['bora', 'first', 'ever', 'lynn', 'terrace', 'vista', 'ubora', 'viva', 'noble'].includes(
+      theme,
+    ),
     colors = liveries[theme]
   const [coat, base, flank, band, trim, ridge] = colors
   const at: At = (u, y, v) => local(x, y, z, axis, u, v)
@@ -333,6 +347,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     if (role === 'stair') {
       landing(k, g, b, f, lo, num, colors, rand, !!runs)
     } else if (role === 'end') {
+      if (sinjuWall(k, g, b, f, theme, num, lo, rand)) continue
       if (west && beomeoWall(k, g, b, f, theme, num, lo, rand)) continue
       const span = Math.min(3.68, w * 0.305)
       patch(k.detail, f, 0, w * 0.192, plinth, h - 0.12, 0.09, flank)
