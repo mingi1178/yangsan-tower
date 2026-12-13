@@ -112,13 +112,14 @@ export function roofProfile(b: Building, plan: Plan) {
   const bays =
     style === 'saw'
       ? Math.max(2, Math.round(d / 16))
-      : style === 'ridge' || arch
+      : style === 'ridge' || b.finish!.rise || arch
         ? 1
         : style === 'fold'
           ? Math.max(1, Math.round(d / 21))
           : 0
   const pitch = d / (bays || 1)
-  const rise = arch ? Math.min(3.07, d * 0.14) : bays ? clamp(pitch * 0.065, 0.45, 1.52) : 0
+  const rise =
+    b.finish!.rise ?? (arch ? Math.min(3.07, d * 0.14) : bays ? clamp(pitch * 0.065, 0.45, 1.52) : 0)
   const eave = b.h - rise
   const div = bays * (arch ? 20 : 2)
   const levels = Array.from({ length: div + 1 }, (_, i) => (d * i) / (div || 1))

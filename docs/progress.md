@@ -295,3 +295,9 @@
 - [13가](building-review.md#13가-양주로-33과-39)에서 아파트 20동과 부속동 9개를 정리했다. 기존 윤곽 4개를 제외하고 4개 추가해 누적 240 / 641개다. 13번은 계속 검수 중이다. 다음은 쌍용, 청어람과 주변 단지다.
 - `data/overrides/13-yangju.json`, `yangju-plans.json`, `yard-yangju.json`의 동별 표제부·평면 13종·외부 공간을 사용한다. `HOUR=14.5 node tests/facility.mjs easy-west easy-shops blue-roof dongwon-garden dongwon-street blue-pitch blue-brick yangju-terrace`로 다시 촬영한다. 야간은 `HOUR=20.6 PREFIX=night-`이다.
 - 차량이 현관 진입 폭을 침범했던 초기 배치를 수정했다. 주차 199면, 동별 층수, 도로·건물 중첩을 검사했다. 지리 37건, 시뮬레이션 18건과 보행 28,650표본을 통과했다.
+
+### M4 · 13나 쌍용과 청어람
+
+- [13나](building-review.md#13나-쌍용과-청어람) 39곳의 사진과 동별 자료를 대조했다. 주거동 34개와 저층 5개를 반영했다. 도로변 상가 1개를 추가하고 8개를 제외해 누적 279 / 634개다.
+- `HOUR=14.52 node tests/facility.mjs ss-air ss-turn ss-door ss-brick ss-cross ch-roof ch-gate ch-porch ch-terrace`, 야간 `HOUR=20.91 PREFIX=night-`. 타워에서 본 상가 위쪽을 확대하고 쌍용 104동과 어린이집의 투영 순서를 확인했다.
+- 지리 38건, 시뮬레이션 18건, 보행 28,650표본 통과. 양주로 네 단지 노면 주차 649면의 차체가 아파트 현관을 침범하지 않는다. 112동과 맞은편 상가 주소를 회귀검사에 포함했다. 다음은 양산물금7단지와 북쪽 경계다.

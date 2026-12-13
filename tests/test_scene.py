@@ -691,17 +691,36 @@ def test_district_slabs():
         assert any(p[-1] == "stair" for p in plan["outline"]), key
         assert building["levels"] == row["levels"]
     for prefix, start, floors in [
+        ("신도시쌍용", 101, [15] * 10),
+        ("현대롯데청어람", 101, [15] * 4 + [21] * 2 + [20] * 2 + [15] * 4),
+        ("현대롯데청어람", 201, [15] * 4 + [14] + [15] * 7),
         ("벽산블루밍", 101, [15, 20, 15, 20, 20, 20, 20, 15, 15]),
         ("양산1차 이편한세상", 101, [11, 14, 14, 14, 15, 15, 15, 25, 25, 20, 21]),
     ]:
         names = {
             b["name"]: b["levels"]
             for b in sites.values()
-            if "home" in b and b["name"].startswith(prefix + " ")
+            if "home" in b
+            and b["name"].startswith(prefix + " ")
+            and int(b["name"].split()[-1][:-1]) // 100 == start // 100
         }
         assert names == {
             f"{prefix} {j}동": floor for j, floor in enumerate(floors, start)
         }, prefix
+
+
+def test_yangju_road_sides():
+    by_id = {b["id"]: b for b in city["buildings"]}
+    # The internal care wing, on the 104 side of the court, and street shops
+    # have conflicting map labels. Check both the estate name and the address.
+    for key, style, x, z in [
+        ("490441194", "brick", 542.35, -808.04),
+        ("ss-retail", "store", 666.17, -838.04),
+        ("939720502", "store", 700.71, -839.05),
+    ]:
+        data = by_id[key]
+        assert data["finish"]["style"] == style
+        assert sh.Polygon(data["rings"][0]).centroid.distance(sh.Point(x, z)) < 3.5
 
 
 def test_district_parking_access():
@@ -715,7 +734,7 @@ def test_district_parking_access():
     spaces = [
         (x, z, yaw) for x, z, yaw in city["bays"] if stalls.contains(sh.Point(x, z))
     ]
-    assert len(spaces) >= 195
+    assert len(spaces) >= 626
     for x, z, yaw in spaces:
         car = rotate(
             sh.box(x - 2.42, z - 1.14, x + 2.42, z + 1.14),

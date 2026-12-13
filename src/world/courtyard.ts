@@ -183,9 +183,33 @@ export function courtyard(
       lamp([u, data.height(u, v), v], yaw + (t * Math.PI) / 16, 1, 0.36, 3.79)
     }
   }
+  yaw = (6 * Math.PI) / 180
+  // Shops on both sides of Yangju-ro with the two estate accesses offset.
+  pad(583.05, -933.68, 5.78, 51.57, 0xd1b89b, 0.113)
+  pad(596.24, -933.68, 4.86, 51.57, 0xcabba7, 0.111)
+  for (const x of [588.48, 595.31]) {
+    pad(x, -933.68, 0.266, 51.57, 0xe0dacc, 0.173)
+    for (let i = 0; i < 11; i++) {
+      const z = -932.1 + 4.837 * i
+      pad(x < 590 ? 583.05 : 596.24, z, x < 590 ? 5.78 : 4.86, 0.197, 0xad8771, 0.142)
+      if (i % 3 === 1) {
+        const u = x < 590 ? 587.49 : 596.77
+        lamp(at(u, z), yaw, 1, 0.72, 4.6)
+        gate(u, z + 1.88)
+      }
+    }
+  }
+  for (let i = 0; i < 8; i++) pad(588.95 + i * 0.79, -883.22, 0.372, 3.6, 0xf5f2e4, 0.142)
+  pad(463.72, -873.18, 4.57, 31.38, 0xc6b39a, 0.12)
+  pad(463.72, -873.18, 0.34, 31.38, 0xc3beba, 0.149)
+  pad(468.04, -873.18, 0.28, 31.38, 0xc3beba, 0.149)
+  for (const v of [-872.38, -855, -844.84]) {
+    lamp(at(467.73, v), yaw, -1, 0.43, 4.18)
+    bench(at(467.22, v + 1.81, 0.124), yaw + Math.PI / 2)
+    obs.add('bench', at(467.22, v + 0.73), at(467.22, v + 2.91), 0.68, 0, 1.02)
+  }
   // Between Yangju-ro 39 and 41, the narrow service lane separates the
   // fenced lawn at building 101 from an ochre forecourt and cycle stand.
-  yaw = (6 * Math.PI) / 180
   for (const [x, end, color] of [
     [239.27, 243.34, 0xc9ae91],
     [250.91, 256.42, 0xd6b995],
@@ -235,7 +259,7 @@ export function courtyard(
     )
   }
   obs.add('hedge', at(238.59, -648.66), at(238.59, -620.87), 1.19, 0, 0.943)
-  const gate = (x: number, v: number) => {
+  function gate(x: number, v: number) {
     park.beam(at(x, v, 0), at(x, v, 1.12), 0.159, 0x554a3d)
     park.beam(at(x, v, 0.949), at(x, v, 1.035), 0.172, 0xdac088)
   }

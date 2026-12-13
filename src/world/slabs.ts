@@ -1,15 +1,17 @@
 import * as T from 'three'
+import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
 import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
+import { brickNursery } from './nursery'
 import { dongwon } from './dongwon'
 import { doorPair, shopfront } from './commerce'
 import type { Dwellings } from './dwellingGlass'
 
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
-const shapes: Record<string, Form> = yangju
+const shapes: Record<string, Form> = { ...yangju, ...cheong }
 const chalk = 0xf6f4ed,
   stone = 0xbab5ad,
   zinc = 0xa3aeb1,
@@ -17,6 +19,8 @@ const chalk = 0xf6f4ed,
 const liveries: Record<string, number[]> = {
   // paint, low storeys, return, spandrels, trim and stair caps
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
+  ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
+  cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
   blue: [0xfaf9f5, 0xe8e5df, 0xf3f3ef, 0xedeae8, 0xc6d4d2, 0xa2473e],
 }
 
@@ -59,13 +63,15 @@ function landing(
   const w = Math.min(f.w + 0.41, 4.58),
     u = f.mid
   const entrance = Math.min(w - 0.584, 2.69)
+  const { theme } = shapes[b.home!.key]
+  const stepped = theme === 'cheong' || theme === 'ssang'
   const top = b.h + (roof ? 3.46 : 3.11)
   k.bar(f, u, (top + lo) * 0.5, -0.032, f.w - 0.092, top - lo, 0.275, flank)
   k.bar(f, u, (top + b.h) * 0.5, -3.08, f.w, top - b.h + 0.1, 6.19, coat)
   k.bar(f, u, top + 0.083, -3.11, f.w + 0.24, 0.235, 6.46, ridge)
   k.bar(f, u, top - 0.593, 0.156, f.w * 0.594, 0.637, 0.16, graphite)
   k.bar(f, u, top - 0.589, -6.231, f.w * 0.602, 0.571, 0.147, zinc)
-  if (roof) {
+  if (roof && !stepped) {
     const h = top + 0.11
     for (const s of [-1, 1]) {
       const x = u + s * (f.mid + 0.16)
@@ -78,6 +84,33 @@ function landing(
       )
       k.solid.tri(f.at(x, h, 0.224), f.at(u, h + 0.925, 0.224), f.at(u, h, 0.224), band)
       k.solid.tri(f.at(x, h, -6.36), f.at(u, h + 0.925, -6.36), f.at(u, h, -6.36), band)
+    }
+  } else if (stepped) {
+    // Raised square stair lantern with shallow tile cap.
+    const offset = theme === 'ssang' ? 0.628 : 0.312
+    k.bar(f, u, top - 0.017, 0.24, f.w + 0.471, 0.286, 0.354, ridge)
+    for (const s of [-1, 1]) {
+      const a = u + s * (f.w * 0.5 + 0.173)
+      k.solid.quad(
+        f.at(a, top + 0.157, 0.365),
+        f.at(u, top + 0.51, 0.365),
+        f.at(u, top + 0.51, -6.47),
+        f.at(a, top + 0.157, -6.47),
+        ridge,
+      )
+      k.solid.tri(
+        f.at(a, top + 0.157, 0.365),
+        f.at(u, top + 0.51, 0.365),
+        f.at(u, top + 0.157, 0.365),
+        ridge,
+      )
+      k.solid.tri(
+        f.at(a, top + 0.157, -6.47),
+        f.at(u, top + 0.51, -6.47),
+        f.at(u, top + 0.157, -6.47),
+        ridge,
+      )
+      k.bar(f, u + s * (f.w * 0.5 - 0.21), (top + lo) * 0.5, 0.118, 0.352, top - lo, offset, coat)
     }
   } else {
     k.bar(f, u, top + 0.387, -3.09, f.w * 0.73, 0.446, 4.76, 0xb7bdba)
@@ -92,7 +125,7 @@ function landing(
     -0.11,
     top - b.h + 1.23,
   )
-  const r = Math.min(f.mid - 0.128, 1.854)
+  const r = Math.min(f.mid - 0.128, stepped ? 1.39 : 1.854)
   g.stack(f, u - r, u + r, 0.184, lo + floor, b.h, b.levels - 1, band, 'stairs', rand)
   for (const s of [-1, 1]) {
     k.bar(f, u + s * r, (lo + b.h) * 0.5, 0.136, 0.169, b.h - lo, 0.396, coat)
@@ -101,6 +134,31 @@ function landing(
   k.bar(f, u, y - 0.029, 1.186, w + 0.4, 0.243, 2.65, stone)
   k.bar(f, u, y + 2.964, 1.03, w + 0.33, 0.446, 2.385, trim)
   k.bar(f, u, y + 3.239, 1.03, w + 0.47, 0.116, 2.54, stone)
+  if (theme === 'cheong') {
+    // Exposed central window column and pitched entrance hood.
+    const accent = [0xb1b59b, 0xb8aba6, 0xd0c192, 0x9c978e][Number(dong) % 4]
+    for (const s of [-1, 1]) {
+      const side = u + s * (r + 0.549)
+      const center = lo + floor * (b.levels - 0.5) * 0.5 + floor
+      k.bar(f, side, center, 0.188, 0.84, (b.levels - 1) * floor, 0.137, accent)
+      for (const depth of [0.334, 2.282])
+        k.detail.beam(
+          f.at(u, y + 4.405, depth),
+          f.at(u + s * 2.4, y + 3.317, depth),
+          0.121,
+          trim,
+          0.187,
+        )
+      k.solid.quad(
+        f.at(u, y + 4.447, 2.39),
+        f.at(u, y + 4.447, 0.025),
+        f.at(u + s * 2.46, y + 3.362, 0.025),
+        f.at(u + s * 2.46, y + 3.362, 2.39),
+        0x777d78,
+      )
+      k.solid.beam(f.at(side, y + 3.38, 2.23), f.at(side, y + 3.38, 0.33), 0.118, 0x626663)
+    }
+  }
   doorPair(k, f, u, y + 0.091, 0.205, entrance)
   k.bay(f, u - entrance * 0.5 + 0.07, u + entrance * 0.5 - 0.07, y + 0.19, y + 2.6, 0.243, 'lobby', 2)
   patch(
@@ -133,7 +191,9 @@ function windows(
     levels = b.levels
   const unit = (h - lo) / levels,
     [coat, base, flank, band] = colors
-  const easy = b.home!.key.startsWith('ye')
+  const { theme } = shapes[b.home!.key]
+  const easy = theme === 'easy',
+    lower = theme === 'ssang' ? 4 : 2
   const n = Math.max(1, Math.round(w / (front ? (easy ? 4.86 : 4.36) : 3.67))),
     width = w / n
   for (let a = 0; a < n; a++) {
@@ -145,8 +205,8 @@ function windows(
     const off = deep ? 0.329 : front ? 0.19 : outer ? 0.126 : 0.208
     const col = front ? (deep ? coat : band) : small || outer ? band : coat
     const r = (width - 0.127) * 0.5
-    g.stack(f, mid - r, mid + r, off, lo, lo + unit * 2, 2, base, kind, rand)
-    g.stack(f, mid - r, mid + r, off, lo + unit * 2, h, levels - 2, col, kind, rand)
+    g.stack(f, mid - r, mid + r, off, lo, lo + unit * lower, lower, base, kind, rand)
+    g.stack(f, mid - r, mid + r, off, lo + unit * lower, h, levels - lower, col, kind, rand)
     if (front || !small) {
       const col2 = a % 3 === 0 && easy ? flank : coat
       k.bar(f, mid - r - 0.063, (h + lo) * 0.5, 0.173, a % 3 === 0 ? 0.243 : 0.148, h - lo, 0.445, col2)
@@ -156,9 +216,9 @@ function windows(
     // Continuous slab noses, one strip per storey along every straight run.
     for (let i = 1; i <= levels; i++) {
       const y = lo + i * unit
-      patch(k.detail, f, 0.018, w - 0.018, y - 0.095, y + 0.051, 0.398, i <= 2 ? base : coat)
+      patch(k.detail, f, 0.018, w - 0.018, y - 0.095, y + 0.051, 0.398, i <= lower ? base : coat)
       if (w > 12)
-        patch(k.detail, f, 0.018, w - 0.018, y - 0.157, y - 0.094, 0.378, i <= 2 ? base : flank)
+        patch(k.detail, f, 0.018, w - 0.018, y - 0.157, y - 0.094, 0.378, i <= lower ? base : flank)
     }
     k.bar(f, w - 0.082, (lo + h) * 0.5, 0.178, 0.154, h - lo, 0.435, coat)
   }
@@ -192,18 +252,30 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
       { mid, w } = f
     const role = String(outline[i][2] || '')
     patch(k.solid, f, 0, w, b.base, h + 0.155, 0, coat, 0.68, 1.058)
-    patch(k.detail, f, 0, w, b.base, lo + 2 * floor, 0.048, base)
+    const plinth = lo + (theme === 'ssang' ? 4 : 2) * floor
+    patch(k.detail, f, 0, w, b.base, plinth, 0.048, base)
     k.bar(f, mid, h + 0.164, -0.011, w + 0.086, runs ? 0.229 : 0.554, 0.246, runs ? ridge : chalk)
     if (role === 'stair') {
       landing(k, g, b, f, lo, num, colors, rand, !!runs)
     } else if (role === 'end') {
       const span = Math.min(3.68, w * 0.305)
-      patch(k.detail, f, 0, w * 0.192, lo + 2 * floor, h - 0.12, 0.09, flank)
-      patch(k.detail, f, w * 0.833, w, lo + 2 * floor, h - 0.12, 0.09, band)
+      patch(k.detail, f, 0, w * 0.192, plinth, h - 0.12, 0.09, flank)
+      patch(k.detail, f, w * 0.833, w, plinth, h - 0.12, 0.09, band)
       const sign = k.name(num, '', '#454243', 107, 51)
-      patch(sign, f, mid - span * 0.47, mid + span * 0.47, h - 5.063, h - 3.512, 0.126)
+      if (theme === 'ssang') {
+        patch(
+          k.name('쌍용', '', '#223358', 119, 62),
+          f,
+          mid - 2.81,
+          mid + 2.81,
+          h - 6.16,
+          h - 3.33,
+          0.146,
+        )
+        patch(k.name(num, '', '#223358', 102, 52), f, mid - 1.53, mid + 1.53, h - 7.87, h - 6.29, 0.137)
+      } else patch(sign, f, mid - span * 0.47, mid + span * 0.47, h - 5.063, h - 3.512, 0.126)
       patch(k.detail, f, 0.02, w - 0.02, h - 2.79, h - 2.41, 0.099, trim)
-      if (theme === 'blue') {
+      if (theme === 'blue' || theme === 'ssang' || theme === 'cheong') {
         for (let j = 1; j < b.levels; j++)
           patch(k.detail, f, 0, w, lo + j * floor - 0.018, lo + j * floor + 0.018, 0.104, 0xcfcfc9)
       }
@@ -231,6 +303,12 @@ export function neighbourhoodWing(k: Kit, b: Building) {
     const front = Math.cos(f.angle - angle) > 0.53
     k.bar(f, f.mid, top, 0.01, f.w + 0.16, 0.228, 0.284, brick ? 0xb16b5b : chalk)
     k.bar(f, f.mid, y + 0.28, 0.032, f.w, 0.712, 0.135, 0x797674)
+    if (brick) {
+      if (b.id === '490441194' && f.w > 22) {
+        brickNursery(k, f, y, top)
+        continue
+      }
+    }
     if (style === 'shed') {
       k.bar(f, f.mid, top + 0.041, 0.061, f.w + 0.2, 0.242, 0.325, 0x8b4941)
       if (f.w > 7) k.shutter(f, f.mid, y + 0.05, 4.72, 2.41)
@@ -277,7 +355,7 @@ export function neighbourhoodWing(k: Kit, b: Building) {
       }
     }
   }
-  if (guard || style === 'shed') return
+  if (guard || style === 'shed' || b.finish!.rise) return
   const x = w * 0.51,
     z = d * 0.531
   if (brick || store) {

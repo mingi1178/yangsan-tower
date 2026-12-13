@@ -3,6 +3,7 @@ import type { Building, Height, Point } from '../model'
 import { Batch, local, surface } from './batch'
 import type { Obstacles } from './collision'
 import { shopGlass } from './shopGlass'
+import { masonry } from './masonry'
 import { signAtlas } from './signAtlas'
 import { litSurface } from './signs'
 import { planFor, sheetRoof } from './roofProfile'
@@ -55,6 +56,7 @@ export function patch(
 
 export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold = 0.79) {
   const solid = new Batch(),
+    brick = new Batch(),
     glazing = new Batch(),
     occupied = new Batch(),
     art = signAtlas(),
@@ -133,7 +135,8 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     const plan = planFor(b)
     const top = sheetRoof(b, plan, solid, solid, color)
     const walls = sides(b)
-    for (const wall of walls) patch(solid, wall, 0, wall.w, b.base, top, 0, color, 0.66, 1.06)
+    const cladding = b.finish?.style === 'brick' ? brick : solid
+    for (const wall of walls) patch(cladding, wall, 0, wall.w, b.base, top, 0, color, 0.66, 1.06)
     return { ...plan, walls, top }
   }
   function windows(
@@ -213,6 +216,7 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     normal.side = lit.side = T.DoubleSide
     if (occupied.idx.length) materials.push(lit)
     push(solid, exterior, 'shells', true)
+    if (brick.idx.length) push(brick, masonry(), 'brick-walls', true)
     // A negative slope bias can advance a window surround across the
     // panes at a grazing angle. Keep the authored setback behind the glass.
     push(detail, surface(), 'details')
