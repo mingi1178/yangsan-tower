@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, ink, local, pick, random, surface, TAU } from './batch'
+import { Batch, ink, local, pick, random, surface } from './batch'
 import type { Building, Point } from '../model'
 
 export function canvasMap(canvas: HTMLCanvasElement, repeat = true) {
@@ -100,6 +100,7 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
   const groups: Map<Style, Batch> = new Map()
   const materials: T.MeshPhongMaterial[] = []
   for (const b of buildings) {
+    if (b.use === 'plant' || ['659270440', '659270441'].includes(b.id)) continue
     const style = buildingStyle(b),
       apart = style === 'apartments',
       shed = style === 'factory',
@@ -223,48 +224,4 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
   trim.add(parent, surface(), 'cornices')
   side.add(parent, surface(), 'party-walls')
   return materials
-}
-
-export function tower(parent: T.Object3D, group: T.Group) {
-  const panes = new T.MeshPhongMaterial({ color: 0x618793, specular: 0xecfdff, shininess: 28 })
-  const concrete = new T.MeshPhongMaterial({ color: 0xfaf8ee, shininess: 12, specular: 0x383127 })
-  group.traverse((m) => {
-    if (m instanceof T.Mesh) {
-      m.material = ['gallery', 'cafe'].includes(m.name) ? panes : concrete
-      m.geometry.computeVertexNormals()
-      m.castShadow = true
-      m.receiveShadow = true
-    }
-  })
-  const trim = new Batch()
-  for (const [y, r] of [
-    [33, 6.02],
-    [108, 6.42],
-    [111, 7.8],
-    [114, 9.8],
-    [119, 12.26],
-    [120.2, 12.2],
-    [125, 13.19],
-    [127, 11.32],
-    [130.15, 12.08],
-    [131, 12.22],
-    [133, 6.88],
-  ]) {
-    trim.cylinder(0, y, 0, r, 0.22, 0xeeece3, 80, r, false)
-  }
-  for (let i = 0; i < 48; i++) {
-    const a = (TAU * i) / 48
-    for (const [y, r, h] of [
-      [116.6, 10.7, 5.1],
-      [122.5, 12.36, 5],
-    ]) {
-      trim.box(r * Math.cos(a), y, r * Math.sin(a), 0.52, h, 0.12, 0xe9e6d6, a)
-    }
-  }
-  for (let i = 0; i < 30; i++) {
-    trim.box(-5.8, 34 + i * 2.4, 0, 0.25, 1.6, 1.1, 0x3c545e)
-  }
-  trim.add(group, surface(), 'tower-trim')
-  parent.add(group)
-  return panes
 }

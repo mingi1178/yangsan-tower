@@ -168,6 +168,41 @@ export class Batch {
     this.quad(fl, ql, qr, fr, color, 0.66)
     this.quad(bl, fl, fr, br, color, 0.54, 0.54)
   }
+  /** A rectangular member between two arbitrary points, including vertical trusses. */
+  beam(a: Point, b: Point, w: number, color: number, h = w, caps = false) {
+    const ax = b[0] - a[0],
+      ay = b[1] - a[1],
+      az = b[2] - a[2]
+    const len = Math.hypot(ax, ay, az)
+    if (len < 0.00001) return
+    const horiz = Math.hypot(ax, az)
+    const tx = horiz > 1e-7 ? -az / horiz : 0,
+      tz = horiz > 1e-7 ? ax / horiz : 1
+    const bx = (-ay * tz) / len,
+      by = (ax * tz - az * tx) / len,
+      bz = (ay * tx) / len
+    const corner = (p: Point, i: number, j: number): Point => [
+      p[0] + (tx * i * w + bx * j * h) / 2,
+      p[1] + (by * j * h) / 2,
+      p[2] + (tz * i * w + bz * j * h) / 2,
+    ]
+    const u = corner(a, -1, -1),
+      v = corner(a, 1, -1),
+      s = corner(a, -1, 1),
+      t = corner(a, 1, 1)
+    const U = corner(b, -1, -1),
+      V = corner(b, 1, -1),
+      S = corner(b, -1, 1),
+      E = corner(b, 1, 1)
+    this.quad(s, t, E, S, color)
+    this.quad(u, s, S, U, color, 0.77)
+    this.quad(V, E, t, v, color, 0.77)
+    this.quad(v, u, U, V, color, 0.67, 0.67)
+    if (caps) {
+      this.quad(u, v, t, s, color)
+      this.quad(V, U, S, E, color)
+    }
+  }
   geometry() {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))

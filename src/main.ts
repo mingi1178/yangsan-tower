@@ -2,7 +2,9 @@ import * as T from 'three'
 import { loadData } from './model'
 import { buildWorld } from './world'
 import { Cameras, reduced } from './view/camera'
+import { Explorer } from './view/explore'
 import { inputs } from './view/input'
+import { fieldUI } from './ui/field'
 import { chrome, el, guide } from './ui/chrome'
 
 const canvas = el<HTMLCanvasElement>('#view')
@@ -38,8 +40,17 @@ async function start() {
   const low = innerWidth < 740 || matchMedia('(pointer:coarse)').matches
   const world = buildWorld(data, low)
   const c = new Cameras(data)
-  const controls = inputs(canvas, c, (x, y, double) => {
-    if (!double) return
+  renderer.localClippingEnabled = true
+  world.sim.paused = reduced()
+  const explorer = new Explorer(c, world)
+  const controls = inputs(canvas, explorer, (x, y, double) => {
+    if (explorer.inside) return
+    if (!double) {
+      if (c.preset !== 'station' && world.train && c.pick(x, y, [world.train.group]))
+        explorer.select('station')
+      else if (c.preset !== 'tower' && c.pick(x, y, [world.landmark.group])) explorer.select('tower')
+      return
+    }
     const hit = c.pick(x, y, [
       data.tower,
       world.buildings,
@@ -48,23 +59,10 @@ async function start() {
     ])
     if (hit) c.focus(hit.point)
   })
-  const select = (id: string) => {
-    controls.reset()
-    c.go(id)
-  }
-  const update = chrome(c, select)
-  window.addEventListener('keydown', (e) => {
-    if (
-      e.key === 'Home' &&
-      !document.querySelector('dialog[open]') &&
-      !e.metaKey &&
-      !e.ctrlKey &&
-      !(e.target as HTMLElement).closest('button, input, a, select')
-    ) {
-      e.preventDefault()
-      select('all')
-    }
-  })
+  explorer.reset = controls.reset
+  const select = (id: string) => explorer.select(id)
+  const update = chrome(c, select, explorer)
+  const syncUI = fieldUI(explorer)
   const resize = () => {
     const w = innerWidth,
       h = innerHeight
@@ -92,10 +90,15 @@ async function start() {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
     if (!document.hidden) {
+      world.sim.tick(dt)
+      world.train?.update(world.sim.alpha)
       controls.tick(dt)
-      c.tick(dt)
+      explorer.tick(dt)
       update()
+      syncUI()
       if (!reduced()) world.terrain.waves.value += dt
+      world.tiles.update(c.active, c.state.center, c.state.width)
+      world.trees.update(c.active, c.state.center, c.state.width)
       renderer.render(world.scene, c.active)
       if (!ready) {
         ready = true
@@ -107,7 +110,7 @@ async function start() {
     requestAnimationFrame(draw)
   }
   if (import.meta.env.DEV || import.meta.env.MODE === 'test')
-    Object.assign(window, { ys: { c, world, renderer, data, controls, select } })
+    Object.assign(window, { ys: { c, world, renderer, data, controls, select, explorer } })
   await frame()
   draw(performance.now())
 }

@@ -12,7 +12,7 @@ const copy = (v: Pose): Pose => ({ ...v, center: v.center.clone() })
 
 export class Cameras {
   ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 6400)
-  perspective = new T.PerspectiveCamera(60, 1, 0.1, 4000)
+  perspective = new T.PerspectiveCamera(60, 1, 0.18, 18500)
   active: T.Camera = this.ortho
   state: Pose = { center: new T.Vector3(), yaw: 0, pitch: 0, width: 1 }
   preset = 'all'

@@ -104,7 +104,7 @@ export function makeLand(parent: T.Scene, data: Data) {
     }
   })
   parent.add(data.terrain)
-  const water = new T.MeshPhongMaterial({ color: 0x549c9d, specular: 0xc2e5ee, shininess: 60 })
+  const water = new T.MeshPhongMaterial({ color: 0x549c9d, specular: 0x596767, shininess: 60 })
   const waves = { value: 0 }
   water.onBeforeCompile = (sh) => {
     sh.uniforms.landMask = { value: data.land }

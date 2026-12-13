@@ -2,7 +2,7 @@ import type { Cameras } from './camera'
 
 export function inputs(
   canvas: HTMLCanvasElement,
-  c: Cameras,
+  c: Pick<Cameras, 'drag' | 'orbit' | 'pan' | 'zoom'>,
   tap: (x: number, y: number, double: boolean) => void,
 ) {
   const touches = new Map<number, { x: number; y: number }>()

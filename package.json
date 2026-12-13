@@ -11,10 +11,11 @@
     "preview": "vite preview --host 127.0.0.1",
     "scene": "uv run python -m pipeline.build",
     "build": "tsc --noEmit && vite build",
-    "format": "prettier --write src tests/*.mjs index.html",
+    "format": "prettier --write src \"tests/*.{mjs,ts}\" index.html",
     "test:geo": "uv run python -m pytest -q",
-    "test:browser": "node tests/projection.mjs && node tests/fallback.mjs",
-    "test": "npm run build && npm run test:geo && npm run test:browser"
+    "test:browser": "node tests/projection.mjs && node tests/fallback.mjs && node tests/journey.mjs",
+    "test": "npm run build && npm run test:geo && npm run test:sim && npm run test:browser",
+    "test:sim": "node --import tsx --test tests/*.test.ts"
   },
   "prettier": {
     "singleQuote": true,

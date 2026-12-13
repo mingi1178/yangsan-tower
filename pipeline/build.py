@@ -6,13 +6,15 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
+from .horizon import horizon_assets
 from .ingest import ORIGIN, sha
 from .landscape import landscape
-from .streets import rail_data, street_data
+from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .validate import verify
 
@@ -53,6 +55,136 @@ def rectangles(items):
     return result
 
 
+def parking(lots, roads, t, shapes):
+    """Fit bays only in actual mapped car parks, removing road and building conflicts."""
+    obstacles = sh.STRtree(
+        shapes
+        + [
+            road_line(r).buffer(r["width"] * 0.5 + 0.1, quad_segs=2)
+            for r in roads
+            if not r["raised"]
+        ]
+    )
+    occupied = []
+    cells = []
+    for lot in lots:
+        area = lot.shape.intersection(REGION)
+        if area.is_empty or area.area < 31:
+            continue
+        rect = area.minimum_rotated_rectangle
+        e = np.diff(np.array(rect.exterior.coords), axis=0)[:2]
+        dim = np.linalg.norm(e, axis=1)
+        width, depth = sorted(dim, reverse=True)
+        unit = e[dim.argmax()] / width
+        perp = unit[::-1] * [-1, 1]
+        angle = np.arctan2(perp[1], perp[0])
+        center = np.array(rect.centroid.coords[0])
+        n = int(width / 2.64)
+        for i in range(n):
+            for dz in np.arange(-depth / 2 + 2.68, depth / 2 - 2.44, 10.8):
+                xz = center + (i - (n - 1) * 0.5) * 2.64 * unit + dz * perp
+                pts = np.array(
+                    [
+                        xz + unit * u + perp * v
+                        for u, v in (
+                            (-1.13, 2.39),
+                            (1.13, 2.39),
+                            (1.13, -2.39),
+                            (-1.13, -2.39),
+                        )
+                    ]
+                )
+                bay = sh.Polygon(pts)
+                if not area.contains(bay) or len(
+                    obstacles.query(bay, predicate="intersects")
+                ):
+                    continue
+                if (
+                    occupied
+                    and np.min(np.sum((np.asarray(occupied) - xz) ** 2, axis=1))
+                    < 2.5**2
+                ):
+                    continue
+                h = t.height(*pts.T)
+                if np.ptp(h) > 0.21:
+                    continue
+                occupied.append(xz)
+                cells.append(
+                    [
+                        round(float(xz[0]), 2),
+                        round(float(xz[1]), 2),
+                        round(float(angle), 5),
+                    ]
+                )
+    return cells
+
+
+def detail_tiles(t, buildings):
+    """Own a whole feature once, even where a long edge projects into a neighbouring tile."""
+    folder = DEST / "tiles"
+    folder.mkdir(exist_ok=True)
+    tiles = [{"members": [], "shore": []} for _ in range(16)]
+
+    def owner(x, z):
+        return min(3, max(0, int((z + 1000) // 500))) * 4 + min(
+            3, max(0, int((x + 1000) // 500))
+        )
+
+    for i, b in enumerate(buildings):
+        p = sh.Polygon(b["rings"][0])
+        x, z = p.centroid.coords[0]
+        tiles[owner(x, z)]["members"].append(i)
+    # Trace the conditioned water level, not a second water polygon.
+    from rasterio.features import shapes
+    from rasterio.transform import Affine
+
+    from .terrain import WATER_Y, S
+
+    for feature, k in shapes(
+        np.uint8(t.h < WATER_Y),
+        transform=Affine(S, 0, -1000 - S / 2, 0, S, -1000 - S / 2),
+    ):
+        if not k:
+            continue
+        shore = sh.geometry.shape(feature).boundary
+        for path in pieces(shore, "LineString"):
+            for s in np.arange(0, path.length, 2.55):
+                x, z = path.interpolate(s).coords[0]
+                if max(abs(x), abs(z)) > 997:
+                    continue
+                a = path.interpolate(max(0, s - 3.5))
+                b = path.interpolate(s + 3.5)
+                angle = np.arctan2(b.y - a.y, b.x - a.x)
+                tiles[owner(x, z)]["shore"].append(
+                    [round(x, 1), round(z, 1), round(float(angle), 2)]
+                )
+    manifest = []
+    for k, cell in enumerate(tiles):
+        x = (k % 4) * 500 - 1000
+        z = (k // 4) * 500 - 1000
+        bounds = [x, z, x + 500, z + 500]
+        for i in cell["members"]:
+            b = sh.Polygon(buildings[i]["rings"][0]).bounds
+            bounds = [
+                min(bounds[0], b[0]),
+                min(bounds[1], b[1]),
+                max(bounds[2], b[2]),
+                max(bounds[3], b[3]),
+            ]
+        name = f"tiles/{k:02}.json.gz"
+        emit(name, {"id": k, **cell})
+        manifest.append(
+            {
+                "id": k,
+                "url": name,
+                "boundsXZ": bounds,
+                "byteLength": (DEST / name).stat().st_size,
+                "sha256": sha(DEST / name),
+            }
+        )
+    return manifest
+
+
 def build():
     DEST.mkdir(parents=True, exist_ok=True)
     d = District()
@@ -60,6 +192,7 @@ def build():
     checks = verify(d, t)
     triangles = terrain_glb(t, DEST / "overview.glb")
     tower_glb(DEST / "tower.glb")
+    horizon_assets(DEST)
     roads = street_data(d, t)
     tracks = rail_data(d)
     bldgs, shapes = building_data(d, t, roads)
@@ -71,6 +204,7 @@ def build():
             "roads": roads,
             "sports": rectangles(fields),
             "parking": rectangles(lots),
+            "bays": parking(lots, roads, t, shapes),
         },
     )
     (DEST / "height.bin.gz").write_bytes(
@@ -79,6 +213,11 @@ def build():
     (DEST / "trees.bin.gz").write_bytes(
         gzip.compress(
             np.rint(trees * [10, 100, 10, 100, 1]).astype("<i2").tobytes(), mtime=0
+        )
+    )
+    (DEST / "ridge.bin.gz").write_bytes(
+        gzip.compress(
+            np.rint((t.dsm[::2, ::2] - ORIGIN_Y) * 10).astype("<i2").tobytes(), mtime=0
         )
     )
     emit("mobility.json", {"schemaVersion": 1, "paths": tracks})
@@ -104,7 +243,7 @@ def build():
                 }
                 for i, l, p, a, e, w in presets
             ],
-            "anchors": checks["anchors"],
+            "anchors": {**checks["anchors"], "deck": [-11.02, 120, 3.07]},
         },
     )
     emit("credits.json", json.loads(Path("data/credits.json").read_text()))
@@ -118,6 +257,7 @@ def build():
         "railLines": len(tracks),
     }
     print(stats)
+    tiles = detail_tiles(t, bldgs)
     files = {
         p.name: {"byteLength": p.stat().st_size, "sha256": sha(p)}
         for p in sorted(DEST.iterdir())
@@ -141,6 +281,7 @@ def build():
             "credits": "credits.json",
             "poster": "overview.webp",
             "files": files,
+            "tiles": tiles,
             "stats": stats,
         },
     )

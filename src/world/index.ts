@@ -2,11 +2,21 @@ import * as T from 'three'
 import type { Data } from '../model'
 import { makeLand } from './land'
 import { forest } from './trees'
-import { architecture, tower } from './architecture'
-import { streets, railway, lots } from './transport'
+import { horizon } from './horizon'
+import { detailTiles } from './tiles'
+import { grounds } from './grounds'
+import { recoveryCentre } from './plant'
+import { tower } from './tower'
+import { architecture } from './architecture'
+import { railway } from './railway'
+import { createTrain } from './train'
+import { TrainRun } from '../sim/train'
+import { Simulation } from '../sim/path'
+import { streets, lots } from './transport'
 
 export function buildWorld(data: Data, low: boolean) {
   const scene = new T.Scene()
+  const beyond = horizon(scene, data.height, low)
   const sky = new T.HemisphereLight(0xd9eeff, 0xe6e5e3, 1.16)
   const sun = new T.DirectionalLight(0xfff0d9, 3.06)
   sun.position.set(-2080, 2030, 170)
@@ -28,13 +38,36 @@ export function buildWorld(data: Data, low: boolean) {
   const terrain = makeLand(scene, data)
   streets(scene, data.city, data.height)
   lots(scene, data.city, data.height)
-  railway(scene, data.mobility.paths, data.height)
+  const tracks = data.mobility.paths.filter((r) => r.mode === 'rail')
+  const station = railway(scene, tracks, data.height, low)
+  const train = station ? createTrain(scene, new TrainRun(tracks[0])) : null
+  const sim = new Simulation((dt) => {
+    train?.run.tick(dt)
+  })
   const buildings = new T.Group()
   buildings.name = 'city'
   scene.add(buildings)
   const facades = architecture(buildings, data.city.buildings)
-  const glass = tower(scene, data.tower)
-  const trees = forest(scene, data.trees)
-  return { scene, sky, sun, terrain, buildings, trees, facades, glass }
+  const landmark = tower(scene, data.tower)
+  const tiles = detailTiles(scene, data, low)
+  const plant = recoveryCentre(scene)
+  grounds(scene, data, plant.group)
+  const trees = forest(scene, data.trees, low)
+  return {
+    tiles,
+    beyond,
+    scene,
+    sky,
+    sun,
+    terrain,
+    buildings,
+    trees,
+    facades,
+    landmark,
+    plant,
+    station,
+    train,
+    sim,
+  }
 }
 export type World = ReturnType<typeof buildWorld>

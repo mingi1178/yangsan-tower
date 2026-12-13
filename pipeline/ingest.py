@@ -214,6 +214,9 @@ if __name__ == "__main__":
         "copernicus": terrain(),
         "sentinel": sentinel(),
     }
+    from .horizon import collect
+
+    collect(meta)
     meta["files"] = {p.name: sha(p) for p in sorted(SNAP.glob("*.gz"))}
     (SNAP / "sources.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(meta["files"])

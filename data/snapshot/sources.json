@@ -38,6 +38,17 @@
     "dem.i16.gz": "83a289bdde5d7d704fc06bbbb1660372d6784003c19cda6608c2731f534b10a1",
     "extra.json.gz": "75f217706a0ac5401dbd0532489b0b2ceabd2990cd9501498aad0b152b2685e4",
     "map.json.gz": "f85fc9be909ed48ac3cbb0545a83e062d4e23ca728127919252b0f4a7017dad3",
+    "region.rgb.gz": "f131bd3b824ed798318dcb49bd783b50de163c7f9f89159d5b880f3309b43beb",
+    "skyline.bin.gz": "96148e20b5d1d31325081960628877859d9c2f024fdd1566329e55a7e4655f9f",
     "vegetation.i16.gz": "ebbd7ba56144346bca925e91868e40dafd91406496f4b37c9cc84100af45857e"
+  },
+  "regional": {
+    "querySha256": "161520023bec6f5d3ed18e985c7effbfa71fb12aa20ceb531303030eb23233b4",
+    "features": 6430,
+    "heightOrFloors": 1414,
+    "surface": {
+      "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/DE/2025/8/S2B_52SDE_20250801_0_L2A/TCI.tif",
+      "windowSha256": "50269a004f549c60a94f0c583681478544e0ffc54daa16da48f7bcaf98c9d8e4"
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { createElement, Plus, Minus, X, Info, Maximize, Minimize, type IconNode } from 'lucide'
+import type { Explorer } from '../view/explore'
 import type { Cameras } from '../view/camera'
 import credits from '../../data/credits.json'
 
@@ -47,7 +48,7 @@ export function guide() {
   }
   el('#retry').onclick = () => location.reload()
 }
-export function chrome(c: Cameras, select: (id: string) => void) {
+export function chrome(c: Cameras, select: (id: string) => void, explorer: Explorer) {
   const nav = el('nav')
   const buttons = c.views.presets.map((p) => {
     const b = document.createElement('button')
@@ -63,8 +64,8 @@ export function chrome(c: Cameras, select: (id: string) => void) {
   })
   icon('#zoom-in', Plus)
   icon('#zoom-out', Minus)
-  el('#zoom-in').onclick = () => c.zoom(0.7)
-  el('#zoom-out').onclick = () => c.zoom(1 / 0.7)
+  el('#zoom-in').onclick = () => explorer.zoom(0.7)
+  el('#zoom-out').onclick = () => explorer.zoom(1 / 0.7)
   el('#north').onclick = () => c.north()
   const expand = el('#expand')
   if (document.fullscreenEnabled) {
@@ -86,7 +87,8 @@ export function chrome(c: Cameras, select: (id: string) => void) {
     selected = ''
   el('.hud').hidden = false
   return () => {
-    const { yaw, width } = c.state
+    const { width } = c.state
+    const yaw = explorer.angle
     if (selected !== c.preset) {
       selected = c.preset
       for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.place === selected))

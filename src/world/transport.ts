@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { City, Height, Point, Route, Street } from '../model'
+import type { City, Height, Point, Street } from '../model'
 import { Batch, clamp, lerp, local, surface } from './batch'
 
 export const isWalk = (r: Street) =>
@@ -64,6 +64,7 @@ function bridge(batch: Batch, p: Point[], w: number, depth: number, ground: Heig
     prev = [l, r, u, v]
     if (s >= next) {
       next += w < 6 ? 28 : 36
+      if (Math.abs(c[0] + 589) < 16 && Math.abs(c[2] - 647) < 18) continue
       const foot = ground(c[0], c[2]) - 0.5,
         h = c[1] - foot - depth
       if (h > 0.65) {
@@ -170,50 +171,6 @@ export function streets(parent: T.Object3D, city: City, height: Height) {
     false,
   )
   works.add(parent, surface(), 'bridges')
-}
-export function railway(parent: T.Object3D, routes: Route[], height: Height) {
-  const b = new Batch(),
-    r = new Batch(),
-    station = new Batch()
-  for (const route of routes) {
-    const p = route.points.slice(1, -1)
-    strip(r, p, 4.27, 0, 0, 0x878581)
-    bridge(b, p, 4.27, 1.34, height)
-    for (const sign of [-1, 1]) strip(r, p, 0.17, 0.14, sign * 0.72, 0x4b5050)
-    for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1],
-        f = p[i]
-      if (a[2] > 12 && a[2] < 224) continue
-      const side = 2.05
-      b.line(a, f, 0.16, 0.72, 0xe4e0d6, side)
-    }
-  }
-  // Station long axis follows the paired mapped rails.
-  const yaw = Math.atan2(-1, 0.094)
-  const pt = (dx: number, dy: number, dz: number) => local(-440, 16.2 + dy, 119, yaw, dx, dz)
-  const box = (dx: number, dy: number, dz: number, w: number, h: number, d: number, c: number) =>
-    station.box(...pt(dx, dy, dz), w, h, d, c, yaw)
-  box(0, -4.9, 0, 161, 7.1, 17, 0xe0dfd4)
-  box(0, -1.55, 0, 174, 0.7, 20.2, 0xc8c5b6)
-  for (let i = -72; i <= 72; i += 16) {
-    for (const s of [-1, 1]) box(i, -12.6, s * 5.5, 2.5, 10.4, 2.55, 0xc9c8be)
-  }
-  for (const side of [-1, 1]) {
-    box(0, 0.06, 6.9 * side, 164, 1.9, 5.1, 0xd2d1c5)
-    box(0, 1.06, 5 * side, 161, 0.06, 0.43, 0xf0bb51)
-    box(0, 2.69, 9.36 * side, 166, 3.75, 0.19, 0x6f969f)
-    box(0, -5.6, 8.52 * side, 152, 2.66, 0.15, 0x668994)
-    for (let i = -81; i <= 81; i += 4.5) box(i, 3.3, 9.56 * side, 0.26, 5.2, 0.4, 0xefefdf)
-    box(0, 5.45, 9.47 * side, 166, 0.43, 0.64, 0x2d9c79)
-  }
-  box(0, 6.08, 0, 170, 0.63, 21.5, 0xcdd5c9)
-  box(0, 6.7, 0, 169, 0.74, 16.7, 0xe0e3d6)
-  box(0, 7.1, 0, 169, 0.5, 10.9, 0xeaeade)
-  box(3, -7, -26, 8, 4, 36, 0xe5ddc7)
-  box(3, -10, -44, 11, 13, 7, 0xd8d2bd)
-  b.add(parent, surface(), 'viaduct')
-  r.add(parent, surface(), 'tracks', false)
-  station.add(parent, surface(), 'station')
 }
 export function lots(parent: T.Object3D, city: City, height: Height) {
   const b = new Batch()

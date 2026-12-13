@@ -20,3 +20,19 @@
 - React 없이 TypeScript, Three.js와 Vite를 사용한다. `npm run dev -- --port 5187` 실행 후 별도 터미널에서 `npm test`를 쓴다. `node tests/shots.mjs`로 여섯 구도, 앞에 `MOBILE=1`을 붙여 터치 에뮬레이션 구도를 저장할 수 있다. 원본은 `work/shots`에 남는다.
 - Chrome에서 1440 × 900, 390 × 844, 844 × 390, 360 × 740을 검사했다. 세로 120 m, FOV 60°에 대응하는 거리는 103.923 m, 평면 표적 9개 투영 오차는 0.001 CSS px 미만이다. 두 카메라 모두 같은 중심 부재를 선택했다. 네 모서리가 메뉴와 캔버스 경계 안에 들어오며 북쪽 위 구도에서는 지도 북쪽이 화면 위다. WebGL 2 비활성과 필수 GLB 404에서 정적 전경, 안내, 재시도를 확인했다.
 - 지면과 도로, 차선, 교량은 깊이를 분리했다. 교량 높이와 경사, 가로수와 건물 높이 366개는 추정이다. 경사로 일부 접속과 차선은 M3 주행 때 재검사한다. 다음 단계는 M2의 정밀 타워, 시설동, 역과 열차, 6층 조망과 후미 추적이다.
+
+### M2 작업 메모
+
+- [양산시 전경 사진](https://www.yangsan.go.kr/yangsantower/img/main/main_visual.jpg), [첨탑 교체 후의 정면](https://www.idomin.com/news/articleView.html?idxno=834137), [탑신과 처마 상세](https://img1.newsis.com/2021/10/13/NISI20211013_0000845581_web.jpg), [타워 옆면](https://www.koreaeaglenews.com/news/articleView.html?idxno=108908)과 근경을 대조했다. 금속 격자, 세로 창열, 전망부 2층, 시설동 차양과 채광창, 정문, 탱크를 구현했다. 사진은 대조에만 썼다. 160 m 최상단과 114·120 m 바닥은 공식 기준이고 나머지 치수, 재질, 간판은 추정이다.
+- [남양산역 외관](https://commons.wikimedia.org/wiki/File:Busan-subway-242-Namyangsan-station-building.jpg), [승강장](https://commons.wikimedia.org/wiki/File:Busan-subway-242-Namyangsan-station-platform.jpg), [2호선 전동차](https://commons.wikimedia.org/wiki/File:Busan-subway-2000-27th-unit-20090223.jpg)를 참고해 승강장과 후미를 만들었다. 길이 105 m 6량, 12초 정차는 모형의 가상 운행이다. 남쪽 겹교량의 추정 고도를 조정했다. 주차장 폴리곤에 들어가고 도로와 건물, 경사 조건을 통과한 1,350면 중 일부에 주차 차량을 놓는다.
+
+## M2 · 전망대와 2호선
+
+[타워 상세](verification/m2-tower.webp) · [정문](verification/m2-entrance.webp) · [6층](verification/m2-deck.webp) · [열차 추적](verification/m2-rail.webp) · [승강장](verification/m2-platform.webp)
+
+- 외부를 향한 창틀 사이로 시점을 옮겼다. 초기 후보는 `control.json`, 실제 사용한 바닥은 `views.json`의 (-11.02, 120, 3.07)이다. 눈높이는 121.6 m다. 디오라마의 받침대와 외부 띠를 숨기고 전망대 내부 바닥과 천장, 창턱 및 난간을 켠다.
+- 지형과 주요 외형은 초기 자료에 둔다. 해당 구역 확대 시 500 m 단위 타일 16개 중 가까운 구역의 창호와 발코니, 출입구, 간판, 자갈과 물가 식생을 추가한다. 각 건물의 상세 형상은 중심이 들어간 타일이 소유한다. 나무는 같은 시드의 인스턴스를 유지하고 거리별 가지와 수관 모양을 전환한다. 첫 원근 진입에서만 별도 위성 색면과 산지·건물 실루엣 약 532 KiB를 받는다.
+- [최초 기준선](verification/m2-desktop.json)은 Apple M5 Pro, Chrome, 1440 × 900 CSS px에서 10초 예열 후 각 30초 동안 측정했다. 수목 단계별 최적화와 건물 상세 타일을 추가하기 전이다. 실제 모바일과 구분한다. 최적화 후 전경의 초기 화면은 삼각형 225만 개에서 121만 개로 감소했다. M4에 다시 측정한다.
+- 전동차는 운행 ID, 편성 중앙, 후미 위치와 시뮬레이션 시각을 따로 유지한다. 차량 길이와 승강장 위치는 모형 설정이다. A선 한 편성을 운행한다. 두 선로의 정차 검사는 `npm run test:sim`으로 재현한다. 후미 카메라에서 전차선 기둥이 가려서 바깥쪽 5 m·높이 8 m 초안을 복선 사이 2~2.64 m·높이 약 5.9 m로 수정했다. 플랫폼과 겹교량 구간은 높이를 더 낮춘다.
+- Chrome에서 마우스와 터치로 M2 전 구간을 완주했다. 중단, 늦은 응답, 기기 회전, 복귀, 동작 줄이기와 대상 이탈을 확인했다. 20 Hz 시험에서 각 선로 3회씩 정차점 오차 0 m, 정차 240틱을 기록했다. `node tests/rail-visibility.mjs`로 기본 추적 자세를 2.5 m 간격으로 검사했다. 816개 위치에서 후미 중앙과 카메라 사이에 철도 구조물·교량·건물이 걸리거나 표적이 벗어난 경우가 없다. 사용자가 임의로 회전하는 모든 각도에 대한 보장은 아니다.
+- 남은 단계는 M3의 교통 시뮬레이션·추적·산책과 M4의 조명·드론·투어·저장 및 최종 검수다. 도로와 난간, 급커브 및 고가의 간격을 먼저 확인한다. 검수는 M1의 명령에 이어 `node tests/sites.mjs`, `node tests/field.mjs deck rail platform`으로 재현한다.

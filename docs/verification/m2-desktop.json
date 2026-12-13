@@ -1,0 +1,48 @@
+{
+  "browser": "158.0.8127.109",
+  "width": 1440,
+  "height": 900,
+  "dpr": 1,
+  "scale": 1.35,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+  "seconds": 30,
+  "preheat": 10,
+  "cases": {
+    "all": {
+      "mode": "diorama",
+      "frames": 1801,
+      "medianFps": 59.88,
+      "p50": 16.7,
+      "p95": 16.7,
+      "meanFps": 60,
+      "calls": 101,
+      "triangles": 2245425,
+      "textures": 44,
+      "scale": 1.35
+    },
+    "tower": {
+      "mode": "diorama",
+      "frames": 1801,
+      "medianFps": 59.88,
+      "p50": 16.7,
+      "p95": 16.8,
+      "meanFps": 60,
+      "calls": 49,
+      "triangles": 2212243,
+      "textures": 44,
+      "scale": 1.35
+    },
+    "rail": {
+      "mode": "rail",
+      "frames": 1801,
+      "medianFps": 59.88,
+      "p50": 16.7,
+      "p95": 16.8,
+      "meanFps": 60,
+      "calls": 78,
+      "triangles": 2371389,
+      "textures": 45,
+      "scale": 1.35
+    }
+  }
+}

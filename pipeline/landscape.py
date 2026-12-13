@@ -84,7 +84,44 @@ def landscape(d, t, roads, buildings, dest):
     color[land == 5] = [216, 180, 135]
     color[land == 6] = [96, 161, 137]
     color[land == 7] = [153, 155, 150]
-    color[shore < 5] = [160, 162, 121]
+    apron = sh.Polygon(
+        [
+            (-76, 44),
+            (-10, -23),
+            (14, -38),
+            (48, -10),
+            (16, 142),
+            (-91, 167),
+            (-142, 115),
+        ]
+    )
+    plaza = draw_grid(
+        [
+            (apron, 1),
+            (d.areas[659651679].shape, 2),
+            (d.areas[659651680].shape, 2),
+            (
+                sh.Polygon(
+                    [
+                        (-71, -229),
+                        (-49, -249),
+                        (84, -237),
+                        (81, -219),
+                        (-29, -156),
+                        (-54, -161),
+                        (-72, -183),
+                    ]
+                ),
+                3,
+            ),
+        ],
+        n,
+    )
+    color[(plaza == 1) & (land != 7)] = [182, 181, 168]
+    color[plaza == 2] = [186, 83, 67]
+    color[(plaza == 3) & (land != 6) & (land != 5)] = [217, 185, 137]
+    growth[plaza > 0] = 0
+    color[shore < 5] = [145, 155, 119]
     # Soft contact occlusion around walls, curb edges, viaducts and canopy roots.
     bmask = draw_grid([(g, 1) for g in buildings], n).astype(bool)
     bdist = nd.distance_transform_edt(~bmask).astype("float32")
@@ -109,7 +146,7 @@ def landscape(d, t, roads, buildings, dest):
     )
     # Keep tracks clear even over river banks.
     corridor = draw_grid([(q.buffer(5), 1) for q in d.tracks], n)
-    foliage[corridor > 0] = False
+    foliage[(corridor > 0) | (plaza > 0)] = False
     # Terrain construction yard and paths are not tree nurseries.
     foliage[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
     # Jitter a lattice rather than clustering points around a common pivot.

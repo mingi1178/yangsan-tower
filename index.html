@@ -31,7 +31,25 @@
         </article>
       </section>
       <section class="hud" hidden aria-label="관람 도구">
+        <div id="return-bar" class="glass" hidden>
+          <button id="back" title="돌아가기 (Esc)"></button>
+          <div><strong id="field-name"></strong><span id="field-sub"></span></div>
+          <button id="home" aria-label="전경" title="전경 (Home)"></button>
+        </div>
+        <div id="transport" class="glass">
+          <button id="play" class="round"></button>
+          <span id="play-state">교통</span>
+        </div>
+        <div id="actions" hidden><button id="action"></button></div>
+        <div id="notice" class="glass" role="status" hidden></div>
         <div class="tools">
+          <button
+            id="align"
+            class="glass round"
+            title="시선 정렬"
+            aria-label="시선 정렬"
+            hidden
+          ></button>
           <button id="north" class="glass round" aria-label="북쪽 정렬" title="북쪽 정렬">
             <svg id="needle" viewBox="-24 -24 48 48" width="48" height="48" aria-hidden="true">
               <path fill="#d35b3b" d="M0 -13 5 1 0 -1 -5 1Z" />
@@ -77,12 +95,20 @@
         <dd>두 번 탭 또는 더블클릭</dd>
         <dt>전경</dt>
         <dd>전경 버튼 또는 Home</dd>
+        <dt>교통 재생</dt>
+        <dd>재생 버튼 또는 스페이스바</dd>
+        <dt>현장 탐색</dt>
+        <dd>양산타워나 남양산역에서 진입합니다. 드래그로 둘러보고 Esc로 돌아옵니다.</dd>
       </dl>
       <h3>모형 기준과 자료</h3>
       <p>
         2026년 12월 13일 수집한 지도와 건물 윤곽, 2025년 여름 위성 관측, 30 m 간격의 지표 높이를
         조합했습니다. 일부 건물 높이, 창과 외장재, 수목과 교량 높이는 추정입니다. 실제 현장과 차이가
         있습니다.
+      </p>
+      <p>
+        원경의 산은 고도 자료로, 시가지는 건물 윤곽을 단순화해 만들었습니다. 열차 운행, 정차 시각과 내부
+        배치는 모형용 설정입니다.
       </p>
       <div id="credits"></div>
     </dialog>

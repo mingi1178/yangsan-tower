@@ -54,3 +54,36 @@ def test_terrain_and_trees():
     assert len(trees) == manifest["stats"]["trees"]
     assert trees[:, 1].min() > -535
     assert len(set(map(tuple, trees[:, [0, 2]]))) == len(trees)
+
+
+def test_detail_tiles():
+    assert len(manifest["tiles"]) == 16
+    owners = []
+    for tile in manifest["tiles"]:
+        buf = (root / tile["url"]).read_bytes()
+        assert hashlib.sha256(buf).hexdigest() == tile["sha256"]
+        meta = json.loads(gzip.decompress(buf))
+        assert meta["id"] == tile["id"]
+        bounds = sh.box(*tile["boundsXZ"])
+        for k in meta["members"]:
+            p = sh.Polygon(city["buildings"][k]["rings"][0])
+            assert bounds.covers(p)
+            owners.append(k)
+    assert sorted(owners) == list(range(len(city["buildings"])))
+
+
+def test_track_clearance():
+    r = next(r for r in city["roads"] if r["id"] == 170417861)
+    a = np.asarray(r["points"])
+    bridge = sh.LineString(a[:, [0, 2]])
+    for path in json.loads((root / "mobility.json").read_text())["paths"]:
+        if path["mode"] != "rail":
+            continue
+        b = np.array(path["points"])
+        cross = bridge.intersection(sh.LineString(b[:, [0, 2]]))
+        x, z = cross.coords[0]
+
+        def y(p, x=x, z=z):
+            return p[np.argmin(np.linalg.norm(p[:, [0, 2]] - [x, z], axis=1)), 1]
+
+        assert y(a) - y(b) > 9.1

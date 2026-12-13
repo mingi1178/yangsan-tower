@@ -468,3 +468,145 @@ body[data-detail] #scale {
     top: calc(max(var(--pad), env(safe-area-inset-top)) + 56px);
   }
 }
+#return-bar,
+#transport,
+#notice,
+#actions {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  border-radius: 40px;
+}
+#actions,
+#notice {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--bottom) + 94px);
+  white-space: nowrap;
+}
+#action {
+  background: var(--teal);
+  color: #fff;
+  min-height: 48px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 0 21px;
+  box-shadow:
+    0 3px 14px #1546533b,
+    inset 0 0 0 1px #ffffff61;
+}
+#action:disabled {
+  color: #d6dfdc;
+  background: #4a5f5f;
+  cursor: default;
+}
+#action:hover:not(:disabled) {
+  background: #116768;
+}
+#notice {
+  top: 18%;
+  bottom: auto;
+  font-size: 14px;
+  padding: 12px 18px;
+  max-width: 90%;
+  white-space: normal;
+}
+#return-bar {
+  top: max(env(safe-area-inset-top), var(--pad));
+  left: max(env(safe-area-inset-left), var(--pad));
+  padding: 5px;
+  gap: 9px;
+  z-index: 3;
+}
+#return-bar div {
+  display: grid;
+  gap: 2px;
+  padding: 0 10px 0 6px;
+}
+#field-name {
+  font-size: 15px;
+  font-weight: 750;
+}
+#field-sub {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#back {
+  font-size: 14px;
+  background: var(--teal);
+  color: white;
+  gap: 6px;
+  padding: 0 16px;
+  font-weight: 620;
+}
+#transport {
+  left: max(env(safe-area-inset-left), var(--pad));
+  bottom: calc(var(--bottom) + 33px);
+  padding-right: 16px;
+}
+#play-state {
+  font-size: 13px;
+  font-weight: 640;
+  min-width: 17px;
+  text-align: center;
+}
+#play svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+body[data-field] :is(header, nav, #scale) {
+  display: none;
+}
+body[data-field] #transport {
+  bottom: var(--bottom);
+}
+@media (max-width: 768px) {
+  #transport {
+    bottom: calc(var(--bottom) + 108px);
+    padding: 0;
+  }
+  #play-state {
+    display: none;
+  }
+  #actions {
+    bottom: calc(var(--bottom) + 82px);
+  }
+  #return-bar {
+    gap: 4px;
+  }
+  #return-bar div {
+    padding: 0 6px;
+  }
+  #back {
+    font-size: 13px;
+    padding: 0 13px;
+  }
+  #field-name {
+    font-size: 14px;
+  }
+  #field-sub {
+    font-size: 10.5px;
+  }
+}
+@media (max-height: 540px) {
+  #transport {
+    bottom: 43px;
+    padding: 0;
+  }
+  #actions {
+    bottom: calc(var(--bottom) + 68px);
+  }
+  #action {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  #play-state {
+    display: none;
+  }
+  #return-bar {
+    font-size: 13px;
+    padding: 3px;
+  }
+}

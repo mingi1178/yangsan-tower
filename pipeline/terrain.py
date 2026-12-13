@@ -54,6 +54,7 @@ class Terrain:
         distance = (
             nd.distance_transform_edt(~self.wet) - nd.distance_transform_edt(self.wet)
         ) * S
+        distance = nd.gaussian_filter(distance, 1.05)
         self.distance = distance
         # Suppress high returns on roofs but preserve the eastern hillside.
         raw = self.dsm[355:446, 355:446]

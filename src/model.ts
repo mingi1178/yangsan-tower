@@ -36,6 +36,7 @@ export interface Lot {
 export interface City {
   buildings: Building[]
   roads: Street[]
+  bays: Point[]
   parking: Lot[]
   sports: Lot[]
 }
@@ -57,7 +58,15 @@ export interface Views {
   presets: Preset[]
   anchors: { walk: Point; deck: Point }
 }
+export interface Tile {
+  id: number
+  url: string
+  boundsXZ: [number, number, number, number]
+  byteLength: number
+  sha256: string
+}
 export interface Manifest {
+  tiles: Tile[]
   schemaVersion: number
   city?: string
   overview: string
@@ -104,7 +113,7 @@ export async function read(name: string) {
   if (!r.ok) throw new Error(name + ' ' + r.status)
   return r
 }
-async function unpack(name: string) {
+export async function unpack(name: string) {
   const r = await read(name)
   const buf = await r.arrayBuffer()
   if (new Uint8Array(buf, 0, 1)[0] !== 31) return buf
