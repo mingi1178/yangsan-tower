@@ -21,7 +21,8 @@ export async function open(browser, w = 1440, h = 900, touch = false, extra = {}
   page.on('console', (m) => {
     if (['warning', 'error'].includes(m.type())) {
       console.log(m.text().slice(0, 2400))
-      if (m.type() === 'error') errors.push(m.text())
+      if (m.type() === 'error' || /GL_INVALID_|GL_OUT_OF_MEMORY|CONTEXT_LOST_WEBGL/.test(m.text()))
+        errors.push(m.text())
     }
   })
   page.on('pageerror', (e) => {

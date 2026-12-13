@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { gunzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
+import * as T from 'three'
+import { Batch } from '../src/world/batch'
+import { parkingFleet } from '../src/world/parked'
+import { planFor, roofProfile, sheetRoof } from '../src/world/roofProfile'
+import type { Building, City, Data, XZ } from '../src/model'
+
+const city: City = JSON.parse(gunzipSync(readFileSync('public/scene/city.json.gz')).toString())
+const area = (p: XZ[]) =>
+  Math.abs(
+    p.reduce((sum, [x, z], i) => {
+      const [a, b] = p[(i + 1) % p.length]
+      return sum + x * b - z * a
+    }, 0),
+  ) * 0.5
+
+test('a rack cannot project across a courtyard, a notch or a sloping edge', () => {
+  const plan = planFor(
+    {
+      rings: [
+        [
+          [0, 0],
+          [40, 0],
+          [34, 20],
+          [0, 20],
+          [0, 10],
+          [8, 10],
+          [8, 9],
+          [0, 9],
+        ],
+        [
+          [18, 13],
+          [23, 13],
+          [23, 14],
+          [18, 14],
+        ],
+      ],
+    } as Building,
+    0,
+  )
+  assert.deepEqual(plan.inside(3, 20), [
+    [8, 18],
+    [23, 34],
+  ])
+  assert.deepEqual(plan.inside(0, 5), [[0, 38.5]])
+  assert.deepEqual(plan.inside(0, 21), [])
+})
+
+test('folds preserve surveyed plan areas at every vertex, seam and courtyard', () => {
+  const blocks = city.buildings.filter((b) => b.finish)
+  assert.ok(blocks.length >= 39)
+  for (const b of blocks) {
+    const plan = planFor(b)
+    const { levels } = roofProfile(b, plan)
+    let measured = 0
+    plan.rows(levels, (a, q, l0, l1, r0, r1) => {
+      assert.ok(r0 >= l0 - 1e-5 && r1 >= l1 - 1e-5, b.id)
+      measured += (q - a) * 0.5 * (r0 + r1 - l0 - l1)
+    })
+    const actual = area(b.rings[0]) - b.rings.slice(1).reduce((s, r) => s + area(r), 0)
+    assert.ok(Math.abs(measured - actual) < 0.001, b.id)
+    const sheets = new Batch()
+    sheetRoof(b, plan, sheets, sheets, 0xffffff)
+    assert.ok(sheets.pos.length > 0 && sheets.pos.every(Number.isFinite), b.id)
+  }
+})
+
+test('parked cars and trucks keep complete vertex and instance buffers when LOD changes', () => {
+  const s = new T.Scene()
+  const mat = new T.MeshBasicMaterial()
+  const update = parkingFleet(s, { city, height: () => 0 } as Data, mat, mat, () => new T.BoxGeometry())
+  let total = 0
+  for (const span of [2000, 0, 240, 800]) {
+    update(new T.Vector3(602, 6, -144), span)
+    let ct = 0
+    s.traverse((o) => {
+      if (!(o instanceof T.InstancedMesh) || !o.visible || o.name === 'parked-contact') return
+      const g = o.geometry
+      if (!o.name.endsWith('close'))
+        assert.equal(g.attributes.part.count, g.attributes.position.count, o.name)
+      for (const a of [g.attributes.spin, g.attributes.stop, o.instanceColor!, o.instanceMatrix])
+        assert.ok(a.count >= o.count, o.name)
+      ct += o.count
+    })
+    if (total === 0) total = ct
+    assert.ok(ct === total && ct > 100)
+  }
+})

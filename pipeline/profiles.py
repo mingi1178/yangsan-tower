@@ -409,7 +409,15 @@ def exclusions(roads, tracks):
     tree = sh.STRtree(lines)
     steps = [chain(p[:, [0, 2]]) for p in paths]
     for index, r in enumerate(roads):
-        if r["id"] not in DRIVEN and not r["raised"]:
+        key = r["id"]
+        if (
+            663391176 <= key <= 663391197
+            or key == 663391377
+            or 659270455 <= key <= 659270460
+            or 660427943 <= key <= 660427947
+        ):
+            r["course"] = True
+        if key not in DRIVEN and not r["raised"] and not r.get("course"):
             continue
         p = paths[index]
         q = p[:, [0, 2]]

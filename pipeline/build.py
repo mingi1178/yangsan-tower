@@ -22,6 +22,7 @@ from .station import RAIL
 from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .validate import verify
+from .yard import FREIGHT, TRAINING, yard_slots
 
 DEST = Path("public/scene")
 
@@ -70,9 +71,15 @@ def parking(lots, roads, t, shapes):
             if not r["raised"]
         ]
     )
+    special, reserved = yard_slots(lots, t, obstacles)
+    obstacles = sh.STRtree([*obstacles.geometries, *reserved])
     occupied = []
     cells = []
-    for seed, polygon in parking_areas(w for w in lots if w.id != tower_site.LOT):
+    for seed, polygon in parking_areas(
+        w
+        for w in lots
+        if w.id != tower_site.LOT and w.id not in FREIGHT and w.id not in TRAINING
+    ):
         area = polygon.intersection(REGION)
         if area.is_empty or area.area < 31:
             continue
@@ -122,7 +129,7 @@ def parking(lots, roads, t, shapes):
                     ]
                 )
     cells.extend(tower_site.bays())
-    return cells
+    return cells, special
 
 
 def detail_tiles(t, buildings):
@@ -204,6 +211,7 @@ def build():
     exclusions(roads, tracks)
     bldgs, shapes = building_data(d, t, roads)
     trees, fields, lots = landscape(d, t, roads, shapes, DEST)
+    bays, freight = parking(lots, roads, t, shapes)
     toll = {**rectangles([d.areas[305952938]])[0], "kind": "toll"}
     emit(
         "city.json.gz",
@@ -224,7 +232,8 @@ def build():
             ],
             "sports": rectangles(fields),
             "parking": rectangles(lots),
-            "bays": parking(lots, roads, t, shapes),
+            "bays": bays,
+            "yard": freight,
         },
     )
     (DEST / "height.bin.gz").write_bytes(

@@ -249,11 +249,13 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
           : r.id === 490344070 || r.id === 659474501
             ? 0x508984
             : 0xc6b599
-      : w < 5
-        ? 0x989b97
-        : r.kind === 'motorway'
-          ? 0x64696b
-          : 0x747877
+      : r.course
+        ? 0x737879
+        : w < 5
+          ? 0x989b97
+          : r.kind === 'motorway'
+            ? 0x64696b
+            : 0x747877
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
     if (r.raised) {
       if (r.id === 659818714) {
@@ -299,6 +301,40 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
             works.box(...q, 0.1, 1.02, 0.1, 0x4d5552)
           }
         }
+      }
+    }
+    if (r.course) {
+      let travelled = 0
+      for (let j = 1; j < p.length; j++) {
+        const a = p[j - 1],
+          b = p[j],
+          len = length(a, b),
+          ang = signedYaw(a, b)
+        const flags = r.edge?.[j - 1] ?? 15
+        if (len < 0.037) continue
+        for (const sign of [-1, 1]) {
+          if (!(flags & (sign < 0 ? 1 : 2))) continue
+          strip(paint, [a, b], 0.125, 0.046, sign * 1.736, r.one ? 0xf3efdf : 0xe7b947, ground)
+          const pt = (s: number) => {
+            const c = move(mix3(a, b, s / len), ang, 0, -0.083, sign * 2.06)
+            c[1] = Math.max(c[1], height(c[0], c[2]) + 0.024)
+            return c
+          }
+          for (let t = 0; t < len - 0.001;) {
+            const n = Math.floor((travelled + t + 0.0001) / 1.372)
+            const end = Math.min(len, (n + 1) * 1.372 - travelled)
+            works.line(pt(t), pt(end), 0.208, 0.227, n % 2 === 0 ? 0xebaf28 : 0x373d42)
+            t = end
+          }
+        }
+        if (r.one && len > 2.74 && flags % 4 !== 0 && j % 8 === 4) {
+          const v = (s: number, side: number) => move(mix3(a, b, s), ang, 0, 0.061, side)
+          paint.line(v(0.15, 0), v(0.611, 0), 0.147, 0, 0xfdfde9)
+          paint.tri(v(0.596, -0.451), v(0.596, 0.451), v(0.899, 0), 0xfdfde9)
+        }
+        if ((r.id === 663391181 || r.id === 663391182) && j === p.length - 2)
+          paint.line(move(a, ang, 0, 0.062, -1.7), move(a, ang, 0, 0.062, 1.7), 0.35, 0, 0xfdfde9)
+        travelled += len
       }
     }
     if (trail || w < 5) continue

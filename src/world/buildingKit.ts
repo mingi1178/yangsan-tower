@@ -1,0 +1,240 @@
+import * as T from 'three'
+import type { Building, Height, Point } from '../model'
+import { Batch, local, surface } from './batch'
+import type { Obstacles } from './collision'
+import { signAtlas } from './signAtlas'
+import { litSurface } from './signs'
+import { planFor, sheetRoof } from './roofProfile'
+
+export const chalk = 0xe7e7df,
+  steel = 0xa3b1b9,
+  shade = 0x364653,
+  basalt = 0x606972
+export type Kit = ReturnType<typeof buildingKit>
+export type Wall = ReturnType<typeof wallAt>
+export type Labelling = ReturnType<ReturnType<typeof signAtlas>['panel']>
+
+/** Orient the horizontal axis as a visitor facing the facade sees it.
+ * Positive offset points towards the street at every exterior edge. */
+export function wallAt(a: Point, q: Point) {
+  const angle = Math.atan2(q[2] - a[2], q[0] - a[0]),
+    w = Math.hypot(q[2] - a[2], q[0] - a[0])
+  const at = (u: number, y: number, v = 0) => local(a[0], y, a[2], angle, u, v)
+  const mid = w / 2
+  return { at, w, angle, mid }
+}
+export function sides(b: Building) {
+  const ring = b.rings[0]
+  return ring.map(([x, z], i) => {
+    const [u, v] = ring[(i + 1) % ring.length]
+    return { ...wallAt([u, 0, v], [x, 0, z]), i }
+  })
+}
+export function patch(
+  batch: Batch | Labelling,
+  wall: Wall,
+  l: number,
+  r: number,
+  bottom: number,
+  top: number,
+  out: number,
+  color = 0xffffff,
+  dim = 0.82,
+  bright = 1,
+) {
+  if (r <= l || top <= bottom) return
+  const { at } = wall
+  const a = at(l, bottom, out),
+    p = at(l, top, out),
+    q = at(r, top, out),
+    z = at(r, bottom, out)
+  if (typeof batch === 'function') batch(a, p, q, z)
+  else batch.quad(a, p, q, z, color, dim, bright)
+}
+
+export function buildingKit(height: Height, obstacles: Obstacles) {
+  const solid = new Batch(),
+    glazing = new Batch(),
+    occupied = new Batch(),
+    art = signAtlas(),
+    lights = new Batch()
+  const net = new Batch(),
+    detail = new Batch()
+  // Approximate the diffuse contribution of a pendant or a floodlight
+  // without adding a shadow camera for every fixture. The same projection
+  // can sample uneven asphalt or follow the flat top of a playing field.
+  const glow = new Batch()
+  const pool = (
+    point: (u: number, v: number) => Point,
+    rx: number,
+    rz: number,
+    color: number,
+    power = 0.43,
+  ) => {
+    const rings = [0, 0.32, 0.61, 1]
+    const weight = [power, power * 0.714, power * 0.239, 0]
+    for (let i = 0; i < 16; i++) {
+      const at = (j: number, r: number) =>
+        point(Math.cos((j * Math.PI) / 8) * rx * r, Math.sin((j * Math.PI) / 8) * rz * r)
+      for (let m = 1; m < rings.length; m++) {
+        const a = rings[m - 1],
+          r = rings[m]
+        glow.quad(at(i, a), at(i, r), at(i + 1, r), at(i + 1, a), color, weight[m - 1], weight[m])
+      }
+    }
+  }
+  const name = (title: string, bg: string, fg = '#fefdf1', size = 268, h = 54) =>
+    art.panel(size, h, (c) => {
+      if (bg) {
+        c.fillStyle = bg
+        c.fillRect(0, 0, size, h)
+      }
+      c.font = `700 ${Math.round(h * 0.771)}px "Apple SD Gothic Neo",system-ui,sans-serif`
+      c.fillStyle = fg
+      c.fillText(title, size * 0.5, h * 0.531, size * 0.925)
+    })
+  const bar = (
+    wall: Wall,
+    center: number,
+    y: number,
+    v: number,
+    w: number,
+    h: number,
+    d: number,
+    c: number,
+  ) => solid.box(...wall.at(center, y, v), w, h, d, c, wall.angle)
+  const base = (wall: Wall, u = wall.mid) => {
+    const [x, , z] = wall.at(u, 0)
+    return height(x, z)
+  }
+  const mass = (b: Building, color = chalk) => {
+    const plan = planFor(b)
+    const top = sheetRoof(b, plan, solid, solid, color)
+    const walls = sides(b)
+    for (const wall of walls) patch(solid, wall, 0, wall.w, b.base, top, 0, color, 0.66, 1.06)
+    return { ...plan, walls, top }
+  }
+  function windows(
+    wall: Wall,
+    l: number,
+    r: number,
+    lo: number,
+    hi: number,
+    n: number,
+    offset = 0.095,
+    frame = steel,
+    glass = 0x456278,
+  ) {
+    if (r - l < 0.16 || hi - lo < 0.15 || n < 1) return
+    patch(detail, wall, l - 0.047, r + 0.047, lo - 0.081, hi + 0.052, offset - 0.028, frame)
+    const step = (r - l) / n
+    for (let j = 0; j < n; j++) {
+      const x = l + step * j
+      const f = Math.sin((wall.angle + 41.3) * 147.11 + hi * 5911.8 + x * 43.47)
+      patch(
+        f > 0.79 ? occupied : glazing,
+        wall,
+        x + 0.038,
+        x + step - 0.038,
+        lo,
+        hi,
+        offset,
+        glass,
+        0.47 + 0.12 * f,
+        1.47 + 0.27 * f,
+      )
+    }
+    patch(detail, wall, l, r, hi - 0.051, hi + 0.01, offset + 0.016, shade)
+  }
+  function shutter(wall: Wall, u: number, bottom: number, width = 4, h = 4.31, garage = false) {
+    const l = u - width * 0.5,
+      r = u + width * 0.5
+    patch(solid, wall, l - 0.195, r + 0.195, bottom - 0.29, bottom + h + 0.15, 0.124, 0x313f4b)
+    patch(detail, wall, l, r, bottom, bottom + h, 0.151, garage ? 0x7c9199 : 0xa5b0b0, 0.72, 1.14)
+    const rows = garage ? 5 : 9
+    for (let i = 0; i < rows; i++) {
+      const y = bottom + i * (h / rows)
+      if (garage && i > 0)
+        windows(wall, l + 0.13, r - 0.13, y + 0.091, y + h / rows - 0.116, 5, 0.222, 0xb3bbc6, 0x364b56)
+      else patch(detail, wall, l, r, y, y + 0.044, 0.169, basalt)
+    }
+    bar(wall, u, bottom + h + 0.21, 0.32, width + 0.64, 0.27, 0.74, 0x87929d)
+    for (const x of [l - 0.17, r + 0.17]) {
+      bar(wall, x, bottom + 0.55, 0.248, 0.14, 1.24, 0.146, 0xe6a844)
+      for (const y of [0.278, 0.764])
+        patch(detail, wall, x - 0.065, x + 0.065, bottom + y, bottom + y + 0.142, 0.331, shade)
+    }
+  }
+  function finish(parent: T.Group, title: string, materials: T.MeshPhongMaterial[]) {
+    const push = (b: Batch, mat: T.Material, key: string, cast = false) => {
+      if (b.idx.length) b.add(parent, mat, title + '-' + key, cast)
+    }
+    const lit = litSurface(),
+      normal = litSurface(0.063)
+    normal.side = lit.side = T.DoubleSide
+    if (occupied.idx.length) materials.push(lit)
+    push(solid, surface(), 'shells', true)
+    push(
+      detail,
+      surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      'details',
+    )
+    push(glazing, normal, 'windows')
+    push(occupied, lit, 'occupied')
+    if (lights.idx.length) {
+      const spots = litSurface()
+      spots.side = T.DoubleSide
+      materials.push(spots)
+      push(lights, spots, 'lights')
+    }
+    if (glow.idx.length) {
+      const mat = litSurface()
+      mat.color.setScalar(0)
+      mat.specular.setScalar(0)
+      mat.blending = T.AdditiveBlending
+      mat.transparent = true
+      mat.depthWrite = false
+      mat.forceSinglePass = true
+      mat.polygonOffset = true
+      mat.polygonOffsetFactor = -1
+      mat.polygonOffsetUnits = -1
+      mat.fog = false
+      materials.push(mat)
+      push(glow, mat, 'pools')
+    }
+    if (net.idx.length) {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 128
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#809391'
+      for (let i = 0; i < 128; i += 16) {
+        ctx.fillRect(0, i, 128, 1)
+        ctx.fillRect(i, 0, 1, 128)
+      }
+      const map = new T.CanvasTexture(canvas)
+      map.wrapS = map.wrapT = T.RepeatWrapping
+      map.colorSpace = T.SRGBColorSpace
+      push(net, surface({ map, transparent: true, opacity: 0.68, depthWrite: false }), 'net')
+    }
+    art.finish(parent, title + '-names', 0.33)
+  }
+  return {
+    solid,
+    detail,
+    glazing,
+    occupied,
+    net,
+    lights,
+    obstacles,
+    pool,
+    art,
+    height,
+    base,
+    name,
+    bar,
+    mass,
+    windows,
+    shutter,
+    finish,
+  }
+}

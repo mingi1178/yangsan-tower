@@ -63,6 +63,28 @@ function distant(suv: boolean) {
   return g
 }
 
+// Far field trucks keep a separate cab, windscreen and high cargo box.
+// Only the cab gets the instance colour. The axle blocks ground the silhouette.
+function distantTruck() {
+  const b = new Batch()
+  b.box(2.28, 0.913, 0, 1.91, 1.21, 2.065, 0xffffff)
+  b.box(2.23, 2.348, 0, 1.99, 0.268, 2.087, 0xffffff)
+  const painted = b.pos.length / 3
+  b.box(2.246, 1.855, 0, 2.035, 0.729, 2.079, 0x283949)
+  b.box(-0.96, 1.92, 0, 4.57, 2.25, 2.135, 0xdfdfd9)
+  b.box(-0.82, 0.55, 0, 4.7, 0.49, 2.02, 0x363c41)
+  for (const x of [-2.01, 1.974]) b.box(x, 0.42, 0, 0.789, 0.829, 2.224, 0x21262c)
+  const g = b.geometry()
+  g.setAttribute(
+    'part',
+    new T.Float32BufferAttribute(
+      new Float32Array(g.getAttribute('position').count).fill(1, 0, painted),
+      1,
+    ),
+  )
+  return g
+}
+
 // Occupancy and colours are illustrative. Leave the blue bay and walking
 // access empty. The last few cars face the aisle, as in the ground photo.
 const longRow = [
@@ -83,6 +105,23 @@ export function parkingFleet(
 ) {
   const randomise = random(116913)
   const spots: { matrix: T.Matrix4; color: T.Color; kind: number; x: number; z: number }[] = []
+  function park(x: number, z: number, angle: number, kind: number, paintCode: number, plaza = false) {
+    const m = new T.Matrix4().makeRotationY(-angle)
+    const a = kind === 2 ? 2 : 1.41,
+      b = kind === 2 ? 1 : 0.89,
+      dx = Math.cos(angle),
+      dz = Math.sin(angle)
+    const h = (i: number, j: number) =>
+      data.height(x + i * a * dx - j * b * dz, z + i * a * dz + j * b * dx)
+    const along = plaza ? 0 : (h(1, 0) - h(-1, 0)) / (2 * a),
+      across = plaza ? 0 : (h(0, 1) - h(0, -1)) / (2 * b)
+    m.multiply(new T.Matrix4().makeRotationZ(Math.atan(along))).multiply(
+      new T.Matrix4().makeRotationX(-Math.atan(across)),
+    )
+    const py = plaza ? 0.166 : (h(-1, 1) + h(-1, -1) + h(1, -1) + h(1, 1)) * 0.25 + 0.014
+    m.setPosition(x, py, z)
+    spots.push({ matrix: m, color: ink(paintCode), kind, x, z })
+  }
   const { northwest, southeast, aisle } = towerSite
   for (const [x, z, yaw] of data.city.bays) {
     const [u, v] = entryFrame(x, z),
@@ -107,19 +146,12 @@ export function parkingFleet(
     const kind = plaza
       ? Number(long ? [0, 3, 6, 9].includes(index) : [1, 3, 4].includes(index))
       : Number(randomise() > 0.7)
-    const m = new T.Matrix4().makeRotationY(-angle)
-    const dx = Math.cos(angle) * 1.41,
-      dz = Math.sin(angle) * 1.41
-    const h = (i: number, j: number) =>
-      data.height(x + i * dx - 0.63 * j * dz, z + i * dz + 0.63 * j * dx)
-    const along = plaza ? 0 : (h(1, 0) - h(-1, 0)) / 2.82,
-      across = plaza ? 0 : (h(0, 1) - h(0, -1)) / 1.78
-    m.multiply(new T.Matrix4().makeRotationZ(Math.atan(along))).multiply(
-      new T.Matrix4().makeRotationX(-Math.atan(across)),
-    )
-    const py = plaza ? 0.166 : (h(-1, 1) + h(-1, -1) + h(1, -1) + h(1, 1)) * 0.25 + 0.014
-    m.setPosition(x, py, z)
-    spots.push({ matrix: m, color: ink(paintCode), kind, x, z })
+    park(x, z, angle, kind, paintCode, plaza)
+  }
+  const cabins = [0x304569, 0xf3f5f9, 0xd8dad5, 0x7390a1, 0x454b59, 0xfafcf7, 0x993f37]
+  for (const [x, z, yaw, kind, occupied] of data.city.yard) {
+    if (!occupied || kind === 1) continue
+    park(x, z, yaw, kind, kind === 0 ? 0xffb52d : cabins[Math.floor(randomise() * cabins.length)])
   }
   for (const { x, z, angle, colour } of sportsSpots)
     if (colour)
@@ -133,24 +165,29 @@ export function parkingFleet(
   const group = new T.Group()
   group.name = 'parked-cars'
   const count = spots.length
-  const meshes = Array.from({ length: 4 }, (_, i) => {
-    const near = i >= 2
-    const g = near ? build(i % 2, true) : distant(i === 1)
+  const types = ['sedan', 'suv', 'truck']
+  const capacities = types.map((_, i) => spots.filter((s) => s.kind === i).length)
+  const meshes = Array.from({ length: types.length * 2 }, (_, i) => {
+    const near = i >= types.length
+    const kind = i % types.length
+    const count = capacities[kind]
+    const g = near ? build(kind, true) : kind === 2 ? distantTruck() : distant(kind === 1)
     g.setAttribute('stop', new T.InstancedBufferAttribute(new Float32Array(count).fill(-1), 1))
     g.setAttribute('spin', new T.InstancedBufferAttribute(new Float32Array(count), 1))
     const mesh = new T.InstancedMesh(g, paint, count)
     mesh.castShadow = near
     mesh.receiveShadow = true
-    mesh.name = 'parked-' + (i % 2 ? 'suv' : 'sedan') + (near ? '-close' : '')
+    mesh.name = 'parked-' + types[kind] + (near ? '-close' : '')
     group.add(mesh)
     return mesh
   })
   const contact = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadow, count)
   contact.name = 'parked-contact'
   const temp = new T.Matrix4(),
-    unit = new T.Vector3(5.65, 1, 2.39)
+    unit = new T.Vector3(5.65, 1, 2.39),
+    cargo = new T.Vector3(7.12, 1, 2.636)
   for (const [i, spot] of spots.entries()) {
-    temp.copy(spot.matrix).scale(unit)
+    temp.copy(spot.matrix).scale(spot.kind === 2 ? cargo : unit)
     temp.elements[13] += 0.028
     contact.setMatrixAt(i, temp)
   }
@@ -167,7 +204,7 @@ export function parkingFleet(
     for (const mesh of meshes) mesh.count = 0
     for (const s of spots) {
       const near = (eye.x - s.x) ** 2 + (eye.z - s.z) ** 2 + (span ? 0 : eye.y ** 2) < close * close
-      const mesh = meshes[s.kind + (near ? 2 : 0)]
+      const mesh = meshes[s.kind + (near ? types.length : 0)]
       const i = mesh.count++
       mesh.setMatrixAt(i, s.matrix)
       mesh.setColorAt(i, s.color)

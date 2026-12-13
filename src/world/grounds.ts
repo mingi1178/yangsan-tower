@@ -260,13 +260,24 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   }
   fixtures.add(parent, surface(), 'sports-park')
   const lines = new Batch()
+  const markBay = (x: number, z: number, a: number, l: number, pitch: number) => {
+    const pieces = Math.ceil(l / 3)
+    for (const side of [-1, 1]) {
+      let prev: Point | undefined
+      for (let j = 0; j <= pieces; j++) {
+        const p = local(x, 0, z, a, l * (j / pieces - 0.5), side * pitch * 0.5)
+        p[1] = data.height(p[0], p[2]) + 0.068
+        if (prev) lines.line(prev, p, 0.093, 0, 0xecece3)
+        prev = p
+      }
+    }
+  }
   for (const [x, z, a] of data.city.bays) {
     const [u, v] = entryFrame(x, z)
     if (u > 6 && u < 24 && v > 15 && v < 55) continue
-    for (const side of [-1, 1]) {
-      const p = local(x, 0, z, a, 0, side * 1.29)
-      lines.box(p[0], data.height(p[0], p[2]) + 0.124, p[2], 4.98, 0.022, 0.094, 0xebe9dd, a)
-    }
+    markBay(x, z, a, 4.98, 2.64)
   }
+  for (const [x, z, a, kind] of data.city.yard)
+    markBay(x, z, a, [5.01, 11.93, 6.83][kind], [2.988, 3.518, 3.278][kind])
   lines.add(parent, surface(), 'parking-lines', false)
 }

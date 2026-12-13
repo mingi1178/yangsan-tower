@@ -361,3 +361,51 @@ def test_toll_forecourt():
     assert not ((u > -38) & (u < 4) & (v > -58) & (v < -34)).any()
     assert not ((abs(u) < 49) & (abs(v) < 25)).any()
     assert ((abs(u) < 66) & (v < -27) & (v > -34)).sum() >= 10
+
+
+def test_east_yards():
+    """Keep student cars, freight, trees, traffic and buildings separate."""
+    from pipeline.geo import District
+    from pipeline.streets import road_line
+    from pipeline.survey import read_survey
+    from pipeline.yard import FREIGHT
+
+    d = District()
+    slots = city["yard"]
+    counts = np.bincount([i[3] for i in slots])
+    assert (counts >= [8, 6, 100]).all()
+    field = sh.union_all([d.areas[i].shape for i in FREIGHT])
+    geom = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
+    geom += [
+        road_line(r).buffer(r["width"] * 0.5, quad_segs=2)
+        for r in city["roads"]
+        if not r["raised"]
+    ]
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    geom.extend(sh.points(trees[:, [0, 2]] * 0.1))
+    fixed = sh.STRtree(geom)
+    vehicles = []
+    for x, z, a, kind, taken in slots:
+        l, w = [(4.58, 1.83), (11.5, 2.52), (6.54, 2.19)][kind]
+        u = np.array([np.cos(a), np.sin(a)])
+        v = np.array([-u[1], u[0]])
+        box = sh.Polygon(
+            [
+                np.array([x, z]) + u * (i * l * 0.5) + v * (j * w * 0.5)
+                for i, j in [(-1, -1), (-1, 1), (1, 1), (1, -1)]
+            ]
+        )
+        assert field.contains(box), (x, z)
+        assert not len(fixed.query(box, predicate="intersects")), (x, z)
+        assert taken in (0, 1)
+        vehicles.append(box)
+    tree = sh.STRtree(vehicles)
+    assert all(len(tree.query(g, predicate="intersects")) == 1 for g in vehicles)
+    tracks = [r for r in city["roads"] if r.get("course")]
+    assert len(tracks) == 28
+    assert all(len(r["edge"]) == len(r["points"]) - 1 for r in tracks)
+    ids = {b["id"] for b in city["buildings"]}
+    for key, row in read_survey().items():
+        assert ("omit" in row) == (key not in ids), key

@@ -9,6 +9,7 @@ from . import tower_site
 from .geo import PLANT, REGION, TOWER, pieces
 from .resident import FACILITY
 from .streets import WALK, road_line
+from .survey import apply_survey, read_survey
 
 # Nominal roof levels relative to the tower datum, inferred from oblique
 # photographs. The footprint geometries remain the original OSM polygons.
@@ -31,7 +32,6 @@ PHOTO_HEIGHTS = {
     659651672: (2, 7.35),
     "56759a92-360f-44df-8503-9c7178532e7a": (2, 7.82),
     "eb4b7abf-3869-48d0-afd3-a8ddfa95b86d": (2, 8.25),
-    659270482: (6, 36.6),
 }
 
 ESTATES = {
@@ -62,6 +62,7 @@ def seed(key):
 
 
 def building_data(d, t, roads):
+    survey = read_survey()
     buildings = []
     existing = []
     roadspace = sh.union_all(
@@ -90,6 +91,9 @@ def building_data(d, t, roads):
         if not REGION.intersects(w.shape):
             continue
         tgs = w.tags
+        row = survey.get(str(w.id))
+        if row and row.get("omit"):
+            continue
         add = w in d.extra
         shape = tower_site.footprint() if w.id == PLANT else w.shape
         if add:
@@ -189,6 +193,7 @@ def building_data(d, t, roads):
                     **(estate_parts(d, outline) if usage == "apartments" else {}),
                 }
             )
+            apply_survey(buildings[-1], row, rawground)
             existing.append(g)
     # More recent aerial and deck views show a new dark-roofed wing under
     # the rectangular flue. Keep it separate from map-confirmed footprints.

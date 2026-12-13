@@ -415,7 +415,41 @@ def landscape(d, t, roads, buildings, dest):
     pavement = square & (street[sx, sz] == 0) & (walkmask[sx, sz] == 0)
     color[sx[pavement], sz[pavement]] = [154, 156, 150]
     growth[sx[square], sz[square]] = 0
+    # The freight yards have broad paved aprons separated by narrow
+    # planted buffers. Follow each run of the driving course independently.
+    eastern = sh.Polygon(
+        [
+            (270, 74),
+            (401, -37),
+            (578, -182),
+            (777, -207),
+            (877, -150),
+            (767, 14),
+            (670, 79),
+            (583, 178),
+            (518, 347),
+            (400, 254),
+            (302, 149),
+        ]
+    )
+    estate = draw_grid([(eastern, 1)], n).astype(bool)
+    academy = draw_grid([(d.areas[663705779].shape, 1)], n).astype(bool)
+    apron = estate & (land != 8) & (walkmask == 0) & (street == 0)
+    paving = apron & ((bdist <= 12) | (land == 7) | (green < 0.22))
+    color[paving] = [148, 151, 149]
+    color[paving & (land == 7)] = [132, 135, 134]
+    color[paving & (near < 1.7)] = [164, 156, 142]
+    growth[paving] = 0.0
+    planting = apron & ~paving & (green > 0.34)
+    color[planting] = grass[planting] * [0.77, 0.81, 0.84]
+    growth[planting] = 0.91
+    color[academy] = [121, 125, 123]
+    islands = academy & (near > 1.4) & (land != 7) & (bdist > 1.2)
+    color[islands] = grass[islands] * [0.72, 0.77, 0.73]
+    growth[academy] = 0.0
+    growth[islands] = 0.86
     keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
+    keep &= ~paving[cz, cx] & ~academy[cz, cx]
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     border_points = (
         [
@@ -488,6 +522,32 @@ def landscape(d, t, roads, buildings, dest):
                 np.append(kind, plant.integers(3)),
             )
             covered[r - 2 : r + 3, c - 2 : c + 3] = True
+    # Cluster clipped evergreen mounds on the testing islands. Hold a
+    # larger setback around the through streets and all parking outlines.
+    covered[cz, cx] = True
+    margins = (planting | islands) & (near > 2.37) & (bdist > 3.7) & (clear_walk > 1.48)
+    zz, xx = np.where(margins)
+    plant = np.random.default_rng(663705779)
+    extra = []
+    for i in plant.permutation(len(xx)):
+        c, r = xx[i], zz[i]
+        shrub = academy[r, c]
+        gap = 2 if shrub else 4
+        if covered[r - gap : r + gap + 1, c - gap : c + gap + 1].any():
+            continue
+        covered[r, c] = True
+        extra.append(
+            (
+                c,
+                r,
+                plant.uniform(1.4, 2.78) if shrub else plant.uniform(6.09, 10.64),
+                0 if shrub else plant.integers(3),
+            )
+        )
+    if extra:
+        a, b, y, k = np.array(extra).T
+        cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
+        sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)

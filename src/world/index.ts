@@ -1,3 +1,4 @@
+import { eastDistrict } from './east'
 import * as T from 'three'
 import type { Data } from '../model'
 import { reservePlaza } from './toll'
@@ -81,6 +82,7 @@ export function buildWorld(data: Data, low: boolean) {
   buildings.name = 'city'
   scene.add(buildings)
   const facades = architecture(buildings, data.city.buildings)
+  eastDistrict(buildings, data, obstacles, facades)
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low, terrain.seasonMix)
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)

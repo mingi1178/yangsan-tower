@@ -29,6 +29,8 @@ TYPES = {
 
 def group(b, x, z):
     i = b["id"]
+    if "group" in b:
+        return b["group"]
     if i == "471840293":
         return 1
     if i in ("471335245", "659270498"):

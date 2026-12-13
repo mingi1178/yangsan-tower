@@ -10,7 +10,7 @@
 - [x] **04 남양산역과 역 뒤 주상복합** · 승강장 하부, 강변 출입구, 저층부 높이
 - [x] **05 양주문화체육센터와 남부유수지체육공원** · 실내체육관, 소공연장, 태양광, 인라인장
 - [x] **06 남양산IC와 요금소** · 지붕, 차로, 방음벽과 관리동
-- [ ] **07 동쪽 물류·자동차 시설** · 부산국제우체국, 벽산물류센터, 스카니아 양산센터, 푸른 공장 지붕
+- [x] **07 동쪽 물류·자동차 시설** · 부산국제우체국, 벽산물류센터, 스카니아 양산센터, 푸른 공장 지붕
 - [ ] **08 장례식장과 관공서** · 양산장례식장, 근로복지공단, 고용노동부, 통합관제센터, 도로공사
 - [ ] **09 역세권 공공·상업 시설** · 한국전력, 건강보험공단, 나래타워, 푸드빌딩 등
 - [ ] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
@@ -79,3 +79,13 @@
 - [전망대 수정 전](verification/m4-before-toll-deck.webp) · [수정 후](verification/m4-toll-deck.webp) · [지상](verification/m4-toll-near.webp) · [시내에서 접근](verification/m4-toll-city.webp). 북서쪽은 가로로 긴 유리 통로와 지붕 줄눈, 남동쪽은 하늘색 곡선 처마를 모델링했다. 양쪽 지붕 간판에 남양산과 South Yangsan을 넣었다. 촬영 연도가 다른 사진을 함께 사용해 두 면이 같은 날의 모습인지는 확인되지 않았다.
 - [상공](verification/m4-toll-air.webp)에서 요금소 북동쪽 건물과 옆의 두 줄 차양, 가로수, 접근로를 확인했다. 사무실 용도, 2층 높이, 태양광 패널과 연결 경사로의 형태는 추정이다. [전망대 전경](verification/m4-final-window-southeast.webp)에서 고속도로 외곽과 중앙의 방음벽이 [램프 위](verification/m4-below.webp)에서 끊기지 않도록 연결했다.
 - [화물차 시점](verification/m4-tollTruck.webp) · [야간](verification/m4-night-toll-near.webp). 전광판, 노면 표시와 하이패스 차로의 색을 같은 차로 정보에서 생성한다. 방향별 3·5개 통로와 차로 용도는 사진을 토대로 추정했다. [차종별 통과 결과](verification/m4-toll.json)와 [추적 검사](verification/m4-chase.json)를 남겼다.
+
+### 07 동쪽 물류·자동차 시설
+
+사용자 제공 14시 30분 전망대 사진과 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)을 대조했다. [조정표](../data/overrides/07-east.json)에 39동의 지붕 축과 재질, 제외한 4개 Overture 후보의 사유를 남겼다. 화물차와 겹친 두 곳과 독립된 지붕이 확인되지 않은 수목·공터 두 곳이다.
+
+- [기존 전경](verification/m4-before-east-area.webp) · [수정 전경](verification/m4-east-area.webp) · [흰 아치 두 동](verification/m4-east-halls.webp). 아치와 경사 강판의 마루를 나눴다. 태양광 패널은 지붕 끝과 안쪽으로 들어간 부분에서 끊는다. [남쪽 창고](verification/m4-east-industrial.webp), [북동쪽](verification/m4-east-freight.webp), [상가](verification/m4-east-shops.webp), [임야](verification/m4-east-woods.webp)의 작은 건물은 지붕과 배치가 기준이다. 창호, 셔터, 돌출부와 높이는 근사다.
+- [형지 물류센터 계획](https://www.hyungji.co.kr/channel/newsView.asp?seq=89), [준공 건물 정보](https://dealwiki.co.kr/asset/A100143), [패션라운지 사진](https://www.hyungji.co.kr/channel/newsView.asp?seq=981)과 [운전학원에서 본 외벽](https://drivingteacher.co.kr/academy/QVUzEiN0rvyK3I36HHHI)을 비교했다. [창고](verification/m4-east-logis.webp)는 5층, [학원 쪽](verification/m4-east-north.webp)에는 짙은 수직창과 두 현수막, [별동](verification/m4-east-fashion.webp)에는 유리 상단과 황동색 테두리를 넣었다. 별동의 7개 층 구분, 홍보 문구와 창고의 층고는 추정이다.
+- [풋살장 이용 안내와 사진](https://www.plabfootball.com/match/74543/)을 참고해 [옥상 세 코트](verification/m4-east-roof.webp)에 각각 42 × 20 m를 확보했다. [코트 안](verification/m4-east-futsal.webp)의 골대와 철골, 적색 보호대, [야간 조명](verification/m4-night-east-roof.webp)을 재현했다. 조도와 이용 시간은 시뮬레이션이다.
+- [우정사업본부](https://koreapost.go.kr/busanipo/subIndex/4736.do) 및 [스카니아 양산센터](https://www.scania.com/kr/ko/home/admin/misc/dealer/dealer-details.html?dealer=d5812ab6-ec7e-499a-b0db-b628e3fbbfe7)는 위치 확인에 썼다. [우체국 기존 화면](verification/m4-before-east-post.webp) · [수정 화면](verification/m4-east-post.webp) · [하역장](verification/m4-east-yard.webp) · [정비동](verification/m4-east-scania.webp). 항공영상에서 보이는 지붕의 높이 차, 차양과 측면 진입 공간을 반영했다. 지상의 간판, 외벽 재료와 출입문 수는 추정이다.
+- [학원 기존 화면](verification/m4-before-east-driving.webp) · [수정 화면](verification/m4-east-driving.webp) · [코스 안](verification/m4-east-course.webp) · [야간](verification/m4-night-east-driving.webp). 지도상 연습로 28개 구간에 황색·검정 경계석, 노면 화살표, 투광등과 수목을 배치했다. 사진의 노란 연습차를 [화물차고지](verification/m4-east-park.webp)의 화물차와 다른 주차 유형으로 지정했다. 차종별 수량과 점유율, 비공개 공간의 세부 동선은 예시다.

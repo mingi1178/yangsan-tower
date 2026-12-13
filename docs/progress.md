@@ -246,3 +246,10 @@
 [남양산IC](building-review.md#06-남양산ic와-요금소)의 서로 다른 입면, 요금소 차로와 표지, 북동쪽 부속동, 방음벽을 대조했다. 650동 중 18동을 검수했다. 요금소 본체는 별도 모델이다.
 
 - `npm run scene`, `npm run test:geo` 24건, `npm run test:sim` 12건 통과. `node tests/facility.mjs toll-deck toll-near toll-city toll-air`, `node tests/road.mjs tollOut tollIn tollTruck below`로 재촬영한다. `tests/toll.mjs`의 8차로 15,728개 위치와 `tests/chase.mjs`의 38개 경로 406,244개 시점에서 충돌과 추적 실패는 없었다. 다음은 07 동쪽 물류·자동차 시설이다.
+
+### M4 · 건물 검수 07
+
+[동쪽 물류·자동차 시설](building-review.md#07-동쪽-물류자동차-시설) 39동을 확인했다. 4개 중복·불확실 후보를 빼고 건물 대장은 57 / 646동이다. 항공 판독과 지상 사진의 검수 범위는 [대장](review/inventory.md)에 구분했다.
+
+- `npm run scene`과 `uv run python -m pipeline.review`로 자료와 체크 상태를 갱신한다. `data/overrides/07-east.json`은 원본 ID를 키로 쓰고 각도는 평면 +X에서 +Z 방향으로 잰 도 단위, 높이는 건물 주변 지면 대비 m 단위다. `src/world/roofProfile.ts`에서 중정과 꺾인 처마, 설비 여유 폭을 처리한다.
+- `npm run test:geo` 25건과 `npm run test:sim` 15건을 통과했다. 원거리 화물차의 색상 버퍼가 비던 문제를 수정했다. `tests/browser.mjs`는 WebGL 오류도 수집한다. `node tests/facility.mjs east-area east-course east-roof east-post`로 확인한다. 야간은 `HOUR=21 PREFIX=night-`를 앞에 붙인다. `node tests/parking.mjs`에서 타워 주차장도 재확인했다. 다음은 08 장례식장과 관공서 5동이다.

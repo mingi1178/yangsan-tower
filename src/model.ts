@@ -8,6 +8,8 @@ export interface Building {
   id: string
   use: string
   levels: number
+  group?: number
+  finish?: { style: string; axis: number; roof: string }
   estate?: 'honors' | 'royal' | 'eg' | 'ubora'
   ridge?: XZ[]
   h: number
@@ -29,6 +31,7 @@ export interface Street {
   raised: boolean
   tunnel: boolean
   drive?: boolean
+  course?: boolean
   edge?: number[]
 }
 export interface Lot {
@@ -42,6 +45,7 @@ export interface City {
   buildings: Building[]
   roads: Street[]
   bays: Point[]
+  yard: [number, number, number, 0 | 1 | 2, 0 | 1][]
   parking: Lot[]
   sports: Lot[]
   overhead: Point[]
