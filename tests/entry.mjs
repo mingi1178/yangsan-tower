@@ -43,6 +43,51 @@ try {
     p.updateMatrixWorld()
   })
   await shot(page, 'from-parking')
+  await page.setViewportSize({ width: 944, height: 626 })
+  await page.evaluate(() => {
+    const { c, world: w } = ys,
+      p = c.perspective,
+      loc = (u, y, v) => w.plant.entry.localToWorld(p.position.clone().set(u, y, v))
+    w.sun.position.set(2240, 2110, 174)
+    w.beyond.sky.u.sunDirection.value.copy(w.sun.position).normalize()
+    Object.assign(w.sun.shadow.camera, { left: -112, right: 112, top: 112, bottom: -112 })
+    w.sun.shadow.normalBias = 0.027
+    w.sun.shadow.bias = -0.000007
+    w.sun.shadow.camera.updateProjectionMatrix()
+    ys.renderer.shadowMap.needsUpdate = true
+    p.fov = 54.1
+    p.updateProjectionMatrix()
+    p.position.copy(loc(0.12, 1.833, 28.17654))
+    p.lookAt(loc(0.12, 4.184, 10))
+    p.updateMatrixWorld()
+  })
+  await shot(page, 'court-day')
+  await page.setViewportSize({ width: 512, height: 548 })
+  await page.evaluate(() => {
+    const { c, world: w } = ys,
+      p = c.perspective,
+      loc = (u, y, v) => w.plant.entry.localToWorld(p.position.clone().set(u, y, v))
+    p.fov = 57
+    p.updateProjectionMatrix()
+    p.position.copy(loc(-0.1, 1.72, 31.03))
+    p.lookAt(loc(0, 6.77, 10))
+    p.updateMatrixWorld()
+    w.beyond.sky.u.darkness.value = 1
+    w.beyond.sky.u.skyTop.value.setHex(0x132d60)
+    w.beyond.sky.u.haze.value.setHex(0x4d6fa3)
+    w.beyond.sky.u.sunColor.value.setHex(0x7184a8)
+    w.sun.color.setHex(0xb6c3fc)
+    w.plant.lobby.downlight.intensity = 89
+    w.sun.intensity = 0.55
+    w.sky.intensity = 0.59
+    w.sky.color.setHex(0xa1c0f5)
+    w.landmark.night.value = 1
+    w.plant.lobby.glow.emissiveIntensity = 4
+    w.plant.lobby.panes.emissiveIntensity = 2.98
+    w.plant.lobby.under.emissiveIntensity = 0.89
+    w.plant.sign.emissiveIntensity = 1.15
+  })
+  await shot(page, 'court-dusk')
   assert.equal(errors.length, 0)
 } finally {
   await b.close()

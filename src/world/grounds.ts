@@ -1,7 +1,8 @@
 import * as T from 'three'
 import type { Data, Point } from '../model'
-import { Batch, TAU, pick, random, local, surface } from './batch'
+import { Batch, pick, random, local, surface } from './batch'
 import { label } from './signs'
+import { photoSpot, brickMaterial } from './court'
 import { strip } from './transport'
 
 export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Group) {
@@ -48,26 +49,12 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   path.add(plant, surface(), 'service-walk')
   // Entry axis extends to the north east. The parking row lies along the
   // river-facing side of the access lane, the plaza spans its inner end.
-  pavers.box(-2.96, 0.071, 22.45, 23.52, 0.221, 22.08, brick)
-  pavers.box(-2.83, 0.092, 32.8, 23.74, 0.209, 1.64, stone)
-  pavers.box(-9.6, 0.07, 36.99, 9.88, 0.219, 7.72, brick)
-  for (let j = 0; j < 12; j++) {
-    const z = 11.48 + j * 1.835
-    pavers.box(-2.87, 0.184, z, 23.3, 0.008, 0.045, 0xd1a078)
-    for (let i = 0; i < 14; i++) {
-      const x = -13.82 + i * 1.677
-      pavers.box(x, 0.184, z + 0.922, 0.042, 0.007, 1.79, 0xa77358)
-      pavers.box(
-        x + 0.84,
-        0.191,
-        z + 0.855,
-        0.646,
-        0.01,
-        0.32,
-        pick([0xc9956d, 0xbe896c, 0xcc9c7d], rand()),
-      )
-    }
-  }
+  const court = new Batch()
+  court.box(-2.96, 0.08, 22.45, 23.52, 0.23, 22.08, brick)
+  court.box(-9.6, 0.076, 36.99, 9.88, 0.232, 7.72, brick)
+  court.add(entry, brickMaterial(), 'paving', false)
+  pavers.box(-2.83, 0.094, 32.8, 23.74, 0.212, 1.64, stone)
+  photoSpot(entry)
   for (const s of [-1, 1]) {
     const u = s < 0 ? -11.55 : 6.96
     bed(u, 26.53, 3.23, 1.56)
@@ -79,15 +66,44 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   bed(9.77, 19.21, 2.05, 14.1)
   bed(-9.5, 29.3, 5.42, 1.38)
   bed(-10.4, 21.08, 3.62, 1.52)
-  // The red sculpture sits left of the stair as seen from the approach.
-  const heart = (a: number): Point => [
-    -4.82 + 1.52 * Math.sin(a) ** 3,
-    1.82 + 0.09 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)),
-    18.42,
-  ]
-  for (let j = 0; j < 48; j++)
-    pavers.beam(heart((j * TAU) / 48), heart(((j + 1) * TAU) / 48), 0.313, 0xd03431, 0.273, true)
-  pavers.box(-4.82, 0.288, 18.41, 1.86, 0.251, 0.59, 0xb72625)
+  // Multi-stemmed shrubs sit outside the stair rails. Small angled leaf
+  // clusters stay three-dimensional when walking around the entrance.
+  for (const [x, z, h] of [
+    [-6.6, 15.09, 4.5],
+    [-8.19, 16.61, 3.44],
+    [-9.21, 14.66, 4.88],
+    [6.04, 13.96, 3.48],
+    [8.49, 15.42, 4.65],
+  ]) {
+    garden.cylinder(x, 0.061, z, 0.112, h * 0.72, 0x71553f, 8, 0.062)
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.396,
+        r = 0.35 + rand() * 0.51,
+        y = h * (0.4 + rand() * 0.5),
+        u = x + r * Math.cos(a),
+        v = z + r * Math.sin(a)
+      garden.beam([x, y - 0.76, z], [u, y, v], 0.064, 0x614430)
+      garden.cylinder(u, y - 0.29, v, 0.488, 0.74, 0x326338, 6, 0.16)
+      for (let j = 0; j < 28; j++) {
+        const b = j * 2.37,
+          dy = rand() - 0.5,
+          rr = 0.34 + rand() * 0.44 - 0.18 * Math.abs(dy)
+        const p = u + rr * Math.cos(b),
+          q = v + rr * Math.sin(b),
+          t = y + dy * 1.08
+        const leaf = pick([0x4d812f, 0x579834, 0x286537, 0x759341, 0x378144], rand())
+        garden.quad(
+          [p - 0.13, t - 0.16, q],
+          [p + 0.23 * Math.sin(b), t + 0.1, q + 0.16],
+          [p + 0.18, t + 0.186, q - 0.08],
+          [p - 0.03, t - 0.06, q - 0.183],
+          leaf,
+          0.61,
+          1.06,
+        )
+      }
+    }
+  }
   // Kerbs and the short approach road. The final bays at the south-west
   // end give way to the forecourt. Leave enough room for the through lane.
   pavers.box(0.99, 0.055, 46.48, 11.83, 0.142, 39.02, 0x777d80)

@@ -42,3 +42,8 @@
 - 사용자 제보 후 [양산시의 입구·진입로·광장 및 주차장 사진](https://www.yangsan.go.kr/yangsantower/contents.do?mid=0301000000), [정면과 하트 조형물](https://yun-blog.tistory.com/1874), 다방천 쪽 사진과 확대 항공영상을 대조했다. 북서쪽 긴 벽의 탑신 개구부를 방문객 주출입구로 해석했던 것이 오류였다. 시설동의 긴 축과 탑 위치는 유지했다.
 - 방문객 출입문은 [진입로](https://www.openstreetmap.org/way/471335246)와 [주차장](https://www.openstreetmap.org/way/471335247)을 향하는 북동쪽 짧은 면으로 약 90° 옮겼다. 모형의 출입문 바깥 법선 방위각은 52.32°다. 출입문 중심축과 진입로 표본이 가깝게 만나는지 `node tests/entry.mjs`로 검사한다. 0.18 m는 모델 축과 지도 표본 사이의 최소 횡거리다. 실제 출입구의 좌표와 광장 치수는 추정이다.
 - [주차장에서 본 입구](verification/m2-from-parking.webp) · [로비 앞 계단](verification/m2-lobby.webp) · [북쪽 위 평면](verification/m2-entryplan.webp) · [다방천 쪽 개구부](verification/m2-creeksign.webp). 계단·경사로, 캐노피와 하트 조형물, 주차면, 창열도 수정했다. 원본 사진은 저장소에 포함하지 않는다.
+
+### M3 작업 메모 · 광장 사진 대조
+
+- 추가로 제공받은 낮·저녁 정면 사진 두 장을 기준으로 하트를 계단 중앙에 놓았다. 이전 왼쪽 배치 기록은 이 변경으로 대체한다. 계단의 파란 띠, 좁아지는 캐노피, 흰 띠 조명, 입구 유리문과 하트 글씨, 한 쌍의 조형물을 모델링했다. 사진 원본은 포함하지 않았다. 공공 기관 상징물·조형물의 외부 공개 조건은 별도 확인 대상이다.
+- [낮 정면](verification/m3-court-day.webp)과 [저녁 정면](verification/m3-court-dusk.webp)은 실제 Chromium 화면이다. 폭 11.2 m로 가정한 계단 바깥 폭에 상대적으로 하트 폭 약 4 m, 눈높이 약 1.6 m, 낮 세로 화각 약 54°를 맞췄다. 조명은 사진 대조를 위한 고정 조건이다. `node tests/entry.mjs`를 실행하면 [주차장](verification/m3-from-parking.webp)과 [광장](verification/m3-lobby.webp) 구도도 저장한다. M4 이전에는 전역 시각 조작과 연결되지 않는다.

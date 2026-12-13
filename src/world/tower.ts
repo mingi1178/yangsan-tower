@@ -23,8 +23,10 @@ function stackMaterial(night: { value: number }) {
     vec2 seam=vec2(1.)-smoothstep(vec2(.0),pixel*1.2+.009,delta);
     diffuseColor.rgb*=(1.-.148*max(seam.x,seam.y)*(1.-smoothstep(.16,.44,length(pixel))));
     diffuseColor.rgb*=.986+.014*sin(theta*48.)-.21*smoothstep(103.,107.,h)-.12*exp(-abs(h-33.)*.42);
+    float lobby=pow(max(0.,cos(theta+.65759948)),4.)*(1.-smoothstep(29.,36.,h));
+    totalEmissiveRadiance+=vec3(1.,.38,.018)*night*lobby*1.56;
     float flood=(.41+.51*pow(abs(cos(theta*4.)),5.))*(.27+.73*exp(-abs(h-34.)*.02));
-    totalEmissiveRadiance+=vec3(.84,.92,1.)*night*(flood+.53*smoothstep(92.,108.,h));
+    totalEmissiveRadiance+=vec3(.84,.92,1.)*night*(1.-lobby)*(flood+.53*smoothstep(92.,108.,h));
    `,
       )
   }

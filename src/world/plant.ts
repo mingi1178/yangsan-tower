@@ -110,7 +110,7 @@ export function recoveryCentre(scene: T.Scene) {
   entry.rotation.y = -Math.PI / 2
   entry.position.z = -1.72
   group.add(entry)
-  entrance(entry, sign)
+  const lobby = entrance(entry, sign)
   // Sheet seams and roof monitors.
   for (let i = -6; i < 85; i += 1.53) {
     const z = i < 29 ? -28.16 - (i + 6) * 0.5 : -45.8
@@ -189,7 +189,7 @@ export function recoveryCentre(scene: T.Scene) {
       0xb2a781,
     )
   b.add(scene, surface(), 'plant-utilities')
-  return { group, entry, sign }
+  return { group, entry, sign, lobby }
 }
 
 /** u is visitor's right as seen from the forecourt, v points toward parking. */
@@ -200,11 +200,11 @@ function entrance(entry: T.Group, sign: T.Material) {
     crest = new Batch()
   const pale = 0xe3e1dd,
     edge = 0xb9bec3,
-    bronze = 0x77604c
+    bronze = 0x9d6e4b
   for (const s of [-1, 1]) {
     tile.box(s * 6.27, 15.98, 8.73, 3.94, 33.8, 5.66, pale)
-    for (let j = 0; j < 23; j++) trim.box(s * 6.27, 1.4 * j + 0.3, 11.581, 3.97, 0.046, 0.05, edge)
-    for (let j = -2; j < 3; j++) trim.box(s * 6.27 + j * 0.79, 16.1, 11.58, 0.022, 32, 0.04, 0xc2c3c5)
+    for (let j = 0; j < 23; j++) trim.box(s * 6.27, 1.4 * j + 0.3, 11.581, 3.97, 0.025, 0.05, edge)
+    for (let j = -1; j <= 1; j++) trim.box(s * 6.27 + j * 1.86, 16.1, 11.58, 0.022, 32, 0.04, 0xc2c3c5)
     trim.box(s * 4.34, 16.9, 9.35, 0.135, 21.42, 4.58, 0x7a838b)
     trim.box(s * 8.19, 16.47, 11.63, 0.152, 32.8, 0.15, edge)
   }
@@ -220,34 +220,115 @@ function entrance(entry: T.Group, sign: T.Material) {
     ]
     crest.beam(arc(i), arc(i + 1), 0.123, i < 5 || i > 19 ? 0xda8032 : 0x274e87, 0.235, true)
   }
-  trim.box(0, 3, 9.58, 10.08, 5.86, 2.56, 0x334353)
-  glass.box(0, 3.51, 10.937, 9.49, 3.94, 0.12, 0x335767)
+  // Recessed doors and a tapered bronze canopy, measured in perspective
+  // against the stair width. Front edge and lower fascia are separate.
+  const soffit = new Batch(),
+    strips = new Batch()
+  trim.box(0, 3.04, 9.58, 10.08, 5.68, 2.56, 0x293d47)
+  glass.box(0, 3.32, 10.937, 8.58, 2.95, 0.12, 0x456566)
+  for (let i = -4; i < 4; i++) {
+    const x = 1.05 * i + 0.525
+    const side = i < -2 || i > 1
+    glass.box(x, 3.01, 11.018, 0.99, 2.09, 0.026, side ? 0x687873 : 0x4e6565)
+    glass.box(x, 3.83, 11.038, 0.978, 0.158, 0.028, 0x86a293)
+    glass.box(x, 3.25, 11.037, 0.17, 1.13, 0.03, 0x89a59a)
+    glass.box(x + 0.272, 2.118, 11.041, 0.286, 0.514, 0.02, side ? 0x334c52 : 0x304c45)
+    glass.box(x - 0.262, 3, 11.045, 0.032, 1.827, 0.019, 0xa3ab94)
+    glass.box(x - 0.353, 3.33, 11.046, 0.154, 0.44, 0.03, side ? 0x386486 : 0x325353)
+    trim.box(x, 2.89, 11.082, 0.923, 0.027, 0.022, 0xad9c77)
+  }
+  label(entry, [3.85, 4.07, 11.127], 0.6, 0.46, 0, '안내', '', '#b42627', '#fff5ef', 0.24)
+  label(
+    entry,
+    [-2.82, 2.941, 11.131],
+    0.856,
+    1.68,
+    0,
+    '양산타워',
+    'YANGSAN',
+    '#245073',
+    '#e1eae0',
+    0.36,
+  )
   for (let i = -4; i <= 4; i++) {
-    trim.box(i * 1.126, 3.43, 11.024, 0.081, 3.77, 0.105, 0xc3cbce)
-    glass.box(i * 1.126 - 0.55, 2.61, 11.06, 1.05, 0.144, 0.04, 0xacc7cf)
+    trim.box(i * 1.051, 3.35, 11.026, 0.063, 3.13, 0.09, 0xc2b8a8)
+    if (i < 4) glass.box(i * 1.05 + 0.526, 2.81, 11.062, 0.963, 0.042, 0.035, 0xa1c4cb)
   }
-  for (const y of [1.65, 4.66, 5.25]) trim.box(0, y, 11.048, 9.4, 0.104, 0.097, 0x9cabb3)
-  for (const x of [-0.17, 0.17]) trim.box(x, 2.76, 11.12, 0.043, 1.04, 0.07, 0xebdfbc)
+  for (const y of [1.83, 3.98, 4.59]) trim.box(0, y, 11.048, 8.47, 0.101, 0.095, 0x9cabb3)
+  for (const x of [-0.17, 0.17]) trim.box(x, 2.75, 11.12, 0.037, 1.07, 0.07, 0xe5e6d7)
+  label(
+    entry,
+    [0, 4.32, 11.101],
+    4.78,
+    0.43,
+    0,
+    '양산타워에 오신 것을 환영합니다',
+    '',
+    '#172733',
+    '#93daac',
+    0.69,
+  )
   for (const s of [-1, 1]) {
-    trim.box(s * 5.53, 2.93, 12.45, 0.68, 5.98, 3.65, bronze)
-    trim.beam([s * 5.23, 2.52, 12.21], [s * 5.23, 1.11, 15.96], 0.082, 0x8a9594)
+    trim.box(s * 4.65, 2.65, 11.16, 0.75, 4.31, 1.06, 0xd4d2ce)
+    trim.beam([s * 4.63, 1.38, 12.15], [s * 5.12, 5.06, 12.15], 3.39, bronze, 0.75, true)
+    // Handrails sit on the sloping stone edge outside the painted risers.
+    tile.line([s * 5.47, 1.82, 12.32], [s * 5.47, 0.12, 16.06], 0.24, 0.442, 0xbc9680)
+    for (const y of [0.67, 0.89, 1.11])
+      trim.beam([s * 5.47, 1.82 + y, 12.31], [s * 5.47, 0.21 + y, 16.02], 0.056, 0x8a9594)
     for (let i = 0; i < 4; i++)
-      trim.cylinder(s * 5.23, 1.52 - i * 0.43, 12.49 + 1.12 * i, 0.049, 1.04, 0x969e9e, 7)
+      trim.cylinder(s * 5.47, 2.04 - i * 0.553, 12.37 + 1.158 * i, 0.045, 0.944, 0x969e9e, 7)
   }
-  tile.box(0, 0.86, 11.65, 10.26, 1.54, 1.39, 0xc7c9cd)
-  for (let i = 0; i < 10; i++) {
-    const y = 1.54 - i * 0.144,
-      z = 12.46 + i * 0.35
-    tile.box(0, y, z, 10.26, 0.17, 0.36, 0xd6dadd)
-    trim.box(0, y + 0.034, z + 0.185, 10.21, 0.079, 0.032, 0xa9c8dd)
+  tile.box(0, 0.952, 11.65, 10.77, 1.86, 1.39, 0xc7c9cd)
+  for (let i = 0; i < 11; i++) {
+    const y = 1.803 - i * 0.153,
+      z = 12.46 + i * 0.326
+    tile.box(0, y, z, 10.72, 0.154, 0.33, 0xd5dadd)
+    trim.box(0, y - 0.023, z + 0.171, 10.686, 0.108, 0.026, 0x90b9d9)
+    trim.box(0, y + 0.055, z + 0.175, 10.68, 0.029, 0.03, 0xe9e5d6)
+    const offset = i < 4 ? 1.69 : 1.69 + 0.257 * (i - 3)
     for (const s of [-1, 1])
-      trim.box(s * (0.4 + 0.24 * i), y + 0.01, z + 0.205, 0.66, 0.141, 0.035, 0x5987ac)
+      trim.box(s * offset, y - 0.015, z + 0.195, 0.39 + i * 0.056, 0.122, 0.017, 0x265ca7)
   }
-  trim.box(0, 6.073, 12.5, 12.66, 1.69, 5.66, bronze)
-  trim.box(0, 6.952, 12.51, 12.73, 0.099, 5.67, 0x9e8972)
-  trim.box(0, 5.24, 12.5, 12.61, 0.085, 5.61, 0x49392d)
-  for (let i = 0; i < 6; i++) crest.cylinder((i - 2.5) * 1.85, 5.155, 13.4, 0.14, 0.052, 0xffdd95, 8)
-  label(entry, [2.21, 6.08, 15.364], 6.26, 1.49, 0, '양 산 타 워', 'YANGSAN TOWER', '', '#fff2d6', 0.48)
+  const brow = (run: number, level: number, k: number): Point => [
+    k * (5.627 + 0.41 * level),
+    4.792 + level * 1.588,
+    run,
+  ]
+  const l = brow(15.31, 0, -1),
+    r = brow(15.31, 0, 1),
+    a = brow(15.31, 1, -1),
+    b = brow(15.31, 1, 1)
+  const metal = 0xb38255
+  trim.quad(r, b, a, l, metal, 0.94, 1)
+  for (const i of [-1, 1]) {
+    trim.quad(brow(10, 0, i), brow(10, 1, i), brow(15.31, 1, i), brow(15.31, 0, i), metal)
+  }
+  trim.quad(a, b, brow(10, 1, 1), brow(10, 1, -1), 0x74553c)
+  trim.box(0, 6.375, 15.3, 12.16, 0.079, 0.104, 0x805235)
+  trim.box(0, 5.011, 15.33, 11.34, 0.018, 0.033, 0x714a30)
+  soffit.quad(r, l, brow(10, 0, -1), brow(10, 0, 1), 0xb7865e)
+  for (let x = -5; x <= 5; x++) trim.box(x, 4.781, 12.93, 0.014, 0.014, 4.66, 0x594432)
+  for (let i = 0; i < 6; i++) strips.cylinder((i - 2.5) * 1.85, 4.714, 13.4, 0.094, 0.067, 0xfff1bf, 8)
+  strips.beam([-4.55, 4.81, 15.346], [-4.96, 6.19, 15.346], 0.044, 0xfff8dc, 0.143, true)
+  strips.beam([-4.55, 4.76, 15.32], [-4.53, 4.76, 11.17], 0.09, 0xfffaed, 0.061, true)
+  label(entry, [1.64, 5.836, 15.376], 4.93, 0.924, 0, '양 산 타 워', '', '', '#fcf5e0', 0.34)
+  label(
+    entry,
+    [3.01, 5.25, 15.374],
+    3.59,
+    0.437,
+    0,
+    'Y A N G S A N   T O W E R',
+    '',
+    '',
+    '#fff0db',
+    0.38,
+  )
+  const glow = litSurface(0.1),
+    under = litSurface(0.075),
+    panes = litSurface(0.12)
+  strips.add(entry, glow, 'entry-strips', false)
+  soffit.add(entry, under, 'canopy-soffit')
   // Shallow ramp next to the stair, with a landing and parallel railings.
   tile.line([7.36, 1.44, 11.75], [7.36, 0.079, 24.22], 2.16, 0.18, 0xb3aea0)
   for (const s of [-1, 1]) {
@@ -258,6 +339,10 @@ function entrance(entry: T.Group, sign: T.Material) {
   }
   tile.add(entry, surface(), 'lobby-panels')
   trim.add(entry, surface(), 'lobby-metal')
-  glass.add(entry, surface(), 'lobby-glass')
+  glass.add(entry, panes, 'lobby-glass')
   crest.add(entry, sign, 'signs', false)
+  const downlight = new T.PointLight(0xffefcd, 0, 18, 2)
+  downlight.position.set(0, 4.43, 14.69)
+  entry.add(downlight)
+  return { glow, under, panes, downlight }
 }
