@@ -1,5 +1,5 @@
 import { Box3, InstancedMesh, Matrix4, Vector3 } from 'three'
-import { flue, tanks, tankRadius } from '../world/plantLayout'
+import { flue, squareFlue, tanks, tankRadius } from '../world/plantLayout'
 import type { World } from '../world'
 import type { Cameras } from './camera'
 
@@ -17,7 +17,9 @@ export function orbitPivot(w: World, c: Cameras) {
     w.station?.station,
     w.train?.group,
     w.fleet.group,
-    ...['streets', 'paths', 'paired-viaduct'].map((name) => w.scene.getObjectByName(name)),
+    ...['streets', 'paths', 'paired-viaduct', 'namyangsan-gate', 'sports-and-courtyards'].map((name) =>
+      w.scene.getObjectByName(name),
+    ),
   ].filter((o): o is NonNullable<typeof o> => !!o)
   const photo = w.plant.entry.getObjectByName('visitor-photo-spot')
   photo?.updateWorldMatrix(true, true)
@@ -25,6 +27,7 @@ export function orbitPivot(w: World, c: Cameras) {
   const middle = bounds?.getCenter(new Vector3())
   const axes = [
     { x: 0, z: 0, low: 30, high: 161, r: 14.5 },
+    { ...squareFlue, low: 0, high: squareFlue.top + 1, r: 7.95 },
     { ...flue, low: 0, high: flue.top + 1, r: flue.radius + 0.62 },
     ...tanks.map((t) => ({
       ...t,

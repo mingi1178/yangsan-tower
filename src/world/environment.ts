@@ -58,15 +58,15 @@ export class Environment extends Day {
     u.sunDirection.value.set(a.x, a.y, a.z)
     u.darkness.value = dusk
     beyond.night.value = night
-    gradient(u.skyTop.value, 0x08122e, 0x345997, 0x4386c4, dawn, day)
-    gradient(u.haze.value, 0x293c64, 0xf6ae86, 0xd7e7f2, dawn, day)
+    gradient(u.skyTop.value, 0x091224, 0x345997, 0x4386c4, dawn, day)
+    gradient(u.haze.value, 0x2f3548, 0xf6ae86, 0xd7e7f2, dawn, day)
     gradient(u.sunColor.value, 0x62789f, 0xffbc79, 0xfff9ea, dawn, day)
-    gradient(beyond.fog.color, 0x283654, 0xf2ac87, 0xc6dadd, dawn, day)
-    gradient(sky.color, 0x91adf2, 0xc7d8f4, 0xd9eeff, dawn, day)
-    gradient(sky.groundColor, 0x9394b8, 0xe8bbb2, 0xe6e5e3, dawn, day)
-    sky.intensity = 0.335 + 0.417 * dawn + 0.484 * day
-    gradient(sun.color, 0x95b4ff, 0xff9557, 0xfff1dc, dawn, day)
-    sun.intensity = 0.52 * dusk + (2 + 0.99 * Math.sqrt(clamp(a.y, 0, 1))) * ease(h, -1.5, 10)
+    gradient(beyond.fog.color, 0x232938, 0xf2ac87, 0xc6dadd, dawn, day)
+    gradient(sky.color, 0x92a5c9, 0xc7d8f4, 0xd9eeff, dawn, day)
+    gradient(sky.groundColor, 0x93939f, 0xe8bbb2, 0xe6e5e3, dawn, day)
+    sky.intensity = 0.27 + 0.482 * dawn + 0.484 * day
+    gradient(sun.color, 0x94b0ed, 0xff9557, 0xfff1dc, dawn, day)
+    sun.intensity = 0.46 * dusk + (2 + 0.99 * Math.sqrt(clamp(a.y, 0, 1))) * ease(h, -1.5, 10)
     landmark.night.value = night
     landmark.glow.emissiveIntensity = night * 1.83
     landmark.beacons.emissiveIntensity = 0.15 + night * 2.5
@@ -84,6 +84,7 @@ export class Environment extends Day {
     fleet.night.value = night
     furniture.light.emissiveIntensity = 0.04 + night * 2.28
     lamps.night.value = night
+    this.w.illuminate(night)
     lamps.glow.visible = night > 0.01
     for (const f of facades) f.emissiveIntensity = night * 1.03
     const sheet = [

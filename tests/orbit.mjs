@@ -6,7 +6,7 @@ try {
   const { page: p, errors } = await open(b, 1440, 900, false, { reducedMotion: 'reduce' })
   const before = process.env.BEFORE === '1'
   const prefix = before ? 'old-near-' : 'near-'
-  for (const target of ['court', 'crown', 'car', 'tank', 'flue']) {
+  for (const target of ['court', 'crown', 'car', 'tank', 'flue', 'square', 'occluded']) {
     const orig = await p.evaluate((target) => {
       const { c, world: w } = ys
       c.go('tower', true)
@@ -15,7 +15,8 @@ try {
       let pt = a.center.clone()
       if (target === 'court') pt = w.plant.entry.localToWorld(pt.set(-0.25, 1.3, 20.8))
       else if (target === 'tank') pt.set(-133.46, 19, 117.43)
-      else if (target === 'flue') pt.set(-112, 58, 154)
+      else if (target === 'square') pt.set(-152.1, 58, 174.6)
+      else if (target === 'flue' || target === 'occluded') pt.set(-112.59, 58, 154.1)
       else if (target === 'car') {
         const v = w.traffic.choices()[0].car
         pt.fromArray(v.at(v.sample(w.sim.alpha)))
@@ -23,11 +24,21 @@ try {
       } else pt.set(0, 116, 0)
       a.center.set(pt.x, target === 'crown' ? 0 : 116, pt.z)
       a.pitch = ((target === 'car' ? 50 : target === 'court' ? 25 : 22) * Math.PI) / 180
-      a.yaw = ((target === 'court' ? 52.3 : 245) * Math.PI) / 180
+      a.yaw = ((target === 'court' ? 52.3 : target === 'flue' ? 198 : 245) * Math.PI) / 180
       c.apply()
       const q = pt.clone().project(c.ortho)
       c.pan((-q.x * c.w) / 2, (q.y * c.h) / 2)
       c.zoom((target === 'crown' ? 58 : target === 'court' ? 43 : 38) / a.width)
+      // At bearing 245° the new rectangular stack hides the round one.
+      // Keep the original ray and check that its foreground target stays still.
+      if (target === 'occluded') {
+        const dx = Math.sin(a.yaw),
+          dz = -Math.cos(a.yaw)
+        const u = (-152.1 - pt.x) * dx + (174.6 - pt.z) * dz
+        pt.x += dx * u
+        pt.z += dz * u
+        pt.y += u * Math.tan(a.pitch)
+      }
       window.trackPoint = pt
       return [a.center.distanceTo(pt), pt.toArray()]
     }, target)

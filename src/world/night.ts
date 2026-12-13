@@ -80,6 +80,8 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
   shade(ground)
   for (const name of [
     'streets',
+    'toll-paving',
+    'namyangsan-gate',
     'paths',
     'pavement',
     'paint',

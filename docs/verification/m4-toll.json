@@ -1,0 +1,9 @@
+{
+  "runs": 20,
+  "samples": 15728,
+  "channels": 8,
+  "clearance": 0.525,
+  "overhead": 2.231,
+  "misses": 0,
+  "failures": {}
+}

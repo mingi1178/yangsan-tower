@@ -113,10 +113,18 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
           -depth,
         )
         batch.box(c[0], c[1] - depth - 0.53, c[2], 2.1, 1.1, w * 0.86, 0xbcb9ac, a, 0.65)
-        const piers = gangbyeon ? [-0.3, 0.361] : w >= 8 ? [-0.26, 0.26] : [0]
+        const footbridge = road.id === 1381404489
+        if (footbridge && foot < -5.06) batch.box(c[0], -5.175, c[2], 3.4, 0.66, 5.94, 0x788177, a)
+        const piers = footbridge
+          ? [-0.31, 0.31]
+          : gangbyeon
+            ? [-0.3, 0.361]
+            : w >= 8
+              ? [-0.26, 0.26]
+              : [0]
         for (const f of piers) {
           const q = move(c, a, 0, 0, w * f)
-          const rad = w < 6 ? 0.65 : 0.87
+          const rad = footbridge ? 0.332 : w < 6 ? 0.65 : 0.87
           obstacles.add(
             'pier',
             move(q, a, -rad, 0, 0),
@@ -130,7 +138,18 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
             batch.cylinder(q[0], foot, q[2], 1.09, h - splay, 0xb9b7ab, 16, 1.12, false)
             batch.cylinder(q[0], foot + h - splay, q[2], 1.12, splay, 0xc1bdb0, 16, 2.12, false)
             batch.box(q[0], c[1] - depth - 0.13, q[2], 3.85, 0.32, 4.6, 0x94a29b, a)
-          } else batch.cylinder(q[0], foot, q[2], w < 6 ? 0.53 : 0.84, h, 0xb9b7ab, 8, 0.87, false)
+          } else
+            batch.cylinder(
+              q[0],
+              foot,
+              q[2],
+              footbridge ? 0.341 : w < 6 ? 0.53 : 0.84,
+              h,
+              0xb9b7ab,
+              8,
+              footbridge ? 0.36 : 0.87,
+              false,
+            )
         }
       }
     }
@@ -203,8 +222,14 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     const ground = r.raised || r.drive ? undefined : height
     const color = trail
       ? r.id === 1381404489
-        ? 0xad7f5e
-        : 0xc6b599
+        ? 0x9a7255
+        : r.id === 892174898 || r.id === 1446179072
+          ? 0xc99679
+          : r.id === 490344070 || r.id === 659474501 || r.id === 573971765
+            ? 0x508984
+            : r.id === 490344069
+              ? 0xb66550
+              : 0xc6b599
       : w < 5
         ? 0x989b97
         : r.kind === 'motorway'
@@ -321,6 +346,23 @@ export function lots(parent: T.Object3D, city: City, height: Height) {
     const q = (i: number, j: number): Point => {
       const [u, , v] = local(x, 0, z, p.angle, i, j)
       return [u, height(u, v) + 0.14, v]
+    }
+    if (x > 20 && x < 150 && z < -200 && z > -270) {
+      const under = (s: number, t: number, dy: number, c: number) => {
+        const pt = (i: number, j: number): Point => {
+          const p = q(i * s * 0.5, j * t * 0.5)
+          p[1] -= dy
+          return p
+        }
+        b.quad(pt(-1, -1), pt(-1, 1), pt(1, 1), pt(1, -1), c)
+      }
+      under(p.w + 0.5, p.d + 0.5, 0.087, field ? 0xa17e60 : 0xb25948)
+      under(w - 0.61, d - 0.53, 0.046, field ? 0xccaa81 : 0x639d79)
+      for (const s of [-1, 1]) {
+        b.line(q(w * s * 0.5, -d / 2), q(w * s * 0.5, d / 2), 0.15, 0, 0xf4e7c8)
+        b.line(q(-w / 2, d * s * 0.5), q(w / 2, d * s * 0.5), 0.15, 0, 0xf4e7c8)
+      }
+      continue
     }
     const line = (i: number, j: number, k: number, l: number) =>
       b.line(q(i, j), q(k, l), 0.18, 0, 0xfaf4d9)

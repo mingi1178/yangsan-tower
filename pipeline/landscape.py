@@ -10,6 +10,8 @@ from scipy import ndimage as nd
 from .streets import WALK, road_line
 from .terrain import smooth
 
+INLINE_CORE = sh.Polygon([(22, -232.9), (78.4, -227.4), (40, -205.8)])
+
 
 def draw_grid(shapes, size, default=0, dtype="uint8"):
     step = 2000 / size
@@ -38,6 +40,18 @@ def landscape(d, t, roads, buildings, dest):
     pitches = []
     lots = []
     for w in d.areas.values():
+        # Exclude earlier pitches now occupied by the Yangju halls and
+        # adjacent turf. Only the eastern badminton courts are still visible.
+        if w.id in (
+            659441456,
+            659651670,
+            659651671,
+            659651675,
+            659651676,
+            659651679,
+            659651680,
+        ):
+            continue
         k = w.tags
         use = k.get("landuse")
         mode = 0
@@ -95,32 +109,51 @@ def landscape(d, t, roads, buildings, dest):
             (-142, 115),
         ]
     )
-    plaza = draw_grid(
-        [
-            (apron, 1),
-            (d.areas[659651679].shape, 2),
-            (d.areas[659651680].shape, 2),
-            (
-                sh.Polygon(
-                    [
-                        (-71, -229),
-                        (-49, -249),
-                        (84, -237),
-                        (81, -219),
-                        (-29, -156),
-                        (-54, -161),
-                        (-72, -183),
-                    ]
-                ),
-                3,
-            ),
-        ],
-        n,
+    # The 2026 view and aerial imagery show the new, shorter inline loop.
+    core = INLINE_CORE
+    loop = core.buffer(16.9).difference(core.buffer(12.1))
+    turf = sh.Polygon([(-62.8, -266.4), (-4.6, -260.6), (-8.6, -222), (-66.7, -227.8)])
+    paving = sh.Polygon(
+        [(-97, -272), (144, -248), (143, -232), (-98, -97), (-119, -105)]
     )
+    plaza = draw_grid(
+        [(apron, 1), (paving, 3), (core.buffer(12.6), 4), (loop, 2), (turf, 5)], n
+    )
+    basin = draw_grid([(d.areas[472063100].shape.buffer(-10), 1)], n) > 0
     color[(plaza == 1) & (land != 7)] = [182, 181, 168]
-    color[plaza == 2] = [186, 83, 67]
-    color[(plaza == 3) & (land != 6) & (land != 5)] = [217, 185, 137]
-    growth[plaza > 0] = 0
+    color[basin] = [188, 181, 164]
+    color[plaza == 3] = [194, 187, 171]
+    color[plaza == 4] = [155, 151, 134]
+    color[plaza == 2] = [182, 67, 56]
+    color[plaza == 5] = [44, 106, 76]
+    growth[basin | (plaza > 0)] = 0
+    # The two paths are on separate levels along Dabangcheon. A narrow strip
+    # below the crest is kept low and open with scattered grasses.
+    tributary = sh.LineString(
+        [(-146, 16), (-85, -47), (71, -119), (202, -205), (440, -260)]
+    )
+    banks = (draw_grid([(tributary.buffer(74), 1)], n) > 0) & (shore < 34) & ~basin
+    low = smooth(6, 30, shore)
+    color[banks] = grass[banks] * 0.76 + tint([47, 30, 19])
+    growth[banks] = np.maximum(0.69, low[banks])
+    # Paths and playground paving in the green space between the two estates.
+    square = sh.Point(-1, 348).buffer(17, quad_segs=6)
+    promenade = sh.LineString(
+        [
+            (-69, 351),
+            (-49, 343),
+            (-32, 345),
+            (-14, 341),
+            (2, 332),
+            (39, 331),
+            (61, 360),
+            (45, 378),
+        ]
+    )
+    court = draw_grid([(square, 1), (promenade.buffer(2.1), 2)], n)
+    color[court == 1] = [191, 126, 97]
+    color[court == 2] = [211, 199, 174]
+    growth[court > 0] = 0
     # Grassed levees and planted screens along the two waterways. The
     # industrial land-use polygon includes a narrow belt of trees.
     floodplain = (x > -274) & (x < -181) & (z > 43) & (z < 194) & (shore > 0)
@@ -140,6 +173,12 @@ def landscape(d, t, roads, buildings, dest):
         [(-170, 160), (-163, 185), (-131, 219), (-111, 244)],
         [(-106, 249), (-58, 206), (-13, 170), (18, 149)],
         [(23, 143), (43, 128), (45, 90), (53, 48), (48, 20), (44, 2)],
+        [(-411, 40), (-417, 91)],
+        [(-424, 146), (-426, 168)],
+        [(-429, 191), (-433, 229)],
+        [(-111, -99), (-66, -124), (6, -166), (68, -202), (146, -246)],
+        [(-107, -103), (-67, -126), (-6, -162), (56, -199), (148, -250)],
+        [(-83, -281), (5, -273), (154, -258)],
         [(38, 130), (39, 97), (47, 48), (43, 20), (40, 7)],
     ]
     verges = draw_grid([(sh.LineString(line).buffer(4.8), 1) for line in belts], n) > 0
@@ -171,10 +210,31 @@ def landscape(d, t, roads, buildings, dest):
     )
     # Keep tracks clear even over river banks.
     corridor = draw_grid([(q.buffer(5), 1) for q in d.tracks], n)
+    # Upper station walk and open lower bench in front of the platforms.
+    dx = x + 410.5 + 0.117 * (z - 120)
+    levee = (z > -48) & (z < 291) & (dx > -2) & (dx < 33) & (shore > 0)
+    foliage[levee] = False
+    color[levee & (walkmask == 0)] = grass[levee & (walkmask == 0)] * [0.74, 0.83, 0.79]
+    growth[levee] = 0.98
+    fringe = levee & (shore < 8)
+    color[fringe] = [144, 143, 108]
+    growth[fringe] = 0.51
+    frontage = (z > 94) & (z < 148) & (dx > -26) & (dx < 1)
+    foliage[frontage] = False
+    growth[frontage] = 0
+    color[frontage] = [128, 127, 113]
     foliage[(corridor > 0) | (plaza > 0)] = False
     # Terrain construction yard and paths are not tree nurseries.
     foliage[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
-    foliage[floodplain] = False
+    # Reserve the flared, paved toll approach on both sides of the
+    # mapped roof. The narrow link centrelines do not describe its width.
+    dx, dz = x - 346.92, z - 333.19
+    along = 0.772 * dx + 0.636 * dz
+    side = 0.772 * dz - 0.636 * dx
+    fan = (abs(along) < 105) & (abs(side) < (27.6 - 13.5 * smooth(24, 100, abs(along))))
+    growth[fan] = 0
+    color[fan] = [119, 122, 119]
+    foliage[floodplain | banks | basin | fan | (court > 0)] = False
     # Jitter a lattice rather than clustering points around a common pivot.
     iz, ix = np.mgrid[4 : n - 4 : 5, 4 : n - 4 : 5]
     iz = (iz + rng.integers(-2, 3, iz.shape)).ravel()
@@ -248,7 +308,7 @@ def landscape(d, t, roads, buildings, dest):
     selected = []
     covered = np.zeros_like(land, dtype=bool)
     for i, (cx, cz) in enumerate(points):
-        if covered[cz, cx]:
+        if covered[cz, cx] or fan[cz, cx]:
             continue
         covered[cz - 2 : cz + 3, cx - 2 : cx + 3] = True
         selected.append((cx, cz, 1 if i < len(trees) else 0))
@@ -258,6 +318,13 @@ def landscape(d, t, roads, buildings, dest):
     kind = np.where(a[:, 2], 2, evergreen.astype(int))
     sizes = rng.uniform(4, 10.5, len(cx)) * np.where(h[cz, cx] > 16, 1.35, 1.0)
     sizes = np.where(kind == 2, rng.uniform(6, 7.8, len(cx)), sizes)
+    # Dark stand along the southern freeway and behind the two on-ramps.
+    ex = cx - 999.5
+    ez = cz - 999.5
+    buffer = (abs(ex - 21) < 279) & (abs(ez - 189 + 0.73 * ex) < 63) & (ez > 62)
+    buffer |= (ex > 161) & (ex < 319) & (ez > 180) & (ez < 343) & (ez < ex + 61)
+    kind[buffer] = 1
+    sizes[buffer] *= 1.23
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)
@@ -277,6 +344,7 @@ def landscape(d, t, roads, buildings, dest):
     meadow = (growth > 0.26) & (bdist > 1.6) & (near > 2.1) & (walkmask == 0)
     meadow &= ((land < 5) | (land == 8)) & (plaza == 0) & (shore > 0.55)
     meadow[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
+    meadow[fan | basin | (court > 0)] = False
     meadow = nd.minimum_filter(meadow, size=3)
     fields = np.stack([cover, smooth(0, 30, -shore), meadow], axis=2)
     Image.fromarray(np.uint8(fields[::2, ::2] * 255)).save(

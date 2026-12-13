@@ -1,5 +1,6 @@
+import { volumes } from './frontage'
 import { Vector3 } from 'three'
-import { flue, link, tanks, tankRadius } from './plantLayout'
+import { flue, link, squareFlue, tanks, tankRadius } from './plantLayout'
 import type { Data, Height, Point, XZ } from '../model'
 
 type Hull = {
@@ -27,15 +28,15 @@ export class Obstacles {
   last = ''
   constructor(data: Data) {
     this.height = data.height
-    for (const b of data.city.buildings) {
+    for (const b of data.city.buildings.flatMap(volumes)) {
       const h = b.use === 'plant' ? 33 : b.h
       const outline = b.rings[0]
       for (let j = 0; j < outline.length; j++) {
         const a = outline[j],
           q = outline[(j + 1) % outline.length]
-        this.add('wall', [a[0], b.base, a[1]], [q[0], b.base, q[1]], 0.56, -2, h + 1.7)
+        this.add('wall', [a[0], b.base, a[1]], [q[0], b.base, q[1]], 0.56, -2, h - b.base + 1.7)
       }
-      this.roof(outline, b.base + h)
+      this.roof(outline, h)
     }
     for (const [rad, low, high] of [
       [6.4, 0, 106],
@@ -47,8 +48,11 @@ export class Obstacles {
       this.add('tower', [-rad, 0, 0], [rad, 0, 0], rad * 2, low, high)
     }
     this.add('station', [-449, 0, 210], [-427, 0, 12], 30, 7, 29)
+    this.add('station-annex', [-424.56, 0, 140.46], [-420.87, 0, 110.22], 9.13, -1.61, 15.45)
     const { x, z, radius, top } = flue
     this.add('stack', [x - radius, 0, z], [x + radius, 0, z], radius * 2, 0, top + 1)
+    const { x: sx, z: sz, top: high } = squareFlue
+    this.add('square-flue', [sx - 5.64, 0, sz], [sx + 5.64, 0, sz], 11.28, 0, high + 1)
     this.add('service-bridge', link[0], link[1], 3.78, -0.29, 3.5)
     const r = tankRadius + 1.18
     for (const { x, z, id } of tanks) {

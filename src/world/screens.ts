@@ -1,0 +1,103 @@
+import { Path } from '../sim/path'
+import type { City, Point, Street } from '../model'
+import { Batch } from './batch'
+import type { Obstacles } from './collision'
+import { length, mix3, move, signedYaw } from './transport'
+
+/** Outer screens turn onto the ramp where the carriageways split. Use
+ * drive-edge masks for every side except the divider between parallel ways. */
+export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs: Obstacles) {
+  const wall = (a: Point, b: Point, h: number, id: number, clear: boolean, green = false) => {
+    const angle = signedYaw(a, b),
+      len = length(a, b)
+    if (len < 0.042) return
+    const edge = (y: number, depth: number, w: number, c: number) =>
+      poles.beam(move(a, 0, 0, y, 0), move(b, 0, 0, y, 0), w, c, depth)
+    const tinted = clear || id % 7 === 0
+    const steel = green ? 0x567569 : 0x617573
+    obs.add('noise-wall', a, b, 0.237, 0.37, h)
+    edge(0.86, 1.07, 0.289, 0x7f8e8c)
+    const low = green ? 1.2 : h * 0.42
+    edge(low * 0.5 + 0.51, Math.max(0.2, low - 0.98), 0.196, 0x687d79)
+    if (tinted)
+      glass.quad(
+        move(a, 0, 0, low, 0),
+        move(a, 0, 0, h, 0),
+        move(b, 0, 0, h, 0),
+        move(b, 0, 0, low, 0),
+        green ? 0x54766e : 0x628985,
+      )
+    else edge((h + low) * 0.5, h - low, 0.16, id % 4 === 0 ? 0xbebbb0 : 0xcac7bc)
+    const n = Math.max(1, Math.round(len / 2.58))
+    for (let j = 0; j < n; j++) {
+      const main = j === 0
+      poles.box(
+        ...move(mix3(a, b, j / n), 0, 0, h * 0.5 + 0.33, 0),
+        main ? 0.124 : 0.073,
+        h - 0.56,
+        main ? 0.281 : 0.226,
+        steel,
+        angle,
+      )
+    }
+    for (let i = 1; i < 4; i++) edge((low * i) / 4, 0.054, 0.268, 0x445659)
+    if (tinted) for (let i = 1; i < 4; i++) edge(low + ((h - low) * i) / 4, 0.075, 0.21, steel)
+    edge(low, 0.095, 0.29, steel)
+    edge(h, 0.132, 0.24, 0xa2aeab)
+  }
+
+  for (const r of city.roads) {
+    const express = r.id === 305952974 || r.id === 305952988,
+      ramp = r.id === 37377948,
+      avenue = r.id === 659444609
+    if (!express && !ramp && !avenue) continue
+    for (let j = 0; j < r.points.length - 1; j++) {
+      const p = r.points[j],
+        q = r.points[j + 1]
+      if ((express && p[0] < -253) || (avenue && p[0] < -112) || (ramp && p[0] > 71)) continue
+      if (!((r.edge?.[j] ?? 15) & 2)) continue
+      const theta = signedYaw(p, q)
+      const offset = (v: Point) => move(v, theta, 0, 0, r.width * 0.5 - 0.124)
+      wall(offset(p), offset(q), avenue ? 4.49 : ramp ? 5.84 : 7.93, j, avenue, avenue)
+    }
+  }
+  const byId = (id: number) => city.roads.find((r) => r.id === id)!
+  // Link the deck edges across the mapped variable-width median. Recomputing
+  // its centre from the opposite roadway avoids a constant offset on bends.
+  function divide(west: Street, east: Street, high: boolean) {
+    if (!west || !east) return
+    const path = new Path(east.points)
+    let prior: Point[] = []
+    for (const [i, p] of west.points.entries()) {
+      const q = path.at(path.project(p[0], p[2]))
+      const sep = length(p, q),
+        c = mix3(p, q, 0.5)
+      if (sep > (high ? 15.8 : 13.9) || sep < (west.width + east.width) * 0.46) {
+        prior = []
+        continue
+      }
+      const l = mix3(p, q, (west.width * 0.5 - 0.1) / sep)
+      const r = mix3(q, p, (east.width * 0.5 - 0.1) / sep)
+      l[1] -= 0.055
+      r[1] -= 0.055
+      if (prior.length) {
+        poles.quad(prior[0], prior[1], r, l, high ? 0x777870 : 0x655e52)
+        if (high && p[0] > -252) wall(prior[2], c, 4.11, i, i % 6 === 2)
+        else {
+          poles.beam(prior[2], c, 0.35, 0xd4d3ca, 0.95)
+          if (!high && i % 2 === 1)
+            poles.cylinder(c[0], c[1] + 0.12, c[2], 0.83, 0.86, 0x5a713e, 7, 0.65)
+        }
+        if (!high)
+          for (const t of [0.15, 0.46, 0.77]) {
+            const d = mix3(prior[2], c, t)
+            mark.box(d[0], d[1] + 0.531, d[2], 0.46, 0.051, 0.31, 0xdba334, signedYaw(prior[2], c))
+          }
+      }
+      prior = [l, r, c]
+    }
+  }
+  divide(byId(305952970), byId(305952974), true)
+  divide(byId(305952977), byId(305952988), true)
+  divide(byId(659444609), byId(659444610), false)
+}

@@ -1,4 +1,6 @@
+import { paleBlock, volumes, stationBays } from './frontage'
 import * as T from 'three'
+import { apartmentBays, pitchedRoof, residentialColor } from './estate'
 import { hasCustomShell } from './plantLayout'
 import { Batch, ink, local, pick, random, surface } from './batch'
 import type { Building, Point } from '../model'
@@ -10,7 +12,7 @@ export function canvasMap(canvas: HTMLCanvasElement, repeat = true) {
   tex.anisotropy = 6
   return tex
 }
-type Style = 'apartments' | 'office' | 'school' | 'factory' | 'villa'
+type Style = 'highrise' | 'apartments' | 'office' | 'school' | 'factory' | 'villa'
 function facade(style: Style) {
   const windowMap = document.createElement('canvas'),
     lights = document.createElement('canvas')
@@ -27,29 +29,40 @@ function facade(style: Style) {
     ctx.fillStyle = c
     ctx.fillRect(x, y, w, h)
   }
-  const apartment = style === 'apartments',
+  const highrise = style === 'highrise',
+    apartment = style === 'apartments' || highrise,
     office = style === 'office',
     shed = style === 'factory'
-  rect(0, 0, 512, 512, shed ? '#dadee0' : '#faf8ee')
+  rect(0, 0, 512, 512, highrise ? '#fafafa' : shed ? '#dadee0' : '#faf8ee')
   const glass = ['#526e7b', '#7c959e', '#607884', '#394d5b', '#435e70', '#54636e']
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 4; j++) {
       const x = i * 128,
         y = j * 128
       const continuous = office || style === 'school'
-      const balcony = apartment && i % 2 === 0
-      const w = continuous ? 121 : shed ? 97 : balcony ? 110 : apartment ? 75 : 84
+      const balcony = apartment && (highrise ? i === 2 : i % 2 === 0)
+      const w = highrise
+        ? [36, 48, 88, 42][i]
+        : continuous
+          ? 121
+          : shed
+            ? 97
+            : balcony
+              ? 110
+              : apartment
+                ? 75
+                : 84
       const left = x + (128 - w) / 2
       const top = y + (office ? 9 : shed ? 34 : 19)
-      const h = office ? 102 : shed ? 49 : balcony ? 91 : 72
+      const h = highrise && !balcony ? 56 : office ? 102 : shed ? 49 : balcony ? 91 : 72
       if (shed) for (let k = 0; k < 8; k++) rect(x + 16 * k, y, 3, 128, '#b9bebe')
-      else {
+      else if (!highrise) {
         rect(x, y, 128, 5, office ? '#485b64' : '#dbdbd6')
         rect(x, y + 6, 128, 3, '#fdfefe')
       }
       rect(left - 3, top - 4, w + 6, h + 9, '#bbc0be')
       rect(left - 1, top - 1, w + 2, h + 3, '#41545d')
-      const panes = continuous || balcony ? 4 : 3
+      const panes = highrise && !balcony ? 2 : continuous || balcony ? 4 : 3
       for (let p = 0; p < panes; p++) {
         const px = left + (p * w) / panes + 1,
           pw = w / panes - 2
@@ -106,6 +119,7 @@ function facade(style: Style) {
   })
 }
 export function buildingStyle(b: Building): Style {
+  if (paleBlock(b)) return 'villa'
   return b.use === 'apartments'
     ? 'apartments'
     : b.use === 'school' || b.use === 'kindergarten'
@@ -123,16 +137,23 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
     side = new Batch()
   const groups: Map<Style, Batch> = new Map()
   const materials: T.MeshPhongMaterial[] = []
-  for (const b of buildings) {
+  for (const b of buildings.flatMap(volumes)) {
     if (hasCustomShell(b)) continue
-    const style = buildingStyle(b),
-      apart = style === 'apartments',
+    const style: Style = b.estate === 'eg' || b.estate === 'ubora' ? 'highrise' : buildingStyle(b),
+      apart = b.use === 'apartments',
       shed = style === 'factory',
       office = style === 'office'
     if (!groups.has(style)) groups.set(style, new Batch())
     const faces = groups.get(style)!
     const rand = random(parseInt(b.id.slice(-6), 16) || 987)
-    const wall = pick(shed ? [0xdfdfda, 0xbac8d2, 0xdbe1e0] : warm, rand())
+    const station = paleBlock(b) || b.id === '955220105'
+    const wall = station
+      ? b.id === '955220105'
+        ? 0x677673
+        : b.id === '955220104'
+          ? 0xc3c3c1
+          : 0xfdfaf4
+      : pick(shed ? [0xdfdfda, 0xbac8d2, 0xdbe1e0] : warm, rand())
     const points = b.rings[0].map(([x, z]) => new T.Vector2(x, z))
     const holes = b.rings.slice(1).map((r) => r.map(([x, z]) => new T.Vector2(x, z)))
     const flat = [...points, ...holes.flat()]
@@ -140,16 +161,19 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
     const top = b.h,
       base = b.base
     const center = new T.Box2().setFromPoints(points).getCenter(new T.Vector2())
-    const redRoof = apart && b.levels <= 21 && center.y < -260 && center.x > 0
+    const redRoof = !!b.ridge || (apart && b.levels <= 21 && center.y < -260 && center.x > 0)
     const color = redRoof
-      ? 0xbe6a4d
+      ? b.ridge
+        ? 0x833d37
+        : 0x935247
       : apart
         ? pick([0xdedbce, 0xe3e5dd, 0xbfcfc6, 0xb5c4c6], rand())
         : shed
           ? pick([0xb6cacd, 0x7199a8, 0xb7c9cb, 0x6895b6, 0x9eb7bf, 0xe0e2db], rand())
           : pick([0xa0b6a3, 0x8faaa4, 0xaeada5, 0xb8b4ac, 0x789f92, 0xced0cc, 0x7a8c90], rand())
     const at = (i: number): Point => [flat[i].x, top, flat[i].y]
-    for (const [a, c, d] of facesTop) roof.tri(at(a), at(d), at(c), color)
+    if (b.ridge) pitchedRoof(b, roof, points, color)
+    else for (const [a, c, d] of facesTop) roof.tri(at(a), at(d), at(c), color)
     const stripe = pick([0xb08868, 0xa79c82, 0x657e88, 0x8d979c, 0xb88062, 0xc9b08a], rand())
     for (const ring of b.rings)
       for (const [i, [x, z]] of ring.entries()) {
@@ -161,23 +185,35 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
           g: Point = [u, top, v],
           end: Point = [u, base, v]
         const cover = length > 3.8 && (!apart || length > 13.6 || length < 8.5)
-        const cols = Math.max(1, Math.round(length / (shed ? 5.5 : apart ? 3.5 : 3.1)))
+        const facadeTone = b.estate ? residentialColor(b, i, cover) : wall
+        const cols = Math.max(
+          1,
+          Math.round(length / (shed ? 5.5 : b.ridge ? 3.12 : b.estate ? 3.78 : apart ? 3.5 : 3.1)),
+        )
         if (cover)
           faces.quad(
             a,
             f,
             g,
             end,
-            wall,
-            0.62,
+            facadeTone,
+            b.estate ? 0.811 : 0.62,
             1.04,
             cols / 4,
             b.levels / 4,
             Math.floor(rand() * 16) * 0.25,
             Math.floor(rand() * 16) * 0.25,
           )
-        else side.quad(a, f, g, end, wall, 0.6, 1)
+        else side.quad(a, f, g, end, facadeTone, 0.6, 1)
         if (length < 3.8) continue
+        if (station) {
+          stationBays(b, trim, i, angle, length)
+          continue
+        }
+        if (b.estate) {
+          apartmentBays(b, trim, i, angle, length, cover)
+          continue
+        }
         trim.box(
           (x + u) / 2,
           top + 0.21,

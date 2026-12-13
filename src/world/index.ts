@@ -1,5 +1,9 @@
 import * as T from 'three'
 import type { Data } from '../model'
+import { reservePlaza } from './toll'
+import { parks } from './parks'
+import { overhead } from './overhead'
+import { illumination } from './illumination'
 import { lampField } from './night'
 import { meadow } from './meadow'
 import { makeLand } from './land'
@@ -43,8 +47,11 @@ export function buildWorld(data: Data, low: boolean) {
   scene.add(sky, sun, sun.target)
   const terrain = makeLand(scene, data)
   const obstacles = new Obstacles(data)
+  reservePlaza(data.city)
   streets(scene, data.city, data.height, obstacles)
   lots(scene, data.city, data.height)
+  parks(scene, data.city, data.height, obstacles)
+  overhead(scene, data.city.overhead, obstacles)
   const tracks = data.mobility.paths.filter((r) => r.mode === 'rail')
   const station = railway(scene, data.alignment, data.height, low, obstacles)
   const train = station && tracks.length ? createTrain(scene, new TrainRun(tracks[0])) : null
@@ -75,6 +82,7 @@ export function buildWorld(data: Data, low: boolean) {
     crowd,
     furniture,
     lamps,
+    illuminate: illumination(scene, data.city, lamps.resolution, lamps.night),
     tiles,
     beyond,
     scene,

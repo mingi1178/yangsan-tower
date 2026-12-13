@@ -1,3 +1,4 @@
+import { podium } from './frontage'
 import * as T from 'three'
 import { hasCustomShell } from './plantLayout'
 import { unpack, type Data, type Tile, type Point } from '../model'
@@ -24,7 +25,7 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
   pen.textAlign = 'center'
   pen.textBaseline = 'middle'
   for (const i of tile.members) {
-    const b = data.city.buildings[i]
+    const b = podium(data.city.buildings[i])
     if (hasCustomShell(b)) continue
     const style = buildingStyle(b),
       apart = style === 'apartments',

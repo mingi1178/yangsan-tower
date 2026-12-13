@@ -140,3 +140,19 @@
 - 강변로의 차도 170472156과 보도 659818714가 교각을 공유한다. 초록색 강재 거더, 보도 외측 흰 난간과 계단을 추가하고 다방천 합류부 하단 산책로와 제방 높이를 분리했다. 본체의 지형은 60,222삼각형, 수목은 21,457그루다.
 - `node tests/flight.mjs`와 `node tests/footpaths.mjs`, `node tests/stroll.mjs`에서 비행·보행 검사 통과. `node tests/orbit.mjs`로 중앙에 놓인 탱크와 굴뚝도 가시 폭 38 m에서 60 px를 드래그했다. 중심 이탈은 각각 0.01 px 미만이었다.
 - 다음 작업은 6층에서 본 다방천 너머 아파트와 반대쪽 고속도로변 아파트를 최근에 받은 사진에 맞추는 것이다. 이후 조명·성능·기기 검사를 반복한다.
+
+### M4 · 6층에서 본 주변 경관과 사각 굴뚝
+
+[북쪽 체육공원](verification/m4-deck-window-north.webp) · [다방천](verification/m4-deck-window-northeast.webp) · [동쪽](verification/m4-deck-window-east.webp) · [남양산 요금소](verification/m4-fix-window-southeast-close.webp) · [석산리](verification/m4-deck-window-south.webp) · [고속도로](verification/m4-deck-window-southwest.webp) · [남양산역](verification/m4-deck-window-west.webp) · [모바일 세로](verification/m4-deck-mobile-window-northeast.webp) · [가로](verification/m4-deck-mobile-window-southeast.webp)
+
+- 전망대 모드 안에 창가 일곱 곳을 마련했다. 창 방향 버튼으로 이동하고 쌍안경으로 해당 지점을 확대한다. 조준점 버튼은 그 창의 처음 구도로 돌아온다. 휠과 두 손가락 줌은 중심 광선의 방위와 고도를 유지한다. `node tests/windows.mjs`에서 데스크톱 일곱 방향의 화면 중심에서 벗어난 점을 휠로 확대했을 때 오차가 모두 0.01 px 미만이었다. 모바일은 320~844 px 가로폭으로 방향 전환과 확대, 초기화, 버튼 겹침을 검사했다.
+- 사용자가 제공한 주간 사진과 야경, [양산시 체육시설 안내](https://www.yangsan.go.kr/booking/contents.do?mid=0602040000), OSM 건물과 [항공 영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)을 대조했다. 북쪽 24개 동의 붉은 경사지붕, 남쪽 26개 동의 파란색과 회색 외장, 송전선 310281737, 트랙과 두 코트, 남양산역 연속 지붕, 제방과 고속도로 방음벽을 구분했다. 촬영일이 다른 자료를 조합했으며 현장과 동시에 일치한다고 볼 수 없다.
+- OSM 305952938의 지붕 축에 맞춰 요금소 8개 통로와 분기 노면을 만들었다. 차로 수와 용도는 사진을 해석한 값이다. 차량·추적 카메라는 하나의 경로를 공유한다. [차종과 통로별 시험](verification/m4-toll.json) 20회, 15,728개 위치에서 차체와 시설물 접촉 0건, 추적 실패 0건이다. 600초 교통 시험에서 최대 296대, 1,071대 통과, 차체 1,047,208회 비교 중 접촉 0건. `node tests/chase.mjs`에서 차로 38개를 30·60 Hz로 검사한 406,244개 시점과 회전 2,160개에서 시점 충돌이 없었다.
+- 원형 굴뚝은 OSM 노드 13286310360에 맞췄다. 사각 굴뚝은 사진 기준 X −152.1 m, Z 174.6 m, 폭 9.92 m, 높이 105 m 추정이다. 옛 테니스장 부근에 보이는 증축동을 추가하고 서비스 도로와 겹침을 조정했다. 건물 647개 중 OSM 514, Overture 130, 사진 3개다. 높이는 층수 기반 277, 사진 기반 15, 용도별 추정 355개다. 지형 61,588삼각형과 수목 21,131그루를 사용했다.
+
+[수정 전 야간](verification/m4-original-glass-detail.webp) · [낮 근경](verification/m4-angle-day-glass-detail.webp) · [밤 근경](verification/m4-angle-glass-detail.webp) · [북면](verification/m4-angle-glass-north.webp) · [동면](verification/m4-angle-glass-east.webp) · [서면](verification/m4-angle-day-glass-west.webp) · [남면](verification/m4-angle-glass-south.webp) · [서쪽 야경](verification/m4-angle-neon-west.webp) · [남서쪽 야경](verification/m4-angle-neon-south.webp)
+
+- `src/world/plantLayout.ts`에서 유리와 조명에 같은 꺾임선을 쓴다. 사용자가 판독한 북면 27~78 m 수평 경계와 동면 47% 깊이, 안쪽 36~68 m 수직선을 반영했다. 서면은 좌우 대칭으로 추정했고 남면은 사진에 드러나지 않아 흰 벽으로 가정했다. 동쪽 실선과 서쪽 점등은 각 측면의 경계를 따른다. 내부 연도 위치는 확정하지 않았다.
+- [브라우저 광선 검사](verification/m4-glazing.json)에서 양옆 3,683개 표본과 남면 127개 표본이 설계와 일치했다. 두 장의 유리를 지나 강에 닿는 534개 표본 모두 물을 숨겼을 때 화면색이 바뀌었다. 서쪽 조명으로 향한 광선 15개 중 13개가 두 유리면을 지나 도달했고 2개는 불투명한 구조에 가렸다. 이 수치는 모델의 투시와 렌더링을 확인한 결과다. 제보한 사진 투영 오차를 독립적으로 측정한 값과 구분한다.
+- `node tests/orbit.mjs`는 198°에서 원형을, 245°에서 사각 굴뚝을 확인한다. 원형이 가려진 245° 원래 구도에서도 전경 사각 굴뚝의 중심축이 60 px 드래그 후 0.01 px 이내로 유지됐다.
+- 이어서 추가된 지상·공중 사진을 기준으로 탑신 창 위치, 목과 전망층, 상부 살대, 정문 높은 간판과 자원회수시설 남동측 외벽을 대조한다. 이후 남양산역, 동쪽 건물과 야간 원경을 다듬고 기기 검사를 다시 한다.

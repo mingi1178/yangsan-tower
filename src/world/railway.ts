@@ -192,24 +192,66 @@ function makeStation(parent: T.Group) {
       box(9, 6.08, z * f, 191, 0.18, 0.32, 0xb1b9bd)
     }
   }
-  // Lightly barrel-vaulted roof, bottom trusses and skylights.
-  const cap = (z: number) => 7.93 - 0.0152 * z * z
-  for (let i = -11; i < 11; i++) {
-    b.line([-86, cap(i), i], [-86, cap(i + 1), i + 1], 191, 0.217, 0xd8dddc, -95.5)
-  }
-  for (let x = -86; x <= 105; x += 4.79) {
-    for (let i = -11; i < 11; i += 2)
-      frame.beam([x, cap(i) + 0.256, i], [x, cap(i + 2) + 0.256, i + 2], 0.11, 0x9eaaae, 0.108)
-    frame.beam([x, 5.96, -10.35], [x, 5.96, 10.35], 0.105, 0xbdbfb8)
-    for (let i = -10; i < 10; i += 2) {
-      frame.beam([x, 5.98, i], [x, cap(i + 1) - 0.067, i + 1], 0.083, 0xc8c9bd)
-      frame.beam([x, cap(i + 1) - 0.067, i + 1], [x, 5.98, i + 2], 0.083, 0xc8c9bd)
+  // A high central vault, two shoulders and two low platforms. Each
+  // concave end is closed independently, so no horizontal slab cuts the arch.
+  for (const [left, right, rise, r] of [
+    [-86, -49, 0, 11],
+    [-49, -18, 1.11, 11.48],
+    [-18, 20, 3.03, 14.47],
+    [20, 52, 1.11, 11.48],
+    [52, 105, 0, 11],
+  ]) {
+    const w = right - left,
+      mid = (right + left) * 0.5
+    const crest = (z: number) => 7.92 + rise - 1.75 * (z / r) ** 2
+    const roof = (x: number, i: number, y = 0.0): Point => [x, crest((i * r) / 10) + y, (i * r) / 10]
+    for (let i = -10; i < 10; i++) {
+      b.quad(roof(left, i), roof(left, i + 1), roof(right, i + 1), roof(right, i), 0xd8d7ce)
+      for (const x of [left + 0.034, right - 0.034]) {
+        const q = roof(x, i),
+          p = roof(x, i + 1)
+        b.quad([x, 6, q[2]], q, p, [x, 6, p[2]], 0xc5c6c2)
+        frame.beam(q, p, 0.164, 0x8b969b)
+      }
     }
-  }
-  for (const x of [-65, -37, 45, 73]) {
-    box(x, 8.36, 0, 15.3, 0.53, 3.76, 0xa0adb1)
-    glazing.box(x, 8.63, 0, 14.71, 0.18, 3.53, 0x6e99a6)
-    for (let k = -6; k <= 6; k += 2) frame.box(x + k, 8.76, 0, 0.068, 0.09, 3.53, 0xced7d4)
+    const n = Math.ceil(w / 1.16)
+    for (let j = 1; j < n; j++) {
+      const x = left + (j * w) / n
+      for (let i = -10; i < 10; i += 2)
+        frame.beam(roof(x, i, 0.031), roof(x, i + 2, 0.031), 0.052, 0xabafad, 0.058)
+      if (j % 4 !== 0) continue
+      frame.beam([x, 5.96, -10.35], [x, 5.96, 10.35], 0.105, 0xbdbfb8)
+      for (let i = -8; i < 8; i += 2)
+        for (const step of [0, 2])
+          frame.beam([x, 5.98, ((i + step) * r) / 10], roof(x, i + 1, -0.069), 0.083, 0xc8c9bd)
+    }
+    for (const side of [-1, 1]) {
+      box(mid, 6.05 + rise * 0.5, side * (r - 0.26), w + 0.08, 0.37 + rise, 0.41, 0x949d9e)
+      box(mid, 6.11 + rise, r * side, w + 0.17, 0.16, 0.47, 0xe3e1d9)
+      if (left === -18) continue
+      // Sandwich panel spandrels above and below two rows of glazing.
+      const pier = (u: number, low: number, high: number, width: number, front: number) => {
+        box(u, (low + high) * 0.5, side * front, width, high - low, 0.22, 0xdcdad2)
+      }
+      const shoulder = rise > 0
+      const p = side * 10.65
+      for (let j = 0; j < 4; j++) pier(mid, -3.27 + j * 0.638, -2.686 + j * 0.638, w - 0.08, 10.548)
+      for (let j = 0; j < 3; j++) pier(mid, -0.75 + j * 0.65, -0.153 + j * 0.65, w - 0.08, 10.552)
+      for (let j = 0; j < (shoulder ? 2 : 3); j++)
+        pier(mid, 5.5 - j * 0.698, 6.13 - j * 0.698, w - 0.08, 10.545)
+      for (const x of [left + 1.27, right - 1.27]) {
+        pier(x, -5.1, 6.15, 2.59, 10.59)
+        const s = x < mid ? 1 : -1
+        b.tri([x + s * 1.26, 1.17, p], [x + s * 1.26, 5.52, p], [x + s * 4.41, 5.52, p], 0xdcdad2)
+      }
+      for (const y of [1.27, 4.73]) box(mid, y, side * 10.46, w - 0.28, 0.126, 0.106, 0x899398)
+      for (let j = 0; j < 4; j++) box(mid, -5.74 + j * 0.64, side * 9.595, w, 0.082, 0.21, 0x9babb3)
+      lamp.box(mid, 5.35, side * 10.07, w - 0.67, 0.153, 0.112, 0xc0f6df)
+      if (shoulder) {
+        glazing.box(mid, 6.53, side * 10.86, w - 0.33, 1.01, 0.184, 0x34474c)
+        box(mid, 6.01, side * 11.03, w, 0.21, 0.38, 0xced1cf)
+      }
+    }
   }
   // The central curtain wall projects on both sides. Western concourse follows the mapped exit.
   for (const side of [-1, 1]) {
@@ -218,21 +260,46 @@ function makeStation(parent: T.Group) {
     glazing.box(1, 0.02, z, 32.91, 14.39, 0.98, blue)
     for (let i = -15; i < 18; i += 1.94) box(i, 0, z + side * 0.55, 0.082, 14.38, 0.172, inox)
     for (let i = -7; i < 8; i += 1.56) box(1, i, z + side * 0.58, 33, 0.086, 0.224, inox)
-    box(1, 7.56, side * 7.1, 34.23, 0.46, 15.23, 0xd6d9d6)
-    box(1, 7.91, side * 7.1, 34.43, 0.21, 15.35, 0x9ba8ae)
+    for (const k of [-1, 1]) box(1 + 16.87 * k, -0.61, z - 0.88 * side, 0.69, 15.46, 3.14, 0xb9bdb9)
+    box(1, 7.39, z + 0.446 * side, 34.49, 0.37, 0.59, 0xdee0dc)
+    box(1, 7.99, z + 0.19 * side, 34.43, 1.2, 0.51, 0x819196)
+    box(-6.95, 4.45, z + side * 0.92, 1.71, 1.71, 0.242, 0xdba95a)
     label(
       station,
-      [1, 4.92, z + side * 0.84],
-      13.4,
-      2.49,
+      [1.32, 4.28, z + side * 0.87],
+      14.53,
+      3.77,
       side === 1 ? 0 : Math.PI,
-      '② 남양산역',
-      'Namyangsan Station',
-      '#224551',
+      '남양산역',
+      'Namyangsan  南梁山',
+      '#2e4547',
       '#ffffff',
       0.44,
     )
   }
+  // Ochre annex visible on the riverside. Its support columns remain
+  // behind the separate cycleway leading to the footbridge.
+  box(-4.52, -5.93, 17.64, 30.21, 7.37, 8.25, 0xbc8654)
+  box(-4.52, -2.19, 17.64, 30.73, 0.33, 8.79, 0xbcbeb7)
+  box(-4.52, -2.01, 17.64, 29.89, 0.12, 8.17, 0x858a87)
+  for (let i = 0; i < 8; i++) box(-4.52, -9.14 + i * 0.95, 21.796, 30.22, 0.062, 0.067, 0x876449)
+  for (let j = -18; j < 11; j += 2.56) box(j, -5.9, 21.786, 0.041, 7.29, 0.055, 0xa57350)
+  for (const [x, w] of [
+    [-16.83, 2.26],
+    [-10.41, 5.14],
+    [-1.5, 2.42],
+    [4.21, 1.24],
+    [8.06, 1.33],
+  ]) {
+    glazing.box(x, -5.46, 21.883, w, 1.53, 0.127, 0x354a50)
+    box(x, -5.46, 21.968, w, 0.093, 0.12, 0x88867d)
+  }
+  for (let x = -17; x < 12; x += 6.34) {
+    box(x, -13.66, 19.6, 0.74, 8.75, 1.56, 0xada99e)
+    box(x, -1.52, 15.2, 4.2, 0.72, 1.82, inox)
+    for (let i = -1; i <= 1; i++) box(x + 0.91 * i, -1.12, 15.34, 0.62, 0.122, 1.17, slate)
+  }
+  for (const s of [-1, 1]) box(-4.52, -1.8, 17.64 + s * 4.21, 30.69, 0.51, 0.246, 0xb2b7b5)
   box(10, -5.78, -31, 9.61, 0.77, 34.83, 0xbabdb8)
   glazing.box(10, -3.53, -30.92, 9.11, 3.84, 34, 0x517483)
   box(10, -1.43, -30.92, 9.69, 0.43, 34.35, light)

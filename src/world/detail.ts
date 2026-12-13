@@ -6,7 +6,13 @@ import type { Cameras } from '../view/camera'
 export function streetscape(scene: Scene, c: Cameras) {
   const elements = (names: string[]) =>
     names.map((id) => scene.getObjectByName(id)).filter((e) => e !== undefined)
-  const thin = elements(['catenary', 'barrier-trim', 'river-benches', 'parking-lines'])
+  const thin = elements([
+    'catenary',
+    'barrier-trim',
+    'river-benches',
+    'parking-lines',
+    'overhead-lines',
+  ])
   const fine = elements(['permanent-way', 'cornices', 'road-hardware', 'pavement'])
   let previous = -1
   return (lite: boolean) => {

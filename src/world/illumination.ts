@@ -1,0 +1,134 @@
+import * as T from 'three'
+import type { City, Point } from '../model'
+import { Path } from '../sim/path'
+import { Batch, ink, lerp, local } from './batch'
+import { squareFlue, returnOutline } from './plantLayout'
+import { move, signedYaw } from './transport'
+
+/** Fixed white architectural LEDs, distinct from warm streetlight pools.
+ * Small optical haloes are depth tested, including in the river pass. */
+export function illumination(
+  scene: T.Scene,
+  city: City,
+  resolution: { value: number },
+  night: { value: number },
+) {
+  const g = new T.Group()
+  g.name = 'architectural-light'
+  const b = new Batch(),
+    points: number[] = [],
+    colour: number[] = [],
+    scale: number[] = []
+  const dot = (pt: Point, c: number, d: number, i: number) => {
+    points.push(...pt)
+    const rgb = ink(c)
+    colour.push(rgb.r * i, rgb.g * i, rgb.b * i)
+    scale.push(d)
+  }
+  const { x, z, top } = squareFlue
+  const cool = 0xe6f2ff,
+    cream = 0xfff6df
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI * 0.5
+    const at = (s: number, y: number, d: number) => local(x, y, z, a, s, -d)
+    for (let j = 0; j <= 4; j++) {
+      const y = j === 4 ? top : 84.85 + j * 4.94
+      b.box(...at(0, y, 5.56), 11.36, j === 4 ? 0.51 : 0.94, 0.16, cream, a)
+      for (let n = -5; n <= 5; n += 0.84) dot(at(n, y, 5.72), cream, 3.71, 0.47)
+    }
+  }
+  // Near continuous trim and far dotted trim both follow the return
+  // profiles. There is no painted or emissive stripe across the north glass.
+  const line = (pts: Point[], thick: boolean) => {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1],
+        d = pts[i]
+      const count = Math.ceil(Math.hypot(a[0] - d[0], a[1] - d[1], a[2] - d[2]) / (thick ? 0.46 : 2.17))
+      if (thick) b.beam(a, d, 0.337, cool, 0.364, true)
+      for (let j = 0; j < count; j++) {
+        const f = j / count
+        const p: Point = [lerp(a[0], d[0], f), lerp(a[1], d[1], f), lerp(a[2], d[2], f)]
+        if (!thick) b.box(...p, 0.265, 0.59, 0.264, cool)
+        dot(p, cool, thick ? 4.16 : 2.97, thick ? 0.78 : 1.38)
+      }
+    }
+  }
+  line(returnOutline(1, 0.132), true)
+  line(returnOutline(-1, 0.126), false)
+  for (const road of city.roads) {
+    if (road.id !== 1381404489) continue
+    const path = new Path(road.points)
+    for (const s of [-1, 1]) {
+      const at = (u: number, h: number) => {
+        const p = path.at(u)
+        return move(p, signedYaw(path.at(u - 0.44), path.at(u + 0.44)), 0, h, s * 2.331)
+      }
+      for (let u = 0; u < path.length; u += 2.65) {
+        const light = at(u, 1.051)
+        dot(light, 0xd5dcff, 4.43, 2.56)
+        b.beam(at(u, 0.35), light, 0.092, cool)
+        b.beam(light, at(Math.min(u + 2.65, path.length), 1.051), 0.142, 0xd9d0ff)
+      }
+      for (let u = 15; u < path.length; u += 28) dot(at(u, -0.58), 0x9390ff, 5.25, 1.93)
+    }
+  }
+  for (const h of city.buildings) {
+    const vertices = h.rings[0]
+    if (h.h < 80 || vertices[0][0] > -563) continue
+    for (let i = 0; i < vertices.length; i++) {
+      const a = vertices[i],
+        d = vertices[(i + 1) % vertices.length]
+      if (Math.hypot(d[0] - a[0], d[1] - a[1]) < 13.4) continue
+      const v: Point = [a[0], h.h + 0.62, a[1]],
+        w: Point = [d[0], h.h + 0.62, d[1]]
+      b.beam(v, w, 0.46, 0x777bf9, 0.46)
+      for (let j = 0; j <= 5; j++)
+        dot([lerp(v[0], w[0], j / 5), v[1], lerp(v[2], w[2], j / 5)], 0x8584ff, 8.26, 0.66)
+    }
+  }
+  const mat = new T.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  })
+  const mesh = b.add(g, mat, 'led-ribbons', false, false)
+  mesh.renderOrder = 6
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('hue', new T.Float32BufferAttribute(colour, 3))
+  geometry.setAttribute('diameter', new T.Float32BufferAttribute(scale, 1))
+  const material = new T.ShaderMaterial({
+    uniforms: { night, resolution },
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    vertexShader: `uniform float resolution;
+    attribute vec3 hue;
+    attribute float diameter;
+    varying vec3 tint;
+    void main(){
+      vec4 q=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      float pixels=resolution*projectionMatrix[1][1]*diameter*.5/q.w;
+      gl_PointSize=clamp(pixels,3.5,81.);
+      tint=hue*smoothstep(.17,3.35,pixels);
+      gl_Position=q;
+      gl_Position.z-=.000004*q.w;
+    }`,
+    fragmentShader: `uniform float night;
+    varying vec3 tint;
+    void main(){
+      float r=length(gl_PointCoord-.5)*2.;
+      float intensity=.74*exp(-r*r*61.)+.192*exp(-r*4.81)+.036*(1.-smoothstep(.0,.97,r));
+      gl_FragColor=vec4(tint,intensity*night);
+    }`,
+  })
+  const bloom = new T.Points(geometry, material)
+  bloom.renderOrder = 7
+  g.add(bloom)
+  scene.add(g)
+  return (value: number) => {
+    g.visible = value > 0.012
+    mat.opacity = 0.85 * value
+  }
+}

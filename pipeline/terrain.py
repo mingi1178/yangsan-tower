@@ -80,6 +80,14 @@ class Terrain:
         bank = mix(
             bank, np.minimum(bank, terrace), strength * (1 - smooth(-13, 6, toe))
         )
+        # Namyangsan station faces a cycleway along the levee crest. The
+        # second, lower path is separated by a grassy slope. Do not borrow
+        # a 30 m sample of rail viaduct for the top of the bank.
+        offset = x + 410.5 + 0.117 * (z - 120)
+        crest = smooth(-32, -12, offset) * (1 - smooth(22, 29, offset))
+        crest *= smooth(-80, -25, z) * (1 - smooth(252, 331, z))
+        levee = 0.26 - 3.95 * smooth(2.1, 17.5, offset)
+        bank = mix(bank, levee, crest)
         self.h = nd.gaussian_filter(np.where(self.wet, WATER_Y - 1.45, bank), 0.65)
         self.h = np.round(self.h, 2)
         self.h[N // 2, N // 2] = 0

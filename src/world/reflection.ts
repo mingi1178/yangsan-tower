@@ -30,6 +30,7 @@ export function riverReflection(
   include(w.buildings)
   include(w.landmark.group)
   include(w.plant.group)
+  include(w.plant.utilities)
   include(w.train?.group)
   include(w.station?.station)
   for (const n of [
@@ -38,6 +39,7 @@ export function riverReflection(
     'road-hardware',
     'road-lights',
     'streetlight-glow',
+    'architectural-light',
     'river-benches',
   ])
     include(w.scene.getObjectByName(n))

@@ -187,9 +187,9 @@ export function makeLand(parent: T.Scene, data: Data) {
             float distortion=(.42+.58*grazing)*(.56+.44*detail);
             vec2 wobble=vec2((n-.5)*.022,(n2-.5)*.053+(n-.5)*.02)*distortion;
             vec3 ref=texture2D(reflectMap,sampleAt+wobble).rgb;
-            float amount=reflectStrength*(1.-smoothstep(.425,.492,edge))*(.115+.56*pow(grazing,2.)+.104*reflectNight);
+            float amount=reflectStrength*(1.-smoothstep(.425,.492,edge))*(.115+.56*pow(grazing,2.)+.146*reflectNight);
             outgoingLight=mix(outgoingLight,ref*vec3(.86,.95,.95),amount);
-            outgoingLight+=max(ref-.18,vec3(.0))*amount*reflectNight*.65;
+            outgoingLight+=max(ref-.148,vec3(.0))*amount*reflectNight*.91;
           }
           #include <opaque_fragment>
        `,

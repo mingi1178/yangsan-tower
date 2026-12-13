@@ -8,6 +8,67 @@ import { Chase } from './drive'
 import { Drone, Tour } from './flight'
 
 export type Mode = 'diorama' | 'rail' | 'deck' | 'drive' | 'walk' | 'drone' | 'tour'
+/** Bearings in radians east of north. The eye is at the centre of a pane,
+ * independently of the heading, so a mullion never cuts the reference view. */
+export const windows = {
+  north: {
+    name: '체육공원',
+    direction: '북',
+    yaw: 0.0663,
+    tilt: -0.44905,
+    fov: 57.83,
+    aim: [-6, 5, -213, 94],
+  },
+  northeast: {
+    name: '다방천',
+    direction: '북동',
+    yaw: 0.458,
+    tilt: -0.096,
+    fov: 61.67,
+    aim: [157, 24, -348, 142],
+  },
+  east: {
+    name: '물류센터',
+    direction: '동',
+    yaw: 1.787,
+    tilt: -0.283,
+    fov: 43.48,
+    aim: [521, 22, 78, 111],
+  },
+  southeast: {
+    name: '남양산IC',
+    direction: '남동',
+    yaw: 2.399,
+    tilt: -0.349,
+    fov: 46.2,
+    aim: [346.92, 4.4, 333.19, 48],
+  },
+  south: {
+    name: '석산리',
+    direction: '남',
+    yaw: 2.997,
+    tilt: -0.212,
+    fov: 56.32,
+    aim: [103, 32, 337, 106],
+  },
+  southwest: {
+    name: '고속도로',
+    direction: '남서',
+    yaw: 3.623,
+    tilt: -0.10922,
+    fov: 60.39,
+    aim: [-135, 53, 170, 117],
+  },
+  west: {
+    name: '남양산역',
+    direction: '서',
+    yaw: 4.236,
+    tilt: -0.151,
+    fov: 56.47,
+    aim: [-432, 12, 120, 96],
+  },
+} as const
+export type DeckWindow = keyof typeof windows
 type External = Exclude<Mode, 'diorama'>
 type Remember = { pose: Pose; custom: boolean; preset: string; viewport: number }
 const copy = (s: Pose) => ({ ...s, center: s.center.clone() })
@@ -22,6 +83,7 @@ export class Explorer {
   pending: External | null = null
   private request = 0
   private memo?: Remember
+  deckWindow: DeckWindow = 'west'
   tracking = ''
   readonly walker: Walker
   readonly chase: Chase
@@ -140,6 +202,7 @@ export class Explorer {
     this.tracking = target
     this.world.fleet.select(mode === 'drive' ? target : '')
     if (mode === 'walk' && !person) this.walker.place(choice)
+    if (mode === 'deck') this.deckWindow = 'west'
     if (mode === 'drone') this.drone.place()
     if (mode === 'tour') this.tour.start(reduced())
     this.mode = mode
@@ -253,6 +316,7 @@ export class Explorer {
     }
     if (this.mode === 'drone') return this.drone.dolly(k, this.c.perspective)
     if (!this.inside) this.c.zoom(k, x, y)
+    else if (this.mode === 'deck') this.zoomWindow(k, x, y)
     else if (this.mode === 'drive') this.distance = clamp(this.distance * k, 0.65, 2.6)
     else if (this.mode === 'rail') this.distance = clamp(this.distance * k, 0.36, 1.86)
   }
@@ -279,10 +343,12 @@ export class Explorer {
     this.idle = 0
     // An orbit moves the eye around a subject. A look-around turns in place.
     const orbiting = this.mode === 'rail' || this.mode === 'drive' || this.pedestrian
-    this.rotation += dx * (orbiting ? 0.0049 : -0.0049)
+    const speed =
+      this.mode === 'deck' ? (2 * this.windowScale() * this.distance) / (this.c.h * 0.0049) : 1
+    this.rotation += dx * (orbiting ? 0.0049 : -0.0049) * speed
     if (dy !== 0) this.autoTilt = false
     this.tilt = clamp(
-      this.tilt + dy * 0.0045,
+      this.tilt + dy * 0.0045 * speed,
       this.mode === 'drone' ? -Math.PI / 2 : -1.05,
       this.mode === 'drone' ? Math.PI / 2 : 1.08,
     )
@@ -339,11 +405,84 @@ export class Explorer {
       'YXZ',
     )
   }
+  changeWindow(id: DeckWindow) {
+    if (this.mode !== 'deck') return
+    this.deckWindow = id
+    this.recenter()
+    this.deck()
+  }
+  private windowScale() {
+    const { fov } = windows[this.deckWindow]
+    const fit = Math.min(1, 1.64 / this.c.perspective.aspect)
+    return Math.tan(fov * radians * 0.5) * fit
+  }
+  // Preserve the bearing AND the elevation of the ray under the mouse or
+  // pinch centre. Merely narrowing the FOV loses small, off-axis subjects.
+  private zoomWindow(k: number, x = this.c.w / 2, y = this.c.h / 2) {
+    const next = clamp(this.distance * k, 0.078, 1.25)
+    const u = (2 * x - this.c.w) / this.c.h,
+      v = 1 - (2 * y) / this.c.h
+    const a = this.windowScale() * this.distance,
+      b = this.windowScale() * next
+    const { tilt } = windows[this.deckWindow]
+    const theta = this.tilt + tilt
+    const h = (Math.sin(theta) + v * a * Math.cos(theta)) / Math.hypot(1, a * u, a * v)
+    const beta =
+      Math.asin(clamp((h * Math.hypot(1, b * u, b * v)) / Math.hypot(1, b * v), -1, 1)) -
+      Math.atan(v * b)
+    const delta = (f: number, t: number) => Math.atan2(u * f, Math.cos(t) - v * f * Math.sin(t))
+    if (Math.abs(theta) < 1.48 && Math.abs(beta) < 1.48) {
+      this.rotation += delta(a, theta) - delta(b, beta)
+      this.tilt = beta - tilt
+    }
+    this.distance = next
+  }
+  inspectWindow() {
+    if (this.mode !== 'deck') return
+    this.recenter()
+    this.deck()
+    const {
+      yaw,
+      tilt,
+      aim: [x, y, z, span],
+    } = windows[this.deckWindow]
+    const v = this.c.perspective
+    const target = new T.Vector3(x, y, z).sub(v.position)
+    this.rotation = Math.atan2(target.x, -target.z) - yaw
+    this.tilt = Math.asin(target.y / target.length()) - tilt
+    this.distance = clamp(
+      span / (2 * target.length() * this.windowScale() * clamp(v.aspect, 0.75, 1)),
+      0.078,
+      1,
+    )
+    this.deck()
+  }
   private deck() {
     const p = this.c.perspective,
       a = this.c.views.anchors.deck
-    p.position.set(a[0], a[1] + 1.6, a[2])
-    p.rotation.set(-0.205 + this.tilt, Math.PI / 2 + 0.269 - this.rotation, 0, 'YXZ')
+    const { yaw, tilt } = windows[this.deckWindow]
+    if (this.deckWindow === 'west') p.position.set(a[0], a[1] + 1.6, a[2])
+    else {
+      const step = Math.PI / 24
+      const center = (Math.round(yaw / step - 0.92) + 0.92) * step
+      p.position.set(12.09 * Math.sin(center), a[1] + 1.6, -12.09 * Math.cos(center))
+    }
+    const view = (2 * Math.atan(this.windowScale() * this.distance)) / radians
+    // Zoomed views face through the clear part of the window. Shift the
+    // near plane outward only there, resolving centimetre-scale road signs
+    // hundreds of metres away while keeping the interior visible on turns.
+    const near =
+      0.29 +
+      3.2 *
+        clamp((26 - view) / 14, 0, 1) *
+        clamp((Math.cos(this.rotation) - 0.8) * 9, 0, 1) *
+        clamp((0.72 - Math.abs(tilt + this.tilt)) * 7, 0, 1)
+    if (p.fov !== view || p.near !== near) {
+      p.fov = view
+      p.near = near
+      p.updateProjectionMatrix()
+    }
+    p.rotation.set(tilt + this.tilt, -yaw - this.rotation, 0, 'YXZ')
   }
   private follow(f: Follow, dt: number) {
     const p = this.c.perspective

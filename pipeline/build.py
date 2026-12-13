@@ -13,7 +13,7 @@ from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
 from .horizon import horizon_assets
 from .ingest import ORIGIN, sha
-from .landscape import landscape
+from .landscape import INLINE_CORE, landscape
 from .mobility import build_network
 from .profiles import exclusions
 from .streets import rail_data, road_line, street_data
@@ -200,11 +200,24 @@ def build():
     exclusions(roads, tracks)
     bldgs, shapes = building_data(d, t, roads)
     trees, fields, lots = landscape(d, t, roads, shapes, DEST)
+    toll = {**rectangles([d.areas[305952938]])[0], "kind": "toll"}
     emit(
         "city.json.gz",
         {
             "buildings": bldgs,
             "roads": roads,
+            "inlineLoop": np.asarray(
+                INLINE_CORE.buffer(14.5, quad_segs=19).exterior.coords
+            )
+            .round(2)
+            .tolist(),
+            "toll": toll,
+            "overhead": [
+                [round(x, 2), round(float(t.height(x, z)), 2), round(z, 2)]
+                for node in d.ways[310281737].refs
+                for x, z in [d.nodes[node]]
+                if max(abs(x), abs(z)) < 1000
+            ],
             "sports": rectangles(fields),
             "parking": rectangles(lots),
             "bays": parking(lots, roads, t, shapes),
@@ -224,6 +237,9 @@ def build():
         )
     )
     network = build_network(d, roads, tracks)
+    for lane in network["paths"]:
+        if lane["id"] in ("toll-in", "toll-out"):
+            lane["plaza"] = toll
     emit("mobility.json", network)
     # Static viaduct and pier clearances survive a missing traffic payload.
     emit(
@@ -256,7 +272,7 @@ def build():
                 }
                 for i, l, p, a, e, w in presets
             ],
-            "anchors": {**checks["anchors"], "deck": [-11.02, 120, 3.07]},
+            "anchors": {**checks["anchors"], "deck": [-11.121, 120, 4.743]},
         },
     )
     emit("credits.json", json.loads(Path("data/credits.json").read_text()))

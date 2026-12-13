@@ -20,7 +20,7 @@ import {
 import { el, icon } from './chrome'
 import { voyages } from './voyages'
 import { reduced } from '../view/camera'
-import type { Explorer } from '../view/explore'
+import { type Explorer, type DeckWindow, windows } from '../view/explore'
 import type { Vehicle } from '../sim/traffic'
 
 const start = {
@@ -94,6 +94,9 @@ export function fieldUI(e: Explorer) {
   icon(back, ArrowLeft)
   back.append('돌아가기')
   icon(home, Layers)
+  const optics = el('#optics')
+  icon(optics, Binoculars)
+  optics.onclick = () => e.inspectWindow()
   icon(align, LocateFixed)
   let timer = 0,
     paused: boolean | undefined,
@@ -121,6 +124,21 @@ export function fieldUI(e: Explorer) {
   back.onclick = leave
   home.onclick = () => e.select('all')
   align.onclick = () => e.recenter()
+  const gallery = el('#deck-windows')
+  const spots = (Object.keys(windows) as DeckWindow[]).map((key) => {
+    const { direction, name } = windows[key]
+    const button = document.createElement('button'),
+      dir = document.createElement('span')
+    dir.textContent = direction
+    button.append(dir, name)
+    button.dataset.window = key
+    button.title = direction + '쪽 창가 · ' + name
+    button.setAttribute('aria-label', button.title)
+    button.onclick = () => e.changeWindow(key)
+    gallery.append(button)
+    return button
+  })
+  let lastWindow: DeckWindow | undefined
   const toggle = () => {
     sim.paused = !sim.paused
   }
@@ -192,10 +210,15 @@ export function fieldUI(e: Explorer) {
       bar.hidden = !field
       north.hidden = field
       align.hidden = !field || e.mode === 'tour'
-      zoom.hidden = e.mode === 'deck' || (e.mode === 'walk' && !e.pedestrian) || e.mode === 'tour'
+      gallery.hidden = optics.hidden = e.mode !== 'deck'
+      zoom.hidden = (e.mode === 'walk' && !e.pedestrian) || e.mode === 'tour'
       sub.textContent = ''
       if (e.mode === 'deck') {
-        fieldName.textContent = '양산타워 전망대'
+        fieldName.textContent = '전망대'
+        const place = document.createElement('span')
+        place.className = 'deck-wide'
+        place.textContent = '양산타워 '
+        fieldName.prepend(place)
         sub.textContent = '6층 홍보관  ·  지상 120 m'
       } else if (e.pedestrian) {
         fieldName.textContent = '보행자 추적'
@@ -214,6 +237,18 @@ export function fieldUI(e: Explorer) {
       if (field) el('#view').focus({ preventScroll: true })
       if (!reduced() && e.mode !== 'rail' && e.mode !== 'drive')
         el('#view').animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' })
+    }
+    if (e.mode !== 'deck') lastWindow = undefined
+    if (e.mode === 'deck' && e.deckWindow !== lastWindow) {
+      sub.textContent = windows[e.deckWindow].name
+      const bearing = document.createElement('span')
+      bearing.className = 'deck-wide'
+      bearing.textContent = '6층  ·  ' + windows[e.deckWindow].direction + '쪽 '
+      sub.prepend(bearing)
+      optics.title = windows[e.deckWindow].name + ' 망원경으로 보기'
+      optics.setAttribute('aria-label', optics.title)
+      lastWindow = e.deckWindow
+      for (const b of spots) b.setAttribute('aria-pressed', String(b.dataset.window === lastWindow))
     }
     const train = w.train
     if (e.mode === 'drone' || e.mode === 'tour') {

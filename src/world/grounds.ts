@@ -168,36 +168,16 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
   pavers.box(5.62, 1.37, 28.436, 1.72, 2.34, 0.135, 0x506372)
   pavers.add(entry, surface(), 'entry-court')
   garden.add(entry, surface(), 'planting')
-  // Sports equipment on the surveyed courts and a double white stripe along the red oval.
+  // The atlas and the lap markings share the post-construction alignment.
   const point = (x: number, z: number, dy = 0): Point => [x, data.height(x, z) + dy, z]
-  const oval = [
-    [-64, -241],
-    [-54, -248],
-    [-39, -254],
-    [81, -243],
-    [89, -239],
-    [94, -231],
-    [93, -224],
-    [89, -218],
-    [84, -215],
-    [-23, -152],
-    [-37, -151],
-    [-49, -153],
-    [-62, -161],
-    [-71, -172],
-    [-77, -185],
-    [-75, -216],
-    [-73, -225],
-    [-64, -241],
-  ].map(([x, z]) => new T.Vector3(x, 0, z))
-  const loop = new T.CatmullRomCurve3(oval.slice(0, -1), true)
-  const lane = loop.getSpacedPoints(160).map((p) => point(p.x, p.z, 0.143))
-  strip(fixtures, lane, 4.79, 0, 0, 0xc06e57, data.height)
-  for (const s of [-2.13, 2.13]) strip(fixtures, lane, 0.119, 0.048, s, 0xfaf1d7, data.height)
+  const lane = data.city.inlineLoop.map(([x, z]) => point(x, z, 0.096))
+  strip(fixtures, lane, 4.86, 0, 0, 0xb8403e)
+  for (const s of [-2.19, -0.71, 0.71, 2.19]) strip(fixtures, lane, 0.098, 0.052, s, 0xe9c4a1)
   for (const p of data.city.sports) {
     const [x, z] = p.xz,
       a = p.angle
     if (Math.abs(x) > 210 || Math.abs(z) > 270 || p.kind === 'skateboard') continue
+    if (p.kind === 'yard') continue
     const court = (u: number, v: number, h: number): Point => {
       const [x1, , z1] = local(x, 0, z, a, u, v)
       return point(x1, z1, h)
@@ -215,7 +195,6 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
     }
     for (let j = 0; j < 8; j++)
       line(0, -d * 0.5, 0, d * 0.5, 0.85 + j * 0.093, j === 7 ? 0xffffee : 0x727f78)
-    if (p.kind === 'yard') continue
     for (const i of [-1, 1])
       for (const j of [-1, 1]) {
         const [u, y, v] = court((p.w / 2 - 0.7) * i, (p.d / 2 - 0.8) * j, 0.02)
@@ -228,14 +207,7 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
         )
       }
   }
-  for (const [x, z] of [
-    [-77, -218],
-    [-56, -252],
-    [31, -250],
-    [92, -209],
-    [-31, -143],
-    [-153, 123],
-  ]) {
+  for (const [x, z] of [[-153, 123]]) {
     const y = data.height(x, z)
     fixtures.cylinder(x, y - 0.32, z, 0.21, 12.95, 0x9baba9, 8, 0.1)
     fixtures.box(x, y + 12, z, 3.32, 0.175, 0.27, 0x465358)

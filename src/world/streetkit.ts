@@ -1,3 +1,5 @@
+import { tollGate } from './toll'
+import { screens } from './screens'
 import * as T from 'three'
 import { Batch, surface, random, pick } from './batch'
 import type { Lamp } from './night'
@@ -148,12 +150,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         }
         // Absorptive lower courses and blue-green translucent upper panels
         // along model residential sections. Open sections at every ramp.
-        const fence =
-          freeway &&
-          s === 1 &&
-          ((a[0] > -90 && a[0] < 84 && a[2] > 110 && a[2] < 318 && b[0] > a[0]) ||
-            a[0] < -592 ||
-            (a[0] > 596 && b[0] < a[0]))
+        const fence = freeway && s === 1 && (a[0] < -592 || (a[0] > 596 && b[0] < a[0]))
         if (fence) {
           obs.add('noise-wall', A, B, 0.212, 0.22, 4.28)
           poles.line(move(A, 0, 0, 0.767, 0), move(B, 0, 0, 0.767, 0), 0.129, 1.51, 0xa2b4ae)
@@ -233,7 +230,6 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     ['ne1', 699, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['exit-w', 388, '양산   ·   물금   ↑', 'Yangsan      Mulgeum'],
-    ['toll-in', 126, '물금   ↖      ↗   양산', 'Mulgeum         Yangsan'],
     ['rivera', 790, '양산타워   ↑', 'Yangsan Tower'],
     ['riverb', 915, '양산천   ↑', 'Yangsancheon'],
     ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
@@ -241,7 +237,6 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     ['sapa', 1524, '양산역   ↶', 'Yangsan Station'],
     ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
     ['north1', 380, '남양산IC   ↗', 'Nam-Yangsan'],
-    ['toll-out', 113, '남 양 산', 'NAM-YANGSAN'],
   ]
   for (const [key, s, text, sub] of boards) {
     const lane = traffic.lanes.get(key)
@@ -270,6 +265,8 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     obs.add('sign', at(-0.17, 0, w / 2), at(-0.17, 0, -w / 2), 0.217, 7 - h / 2, 7 + h / 2)
     label(signs, at(-0.259, 7, 0), w, h, ang + Math.PI / 2, text, sub, '#19634e', '#ffffee', 0.31)
   }
+  tollGate(signs, data.city, mark, lights, lamps, obs)
+  screens(data.city, poles, panels, mark, obs)
   poles.add(parent, surface(), 'road-hardware')
   lights.add(parent, light, 'road-lights', false)
   park.add(parent, surface(), 'river-benches')

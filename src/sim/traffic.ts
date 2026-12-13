@@ -1,4 +1,5 @@
 import type { Network, Movement, Point, Route } from '../model'
+import { Plaza, channel } from './toll'
 import { Path, STEP, type Follow } from './path'
 
 export const vehicles = [
@@ -24,9 +25,11 @@ export class Lane extends Path {
   gates: Gate[] = []
   next: Lane[] = []
   cars: Vehicle[] = []
+  plaza?: Plaza
   constructor(public source: Route) {
     super(source.points)
     this.id = source.id
+    if (source.plaza) this.plaza = new Plaza(source.plaza)
   }
 }
 export type Passage = { gate: Gate; line: number; exit: number }
@@ -95,7 +98,11 @@ export class Vehicle {
   }
   at(d: number) {
     const i = this.segment(d)
-    return this.itinerary[i].at(d - this.starts[i])
+    const lane = this.itinerary[i]
+    const point = lane.at(d - this.starts[i])
+    return lane.plaza
+      ? lane.plaza.place(point, channel(lane.id === 'toll-in', this.serial, this.kind))
+      : point
   }
   direction(d: number): Point {
     const range = this.model.length * 0.43

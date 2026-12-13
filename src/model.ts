@@ -8,6 +8,8 @@ export interface Building {
   id: string
   use: string
   levels: number
+  estate?: 'honors' | 'royal' | 'eg' | 'ubora'
+  ridge?: XZ[]
   h: number
   base: number
   name: string
@@ -41,8 +43,12 @@ export interface City {
   bays: Point[]
   parking: Lot[]
   sports: Lot[]
+  overhead: Point[]
+  toll: Lot
+  inlineLoop: XZ[]
 }
 export interface Route {
+  plaza?: Lot
   id: string
   mode: 'rail' | 'walk' | 'car'
   points: Point[]

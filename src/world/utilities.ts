@@ -2,7 +2,8 @@ import * as T from 'three'
 import type { Building, Point } from '../model'
 import { canvasMap } from './architecture'
 import { Batch, TAU, lerp, local, surface } from './batch'
-import { campusBlock, coolers, flue, link, tankRadius, tanks } from './plantLayout'
+import { glassDepth, returnOutline, reveal } from './plantLayout'
+import { campusBlock, coolers, flue, link, squareFlue, tankRadius, tanks } from './plantLayout'
 
 const silver = 0xbcc7ca,
   zinc = 0x82929b,
@@ -159,8 +160,8 @@ function chimney(b: Batch) {
   }
   for (let i = 0; i < 3; i++) {
     const a = 3.42 + (TAU * i) / 3
-    stripe(a, 0.7, 39, 0.29, 0.006, 0xe0c568)
-    stripe(a + 0.35, 18.3, 52, 0.19, 0.018, 0xe4d59f)
+    stripe(a, 0.7, 39, 0.29, 0.006, 0xdbcd93)
+    stripe(a + 0.35, 18.3, 52, 0.19, 0.018, 0xe7dfbe)
     stripe(a + 0.5, 15.2, 18.07, 0.35, 0.26, 0xdcc36c)
     stripe(a + 0.811, 1.05, 17, 0.108, 0.051, 0xeee3c7)
     for (const y of [13.4, 27.7, 45.8, 63.85]) {
@@ -168,7 +169,16 @@ function chimney(b: Batch) {
       b.box(...at(a - 0.26, y, 0.1), 0.07, 0.411, 0.386, 0x3c494b, a - 0.26)
     }
   }
-  for (const y of [71.53, 72.68, 73.83, 78.1, 79.31]) ring(y, 0.37, 0.16, 0xd9bf65)
+  // The more recent photographs from the gallery show neutral horizontal bands.
+  for (const [y, w] of [
+    [20, 1.8],
+    [32.72, 1.9],
+    [36.24, 2.93],
+    [48.65, 2.22],
+    [68.55, 1.49],
+  ])
+    ring(y, w, 0.072, 0xa0a8aa)
+  for (const y of [71.53, 72.68, 73.83, 78.1, 79.31]) ring(y, 0.37, 0.16, 0xd6c794)
   for (const y of [74.86, 75.9, 76.94, 77.98, 79.24]) {
     ring(y, 0.126, 0.47, 0xd5bd70)
     for (let i = 0; i < 16; i++) {
@@ -186,6 +196,118 @@ function chimney(b: Batch) {
     b.beam(at(a, 80.68, 0.34), at(c, 80.68, 0.34), 0.059, gold)
     if (j % 4 === 0) b.cylinder(...at(a, 80.55, 0.34), 0.132, 0.29, 0xb95b42, 8)
   }
+}
+
+// A real void behind the U-shaped curtain wall is essential. In an oblique
+// view, a ray can enter the north face and exit through the far return.
+export function rectangularStack(b: Batch, parent: T.Group) {
+  const { x, z, half: r, top } = squareFlue
+  const { bottom: lo, top: hi, elbowLow, elbowHigh } = reveal
+  const width = r * 2,
+    north = z - r,
+    bend = north + glassDepth
+  const chalk = 0xf2efe8,
+    rim = 0x74888a,
+    steel = 0x576e6e
+  const glass = new Batch()
+  b.box(x, (lo - 1) / 2, z, width, lo + 1, width, chalk, 0, 0.87)
+  b.box(x, (hi + 85) * 0.5, z, width, 85 - hi, width, chalk, 0, 0.94)
+  b.box(x, (hi + lo) * 0.5, (z + r + bend) / 2, width, hi - lo, width - glassDepth, chalk, 0, 0.97)
+  const at = (u: number, y: number, d = 0): Point => [x + u, y, north + d]
+  const panel = 0x28585a
+  // The north sill and lintel are level across the entire face.
+  glass.quad(at(-r, lo), at(-r, hi), at(r, hi), at(r, lo), panel, 0.86, 1)
+  for (const y of [lo, hi]) b.box(x, y, north, width + 0.14, 0.193, 0.17, rim)
+  for (let j = 0; j <= 8; j++) {
+    const u = (width * j) / 8 - r
+    b.box(x + u, (lo + hi) / 2, north, j === 0 || j === 8 ? 0.105 : 0.059, hi - lo, 0.106, steel)
+  }
+  // Recessed lining, with the diagonal soffit and sill only on the sides.
+  const east = returnOutline(1),
+    west = returnOutline(-1)
+  b.quad(west[0], west[1], east[1], east[0], 0x6d7b7c, 0.62, 0.75)
+  b.quad(west[3], east[3], east[2], west[2], 0x2c3f42, 0.67, 0.69)
+  b.box(
+    x,
+    (elbowLow + elbowHigh) / 2,
+    bend - 0.04,
+    width - 0.14,
+    elbowHigh - elbowLow + 0.04,
+    0.106,
+    0x162e33,
+  )
+  for (const side of [-1, 1] as const) {
+    const [a, p, q, d] = side > 0 ? east : west
+    if (side > 0) glass.quad(a, d, q, p, panel, 0.8, 1)
+    else glass.quad(a, p, q, d, panel, 0.8, 1)
+    b.tri(a, [a[0], lo, bend], p, chalk)
+    b.tri(q, [a[0], hi, bend], d, chalk)
+    b.beam(a, p, 0.161, rim)
+    b.beam(p, q, 0.161, rim)
+    b.beam(q, d, 0.161, rim)
+    for (let j = 1; j < 4; j++) {
+      const f = j * 0.25
+      b.beam(
+        at(side * r, lerp(lo, elbowLow, f), f * glassDepth),
+        at(side * r, lerp(hi, elbowHigh, f), f * glassDepth),
+        0.067,
+        steel,
+      )
+    }
+  }
+  // Each transom stops exactly at the sloping edge of the return.
+  for (let y = lo + 3; y < hi; y += 3) {
+    const depth = glassDepth * Math.min(1, (y - lo) / (elbowLow - lo), (hi - y) / (hi - elbowHigh))
+    b.box(x, y, north, width, 0.078, 0.113, steel)
+    for (const side of [-1, 1] as const) b.beam(at(side * r, y), at(side * r, y, depth), 0.079, steel)
+  }
+  for (let j = 0; j < 4; j++) {
+    const u = (width * j) / 4 - r + 0.147
+    for (let k = 0; k < 5; k++) {
+      const y = elbowLow + k * 6.4
+      b.beam([x + u, y, bend - 0.17], [x + u + 2.17, y + 6.36, bend - 0.17], 0.117, rim)
+      b.beam([x + u + 2.17, y, bend - 0.17], [x + u, y + 6.36, bend - 0.17], 0.093, steel)
+    }
+  }
+  // Flush, very fine horizontal joints on the white rear and side panels.
+  for (let i = 0; i < 33; i++) {
+    const y = 22.7 + i * 1.87
+    b.box(x, y, z + r + 0.008, width, 0.031, 0.023, 0xcacfcc)
+    const f = Math.max(0, Math.min(1, (y - lo) / (elbowLow - lo), (hi - y) / (hi - elbowHigh)))
+    const depth = width - glassDepth * f - 0.043
+    for (const s of [-1, 1])
+      b.box(x + s * (r + 0.008), y, z + r - depth / 2, 0.019, 0.031, depth, 0xcacfcc)
+    if (y < lo || y > hi) b.box(x, y, north - 0.008, width, 0.031, 0.023, 0xcacfcc)
+  }
+  // Double-sided glass draws back faces first. Transmit the actual river
+  // and far edge lights instead of baking a green patch into the facade.
+  const windows = new T.MeshPhongMaterial({
+    vertexColors: true,
+    transparent: true,
+    side: T.DoubleSide,
+    opacity: 0.455,
+    depthWrite: false,
+    specular: 0x94aaa9,
+    shininess: 42,
+  })
+  const pane = glass.add(parent, windows, 'square-flue-glass', false, false)
+  pane.renderOrder = 10
+  b.box(x, 94.83, z, 10.61, 20.31, 10.61, 0x21373e)
+  for (let i = 0; i < 4; i++) {
+    const y = 84.85 + i * 4.94
+    b.box(x, y, z, 10.93, 1.44, 10.93, 0xbdb5a5)
+    b.box(x, y + 0.72, z, 11.12, 0.179, 11.12, 0xe0d6bf)
+    for (let k = 0; k < 4; k++)
+      for (let j = 0; j < 8; j++) {
+        const a = (k * TAU) / 4
+        b.box(...local(x, y + 2.45, z, a, -5.32 + 1.33 * j, -5.345), 0.097, 3.47, 0.102, 0x556064, a)
+      }
+  }
+  b.box(x, top - 0.19, z, 11.22, 0.52, 11.22, 0x9f998d)
+  b.cylinder(x, top + 0.04, z, 3.67, 0.52, 0x707573, 32)
+  b.cylinder(x, top + 0.53, z, 3.21, 0.049, 0x2d3334, 32)
+  for (const k of [-1, 1])
+    for (const j of [-1, 1]) b.cylinder(x + 5 * k, top, z + 5 * j, 0.092, 0.91, 0xab6445, 8)
 }
 
 function walkway(b: Batch) {
@@ -242,7 +364,16 @@ function serviceBlock(b: Batch, building: Building) {
   const fan = id === coolers,
     works = id === '659270442',
     office = id === '659270439'
-  const roofColor = fan ? 0x516467 : office ? 0x67958c : works ? 0x879b78 : 0xbac9bb
+  const extension = id === 'heating-extension'
+  const roofColor = extension
+    ? 0x506862
+    : fan
+      ? 0x516467
+      : office
+        ? 0x67958c
+        : works
+          ? 0x879b78
+          : 0xbac9bb
   const vertices = walls.map(([x, z]) => new T.Vector2(x, z))
   const at = (i: number): Point => [vertices[i].x, h, vertices[i].y]
   for (const [i, j, k] of T.ShapeUtils.triangulateShape(vertices, []))
@@ -257,6 +388,14 @@ function serviceBlock(b: Batch, building: Building) {
     bar(len / 2, h + 0.22, 0, len + 0.21, 0.61, 0.34, chalk)
     bar(len / 2, h + 0.55, 0, len + 0.33, 0.09, 0.43, silver)
     bar(len / 2, 0.53, 0.06, len, 1.26, 0.14, 0xbabebc)
+    if (extension) {
+      bar(len * 0.5, h - 3.05, 0.051, len, 6.28, 0.22, 0x50575f)
+      bar(len * 0.5, h - 6.21, 0.11, len, 0.18, 0.36, silver)
+      for (let k = 1; k < len / 3.66; k++) bar(k * 3.66, h - 3.16, 0.181, 0.061, 6, 0.16, 0x414951)
+      for (let k = 0; k < Math.floor(len / 8); k++)
+        bar(4 + k * 8, 7.43, 0.061, 5.4, 1.2, 0.14, 0x455261)
+      continue
+    }
     if (fan) {
       if (len > 18)
         for (let j = 0; j < 10; j++) {
@@ -287,6 +426,20 @@ function serviceBlock(b: Batch, building: Building) {
     }
     for (let j = 1; j < h / 1.25; j++) bar(len * 0.5, j * 1.25, 0.012, len, 0.028, 0.037, 0xb4bdbf)
     if (len > 24) bar(len * 0.5, h - 0.84, 0.054, len, office ? 0.24 : 0.53, 0.14, 0x87a7bf)
+  }
+  if (extension) {
+    for (let i = 0; i < 14; i++) {
+      const x = -160.31 + 9.24 * (i % 3),
+        z = 184.49 + 7.81 * Math.floor(i / 3)
+      b.box(x, h + 0.54, z, 1.8, 1.03, 1.42, 0xc5ccca)
+      b.box(x, h + 1.12, z, 2.05, 0.173, 1.59, 0xf1f1ea)
+    }
+    for (let k = 0; k < 3; k++) {
+      const z = 150.91 + 3.94 * k
+      b.beam([-146, 6.21, z], [-104, 6.21, z], 0.89, silver, 0.84, true)
+      b.beam([-146, 6.31, z], [-146, 1, z], 0.92, silver)
+      for (let j = 0; j < 5; j++) b.box(-141 + 8 * j, 3, z, 0.51, 6.31, 0.67, zinc)
+    }
   }
   if (fan) fans(b, h)
   if (works) {
@@ -329,6 +482,7 @@ export function plantUtilities(scene: T.Scene, buildings: Building[], low: boole
     else serviceBlock(detail, building)
   }
   chimney(detail)
+  rectangularStack(detail, group)
   walkway(detail)
   const a = Math.atan2(tanks[1].z - tanks[0].z, tanks[1].x - tanks[0].x)
   // Link the high level landings across the gap.

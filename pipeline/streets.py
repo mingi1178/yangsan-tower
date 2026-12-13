@@ -174,6 +174,22 @@ def street_data(d, t):
             continue
         width, lanes, one = dimensions(w)
         source = smoothway(w.shape) if kind.startswith("motorway") else w.shape
+        if w.id == 471335252:
+            # Reconstruct the service perimeter where the historic alignment
+            # cuts through the newer wing. No simulation lane is assigned.
+            source = sh.LineString(
+                [
+                    *source.coords[:8],
+                    (-111, 137),
+                    (-133, 143),
+                    (-162, 161),
+                    (-170, 175),
+                    (-170, 219),
+                    (-164, 228),
+                    (-121, 234),
+                    source.coords[-1],
+                ]
+            )
         for line in pieces(source.intersection(REGION), "LineString"):
             if line.length < 0.75:
                 continue

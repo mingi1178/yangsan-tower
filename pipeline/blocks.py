@@ -22,6 +22,38 @@ ENERGY_BUILDINGS = {
 }
 
 
+# Using area membership avoids deriving construction type from storey count.
+PHOTO_HEIGHTS = {
+    # Low western hall, the two estate service buildings and eastern warehouse.
+    659651672: (2, 7.35),
+    "56759a92-360f-44df-8503-9c7178532e7a": (2, 7.82),
+    "eb4b7abf-3869-48d0-afd3-a8ddfa95b86d": (2, 8.25),
+    659270482: (6, 36.6),
+}
+
+ESTATES = {
+    229415921: "honors",
+    229415927: "royal",
+    469351053: "eg",
+    469351054: "ubora",
+}
+
+
+def estate_parts(d, g):
+    for i, project in ESTATES.items():
+        if not d.areas[i].shape.contains(g.centroid):
+            continue
+        info = {"estate": project}
+        if project in ("honors", "royal"):
+            # A narrow, elevated top polygon gives each hip roof a level
+            # ridge. Retain the folds of the L- and V-shaped wings.
+            ridge = g.buffer(-4.45, join_style="mitre")
+            if not ridge.is_empty and ridge.geom_type == "Polygon":
+                info["ridge"] = np.array(ridge.exterior.coords[:-1]).round(2).tolist()
+        return info
+    return {}
+
+
 def seed(key):
     return zlib.crc32(str(key).encode())
 
@@ -117,6 +149,9 @@ def building_data(d, t, roads):
                 height = 33
                 source = "photo"
                 floors = 6
+            if w.id in PHOTO_HEIGHTS:
+                floors, height = PHOTO_HEIGHTS[w.id]
+                source = "photo"
             if w.id in ENERGY_BUILDINGS:
                 usage = "industrial"
                 source = "photo"
@@ -142,7 +177,60 @@ def building_data(d, t, roads):
                     "method": source,
                     "name": tgs.get("name", ""),
                     "rings": [r.tolist() for r in rings],
+                    **(estate_parts(d, outline) if usage == "apartments" else {}),
                 }
             )
             existing.append(g)
+    # More recent aerial and deck views show a new dark-roofed wing under
+    # the rectangular flue. Keep it separate from map-confirmed footprints.
+    extension = sh.orient_polygons(
+        sh.Polygon(
+            [
+                (-163, 170),
+                (-153.55, 170),
+                (-132.28, 152.76),
+                (-110.6, 180.02),
+                (-139, 205.2),
+                (-139, 222.68),
+                (-163, 222.68),
+            ]
+        )
+    )
+    buildings.append(
+        {
+            "id": "heating-extension",
+            "use": "industrial",
+            "levels": 4,
+            "h": 22.1,
+            "base": -1.4,
+            "source": "photo",
+            "method": "photo",
+            "name": "",
+            "rings": [[list(p) for p in extension.exterior.coords[:-1]]],
+        }
+    )
+    existing.append(extension)
+    # The western pitches in the original extract predate Yangju Culture
+    # and Sports Center. The two halls share a plaza, not the same roof axis.
+    for part, cx, cz, w, depth, angle, top in (
+        ("gym", -61.9, -212.6, 50.4, 23.8, 0.101, 13.2),
+        ("stage", -46.2, -173.4, 42.5, 23.4, -0.521, 8.95),
+    ):
+        s, c = np.sin(angle), np.cos(angle)
+        local = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (w / 2, depth / 2)
+        ring = np.round(local @ [[c, s], [-s, c]] + [cx, cz], 2)
+        buildings.append(
+            {
+                "id": "yangju-" + part,
+                "use": "sports_centre",
+                "levels": 2 if part == "gym" else 1,
+                "h": top,
+                "base": -2.22,
+                "source": "photo",
+                "method": "photo",
+                "name": "양주문화체육센터" if part == "gym" else "소공연장",
+                "rings": [ring.tolist()],
+            }
+        )
+        existing.append(sh.Polygon(ring))
     return buildings, existing
