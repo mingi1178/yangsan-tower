@@ -1,0 +1,110 @@
+import type { Cameras } from './camera'
+
+export function inputs(
+  canvas: HTMLCanvasElement,
+  c: Cameras,
+  tap: (x: number, y: number, double: boolean) => void,
+) {
+  const touches = new Map<number, { x: number; y: number }>()
+  const held = new Set<string>()
+  let panning = false,
+    dist = 0,
+    prevTap = -1e6,
+    lastX = 0,
+    lastY = 0
+  const pair = () => {
+    const [a, b] = [...touches.values()]
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }
+  }
+  canvas.onpointerdown = (e) => {
+    if (e.button !== 0 && e.button !== 2) return
+    canvas.focus({ preventScroll: true })
+    canvas.setPointerCapture(e.pointerId)
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    dist = touches.size === 1 ? 0 : 20
+    panning = e.button === 2 || e.shiftKey
+  }
+  canvas.onpointermove = (e) => {
+    const t = touches.get(e.pointerId)
+    if (!t) return
+    const dx = e.clientX - t.x,
+      dy = e.clientY - t.y
+    if (!dx && !dy) return
+    dist += Math.hypot(dx, dy)
+    const before = touches.size === 2 ? pair() : null
+    t.x = e.clientX
+    t.y = e.clientY
+    if (dist < 3) return
+    c.drag = true
+    if (before) {
+      const after = pair()
+      if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, after.x, after.y)
+      c.pan(after.x - before.x, after.y - before.y)
+    } else if (panning) c.pan(dx, dy)
+    else c.orbit(dx, dy)
+  }
+  canvas.onpointerup = (e) => {
+    if (!touches.delete(e.pointerId)) return
+    if (dist < 5 && !panning) {
+      const now = performance.now(),
+        double = now - prevTap < 330 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 28
+      tap(e.clientX, e.clientY, double)
+      lastX = e.clientX
+      lastY = e.clientY
+      prevTap = double ? -1e6 : now
+    }
+    if (!touches.size) c.drag = false
+  }
+  canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+    touches.delete(e.pointerId)
+    if (!touches.size) c.drag = false
+  }
+  canvas.oncontextmenu = (e) => e.preventDefault()
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      c.zoom(
+        Math.exp(Math.min(0.5, Math.max(-0.5, e.deltaY * (e.ctrlKey ? 0.011 : 0.00165)))),
+        e.clientX,
+        e.clientY,
+      )
+    },
+    { passive: false },
+  )
+  const reset = () => {
+    held.clear()
+    touches.clear()
+    c.drag = false
+  }
+  window.addEventListener('blur', reset)
+  document.addEventListener('visibilitychange', reset)
+  window.addEventListener('keydown', (e) => {
+    if (
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      document.querySelector('dialog[open]') ||
+      (e.target as HTMLElement).closest('button, input, a, select')
+    )
+      return
+    if (e.key.startsWith('Arrow') || ['+', '-', '='].includes(e.key)) e.preventDefault()
+    held.add(e.code)
+  })
+  window.addEventListener('keyup', (e) => held.delete(e.code))
+  return {
+    held,
+    reset,
+    tick: (dt: number) => {
+      const key = (s: string) => Number(held.has(s))
+      const x = key('ArrowRight') - key('ArrowLeft'),
+        y = key('ArrowUp') - key('ArrowDown')
+      const z = key('Minus') - key('Equal')
+      if (x || y) {
+        if (held.has('ShiftLeft') || held.has('ShiftRight')) c.pan(-x * dt * 450, y * dt * 450)
+        else c.orbit(x * dt * 240, y * dt * 170)
+      }
+      if (z) c.zoom(Math.exp(z * dt * 1.5))
+    },
+  }
+}

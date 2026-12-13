@@ -1,0 +1,241 @@
+"""Derive drivable and pedestrian ribbons in the same coordinates as the city.
+Structure profiles are approximate and identified by OSM way (not screen coordinates).
+"""
+
+import numpy as np
+import shapely as sh
+from scipy import ndimage as nd
+
+from .geo import REGION, pieces
+
+WIDTHS = {
+    "motorway": 11.8,
+    "primary": 14.0,
+    "secondary": 10.6,
+    "tertiary": 8.6,
+    "residential": 6.2,
+    "unclassified": 5.8,
+    "service": 4.2,
+    "living_street": 4.8,
+    "motorway_link": 6.2,
+    "primary_link": 5,
+    "secondary_link": 5,
+    "tertiary_link": 4.8,
+    "pedestrian": 3.6,
+    "footway": 2.25,
+    "path": 2.05,
+    "cycleway": 2.3,
+    "steps": 1.65,
+}
+WALK = {"pedestrian", "footway", "path", "steps", "cycleway"}
+ARTERIAL = {"motorway", "primary", "secondary", "tertiary", "motorway_link"}
+
+
+def dimensions(w):
+    t = w.tags
+    kind = t["highway"]
+    n = int(t.get("lanes", "0")) if t.get("lanes", "").isdigit() else 0
+    one = t.get("oneway", "") in ("yes", "-1", "1") or kind.startswith("motorway")
+    width = WIDTHS[kind]
+    if kind == "motorway":
+        n = 3
+    if kind == "primary" and n > 4 and one:
+        n = 4
+    if kind == "motorway_link" and n == 2:
+        width = 8.4
+    if kind in ("tertiary", "primary") and n >= 4:
+        width = n * 3.15 + 1.0
+    if kind == "secondary" and not one:
+        width = 13.2
+    if w.id in (170472153, 170472156, 170472136, 279969682):
+        width = 11.4
+    if w.id == 1381404489:
+        width = 4.8
+    if w.id in (892174888, 892174893, 490344069, 1381404493):
+        width = 3.3
+    if t.get("footway") == "sidewalk":
+        width = 1.95
+    if w.id in (659444609, 659444610):
+        width = 10.1
+    if not n:
+        n = max(1, round(width / 3.5))
+    if kind in WALK:
+        n = 0
+    return width, n, one
+
+
+def smoothway(line):
+    # Preserve endpoints while rounding the polyline bend on expressway ramps.
+    pts = np.asarray(line.coords)
+    if len(pts) < 3:
+        return line
+    first, mid, last = pts[:-2], pts[1:-1], pts[2:]
+    dx = first - mid
+    dz = last - mid
+
+    def shrink(v):
+        return (
+            v
+            * np.minimum(0.23, 6 / np.maximum(0.001, np.linalg.norm(v, axis=1)))[
+                :, None
+            ]
+        )
+
+    return sh.LineString(
+        np.vstack(
+            [
+                pts[0],
+                np.stack([mid + shrink(dx), mid + shrink(dz)], axis=1).reshape(-1, 2),
+                pts[-1],
+            ]
+        )
+    )
+
+
+def profile(w, points, base):
+    """Returns design elevation and whether a superstructure is required."""
+    x, z = points.T
+    kind = w.tags["highway"]
+    i = w.id
+
+    def interp(axis, xs, ys):
+        return np.interp(axis, xs, ys)
+
+    # The trunk is raised over the water and over traffic in the two loops.
+    if kind == "motorway" or i in (
+        1177509853,
+        1177509855,
+        1177509830,
+        1177509831,
+        1177509835,
+    ):
+        y = interp(
+            x,
+            [-920, -630, -500, -145, 110, 350, 490, 620, 720, 910, 1000],
+            [-0.3, 4, 7.3, 9.2, 9, 9, 10, 13.6, 14, 14, 14],
+        )
+        return y, True
+    if kind == "motorway_link":
+        if i in (37377941, 468186414):
+            return interp(
+                x, [200, 330, 375, 490], [0.9, 4, 6.2, 10.0]
+            ) if i == 37377941 and z.max() < 50 else np.where(
+                z < 30,
+                interp(x, [200, 330, 375, 490], [0.8, 4.1, 6.6, 10.1]),
+                interp(z, [30, 120, 240, 330], [0.8, 0.4, 0.35, -0.1]),
+            ), True
+        if i == 37377943:
+            return interp(x, [239, 318, 369], [0.3, 5.9, 9.1]), True
+        if i == 37377948:
+            return interp(x, [-113, 10, 120, 228], [9.4, 4.4, 0.8, 0.35]), True
+        if i in (1177509838, 1177509839, 1177509840, 1177509841):
+            return 14 + 0 * x, True
+        if i in (468186412, 37377942, 229395187, 892218808, 892218809):
+            return interp(x, [410, 500, 544, 630, 690], [0, 1.2, 2.0, 4.8, 4.9]), True
+        return np.full_like(x, 0.06), True
+    if i == 170417861:
+        return interp(
+            x,
+            [-811, -720, -613, -555, -452, -362, -277],
+            [-1.3, 8, 18.5, 24, 22, 14, 6.4],
+        ), True
+    if i in (659444609, 659444610):
+        return interp(
+            x,
+            [-656, -430, -340, -250, -174, -100, 110],
+            [-1.34, 5.6, 6.3, 6.3, 6, 5.4, -1.32],
+        ), True
+    if i == 170472153:
+        return interp(x, [-477, -320, -188, -63, 182], [0.6, 5.1, 5.6, 3, -0.45]), True
+    if i in (170472156, 659818714):
+        return interp(z, [-70, 10, 75, 157], [-0.72, 0.65, 0.74, -0.78]) + (
+            0.14 if i == 659818714 else 0
+        ), True
+    if i == 473814346:
+        return interp(z, [-313, -275, -235, -219], [2.1, 4.45, 3.8, 3.2]), True
+    if i == 1381404489:
+        return np.full_like(z, -0.1), True
+    if i in (490344068, 892174891, 892174895):
+        return np.linspace(base[0], base[-1], len(z)) + 0.35, True
+    if i in (170417856, 275735658, 170417864, 1500204258, 664947821):
+        return np.maximum(-1, base - 2.3), False
+    return base, False
+
+
+def street_data(d, t):
+    roads = []
+    for w in d.linear.values():
+        kind = w.tags.get("highway")
+        if kind not in WIDTHS or not REGION.intersects(w.shape):
+            continue
+        width, lanes, one = dimensions(w)
+        source = smoothway(w.shape) if kind.startswith("motorway") else w.shape
+        for line in pieces(source.intersection(REGION), "LineString"):
+            if line.length < 0.75:
+                continue
+            if w.tags.get("oneway") == "-1":
+                line = line.reverse()
+            points = np.asarray(line.segmentize(5 if kind in ARTERIAL else 4).coords)
+            x, z = points.T
+            base = t.height(x, z) + (0.11 if kind in WALK else 0.15)
+            y, raised = profile(w, points, base)
+            tunnel = w.tags.get("tunnel") == "yes" and kind not in WALK
+            if not raised and not tunnel:
+                # Keep water crossings above the surface even when the source lacks a bridge tag.
+                if base.min() < -4.7 and line.intersects(t.water):
+                    y = np.maximum(base, -3.5)
+                    raised = True
+                if kind not in WALK and len(base) > 2:
+                    y = np.maximum(nd.gaussian_filter1d(y, 1.4, mode="nearest"), y)
+            roads.append(
+                {
+                    "id": w.id,
+                    "kind": kind,
+                    "width": width,
+                    "lanes": lanes,
+                    "one": one,
+                    "raised": raised,
+                    "tunnel": tunnel,
+                    "name": w.tags.get("name", ""),
+                    "points": np.stack([x, y, z], axis=1).round(2).tolist(),
+                }
+            )
+    return roads
+
+
+def road_line(r):
+    return sh.LineString(np.asarray(r["points"])[:, [0, 2]])
+
+
+def rail_data(d):
+    paths = []
+    for i, s in enumerate(d.tracks):
+        path = smoothway(s.intersection(REGION))
+        pts = np.asarray(path.segmentize(5).coords)
+        a = pts[0] - pts[1]
+        b = pts[-1] - pts[-2]
+        pts = np.vstack(
+            [
+                pts[0] + a * 180 / np.linalg.norm(a),
+                pts,
+                pts[-1] + b * 180 / np.linalg.norm(b),
+            ]
+        )
+        x, z = pts.T
+        y = np.interp(
+            z,
+            [-1200, -720, -320, 0, 190, 490, 750, 1200],
+            [12, 13.2, 15.8, 16.2, 16.2, 18.4, 16.6, 14.0],
+        )
+        points = np.stack([x, y, z], axis=1)
+        p = sh.LineString(pts)
+        station = p.project(sh.Point(d.nodes[355173817]))
+        paths.append(
+            {
+                "id": "track-" + ("A" if not i else "B"),
+                "mode": "rail",
+                "points": points.round(3).tolist(),
+                "stops": [{"id": "namyangsan", "sM": round(station, 3), "dwellS": 12}],
+            }
+        )
+    return paths

@@ -1,0 +1,270 @@
+import * as T from 'three'
+import { Batch, ink, local, pick, random, surface, TAU } from './batch'
+import type { Building, Point } from '../model'
+
+export function canvasMap(canvas: HTMLCanvasElement, repeat = true) {
+  const tex = new T.CanvasTexture(canvas)
+  tex.colorSpace = T.SRGBColorSpace
+  if (repeat) tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.anisotropy = 6
+  return tex
+}
+type Style = 'apartments' | 'office' | 'school' | 'factory' | 'villa'
+function facade(style: Style) {
+  const windowMap = document.createElement('canvas'),
+    lights = document.createElement('canvas')
+  windowMap.width = lights.width = 512
+  windowMap.height = lights.height = 512
+  const ctx = windowMap.getContext('2d')!,
+    warm = lights.getContext('2d')!
+  const rand = random(34493 + style.length)
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c
+    ctx.fillRect(x, y, w, h)
+  }
+  const apartment = style === 'apartments',
+    office = style === 'office',
+    shed = style === 'factory'
+  rect(0, 0, 512, 512, shed ? '#dadee0' : '#faf8ee')
+  const glass = ['#526e7b', '#7c959e', '#607884', '#394d5b', '#435e70', '#54636e']
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++) {
+      const x = i * 128,
+        y = j * 128
+      const continuous = office || style === 'school'
+      const balcony = apartment && i % 2 === 0
+      const w = continuous ? 121 : shed ? 97 : balcony ? 110 : apartment ? 75 : 84
+      const left = x + (128 - w) / 2
+      const top = y + (office ? 9 : shed ? 34 : 19)
+      const h = office ? 102 : shed ? 49 : balcony ? 91 : 72
+      if (shed) for (let k = 0; k < 8; k++) rect(x + 16 * k, y, 3, 128, '#b9bebe')
+      else {
+        rect(x, y, 128, 5, office ? '#485b64' : '#dbdbd6')
+        rect(x, y + 6, 128, 3, '#fdfefe')
+      }
+      rect(left - 3, top - 4, w + 6, h + 9, '#bbc0be')
+      rect(left - 1, top - 1, w + 2, h + 3, '#41545d')
+      const panes = continuous || balcony ? 4 : 3
+      for (let p = 0; p < panes; p++) {
+        const px = left + (p * w) / panes + 1,
+          pw = w / panes - 2
+        const muted = rand()
+        const g = ctx.createLinearGradient(px, top, px, top + h)
+        g.addColorStop(0, office ? '#8fadb9' : pick(glass, rand()))
+        g.addColorStop(1, office ? '#4a6776' : muted < 0.32 ? '#9aa4a3' : '#364858')
+        ctx.fillStyle = g
+        ctx.fillRect(px, top + 2, pw, h - 4)
+        if (muted < 0.34 && !office) rect(px, top + 2, pw, (h - 8) * rand(), '#d2d5cc')
+        rect(px, top + 2, pw, 5, '#384c59')
+        rect(px, top + h * 0.72, pw, 2, '#abb6b6')
+        rect(px + pw, top, 1, h, office ? '#1c3744' : '#f4efe3')
+      }
+      if (rand() < (office ? 0.42 : 0.51)) {
+        warm.fillStyle = pick(['#ffe3aa', '#ffc27a', '#fff1c7', '#ffb46e', '#a8cbdb'], rand())
+        warm.globalAlpha = 0.22 + 0.76 * rand()
+        for (let p = 0; p < panes; p++)
+          if (rand() > 0.13) warm.fillRect(left + (p * w) / panes + 1, top + 6, w / panes - 3, h - 10)
+      }
+      rect(left - 4, top + h + 3, w + 8, 3, '#ffffff')
+      if (balcony) {
+        for (let k = 0; k < 12; k++) rect(left + (k * w) / 12, top + h - 25, 1.5, 27, '#c3c8c5')
+        rect(left, top + h - 26, w, 3, '#edeee8')
+      }
+    }
+  return new T.MeshPhongMaterial({
+    map: canvasMap(windowMap),
+    emissiveMap: canvasMap(lights),
+    emissive: 0xffe4bd,
+    emissiveIntensity: 0,
+    vertexColors: true,
+    specular: office ? 0x626a70 : 0x232b2c,
+    shininess: 14,
+  })
+}
+export function buildingStyle(b: Building): Style {
+  return b.use === 'apartments'
+    ? 'apartments'
+    : b.use === 'school' || b.use === 'kindergarten'
+      ? 'school'
+      : b.use === 'industrial' || b.use === 'warehouse'
+        ? 'factory'
+        : b.use === 'house'
+          ? 'villa'
+          : 'office'
+}
+const warm = [0xf3eddf, 0xeae5d6, 0xeae8e5, 0xefe3cc, 0xf1eeea, 0xe3e5e3]
+export function architecture(parent: T.Object3D, buildings: Building[]) {
+  const roof = new Batch(),
+    trim = new Batch(),
+    side = new Batch()
+  const groups: Map<Style, Batch> = new Map()
+  const materials: T.MeshPhongMaterial[] = []
+  for (const b of buildings) {
+    const style = buildingStyle(b),
+      apart = style === 'apartments',
+      shed = style === 'factory',
+      office = style === 'office'
+    if (!groups.has(style)) groups.set(style, new Batch())
+    const faces = groups.get(style)!
+    const rand = random(parseInt(b.id.slice(-6), 16) || 987)
+    const wall = pick(shed ? [0xdfdfda, 0xbac8d2, 0xdbe1e0] : warm, rand())
+    const points = b.rings[0].map(([x, z]) => new T.Vector2(x, z))
+    const holes = b.rings.slice(1).map((r) => r.map(([x, z]) => new T.Vector2(x, z)))
+    const flat = [...points, ...holes.flat()]
+    const facesTop = T.ShapeUtils.triangulateShape(points, holes)
+    const top = b.h,
+      base = b.base
+    const center = new T.Box2().setFromPoints(points).getCenter(new T.Vector2())
+    const redRoof = apart && b.levels <= 21 && center.y < -260 && center.x > 0
+    const color = redRoof
+      ? 0xbe6a4d
+      : apart
+        ? pick([0xdedbce, 0xe3e5dd, 0xbfcfc6, 0xb5c4c6], rand())
+        : shed
+          ? pick([0xb6cacd, 0x7199a8, 0xb7c9cb, 0x6895b6, 0x9eb7bf, 0xe0e2db], rand())
+          : pick([0xa0b6a3, 0x8faaa4, 0xaeada5, 0xb8b4ac, 0x789f92, 0xced0cc, 0x7a8c90], rand())
+    const at = (i: number): Point => [flat[i].x, top, flat[i].y]
+    for (const [a, c, d] of facesTop) roof.tri(at(a), at(d), at(c), color)
+    const stripe = pick([0xb08868, 0xa79c82, 0x657e88, 0x8d979c, 0xb88062, 0xc9b08a], rand())
+    for (const ring of b.rings)
+      for (const [i, [x, z]] of ring.entries()) {
+        const [u, v] = ring[(i + 1) % ring.length]
+        const length = Math.hypot(u - x, v - z),
+          angle = Math.atan2(v - z, u - x)
+        const a: Point = [x, base, z],
+          f: Point = [x, top, z],
+          g: Point = [u, top, v],
+          end: Point = [u, base, v]
+        const cover = length > 3.8 && (!apart || length > 13.6 || length < 8.5)
+        const cols = Math.max(1, Math.round(length / (shed ? 5.5 : apart ? 3.5 : 3.1)))
+        if (cover)
+          faces.quad(
+            a,
+            f,
+            g,
+            end,
+            wall,
+            0.62,
+            1.04,
+            cols / 4,
+            b.levels / 4,
+            Math.floor(rand() * 4) * 0.25,
+            Math.floor(rand() * 4) * 0.25,
+          )
+        else side.quad(a, f, g, end, wall, 0.6, 1)
+        if (length < 3.8) continue
+        trim.box(
+          (x + u) / 2,
+          top + 0.21,
+          (z + v) / 2,
+          length + 0.08,
+          0.5,
+          0.27,
+          redRoof ? 0xa55d46 : wall,
+          angle,
+          0.72,
+        )
+        if (apart) {
+          const accent = !cover || (length > 19 && i % 2 === 0)
+          if (accent) {
+            const q = local(x, top, z, angle, cover ? 0.68 : length * 0.27, -0.08)
+            const h = top - base
+            trim.box(
+              q[0],
+              base + h * 0.47,
+              q[2],
+              cover ? 1.18 : 1.72,
+              h * 0.94,
+              0.25,
+              stripe,
+              angle,
+              0.54,
+            )
+          }
+          // Guide the eye along the actual footprint, including L-shaped apartment wings.
+          if (length > 14) {
+            const n = Math.round(length / 10.8)
+            for (let k = 0; k < n; k++) {
+              const [sx, , sz] = local(x, 0, z, angle, ((k + 0.5) * length) / n, 2)
+              if (k % 2 === 0) {
+                trim.box(sx, top + 1.48, sz, 4.85, 3, 3.45, wall, angle, 0.57)
+                trim.box(sx, top + 3.04, sz, 5, 0.23, 3.62, redRoof ? 0x994932 : 0x94a4a7, angle)
+              }
+            }
+          }
+          if (length > 8)
+            trim.box((x + u) / 2, top - 2.75, (z + v) / 2, length, 0.48, 0.3, stripe, angle, 0.8)
+        } else if (length > 8 && length < 70) {
+          if (office) {
+            const px = local(x, 0, z, angle, length * 0.45, 2.2)
+            trim.box(px[0], top + 1.3, px[2], 3.6, 2.7, 3.25, 0xa3aeae, angle)
+          }
+          if (shed) trim.box((x + u) / 2, top - 1, (z + v) / 2, length, 0.72, 0.4, 0x52798a, angle)
+          if (!shed && rand() < 0.4)
+            trim.box(
+              (x + u) / 2,
+              base + 3.67,
+              (z + v) / 2,
+              length * 0.85,
+              0.82,
+              0.42,
+              ink(stripe).clone().multiplyScalar(0.7).getHex(),
+              angle,
+            )
+        }
+      }
+  }
+  for (const [style, batch] of groups) {
+    const material = facade(style)
+    batch.add(parent, material, style)
+    materials.push(material)
+  }
+  roof.add(parent, surface(), 'roofs')
+  trim.add(parent, surface(), 'cornices')
+  side.add(parent, surface(), 'party-walls')
+  return materials
+}
+
+export function tower(parent: T.Object3D, group: T.Group) {
+  const panes = new T.MeshPhongMaterial({ color: 0x618793, specular: 0xecfdff, shininess: 28 })
+  const concrete = new T.MeshPhongMaterial({ color: 0xfaf8ee, shininess: 12, specular: 0x383127 })
+  group.traverse((m) => {
+    if (m instanceof T.Mesh) {
+      m.material = ['gallery', 'cafe'].includes(m.name) ? panes : concrete
+      m.geometry.computeVertexNormals()
+      m.castShadow = true
+      m.receiveShadow = true
+    }
+  })
+  const trim = new Batch()
+  for (const [y, r] of [
+    [33, 6.02],
+    [108, 6.42],
+    [111, 7.8],
+    [114, 9.8],
+    [119, 12.26],
+    [120.2, 12.2],
+    [125, 13.19],
+    [127, 11.32],
+    [130.15, 12.08],
+    [131, 12.22],
+    [133, 6.88],
+  ]) {
+    trim.cylinder(0, y, 0, r, 0.22, 0xeeece3, 80, r, false)
+  }
+  for (let i = 0; i < 48; i++) {
+    const a = (TAU * i) / 48
+    for (const [y, r, h] of [
+      [116.6, 10.7, 5.1],
+      [122.5, 12.36, 5],
+    ]) {
+      trim.box(r * Math.cos(a), y, r * Math.sin(a), 0.52, h, 0.12, 0xe9e6d6, a)
+    }
+  }
+  for (let i = 0; i < 30; i++) {
+    trim.box(-5.8, 34 + i * 2.4, 0, 0.25, 1.6, 1.1, 0x3c545e)
+  }
+  trim.add(group, surface(), 'tower-trim')
+  parent.add(group)
+  return panes
+}

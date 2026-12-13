@@ -1,0 +1,175 @@
+import * as T from 'three'
+import type { Data, Height, Point } from '../model'
+import { Batch, TAU, surface } from './batch'
+
+export function setMapUV(g: T.BufferGeometry) {
+  const p = g.getAttribute('position'),
+    uv = new Float32Array(p.count * 2)
+  for (let i = 0; i < p.count; i++) {
+    uv[i * 2] = 0.5 + p.getX(i) / 2000
+    uv[i * 2 + 1] = 0.5 - p.getZ(i) / 2000
+  }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+}
+function reliefEdges(parent: T.Group, height: Height) {
+  const edge = new Batch()
+  const layers = [
+    [-55, -49, 0x14252d],
+    [-49, -31, 0x263840],
+    [-31, -27, 0x3d5157],
+    [-27, -25, 0x493c36],
+    [-25, -18, 0x775645],
+    [-18, -13, 0x9a7256],
+    [-13, -9, 0xb5926d],
+    [-9, 0, 0xa98761],
+  ]
+  for (let side = 0; side < 4; side++) {
+    const v = (i: number): [number, number] =>
+      [
+        [-1000 + i, -1000],
+        [1000, -1000 + i],
+        [1000 - i, 1000],
+        [-1000, 1000 - i],
+      ][side] as [number, number]
+    for (let i = 0; i < 2000; i += 2.5) {
+      const [x, z] = v(i),
+        [x2, z2] = v(i + 2.5),
+        h = height(x, z),
+        h2 = height(x2, z2)
+      for (const [lo, hi, c] of layers) {
+        const a = hi === 0 ? h : hi,
+          b = hi === 0 ? h2 : hi
+        edge.quad([x, lo, z], [x, a, z], [x2, b, z2], [x2, lo, z2], c, hi === 0 ? 0.84 : 0.93, 1)
+      }
+    }
+  }
+  edge.add(parent, surface(), 'cutaway', false, false)
+  const skirt = new Batch()
+  for (let i = 0; i < 4; i++) {
+    const a = (i * TAU) / 4
+    skirt.box(Math.sin(a) * 999, -47, Math.cos(a) * 999, 2004, 16, 5, 0x26383d, -a)
+    skirt.box(Math.sin(a) * 1001, -38.6, Math.cos(a) * 1001, 2004, 0.8, 1, 0xbd986a, -a)
+  }
+  skirt.add(parent, surface(), 'frame', false, false)
+  const mat = new T.ShaderMaterial({
+    vertexShader: `
+ varying vec2 vP;
+ void main(){vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+ `,
+    fragmentShader: `
+ varying vec2 vP;
+ void main(){
+   vec2 v=abs(vP)-vec2(966.);
+   float d=length(max(v,0.))+min(max(v.x,v.y),0.);
+   float a=.28*exp(-max(0.,d)/62.)+.55*exp(-max(0.,d)/30.);
+   gl_FragColor=vec4(.06,.12,.12,a);
+ }`,
+    transparent: true,
+    depthWrite: false,
+  })
+  const shadow = new T.Mesh(new T.PlaneGeometry(3150, 3150), mat)
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.set(19, -55.3, -3)
+  shadow.renderOrder = -1
+  parent.add(shadow)
+}
+export function makeLand(parent: T.Scene, data: Data) {
+  const base = new T.Group()
+  base.name = 'diorama-base'
+  parent.add(base)
+  reliefEdges(base, data.height)
+  data.soil.colorSpace = T.SRGBColorSpace
+  data.soil.anisotropy = 8
+  const ground = new T.MeshLambertMaterial({ map: data.soil })
+  ground.onBeforeCompile = (shader) => {
+    shader.uniforms.landMask = { value: data.land }
+    shader.fragmentShader =
+      'uniform sampler2D landMask;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+     #include <map_fragment>
+     float grain=fract(sin(dot(floor(vMapUv*23520.),vec2(41.3,137.1)))*1435.7);
+     float fade=clamp(1.-length(fwidth(vMapUv))*3800.,0.,1.);
+     diffuseColor.rgb*=1.+(grain-.5)*fade*.145;
+   `,
+      )
+  }
+  data.terrain.traverse((m) => {
+    if (m instanceof T.Mesh) {
+      m.geometry.computeVertexNormals()
+      setMapUV(m.geometry)
+      m.material = ground
+      m.receiveShadow = true
+    }
+  })
+  parent.add(data.terrain)
+  const water = new T.MeshPhongMaterial({ color: 0x549c9d, specular: 0xc2e5ee, shininess: 60 })
+  const waves = { value: 0 }
+  water.onBeforeCompile = (sh) => {
+    sh.uniforms.landMask = { value: data.land }
+    sh.uniforms.waveTime = waves
+    sh.vertexShader =
+      'varying vec2 waterUv;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n waterUv=uv;')
+    sh.fragmentShader =
+      `
+      uniform sampler2D landMask;
+      uniform float waveTime;
+      varying vec2 waterUv;
+      float hash(vec2 p){
+        vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
+      }
+      float noise(vec2 p){
+        vec2 f=fract(p),i=floor(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+                   mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+      }
+    ` +
+      sh.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+      #include <color_fragment>
+      float depth=texture2D(landMask,waterUv).g;
+      vec2 p=waterUv*2000.;
+      float n=noise(p*vec2(.57,.18)+vec2(waveTime*.22,waveTime*.55));
+      float n2=noise(p*vec2(2.2,.65)-waveTime*.48);
+      float detail=clamp(1.-length(fwidth(p))*.38,0.,1.);
+      diffuseColor.rgb=mix(vec3(.17,.391,.359),vec3(.024,.145,.18),depth*.92+.075*noise(p*.06));
+      diffuseColor.rgb*=.92+.155*n+.05*n2;
+      diffuseColor.rgb+=detail*vec3(.62)*pow(n*n2,4.);
+    `,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `
+      #include <normal_fragment_maps>
+      normal=normalize(normal+vec3((n-.5)*.07,(n2-.5)*.08,0.)*(.2+.8*detail));
+    `,
+        )
+  }
+  const plane = new T.Mesh(new T.PlaneGeometry(2000, 2000), water)
+  plane.rotation.x = -Math.PI / 2
+  plane.position.y = -5.35
+  plane.receiveShadow = true
+  plane.name = 'rivers'
+  parent.add(plane)
+  const slice = new Batch()
+  for (let i = -1000; i < 1000; i += 2.5)
+    for (const side of [-1000, 1000]) {
+      for (const axis of [false, true]) {
+        const x = axis ? side : i,
+          z = axis ? i : side,
+          u = x + (axis ? 0 : 2.5),
+          v = z + (axis ? 2.5 : 0)
+        if (Math.min(data.height(x, z), data.height(u, v)) >= -5.35) continue
+        const a: Point = [x, -6.87, z],
+          b: Point = [u, -6.87, v]
+        slice.quad(a, [x, -5.35, z], [u, -5.35, v], b, 0x388593, 0.38)
+      }
+    }
+  slice.add(base, surface(), 'river-cutaway', false, false)
+  return { base, waves, water, ground }
+}

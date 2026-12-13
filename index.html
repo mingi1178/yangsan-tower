@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e1edf0" />
+    <title>양산타워 · 양산천과 도시를 거닐다</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main id="stage" aria-label="양산타워와 주변 2킬로미터 디오라마">
+      <canvas
+        tabindex="0"
+        id="view"
+        aria-label="3차원 모형. 방향키로 회전, Shift와 방향키로 이동, 더하기와 빼기로 확대·축소"
+      ></canvas>
+      <header>
+        <img src="./mark.svg" width="52" height="56" alt="" />
+        <h1>양산타워 <span>YANGSAN TOWER</span></h1>
+        <button id="info" class="round" aria-label="관람 안내와 출처" title="관람 안내와 출처"></button>
+      </header>
+      <div id="spinner" role="status"><i></i><span>장면 정보 확인 중</span></div>
+      <section id="fallback" hidden>
+        <img alt="양산타워에서 바라본 양산천과 남양산역 모형" />
+        <article class="glass">
+          <h2>양산타워 일대</h2>
+          <p>두 물길과 도시철도 사이로 160 m 높이의 양산타워가 솟아 있어요.</p>
+          <p id="error"></p>
+          <button id="retry">다시 시도</button>
+        </article>
+      </section>
+      <section class="hud" hidden aria-label="관람 도구">
+        <div class="tools">
+          <button id="north" class="glass round" aria-label="북쪽 정렬" title="북쪽 정렬">
+            <svg id="needle" viewBox="-24 -24 48 48" width="48" height="48" aria-hidden="true">
+              <path fill="#d35b3b" d="M0 -13 5 1 0 -1 -5 1Z" />
+              <path fill="#254d50" d="M0 13 5 1 0 -1 -5 1Z" />
+              <path fill="none" stroke="#203c41" stroke-width="1.2" d="M-1.8 -15v-5l3.6 5v-5" />
+              <path stroke="#638488" d="M-19 0h3M16 0h3M0 16v3" />
+            </svg>
+          </button>
+          <div class="glass stack" id="zooms">
+            <button id="zoom-in" aria-label="확대" title="확대 (+)"></button>
+            <button id="zoom-out" aria-label="축소" title="축소 (−)"></button>
+          </div>
+          <button class="round glass" id="expand" aria-label="전체 화면" title="전체 화면"></button>
+        </div>
+        <div id="scale" aria-hidden="true"></div>
+        <nav class="glass" aria-label="장소"></nav>
+      </section>
+      <a
+        class="source"
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+        >© OpenStreetMap contributors</a
+      >
+    </main>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog"><button class="round" aria-label="닫기" id="close"></button></form>
+      <h2 id="guide-title">양산타워 일대</h2>
+      <p class="sub">경상남도 양산시 동면 · 35.32648° N &nbsp;129.02420° E</p>
+      <p>
+        양산천과 다방천이 만나는 곳, 양산타워에서 동서남북으로 1 km씩 담았습니다. 자원회수시설의 굴뚝을
+        활용한 타워는 철탑까지 160 m에 이릅니다.
+      </p>
+      <h3>모형을 둘러보려면</h3>
+      <dl>
+        <dt>회전</dt>
+        <dd>드래그 또는 방향키</dd>
+        <dt>이동</dt>
+        <dd>두 손가락 · 우클릭 드래그 · Shift + 방향키</dd>
+        <dt>확대와 축소</dt>
+        <dd>두 손가락 간격 · 휠 · + / −</dd>
+        <dt>지점에 접근</dt>
+        <dd>두 번 탭 또는 더블클릭</dd>
+        <dt>전경</dt>
+        <dd>전경 버튼 또는 Home</dd>
+      </dl>
+      <h3>모형 기준과 자료</h3>
+      <p>
+        2026년 12월 13일 수집한 지도와 건물 윤곽, 2025년 여름 위성 관측, 30 m 간격의 지표 높이를
+        조합했습니다. 일부 건물 높이, 창과 외장재, 수목과 교량 높이는 추정입니다. 실제 현장과 차이가
+        있습니다.
+      </p>
+      <div id="credits"></div>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

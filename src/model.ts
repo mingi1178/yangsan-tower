@@ -1,0 +1,149 @@
+import { Group, Texture } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { TextureLoader } from 'three'
+
+export type Point = [number, number, number]
+export type XZ = [number, number]
+export interface Building {
+  id: string
+  use: string
+  levels: number
+  h: number
+  base: number
+  name: string
+  rings: XZ[][]
+  source: string
+  method: string
+}
+export interface Street {
+  id: number
+  kind: string
+  width: number
+  lanes: number
+  one: boolean
+  name: string
+  points: Point[]
+  raised: boolean
+  tunnel: boolean
+}
+export interface Lot {
+  xz: XZ
+  w: number
+  d: number
+  angle: number
+  kind: string
+}
+export interface City {
+  buildings: Building[]
+  roads: Street[]
+  parking: Lot[]
+  sports: Lot[]
+}
+export interface Route {
+  id: string
+  mode: 'rail' | 'walk' | 'car'
+  points: Point[]
+  stops: { sM: number; dwellS: number }[]
+}
+export interface Preset {
+  id: string
+  label: string
+  pivot: Point
+  bearing: number
+  elevation: number
+  width: number
+}
+export interface Views {
+  presets: Preset[]
+  anchors: { walk: Point; deck: Point }
+}
+export interface Manifest {
+  schemaVersion: number
+  city?: string
+  overview: string
+  landmark: string
+  mobility: string
+  views: string
+  credits: string
+  stats: Record<string, number>
+}
+export interface Data {
+  terrain: Group
+  tower: Group
+  soil: Texture
+  land: Texture
+  city: City
+  trees: Int16Array
+  height: Height
+  mobility: { paths: Route[] }
+  views: Views
+  credits: [string, string][]
+  manifest: Manifest
+}
+export type Height = (x: number, z: number) => number
+export function gridHeight(grid: Int16Array): Height {
+  if (grid.length !== 801 * 801) throw new Error('지형 크기 불일치')
+  return (x, z) => {
+    const a = Math.max(0, Math.min(800, (x + 1000) * 0.4)),
+      b = Math.max(0, Math.min(800, (z + 1000) * 0.4))
+    const i = Math.min(799, Math.floor(a)),
+      j = Math.min(799, Math.floor(b)),
+      dx = a - i,
+      dz = b - j
+    const k = i + j * 801
+    return (
+      ((grid[k] * (1 - dx) + grid[k + 1] * dx) * (1 - dz) +
+        (grid[k + 801] * (1 - dx) + grid[k + 802] * dx) * dz) /
+      100
+    )
+  }
+}
+const root = import.meta.env.BASE_URL + 'scene/'
+export async function read(name: string) {
+  const r = await fetch(root + name)
+  if (!r.ok) throw new Error(name + ' ' + r.status)
+  return r
+}
+async function unpack(name: string) {
+  const r = await read(name)
+  const buf = await r.arrayBuffer()
+  if (new Uint8Array(buf, 0, 1)[0] !== 31) return buf
+  return new Response(
+    new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')),
+  ).arrayBuffer()
+}
+export async function loadData(progress: (s: string) => void): Promise<Data> {
+  const manifest: Manifest = await (await read('manifest.json')).json()
+  if (manifest.schemaVersion !== 2) throw new Error('지원하지 않는 장면 형식')
+  const loader = new GLTFLoader(),
+    textures = new TextureLoader()
+  progress('두 물길과 도시를 불러오는 중')
+  const [landscape, tower, city, trees, height, soil, land, views, credits, mobility] =
+    await Promise.all([
+      loader.loadAsync(root + manifest.overview),
+      loader.loadAsync(root + manifest.landmark),
+      unpack('city.json.gz'),
+      unpack('trees.bin.gz'),
+      unpack('height.bin.gz'),
+      textures.loadAsync(root + 'ground.webp'),
+      textures.loadAsync(root + 'land.png'),
+      read(manifest.views).then((r) => r.json()),
+      read(manifest.credits).then((r) => r.json()),
+      read(manifest.mobility)
+        .then((r) => r.json())
+        .catch(() => ({ paths: [] })),
+    ])
+  return {
+    terrain: landscape.scene,
+    tower: tower.scene,
+    soil,
+    land,
+    manifest,
+    credits,
+    views,
+    mobility,
+    trees: new Int16Array(trees),
+    height: gridHeight(new Int16Array(height)),
+    city: JSON.parse(new TextDecoder().decode(city)),
+  }
+}

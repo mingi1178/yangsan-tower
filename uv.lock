@@ -259,6 +259,24 @@ wheels = [
 ]
 
 [[package]]
+name = "pydelatin"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2b/d5/c57d68e93169003af3fce047df1a46d57532c3b2ef8f440792faf8abbe21/pydelatin-0.4.0.tar.gz", hash = "sha256:d0ab7bd372582c89f3ce1d50214e571c565364ff7b2e3ca883638ca004d63355", size = 683118, upload-time = "2026-10-09T23:53:01.17Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1d/d0/d3231e9e7b13c67a5e701ccc86e33c5b2c51210950a2d009e627d76ce203/pydelatin-0.4.0-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:d9df5a5c31778185ea81c53dc9485332b0dda898af2aabb23875c1d0accdf4b1", size = 205744, upload-time = "2026-10-09T23:51:50.946Z" },
+    { url = "https://files.pythonhosted.org/packages/86/3f/c1b9cf0e188bb2869c75f4ece063cfcf96f8ba431c338403c504b0106f7d/pydelatin-0.4.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:206fcd801ff54abe44921439e117a888a6a2138ff446c4dcae3af06452a15b58", size = 192307, upload-time = "2026-10-09T23:51:52.223Z" },
+    { url = "https://files.pythonhosted.org/packages/54/83/b31795ed8e24801af1aa6b623123bbf8709298fa67b7cc177011ab2967e1/pydelatin-0.4.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:8bd458a9d0882bf6e1ee5bf254976b70bc8ae56bf406c03008b6211dc5b4966e", size = 229059, upload-time = "2026-10-09T23:51:53.637Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/fe/87f76aa4c4de9a486cc4839d5b91cbe448357b5396583bfff3f58967ae52/pydelatin-0.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8a61e337ef238a98d84f6152943d62de3d9e377df01dc6c6b3d200626981e8a5", size = 237225, upload-time = "2026-10-09T23:51:54.928Z" },
+    { url = "https://files.pythonhosted.org/packages/43/58/ec5d1a830e5cb380124a896e2aef2d514301b7b171995841efee53d6f75c/pydelatin-0.4.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:74c1e19471de0f020381ca0140d2c8ae1f4ff322baf94626850524d08907d8c6", size = 1219077, upload-time = "2026-10-09T23:51:56.527Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/6e/9e1ea9e23bf3c8c5eed88af696ee18283ed1501bc43d718c4a67cb13a9cf/pydelatin-0.4.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:39aed0bffaf29605b1b848a69aa20ea93e79ba56512bb2ec9b171c5111171c0b", size = 1271467, upload-time = "2026-10-09T23:51:57.914Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/d9/1d0c831ad948a84b86f245fdd3271131ef91a88e304a73121cc5d7b40a5c/pydelatin-0.4.0-cp312-cp312-win_amd64.whl", hash = "sha256:9f3e720eb94cbb602fac63ffed2329a028f935bdc2083820ed3f5a299fd3d48d", size = 305334, upload-time = "2026-10-09T23:51:59.324Z" },
+]
+
+[[package]]
 name = "pygltflib"
 version = "1.16.5"
 source = { registry = "https://pypi.org/simple" }
@@ -500,6 +518,7 @@ dependencies = [
     { name = "networkx" },
     { name = "numpy" },
     { name = "pillow" },
+    { name = "pydelatin" },
     { name = "pygltflib" },
     { name = "pyproj" },
     { name = "rasterio" },
@@ -522,6 +541,7 @@ requires-dist = [
     { name = "networkx" },
     { name = "numpy" },
     { name = "pillow" },
+    { name = "pydelatin", specifier = ">=0.4.0" },
     { name = "pygltflib" },
     { name = "pyproj" },
     { name = "rasterio" },
