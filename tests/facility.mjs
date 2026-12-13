@@ -1,9 +1,16 @@
 import { launch, open, shot } from './browser.mjs'
 import assert from 'node:assert/strict'
 
-// Two views calibrated against independent photographs using the tower, the
-// rim of the gallery, and both tank centres. Focal lengths are in image pixels.
+// Reference cameras use the tower axis, gallery rim, roof corners and tank
+// centres. The poses are estimates. Focal lengths are in image pixels.
 const sites = {
+  'profile-side': [1360, 1050, 127.04, 37, 109.47, -0.682, 0.25, 1460],
+  'low-portal': [900, 1200, 90.97732, 2.2481, -70.50768, 4.02256, 0.46944, 943.8588],
+  'under-disc': [1024, 1260, 44.83, 12, 48.91, -0.742, 1.006, 2147],
+  'profile-a': [702, 1086, 48.35318, 4.94699, 469.16401, -0.16675, 0.1673, 2915.01787],
+  'profile-b': [716, 1024, -99.32096, 3.21475, 534.30111, 0.1866, 0.15174, 3639.24622],
+  portal: [800, 1090, 94.052, 2.26, -108.11, 3.871, 0.43, 1316],
+  oblique: [1200, 900, 146.73803, 79.24051, 145.14655, -0.74354, -0.04693, 747.4226],
   riverside: [1200, 1200, -396.99, 3.02, 157.66, 1.35168, 0.19525, 2136.58],
   levee: [1390, 832, -242, 3, 137, 0.919, -0.003, 982],
   aerial: [1200, 1010, 67.85, 189.87, -296.69, -2.88248, -0.20655, 1498.25],
@@ -38,24 +45,33 @@ try {
     await p.setViewportSize({ width, height })
     await p.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [width, height])
     await p.evaluate(
-      ([x, y, z, yaw, tilt, f, h, hour]) => {
+      ([x, y, z, yaw, tilt, f, h, hour, near, season]) => {
         const { day, world: w, c } = ys
         w.landmark.interior.visible = y === 121.6
         w.landmark.trim.visible = !w.landmark.interior.visible
         c.active = c.perspective
         const cam = c.active
         cam.fov = (2 * Math.atan(h / (2 * f)) * 180) / Math.PI
-        cam.near = 0.15
+        cam.near = near
         cam.position.set(x, y, z)
         cam.rotation.set(tilt, -yaw, 0, 'YXZ')
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
         w.beyond.sky.dome.position.copy(cam.position)
+        day.season = season
         day.minute = hour * 60
         day.invalidate()
         day.update(0)
       },
-      [...args, height, Number(process.env.HOUR || 14)],
+      // The historical telephoto views predate the apartments on this
+      // sightline. Clip the foreground for those two elevation studies only.
+      [
+        ...args,
+        height,
+        Number(process.env.HOUR || 14),
+        name === 'profile-a' ? 300 : name === 'profile-b' ? 361 : 0.15,
+        Number(process.env.SEASON ?? 1),
+      ],
     )
     await p.waitForTimeout(230)
     await shot(p, name, process.env.PREFIX || '')

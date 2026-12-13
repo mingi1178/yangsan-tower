@@ -4,7 +4,7 @@ import { label, litSurface, polar } from './signs'
 
 /** Long panels and the two rows of inspection windows run continuously up the stack. */
 function stackMaterial(night: { value: number }) {
-  const mat = new T.MeshPhongMaterial({ color: 0xecece7, shininess: 19, specular: 0x272824 })
+  const mat = new T.MeshPhongMaterial({ color: 0xfffef9, shininess: 16, specular: 0x282929 })
   mat.onBeforeCompile = (s) => {
     s.uniforms.night = night
     s.vertexShader =
@@ -18,11 +18,15 @@ function stackMaterial(night: { value: number }) {
     #include <color_fragment>
     float theta=atan(pShell.z,pShell.x);
     float h=pShell.y;
-    vec2 panels=vec2(theta*24./PI,h/1.26);
+    float collar = smoothstep(105.79,106.04,h);
+    vec2 panels=vec2(theta*24./PI,mix(h/1.26,(h-106.13)/.92,collar));
     vec2 delta=abs(fract(panels+.5)-.5),pixel=max(fwidth(panels),vec2(.001));
     vec2 seam=vec2(1.)-smoothstep(vec2(.0),pixel*1.2+.009,delta);
-    diffuseColor.rgb*=(1.-.148*max(seam.x,seam.y)*(1.-smoothstep(.16,.44,length(pixel))));
-    diffuseColor.rgb*=.986+.014*sin(theta*48.)-.21*smoothstep(103.,107.,h)-.12*exp(-abs(h-33.)*.42);
+    diffuseColor.rgb*=(1.-mix(.062,.186,collar)*max(seam.x,seam.y)*(1.-smoothstep(.16,.44,length(pixel))));
+    diffuseColor.rgb*=.994+.006*sin(theta*48.)-.10*collar-.22*exp(-abs(h-33.)*.48);
+    float bounce=.086+.048*max(0.,cos(theta-1.9));
+    totalEmissiveRadiance+=vec3(1.,.99,.94)*(1.-night)*bounce;
+    diffuseColor.rgb*=1.-.41*exp(-abs(h-111.65)*1.97);
     float lobby=pow(max(0.,cos(theta+.65759948)),4.)*(1.-smoothstep(29.,36.,h));
     totalEmissiveRadiance+=vec3(1.,.38,.018)*night*lobby*1.56;
     float flood=(.41+.51*pow(abs(cos(theta*4.)),5.))*(.27+.73*exp(-abs(h-34.)*.02));
@@ -52,13 +56,18 @@ function curtainWall(night: { value: number }) {
      float rnd=fract(sin(pane*425.2)*857.12);
      float mountain=.083+.06*sin(ref.x*10.+ref.z*3.)+.025*cos(ref.x*34.);
      float skyline=smoothstep(mountain-.04,mountain+.01,ref.y+.08*(rnd-.5));
-     vec3 env=mix(vec3(.012,.038,.049),vec3(.21,.44,.62),skyline);
-     env+=vec3(.04,.06,.07)*smoothstep(-.75,-.5,ref.y);
+     vec3 env=mix(vec3(.004,.019,.026),vec3(.095,.283,.332),skyline);
+     env+=vec3(.018,.028,.025)*smoothstep(-.49,-.16,ref.y);
      float fresnel=pow(1.-abs(dot(normal,eyeDir)),3.);
      float v=pPane.y>120.?pPane.y-120.:pPane.y-114.;
      float tint=1.-.36*smoothstep(3.64,4.58,v);
      float rooms=(.36+.64*rnd)*(.28+.7*smoothstep(.2,1.1,v))*(1.-.34*smoothstep(2.8,4.,v));
-     outgoingLight=outgoingLight*.57+env*(.52+fresnel)*(1.-night)*(.77+.23*rnd)*tint;
+     outgoingLight=(outgoingLight*.31+env*(.59+fresnel)*(1.-night)*(.63+.37*rnd)*tint)*(pPane.y>120.?1.:.48);
+     // The louvred cap shades the head of each pane. The canted lower
+     // storey reflects the ground and a much smaller patch of sky.
+     float mullion=abs(fract(theta*24./PI-.42)-.5);
+     outgoingLight*=1.-.23*smoothstep(.37,.50,mullion);
+     outgoingLight+=vec3(.008,.018,.014)*(1.-night)*step(120.,pPane.y)*smoothstep(3.06,4.45,v);
      outgoingLight+=night*mix(vec3(1.,.67,.31),vec3(.41,.77,1.),step(120.,pPane.y))*rooms;
      #include <opaque_fragment>
    `,
@@ -81,8 +90,8 @@ function lattice(b: Batch, light: Batch) {
   for (const y of [135.19, 136.1, 139.8, 141.27]) collar(y, 1.99 - (y - 135) * 0.03, 0.099, 0x9d978e)
   // Two tapered open truss sections and a central broadcast mast.
   for (const [lo, hi, r0, r1, count] of [
-    [141.62, 151.4, 1.35, 0.949, 7],
-    [151.4, 157.8, 0.63, 0.282, 5],
+    [141.62, 151.4, 1.26, 1.03, 7],
+    [151.4, 156.1, 0.51, 0.272, 4],
   ]) {
     const pt = (i: number, j: number) =>
       polar(r0 + ((r1 - r0) * i) / count, (TAU * (j + 0.5)) / 4, lo + ((hi - lo) * i) / count)
@@ -99,11 +108,11 @@ function lattice(b: Batch, light: Batch) {
   for (let i = 0; i < 40; i++) b.box(0.4, 135.4 + i * 0.535, 0, 0.38, 0.06, 0.08, 0xf3f4f4)
   for (const a of [0.23, 2.58, 4.3]) {
     const [x, , z] = polar(4.66, a, 0)
-    b.cylinder(x, 135, z, 0.07, 4.35, 0x89979a, 8, 0.05)
+    b.cylinder(x, 135, z, 0.052, 3.54, 0x89979a, 8, 0.039)
     for (let j = 0; j < 6; j++) b.box(x, 136.25 + j * 0.45, z, 0.82, 0.05, 0.05, 0xe2e6e6, a)
     b.box(x, 136.06, z, 0.44, 1.8, 0.28, 0x9fa5a6, a)
   }
-  for (const y of [141, 151, 157.7]) collar(y, 0.43, 0.21, 0xd78c5a)
+  for (const y of [141, 151.4, 154.7, 157.7]) collar(y, 0.43, 0.21, 0xd78c5a)
   light.cylinder(0, 159.53, 0, 0.19, 0.36, 0xff4d28, 8)
   for (let j = 0; j < 24; j++) {
     const a = (j * TAU) / 24
@@ -191,28 +200,32 @@ export function tower(parent: T.Object3D, group: T.Group) {
   const ring = (y: number, r: number, h: number, c: number, r2 = r) =>
     ledges.cylinder(0, y, 0, r, h, c, 96, r2, false)
   // The two narrow, dark rows are staggered with the seams of the outer skin.
-  for (const a of [2.48399317 - Math.PI / 2, 2.48399317 + Math.PI / 2]) {
+  // Both rows are just tangential to the portal view. Use the near face
+  // of the south-east row in the two telephoto elevations to set its bearing.
+  const slot = 0.814
+  for (const a of [slot, slot + Math.PI]) {
     for (let i = 0; i < 12; i++) {
-      const y = 44.8 + i * 5.07
-      ledges.box(...polar(5.819, a, y), 0.105, 4.45, 1.42, 0x909a9e, a)
-      ledges.box(...polar(5.88, a, y), 0.05, 4.19, 1.18, 0x264653, a)
+      const y = 44.81 + i * 5.15
+      ledges.box(...polar(5.794, a, y), 0.106, 4.64, 1.38, 0x73808a, a)
+      ledges.box(...polar(5.847, a, y), 0.042, 4.43, 1.195, 0x132c38, a)
       for (const v of [-1, 1])
-        bars.box(...polar(5.921, a, y + v * 0.67), 0.04, 0.064, 1.18, 0x7a919b, a)
+        bars.box(...polar(5.877, a, y + v * 0.74), 0.025, 0.034, 1.21, 0x55666a, a)
     }
   }
-  for (const y of [40, 72, 92, 104]) {
-    for (let i = 0; i < 6; i++) {
-      const a = (TAU * (i + 0.5)) / 6
-      bars.box(...polar(5.96, a, y), 0.42, 0.37, 0.39, 0x465156, a)
-      red.box(...polar(6.18, a, y + 0.08), 0.12, 0.22, 0.27, 0xff4826, a)
+  for (const y of [44.26, 60.02, 75.74, 91.48]) {
+    for (let i = 0; i < 4; i++) {
+      const a = slot + 0.572 + (TAU * i) / 4
+      bars.box(...polar(5.967, a, y), 0.43, 0.315, 0.411, 0x667079, a)
+      bars.box(...polar(6.07, a, y - 0.181), 0.55, 0.053, 0.461, 0x939798, a)
+      if (y > 90) red.box(...polar(6.2, a, y + 0.073), 0.154, 0.23, 0.25, 0xff4826, a)
     }
   }
   for (const [y, r, h, c] of [
     [32.78, 6.11, 0.35, 0xb2b7b6],
     [105.71, 5.91, 0.16, 0x626b70],
     [106.15, 6.67, 0.26, 0xbdcbcc],
-    [109.58, 7.13, 0.13, 0x7e8b8f],
-    [110.64, 7.19, 0.14, 0x8a9296],
+    [109.58, 7.11, 0.068, 0x9ba5ad],
+    [110.64, 7.13, 0.079, 0xb8c0c0],
     [111.74, 7.75, 0.21, 0xb8c2c6],
     [112.36, 8.63, 0.22, 0xcad3d5],
     [113.89, 10.44, 0.12, 0xe4e8e8],
@@ -228,7 +241,7 @@ export function tower(parent: T.Object3D, group: T.Group) {
     [127.47, 7.95, 0.34, 0x4e6572],
     [129.11, 6.99, 0.28, 0x414d55],
     [129.87, 7.32, 0.22, 0xdfdfdb],
-    [130.45, 11.65, 0.23, 0xacb5ba],
+    [130.32, 11.65, 0.36, 0xdfe0dc],
     [131.01, 5.94, 0.5, 0xe5e7e4],
     [131.59, 5.81, 2.1, 0x879397],
     [134.18, 5.83, 0.78, 0xdee1dd],
@@ -244,26 +257,34 @@ export function tower(parent: T.Object3D, group: T.Group) {
       bars.beam(
         polar(r + 0.026, a, y),
         polar(r2 + 0.026, a, top),
-        i % 4 === 0 ? 0.162 : 0.104,
-        0xc9d2d0,
-        0.22,
+        i % 4 === 0 ? 0.114 : 0.082,
+        y > 120 ? 0xc8ccc1 : 0x8d9895,
+        0.157,
       )
       if (y > 120) bars.beam(polar(r2, a, top), polar(10.54, a, 126.71), 0.106, 0xc1cbcf, 0.14)
     }
-    for (const level of [0.22, 0.52, 0.95])
+    for (const level of y > 120 ? [0.235, 0.529, 0.741, 0.965] : [0.243, 0.535, 0.96])
       ring(y + (top - y) * level, r + (r2 - r) * level + 0.062, 0.085, 0xa8b5b8)
-    ring(y + 0.14, r + 0.128, 0.73, 0x478080, r + (r2 - r) * 0.19 + 0.05)
+    ring(y + 0.14, r + 0.109, 0.71, y > 120 ? 0x285352 : 0x1b383e, r + (r2 - r) * 0.19 + 0.05)
   }
   for (let i = 0; i < 48; i++) {
     const a = (TAU * i) / 48
     bars.beam(polar(7.46, a, 111.6), polar(10.4, a, 114.02), 0.11, 0xb7c3bf, 0.15)
     bars.beam(polar(7.66, a, 127.3), polar(6.73, a, 129.51), 0.115, 0x546574)
-    if (i % 2 === 0) {
-      bars.beam(polar(6.89, a, 129.58), polar(11.56, a, 130.49), 0.167, 0xdee1e3, 0.17)
-      bars.beam(polar(5.92, a, 131.19), polar(11.56, a, 130.59), 0.12, 0xc3cacc)
+    if (i % 3 === 0) {
+      bars.beam(polar(6.51, a, 129.12), polar(11.54, a, 130.44), 0.235, 0xdedcd3, 0.285, true)
+      bars.beam(polar(5.92, a, 130.82), polar(11.56, a, 130.57), 0.142, 0xd0d5d7)
     }
   }
-  ring(130.53, 11.53, 0.31, 0xced3d3, 6.1)
+  // Real air gaps between the concentric sunshade blades. Use uncapped
+  // tapered rings so the sky is visible between the ribs from below.
+  ring(130.37, 11.64, 0.045, 0xabb2b2, 11.29)
+  ring(130.61, 11.62, 0.07, 0xe0dfd8, 11.23)
+  for (let j = 0; j < 7; j++) {
+    const r = 6.32 + j * 0.711
+    ring(130.44, r, 0.088, 0xe2e2db, r + 0.325)
+    ring(130.44, r, 0.105, 0xbabeb9)
+  }
   for (let i = 0; i < 9; i++) ring(131.56 + 0.265 * i, 5.92, 0.098, 0xcbd1d4)
   for (let i = 0; i < 24; i++) {
     const a = (i * TAU) / 24

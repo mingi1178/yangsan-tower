@@ -30,6 +30,17 @@ def test_tower():
     assert sum(b["use"] == "plant" for b in city["buildings"]) == 1
 
 
+def test_lobby_garden():
+    plant = next(b for b in city["buildings"] if b["use"] == "plant")
+    shape = sh.Polygon(plant["rings"][0])
+    assert shape.contains(sh.Point(0, 0))
+    assert shape.distance(sh.Point(26.41, 3.11)) > 6
+    assert all(
+        not sh.Polygon(b["rings"][0]).contains(sh.Point(26.41, 3.11))
+        for b in city["buildings"]
+    )
+
+
 def test_blocks():
     footprints = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
     assert all(p.is_valid and not p.is_empty for p in footprints)

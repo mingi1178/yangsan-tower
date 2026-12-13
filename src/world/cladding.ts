@@ -1,33 +1,101 @@
 import * as T from 'three'
+import { arcPaint, landscapePanel } from './facilityArt'
 import { canvasMap } from './architecture'
 import { Batch } from './batch'
 import type { Point } from '../model'
 import type { Obstacles } from './collision'
 
-// The bowed metal screen follows the long south-east arc in plan and an
-// elliptical section in elevation. It terminates short of both end walls.
+// In the plant's local coordinates the entry faces -X. Its projecting
+// roof continues past the tower. The curved wall starts one bay further
+// back, leaving an open, shaded recess beside the white cylinder.
+const eaves = new T.CatmullRomCurve3(
+  [
+    [-11.52, -11.58],
+    [-4.9, -17.13],
+    [3.9, -22.54],
+    [12.56, -27.38],
+    [25.37, -34.18],
+    [38.62, -39.39],
+    [52.17, -42.99],
+    [67.58, -44.61],
+    [84.47, -45.04],
+  ].map(([x, z]) => new T.Vector3(x, 0, z)),
+)
+export const verge = (x: number) => {
+  let a = 0,
+    b = 1
+  for (let i = 0; i < 18; i++) {
+    const k = (a + b) * 0.5
+    if (eaves.getPoint(k).x < x) a = k
+    else b = k
+  }
+  return eaves.getPoint((a + b) * 0.5).z
+}
+export function plantRoof() {
+  const outer: [number, number][] = [
+    [-11.52, 8.17],
+    [10.3, 8.17],
+    [13.4, 6.34],
+    [86.89, 5.66],
+    [86.26, -1.75],
+  ]
+  for (let i = 32; i >= 0; i--) {
+    const p = eaves.getPoint(i / 32)
+    outer.push([p.x, p.z])
+  }
+  return outer
+}
 export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles) {
   const skin = new Batch()
-  const curve = new T.CatmullRomCurve3(
-    [
-      [-9.81, -21.25],
-      [-7.8, -26.9],
-      [-3.22, -32.77],
-      [11.39, -38.61],
-      [29.14, -46.53],
-      [46, -48.01],
-      [66.2, -49.21],
-    ].map(([x, z]) => new T.Vector3(x, 0, z)),
+  landscapePanel(group)
+  const count = 32,
+    rows = 16
+  const line = new T.CatmullRomCurve3(
+    Array.from({ length: 17 }, (_, i) => {
+      const x = 9.97 + (i * (65.87 - 9.97)) / 16
+      return new T.Vector3(x, 0, verge(x))
+    }),
   )
-  const count = 36,
-    rows = 18
+  const frames = Array.from({ length: count + 1 }, (_, i) => ({
+    p: line.getPointAt(i / count),
+    n: line.getTangentAt(i / count),
+  }))
   const point = (i: number, t: number, d = 0): Point => {
-    const p = curve.getPointAt(i / count),
-      n = curve.getTangentAt(i / count)
-    const u = (t - 0.5) * 2.15
-    const taper = Math.pow(Math.max(0, Math.sin((Math.PI * i) / count)), 0.36)
-    const r = 0.68 + (Math.cos(u) - 0.476) * 9.54 * taper + d
-    return [p.x + n.z * r, 17.96 + 15.9 * Math.sin(u), p.z - n.x * r]
+    const { p, n } = frames[i]
+    const u = (t - 0.5) * 2.04
+    const r = 0.14 + (Math.cos(u) - Math.cos(1.02)) * 9.82 + d
+    return [p.x + n.z * r, 14.52 + 12.91 * Math.sin(u), p.z - n.x * r]
+  }
+  const at = (i: number, y: number, d: number): Point => {
+    const { p, n } = frames[i]
+    return [p.x + d * n.z, y, p.z - d * n.x]
+  }
+  // The dark strip under the eaves is a separate, set-back wall.
+  for (let i = 0; i < count; i++) {
+    const j = i + 1
+    metal.quad(
+      at(i, -0.74, -2.64),
+      at(i, 32.31, -2.64),
+      at(j, 32.31, -2.64),
+      at(j, -0.74, -2.64),
+      0x424d57,
+      0.59,
+      0.43,
+    )
+    metal.quad(at(i, 0, -0.38), at(i, 4.26, -0.38), at(j, 4.26, -0.38), at(j, 0, -0.38), 0x758492)
+    metal.beam(at(i, 0.12, -0.24), at(i, 3.7, -0.24), 0.086, 0xb2b9bc)
+    if (i % 4 === 0) metal.beam(at(i, 24.8, -1.21), at(i, 32.3, -0.84), 0.265, 0x566373, 0.36)
+    metal.beam(at(i, 25.51, 0.22), at(j, 25.51, 0.22), 0.19, 0xb9c3c8, 0.235)
+  }
+  for (const i of [0, count]) {
+    metal.quad(
+      at(i, -0.27, -2.66),
+      at(i, 32.28, -2.66),
+      at(i, 32.28, -7.24),
+      at(i, -0.27, -7.24),
+      0x57636b,
+    )
+    metal.quad(at(i, 0, -0.36), at(i, 3.52, -0.36), at(i, 3.52, -2.65), at(i, 0, -2.65), 0x8b9698)
   }
   const world = (p: Point) => new T.Vector3(...p).applyEuler(group.rotation).toArray() as Point
   for (let i = 0; i <= count; i++) {
@@ -43,21 +111,24 @@ export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles)
         i % 4 === 0 ? 0xe1e4e0 : 0xaebfc2,
         0.172,
       )
-      if (i === count || i === 0) metal.quad(a, b, point(i, u, -1.17), point(i, t, -1.17), 0x84949d)
+      if (i === count || i === 0) {
+        metal.quad(a, b, at(i, b[1], -2.65), at(i, a[1], -2.65), 0x667882)
+        metal.beam(a, b, 0.275, 0xe2e5e1)
+      }
       if (i === count) continue
       const c = point(i + 1, u),
         d = point(i + 1, t)
-      const tone = i % 4 === 0 ? 0x748588 : 0x819095
-      skin.quad(a, b, c, d, tone, 0.69 + 0.3 * t, 0.69 + 0.3 * u, 1, 1, i, j)
+      const tone = i % 4 === 0 ? 0x929b9b : 0xadb6b8
+      skin.quad(a, b, c, d, tone, 0.78 + 0.19 * t, 0.78 + 0.19 * u, 1, 1, i, j)
       metal.beam(a, d, 0.07, j % 3 ? 0x8a989f : 0xc2cbce, j % 3 ? 0.04 : 0.103)
-      if (!j) metal.quad(a, d, point(i + 1, 0, -1.63), point(i, 0, -1.63), 0x394d56)
-      if (j === rows - 1) metal.quad(b, c, point(i + 1, 1, -1.48), point(i, 1, -1.48), 0xd8dfdc)
+      if (!j) metal.quad(a, d, point(i + 1, 0, -2.82), point(i, 0, -2.82), 0x394d56)
+      if (j === rows - 1) metal.quad(b, c, point(i + 1, 1, -2.82), point(i, 1, -2.82), 0xd8dfdc)
     }
     if (i === count) continue
     for (const [t, low, high] of [
-      [0.18, 4, 12],
-      [0.5, 12, 24],
-      [0.82, 24, 32],
+      [0.13, 3.4, 9.5],
+      [0.5, 9.5, 19.5],
+      [0.87, 19.5, 25.7],
     ]) {
       const a = world(point(i, t)),
         b = world(point(i + 1, t))
@@ -65,30 +136,45 @@ export function curvedScreen(group: T.Group, metal: Batch, obstacles: Obstacles)
       obstacles.add('bowed-wall', a, b, t === 0.5 ? 2.25 : 3.16, low, high)
     }
   }
+  const decal = arcPaint()
   const skinMaterial = new T.MeshPhongMaterial({
     vertexColors: true,
     side: T.DoubleSide,
-    shininess: 29,
-    specular: 0x9ba8ac,
+    shininess: 58,
+    specular: 0x798990,
   })
   // Sub-pixel louvres fade at distance instead of producing moiré.
   skinMaterial.onBeforeCompile = (s) => {
+    s.uniforms.decal = { value: decal }
     s.vertexShader =
       'varying vec2 screenGrid;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n screenGrid=uv;')
     s.fragmentShader =
-      'varying vec2 screenGrid;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
+      'varying vec2 screenGrid; uniform sampler2D decal;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
       #include <color_fragment>
       vec2 f=screenGrid*vec2(3.,12.);
       vec2 edge=abs(fract(f+.5)-.5);
       vec2 px=max(fwidth(f),vec2(.001));
       vec2 seam=(1.-smoothstep(vec2(0.),.1+px,edge))*(1.-smoothstep(vec2(.14),vec2(.7),px));
-      diffuseColor.rgb*=1.-dot(vec2(.16,.38),seam);
+      vec4 paint=texture2D(decal,vec2((30.-screenGrid.x)/26.,(screenGrid.y-6.6)/6.1));
+      diffuseColor.rgb=mix(diffuseColor.rgb,paint.rgb,paint.a*.94);
+      diffuseColor.rgb*=1.-dot(vec2(.21,.36),seam);
+      diffuseColor.rgb*=.78+.22*smoothstep(0.,2.,screenGrid.y);
+      diffuseColor.rgb*=1.-.46*smoothstep(13.5,16.2,screenGrid.y);
     `,
-      )
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `
+      #include <normal_fragment_maps>
+      vec3 reflected = normalize((vec4(reflect(-normalize(vViewPosition),normal),0.)*viewMatrix).xyz);
+      diffuseColor.rgb*=mix(vec3(.83,.78,.73),vec3(.7,.86,1.1),smoothstep(.04,.4,reflected.y));
+    `,
+        )
   }
   skin.add(group, skinMaterial, 'bowed-metal-screen')
   // Return around the projecting corner above the creek-side doors.

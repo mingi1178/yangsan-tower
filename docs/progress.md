@@ -156,3 +156,16 @@
 - [브라우저 광선 검사](verification/m4-glazing.json)에서 양옆 3,683개 표본과 남면 127개 표본이 설계와 일치했다. 두 장의 유리를 지나 강에 닿는 534개 표본 모두 물을 숨겼을 때 화면색이 바뀌었다. 서쪽 조명으로 향한 광선 15개 중 13개가 두 유리면을 지나 도달했고 2개는 불투명한 구조에 가렸다. 이 수치는 모델의 투시와 렌더링을 확인한 결과다. 제보한 사진 투영 오차를 독립적으로 측정한 값과 구분한다.
 - `node tests/orbit.mjs`는 198°에서 원형을, 245°에서 사각 굴뚝을 확인한다. 원형이 가려진 245° 원래 구도에서도 전경 사각 굴뚝의 중심축이 60 px 드래그 후 0.01 px 이내로 유지됐다.
 - 이어서 추가된 지상·공중 사진을 기준으로 탑신 창 위치, 목과 전망층, 상부 살대, 정문 높은 간판과 자원회수시설 남동측 외벽을 대조한다. 이후 남양산역, 동쪽 건물과 야간 원경을 다듬고 기기 검사를 다시 한다.
+
+### M4 · 지상 정면과 남동측, 입구 광장 보정
+
+[측면 전](verification/m4-base-oblique.webp) · [후](verification/m4-side-oblique.webp) · [외벽 근접](verification/m4-side-cladding.webp) · [항공](verification/m4-side-aerial.webp) · [원경 전](verification/m4-base-profile-b.webp) · [후 1](verification/m4-side-profile-a.webp) · [후 2](verification/m4-side-profile-b.webp) · [살대](verification/m4-side-under-disc.webp)
+
+- 사용자 측면과 지상 사진을 기준으로 탑신 창의 남동향 열을 약 137°로 조정했다. 12칸씩 두 줄이며 반대편은 대칭 추정이다. 전망층 유리를 위아래로 구분하고 하단 목, 원반의 동심 루버 7개와 방사형 보 16개, 안테나 트러스를 분리했다. `tests/facility.mjs`의 두 원경 구도에서만 가까운 아파트를 잘라 형태를 비교한다. 실제 앱은 앞 건물을 그대로 그린다.
+- 남동쪽 곡면 외벽은 높이 약 3.5~25.5 m로 낮추고 탑신 앞을 비웠다. 지붕 하부의 짙은 유리와 그늘, 은색 격자, 나무와 하천을 그린 벽면을 추가했다. 옛 사진에서 읽히는 글자와 색을 이용해 벽화를 새로 그렸다. 정문 방향 52.322°를 유지하고 정면 외곽 폭을 19.72 m, 안쪽 틈을 8.13 m로 조정했다. 금색 양산타워 글씨와 두 색 물결은 사진을 참고한 근사 형상이다. 수목은 21,271그루다.
+
+[정면](verification/m4-side-portal.webp) · [아래에서](verification/m4-side-low-portal.webp) · [해 질 무렵](verification/m4-dusk-low-portal.webp) · [저녁 측면](verification/m4-dusk-oblique.webp) · [입구 왼쪽 전](verification/m4-old-entry-corner.webp) · [후](verification/m4-clear-entry-corner.webp) · [검사 결과](verification/m4-entry-corner.json)
+
+- [OSM 471335245](https://www.openstreetmap.org/way/471335245)의 돌출부를 별개 유리 건물로 해석한 오류를 사용자 화면과 [양산시 광장 사진](https://www.yangsan.go.kr/yangsantower/contents.do?mid=0301000000)으로 확인했다. 현관 바로 왼쪽 X 26.41, Z 3.11 주변의 임의 상자와 지붕, 유리, 충돌체 및 식재 제한을 제거했다. 원본 지도는 보존했다. 측면의 실제 곡면 본관과 연결 통로 앞의 낮은 별동은 유지했다. 별동의 용도는 미확인이다.
+- `node tests/landmark.mjs`로 상자 영역 81곳을 검사했다. 이전에는 광선 81개와 충돌 검사 77개가 막혔고 수정 후 둘 다 0개였다. 측면 개방부 84곳에서 탑신이 보였고 원반 단면에서 빈틈 119곳과 금속 107곳, 경계 13개를 확인했다. 지리·장면 시험 17개와 시뮬레이션 시험 8개, 입구·보행·회전·유리·비행 검사를 통과했다.
+- 다음은 양산천의 붉은 자전거도로를 산책로와 분리하고 포장과 이동 경로를 검수하는 작업이다.

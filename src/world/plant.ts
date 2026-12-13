@@ -3,7 +3,7 @@ import { Batch, TAU, local, surface } from './batch'
 import { label, litSurface, polar } from './signs'
 import type { Building, Point, XZ } from '../model'
 import { plantUtilities } from './utilities'
-import { curvedScreen, riverMural } from './cladding'
+import { curvedScreen, plantRoof, verge, riverMural } from './cladding'
 import type { Obstacles } from './collision'
 
 /** The stack occupies the recessed corner of the recovery centre.
@@ -23,26 +23,14 @@ export function recoveryCentre(
   const ivory = 0xe0e4e5,
     silver = 0xc2cacd,
     rib = 0x8695a1,
-    steel = 0x516171,
-    glass = 0x486c78
+    steel = 0x516171
   const sign = litSurface(0.08)
-  const roof: XZ[] = [
-    [-11.51, 6.54],
-    [86.89, 5.66],
-    [86.26, -1.75],
-    [84.47, -50.21],
-    [29.14, -46.53],
-    [11.39, -38.61],
-    [-3.22, -32.77],
-    [-7.8, -26.9],
-    [-10.54, -17.81],
-    [-11.52, -10.03],
-  ]
+  const roof: XZ[] = plantRoof()
   const top = roof.map(([x, z]) => new T.Vector2(x, z))
   for (const [i, j, k] of T.ShapeUtils.triangulateShape(top, [])) {
     const point = (index: number, h: number): Point => [top[index].x, h, top[index].y]
     walls.tri(point(i, 33), point(k, 33), point(j, 33), 0xdfe1dd)
-    walls.tri(point(i, 32.31), point(j, 32.31), point(k, 32.31), 0x859098)
+    walls.tri(point(i, 32.31), point(j, 32.31), point(k, 32.31), 0x454b52)
   }
   for (const [i, [x, z]] of roof.entries()) {
     const [u, v] = roof[(i + 1) % roof.length]
@@ -62,28 +50,40 @@ export function recoveryCentre(
     bar(metal, len / 2, 32.74, len + 0.22, 1.07, 0.57, ivory)
     bar(metal, len / 2, 32.17, len, 0.17, 0.49, steel)
     bar(metal, len / 2, 33.31, len + 0.23, 0.13, 0.72, silver)
-    if (i === 0 || i === 1 || i === 9) continue
-    const curtain = i >= 3 && i < 9
-    const count = Math.ceil(len / (curtain ? 2.05 : 3.2)),
-      step = len / count
-    for (let n = 0; n < count; n++) {
-      const s = (n + 0.5) * step
-      bar(walls, s, 15.35, step + 0.03, 34, 0.43, curtain ? 0x566370 : ivory, -0.29)
-      if (curtain) {
-        bar(glazing, s, 15.4, step - 0.07, 22, 0.35, i === 3 ? 0x596d74 : 0x687982, 0.056)
-        bar(metal, s - step / 2, 16, 0.115, 32, 0.32, 0xa7b4b8, 0.3)
-        bar(metal, s - step / 2 + 0.37, 16, 0.09, 32, 0.43, 0x919fa8, 0.32)
-        if (n % 3 === 1) bar(metal, s, 8.23, step - 0.2, 1.02, 0.5, steel, 0.48)
-      } else if ((n + i) % 4 === 0) {
-        for (let j = 0; j < 6; j++) bar(metal, s, 5 + j * 4.13, step * 0.55, 0.82, 0.2, glass, 0.02)
-      }
-    }
-    for (let j = 1; j < 24; j++)
-      bar(metal, len / 2, j * 1.33, len, 0.046, 0.047, curtain ? rib : 0xb0b8bd, curtain ? 0.275 : 0)
+    for (let j = 0; j < len; j += 2.41) bar(metal, j, 32.77, 0.029, 0.94, 0.04, rib, 0.321)
+  }
+  // The process hall starts behind the shaft, leaving a full-height
+  // opening under the overhanging roof on the southeast side.
+  walls.box(10.86, 15.61, -9.82, 0.59, 33.38, 28.44, 0x7c8992)
+  for (let i = 0; i < 24; i++) metal.box(10.528, 1.34 * i, -9.82, 0.046, 0.034, 28.44, 0x5d6971)
+  for (let i = 0; i < 7; i++) metal.box(10.528, 15.48, -22.29 + 4.16 * i, 0.048, 33.45, 0.074, 0x53616f)
+  // The far bay carries a framed display and pale enamel panels.
+  walls.box(75.41, 15.4, -34.18, 18.42, 33.81, 20.79, ivory)
+  walls.box(75.41, 23.73, -44.62, 17.69, 15.81, 0.36, steel)
+  walls.box(75.41, 23.72, -44.86, 17.16, 15.26, 0.18, 0x769aaa)
+  walls.box(75.41, 18.38, -45, 17.1, 4.45, 0.21, 0xc5d5d2)
+  for (let k = 0; k < 3; k++) {
+    const x = 70.3 + 5.07 * k
+    metal.box(x, 12.01, -44.55, 4.67, 4.56, 0.21, 0x385565)
+    for (let j = -1; j <= 1; j++) metal.box(x + j * 1.53, 12.03, -44.68, 0.069, 4.61, 0.097, 0xd0dddf)
+    metal.box(x, 8.09 - k * 1.53, -44.65, 5.03, 1.44, 0.21, 0x6082ab)
+  }
+  label(group, [75.41, 18.13, -45.17], 15.8, 2.26, Math.PI, '양산시 자원회수시설', '', '', '#254159')
+  for (const [x, y, z] of [
+    [9.15, 15.77, -9.1],
+    [8.96, 15.77, 0.36],
+    [-10.85, 15.77, -10.76],
+  ]) {
+    walls.box(x, y, z, 0.87, 33.08, 0.87, 0xadb7bd)
+    metal.box(x, y, z - 0.45, 0.091, 32.92, 0.04, steel)
   }
   // Long wall with panelled stair cores, translucent curtain screen and a recessed lobby.
   walls.box(48, 15.55, -0.07, 76, 34, 10.7, 0xc6d1d7)
-  walls.box(37, 15.4, -15.9, 82, 34, 21.7, ivory)
+  walls.box(47.68, 15.4, -13.76, 73.65, 33.8, 17.63, ivory)
+  for (let x = 13; x < 67; x += 2) {
+    const z = verge(x) + 3.1
+    walls.box(x, 15.43, (z - 20.97) / 2, 2.07, 33.68, -20.97 - z, 0x435460)
+  }
   for (let j = 0; j < 25; j++) {
     const y = 1.29 * j + 0.42
     metal.box(48, y, 5.35, 76, 0.042, 0.12, rib)
@@ -104,15 +104,14 @@ export function recoveryCentre(
     metal.box(x, 2.68, 7.45, 5.3, 5.36, 0.27, 0x536568)
     for (let j = 0; j < 10; j++) metal.box(x, 0.65 + 0.44 * j, 7.62, 5.18, 0.13, 0.16, 0x79878e)
   }
-  // North-west recess, seen across Dabangcheon. The visitor portal is on the
-  // adjacent, north-east end facing the short approach way 471335246.
+  // Leave the river side of the stack visible under the same eaves.
   for (const side of [-1, 1]) {
-    walls.box(side * 8.06, 15.62, 4.44, 4.48, 34, 2.68, ivory)
-    for (let j = 0; j < 21; j++) metal.box(side * 8.06, 1.47 * j, 5.84, 4.48, 0.048, 0.05, silver)
-    metal.box(side * 5.84, 16.94, 5.34, 0.18, 30, 0.71, steel)
+    walls.box(side * 9.45, 15.54, 5.06, 1.42, 33.56, 4.88, ivory)
+    for (let j = 0; j < 21; j++) metal.box(side * 9.45, 1.47 * j, 7.53, 1.42, 0.048, 0.06, silver)
+    metal.box(side * 8.74, 16.14, 6.91, 0.076, 32.12, 1.26, steel)
   }
-  walls.box(0, 31.01, 5.7, 20.46, 3.04, 0.64, ivory)
-  walls.box(0, 1.36, 5.77, 12, 2.91, 0.39, 0xb7b9bc)
+  walls.box(0, 1.22, 5.66, 17.6, 2.54, 1.05, 0xb7b9bc)
+  walls.box(0, 31.64, 6.94, 17.6, 1.42, 0.85, 0x53606b)
   const entry = new T.Group()
   entry.name = 'tower-entry-ne'
   entry.rotation.y = -Math.PI / 2
@@ -122,8 +121,9 @@ export function recoveryCentre(
   curvedScreen(group, metal, obstacles)
   // Sheet seams and roof monitors.
   for (let i = -6; i < 85; i += 1.53) {
-    const z = i < 29 ? -28.16 - (i + 6) * 0.5 : -45.8
-    if (Math.abs(i) > 6.1) metal.box(i, 33.024, (z + 5.42) / 2, 0.043, 0.051, 5.42 - z, 0xbec5c9)
+    const z = verge(i) + 0.34
+    const high = Math.abs(i) > 6.1 ? 5.42 : -Math.sqrt(Math.max(0, 6.47 ** 2 - i * i))
+    metal.box(i, 33.024, (z + high) / 2, 0.033, 0.047, high - z, 0xbec5c9)
   }
   for (let j = 0; j < 8; j++) {
     const x = 23.68 + j * 5.61
@@ -140,10 +140,10 @@ export function recoveryCentre(
   // South-west white gable and lower service annex.
   const angle = -1.611
   const p = (u: number, y: number, v: number) => local(85.38, y, -22.04, angle, u, v)
-  walls.box(...p(0, 16, 0), 55, 33.24, 0.64, ivory, angle)
+  walls.box(...p(-2.27, 16, 0), 50.44, 33.24, 0.64, ivory, angle)
   for (let i = 0; i < 23; i++) {
     const y = 0.69 + 1.4 * i
-    metal.box(...p(0, y, 0.34), 54.77, 0.043, 0.05, 0xa8bac4, angle)
+    metal.box(...p(-2.27, y, 0.34), 50.28, 0.043, 0.05, 0xa8bac4, angle)
     if (i % 3 === 0)
       for (let j = 0; j < 4; j++)
         metal.box(...p(((i * 7 + j * 11) % 44) - 21, y + 0.68, 0.35), 4.3, 1.29, 0.084, 0xb0c2d2, angle)
@@ -152,11 +152,6 @@ export function recoveryCentre(
   walls.box(93.41, 7.47, -21.5, 19.4, 16.12, 40, ivory)
   for (let i = 0; i < 14; i++) metal.box(103.15, 1 + i, -21.5, 0.21, 0.111, 40, rib)
   for (let i = 0; i < 5; i++) walls.box(92.6, 16, -6 - i * 7, 12, 0.96, 2.65, 0xb8c3c0)
-  for (let i = 0; i < 6; i++) metal.box(-24.135, 6, -22.5 + 1.6 * i, 0.14, 9.68, 0.12, ivory)
-  for (let i = 0; i < 5; i++) metal.box(-24.12, 1.3 + i * 2.32, -18.5, 0.14, 0.127, 8.31, ivory)
-  metal.box(-19, 11.17, -18.6, 10.1, 0.47, 10.86, ivory)
-  walls.box(-19, 5.5, -18.6, 9.8, 11.19, 10.48, silver)
-  glazing.box(-24, 6, -18.5, 0.2, 9.5, 8, glass)
   // Framed loading doors, pipes and the sheet-metal returns of the annex.
   for (let i = 0; i < 6; i++) {
     const z = -5.31 - i * 6.3
@@ -191,30 +186,72 @@ function entrance(entry: T.Group, sign: T.Material) {
   const pale = 0xe3e1dd,
     edge = 0xb9bec3,
     bronze = 0x9d6e4b
+  const casing = 9.86,
+    reveal = 4.065,
+    lintel = 26.43
   for (const s of [-1, 1]) {
-    tile.box(s * 5.55, 18.784, 8.73, 5.38, 28.177, 5.66, 0xd8dfe3)
-    tile.box(s * 6.27, 2.153, 8.73, 3.94, 5.156, 5.66, 0xdcdfe0)
+    const pier = (casing + reveal) / 2
+    tile.box(s * pier, 16.17, 8.73, casing - reveal, 33.23, 5.66, 0xd8dfe3)
     for (let j = 0; j < 48; j++) {
       const y = 0.68 * j + 0.31
-      trim.box(s * (y > 4.72 ? 5.55 : 6.27), y, 11.575, y > 4.72 ? 5.37 : 3.94, 0.014, 0.018, 0x919999)
-      trim.box(s * (j % 4 > 1 ? 5.81 : 5.26), y + 0.34, 11.568, 0.011, 0.669, 0.013, 0xbec4c6)
+      trim.box(s * pier, y, 11.575, casing - reveal - 0.02, 0.014, 0.018, 0x919999)
+      for (const x of [pier - 1.28, pier + 1.18])
+        trim.box(s * x, y + 0.34, 11.569, 0.012, 0.669, 0.019, 0xb0b7bb)
     }
-    trim.box(s * 2.913, 16.9, 8.44, 0.104, 21.42, 6.35, 0x919796)
-    trim.box(s * 2.855, 16.85, 11.566, 0.071, 21.26, 0.11, 0xe9eceb)
-    trim.box(s * 8.19, 16.47, 11.63, 0.152, 32.8, 0.15, edge)
+    trim.box(s * (reveal + 0.03), 16.44, 8.68, 0.104, 20.27, 5.84, 0x919796)
+    trim.box(s * reveal, 16.44, 11.566, 0.071, 20.27, 0.11, 0xe9eceb)
+    trim.box(s * (casing - 0.08), 16.47, 11.63, 0.152, 32.8, 0.15, edge)
   }
-  tile.box(0, 30.02, 10.44, 16.49, 5.25, 2.26, pale)
-  trim.box(0, 32.62, 11.28, 16.86, 0.38, 1.5, 0xc0cad3)
-  for (let k = 0; k < 4; k++) trim.box(0, 27.7 + k * 1.38, 11.603, 16.32, 0.036, 0.04, edge)
-  label(entry, [0, 30.51, 11.68], 11.12, 2.09, 0, '양 산 타 워', '', '', '#795b32', 0.19)
-  for (let i = 0; i < 24; i++) {
-    const arc = (k: number): Point => [
-      k * 0.467 - 5.6,
-      29.08 - 0.32 * Math.sin((k / 24) * TAU + 0.23),
-      11.75,
-    ]
-    crest.beam(arc(i), arc(i + 1), 0.123, i < 5 || i > 19 ? 0xda8032 : 0x274e87, 0.235, true)
+  tile.box(0, (32.42 + lintel) / 2, 10.39, 2 * reveal, 32.42 - lintel, 2.36, pale)
+  tile.box(0, 32.63, 11.26, 2 * casing + 0.33, 1.61, 1.49, 0xc0cad3)
+  trim.box(0, 31.81, 11.966, 2 * casing + 0.35, 0.097, 0.184, 0x434f59)
+  trim.box(0, lintel + 0.097, 11.62, 2 * reveal, 0.19, 0.14, 0x595f67)
+  for (let k = 0; k < 13; k++) trim.box((k - 6) * 1.53, 32.56, 12.028, 0.034, 1.44, 0.063, 0x8b969b)
+  for (let k = 0; k < 8; k++) trim.box(0, 26.83 + k * 0.68, 11.587, 2 * reveal, 0.018, 0.038, 0xa9afb1)
+  // Reuse the raised letters over the stair. A separate metal backing
+  // sets them in relief on the high portal, even under diffuse daylight.
+  const lower = raisedTitle(entry, sign)
+  const upper = lower.clone()
+  entry.add(upper)
+  upper.name = 'upper-portal-letters'
+  upper.scale.set(2.91, 2.29, 1.4)
+  upper.position.set(-5.08, 29.49 - 5.746 * upper.scale.y, 11.878 - 15.382 * upper.scale.z)
+  const returns = new T.Mesh(upper.geometry, new T.MeshLambertMaterial({ color: 0x343538 }))
+  returns.scale.set(3.002, 2.41, 1.51)
+  returns.position.set(-5.194, 29.39 - 5.746 * returns.scale.y, 11.738 - 15.382 * returns.scale.z)
+  returns.name = 'portal-letter-returns'
+  returns.castShadow = true
+  entry.add(returns)
+  // Two independently swept ribbons cross above the recessed central bay.
+  for (const orange of [false, true]) {
+    const point = (i: number, s: number): Point => {
+      const u = i / 56
+      const t = orange ? 0.101 + 0.899 * u : 0.922 * u
+      const centre = 27.2 - 0.512 * Math.sin(t * 6.77 + 0.119) + (orange ? 0.118 : -0.144)
+      const thickness =
+        (0.34 + 0.144 * Math.cos(t * TAU)) * (orange ? 0.38 + 0.62 * u : 0.92 - 0.22 * u)
+      return [t * 16.24 - 8.12 - 0.1 * s, centre + thickness * s, orange ? 11.964 : 11.785]
+    }
+    for (let i = 0; i < 56; i++) {
+      crest.quad(
+        point(i, -1),
+        point(i, 1),
+        point(i + 1, 1),
+        point(i + 1, -1),
+        orange ? 0xe88d37 : 0x283b82,
+        0.67,
+        1,
+      )
+      const a = point(i, -1),
+        b = point(i + 1, -1)
+      trim.quad(a, b, [b[0], b[1], 11.56], [a[0], a[1], 11.56], 0x424550)
+    }
   }
+  const brand = label(entry, [0.24, 32.67, 12.209], 5.37, 1.25, 0, 'Yangsan', '', '', '#244780', 0.31)
+  brand.rotation.z = 0.065
+  label(entry, [0.92, 33.32, 12.211], 2.63, 0.64, 0, 'Active', '', '', '#886c3e', 0.26)
+  crest.beam([-2.87, 31.82, 12.206], [-2.37, 33.11, 12.206], 0.13, 0x38558c, 0.265, true)
+  crest.beam([-2.36, 32.67, 12.227], [-3.04, 33.37, 12.227], 0.15, 0xb7504c, 0.431, true)
   // Recessed doors and a tapered bronze canopy, measured in perspective
   // against the stair width. Front edge and lower fascia are separate.
   const soffit = new Batch(),
@@ -318,7 +355,6 @@ function entrance(entry: T.Group, sign: T.Material) {
   for (let i = 0; i < 6; i++) strips.cylinder((i - 2.5) * 1.85, 4.714, 13.4, 0.094, 0.067, 0xfff1bf, 8)
   strips.beam([-4.55, 4.81, 15.346], [-4.96, 6.19, 15.346], 0.044, 0xfff8dc, 0.143, true)
   strips.beam([-4.55, 4.76, 15.32], [-4.53, 4.76, 11.17], 0.09, 0xfffaed, 0.061, true)
-  raisedTitle(entry, sign)
   const title = label(
     entry,
     [3.055, 5.267, 15.36],
@@ -412,5 +448,5 @@ function raisedTitle(parent: T.Group, lit: T.Material) {
   bar(3.129, 5.537, 0.079, 0.157)
   bar(3.543, 5.831, 0.074, 0.578)
   bar(3.438, 5.556, 0.142, 0.063)
-  b.add(parent, lit, '양산타워')
+  return b.add(parent, lit, '양산타워')
 }

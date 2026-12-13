@@ -302,6 +302,35 @@ def landscape(d, t, roads, buildings, dest):
                 and not corridor[cz, cx]
             ):
                 trees.append((cx, cz))
+    # The south-east forecourt is a garden between the process hall, the
+    # glazed link and the sweeping road. Keep a clear strip at each wall.
+    a = 2.48399317
+    along = np.cos(a) * x + np.sin(a) * z
+    across = -np.sin(a) * x + np.cos(a) * z
+    court_green = (
+        (along > -43)
+        & (along < 50)
+        & (across < -14)
+        & (across > -118)
+        & (across > -np.minimum(118, 104 + 1.37 * along))
+        & (bdist > 1.45)
+        & (near > 1.24)
+        & (clear_walk > 1.42)
+    )
+    color[court_green] = grass[court_green] * [0.85, 0.9, 0.74]
+    growth[court_green] = 0.97
+    beds = court_green & (near > 3.42) & (bdist > 3.42)
+    garden = np.random.default_rng(471335245)
+    for v in np.arange(-111, -12, 4.56):
+        for u in np.arange(-41, 47, 4.32):
+            cx = round(
+                1000 + np.cos(a) * u - np.sin(a) * v + garden.uniform(-1.88, 1.88)
+            )
+            cz = round(
+                1000 + np.sin(a) * u + np.cos(a) * v + garden.uniform(-1.88, 1.88)
+            )
+            if beds[cz, cx] and garden.random() < 0.92:
+                trees.append([cx, cz])
     if trees:
         points = np.vstack([trees, points])
     # Keep closely spaced canopy groups but do not put trunks through one another.
@@ -325,6 +354,15 @@ def landscape(d, t, roads, buildings, dest):
     buffer |= (ex > 161) & (ex < 319) & (ez > 180) & (ez < 343) & (ez < ex + 61)
     kind[buffer] = 1
     sizes[buffer] *= 1.23
+    # Trees at the edges of the entry approach frame the sign. Keep a
+    # lower understorey beside the paved walk and the sightline to the door.
+    u, v = across[cz, cx], -along[cz, cx]
+    garden_trees = court_green[cz, cx]
+    sizes[garden_trees] *= 1.29
+    kind[garden_trees] = garden.choice([0, 1], garden_trees.sum(), p=[0.67, 0.33])
+    trimmed = (v > 73) & (v < 115) & (abs(u) < 5.15)
+    sizes[trimmed] *= 0.48
+    sizes[(v > 79) & (v < 90) & (u > 7) & (u < 15)] *= 1.38
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)
@@ -345,6 +383,7 @@ def landscape(d, t, roads, buildings, dest):
     meadow &= ((land < 5) | (land == 8)) & (plaza == 0) & (shore > 0.55)
     meadow[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
     meadow[fan | basin | (court > 0)] = False
+    meadow |= beds
     meadow = nd.minimum_filter(meadow, size=3)
     fields = np.stack([cover, smooth(0, 30, -shore), meadow], axis=2)
     Image.fromarray(np.uint8(fields[::2, ::2] * 255)).save(
