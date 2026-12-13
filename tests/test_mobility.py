@@ -460,3 +460,28 @@ def test_city_bus_stops():
         (4629, 4544),
         (4737, 4630),
     }
+
+
+def test_bus_service_sources():
+    from itertools import pairwise
+
+    from pipeline.buses import services
+    from pipeline.stops import BIS
+
+    roads = {r["id"]: r for r in city["roads"]}
+    assert routes["buses"] == services(paths, roads, routes["entries"])
+    links = {(a, b): lines for a, b, lines in BIS["links"]}
+    visited = set()
+    for bus in routes["buses"]:
+        line, path = bus["line"], bus["path"]
+        assert all(paths[p]["mode"] == "car" for p in path)
+        assert all(b in paths[a]["next"] for a, b in pairwise(path))
+        assert all(not p.startswith(("toll-", "join-", "exit-")) for p in path)
+        codes = [c["id"] for c in bus["calls"]]
+        visited.update(codes)
+        for a, b in pairwise(codes):
+            assert line in links[a, b]
+        for c in codes:
+            assert line in BIS["stops"][str(c)]["lines"]
+    assert {4544, 4737, 3393, 3396} <= visited
+    assert len(visited) == 29

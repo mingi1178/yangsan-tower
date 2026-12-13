@@ -24,7 +24,7 @@ try {
     tollIn: ['toll-in', 57],
     tollTruck: ['toll-out', 118, 0.25, 2],
     quarter: ['exit-w', 264, -0.88],
-    bus: ['ne1', 581, 0.85, 3],
+    bus: ['rivera', 1196, 0.85, 3],
     ramp: ['exit-w', 582],
     below: ['exit-w', 636],
     bridgecar: ['ne1', 691],

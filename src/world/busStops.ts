@@ -178,13 +178,19 @@ function shelter(k: Kit, glass: Batch, f: Wall, y: number, stop: BusPlatform, ar
       k.detail.beam(roof(x, a, -0.015), roof(x, b, -0.015), 0.049, 0x6b7778)
     }
   }
+  // Short cheek walls preserve the kerbside passage at the terminal.
+  // Keep the shelter centre on the surveyed node and the roof full size.
+  const edge = stop.id === 3393 ? 0.316 : 0.864
+  const centre = (edge - 0.859) / 2
+  const width = edge + 0.859
   for (const a of [0.086, w - 0.086]) {
-    for (const v of [-0.859, 0.864]) k.bar(f, a, y + 1.167, v, 0.114, 3.057, 0.116, dark)
-    for (const h of [0.154, 0.504, 2.244, 2.603]) k.bar(f, a, y + h, 0, 0.113, 0.071, 1.752, rim)
+    for (const v of [-0.859, edge]) k.bar(f, a, y + 1.167, v, 0.114, 3.057, 0.116, dark)
+    for (const h of [0.154, 0.504, 2.244, 2.603])
+      k.bar(f, a, y + h, centre, 0.113, 0.071, width + 0.029, rim)
     const q = (h: number, v: number) => f.at(a, y + h, v)
-    glass.quad(q(0.184, -0.852), q(2.597, -0.852), q(2.597, 0.844), q(0.184, 0.844), pane)
-    k.bar(f, a, y + 1.274, 0, 0.041, 0.063, 1.7, 0xcedacc)
-    k.obstacles.add('shelter', q(0, -0.866), q(0, 0.881), 0.201, -0.435, 2.754)
+    glass.quad(q(0.184, -0.852), q(2.597, -0.852), q(2.597, edge - 0.02), q(0.184, edge - 0.02), pane)
+    k.bar(f, a, y + 1.274, centre, 0.041, 0.063, width - 0.023, 0xcedacc)
+    k.obstacles.add('shelter', q(0, -0.866), q(0, edge + 0.017), 0.201, -0.435, 2.754)
   }
   k.bar(f, mid, y + 2.627, 0.978, w + 0.164, 0.228, 0.246, dark)
   k.bar(f, mid, y + 2.614, -0.964, w + 0.164, 0.243, 0.206, dark)

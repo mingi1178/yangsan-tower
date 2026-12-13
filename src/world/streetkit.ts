@@ -245,15 +245,19 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
     const shopping = gate.zone.startsWith('geumo-')
-    const u = local
-      ? 4.65
-      : gate.zone === 'yangju-station'
-        ? 2.37
-        : shopping
-          ? 2.38
-          : commercial
-            ? 6.086
-            : centre + span / 2 + 0.65
+    // The eastbound terminal bay is still tapering at the stop line.
+    const u =
+      gate.id === 'terminal-sapa'
+        ? 10.774
+        : local
+          ? 4.65
+          : gate.zone === 'yangju-station'
+            ? 2.37
+            : shopping
+              ? 2.38
+              : commercial
+                ? 6.086
+                : centre + span / 2 + 0.65
     const stand = commercial || shopping || sap || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)

@@ -191,7 +191,7 @@ export function parkingFleet(
     const kind = i % types.length
     const count = capacities[kind]
     const g = near ? build(kind, true) : kind === 2 ? distantTruck() : distant(kind === 1)
-    g.setAttribute('stop', new T.InstancedBufferAttribute(new Float32Array(count).fill(-1), 1))
+    g.setAttribute('stop', new T.InstancedBufferAttribute(new Float32Array(count * 3).fill(-1), 3))
     g.setAttribute('spin', new T.InstancedBufferAttribute(new Float32Array(count), 1))
     const mesh = new T.InstancedMesh(g, paint, count)
     mesh.castShadow = near

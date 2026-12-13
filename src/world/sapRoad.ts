@@ -9,7 +9,8 @@ const white = 0xf2f0df,
   amber = 0xe6b744,
   steel = 0xb9c1be,
   blue = 0x488fbd
-const width = (s: number) => lerp(5.15, site.width / 2, clamp(s / 44, 0, 1))
+// Finish flaring the road before the bay begins at station 30.6.
+const width = (s: number) => lerp(5.15, site.width / 2, clamp(s / 27.6, 0, 1))
 const bay = (s: number, side: number) => {
   const stop = site.stops.find(([, , sign]) => side === sign)!
   return clamp((18 - Math.abs(s - stop[1])) / 7.75, 0, 1) * site.bayWidth

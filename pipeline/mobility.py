@@ -5,7 +5,7 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 import numpy as np
 import shapely as sh
 
-from . import fountain, resident, tower_site
+from . import buses, fountain, resident, tower_site
 from .profiles import (
     BIKE_ROUTES,
     EAST,
@@ -213,7 +213,9 @@ def build_network(d, rows, rail):
         "bank-school", cut(after, fork - 19, fork + 19), RIVER, 11, ["bank-n"], "강변로"
     )
     add("bank-n", downstream, RIVER, 12.2, [], "강변로")
-    entry("bank-in", 7.5)
+    # Illustrative arrivals stay below the combined service rate of
+    # the two successive river merges with 9.74 m buses dwelling.
+    entry("bank-in", 11)
     toward_bank = cut(route((GEUMO,), 4.72), b=chain(point(GEUMO)[:, [0, 2]])[-1] - 16)
     from_bank = cut(route((-GEUMO,), 4.72), a=16)
 
@@ -242,7 +244,7 @@ def build_network(d, rows, rail):
         [],
         "금오13길",
     )
-    entry("geumo-n", 8.4)
+    entry("geumo-n", 13.2)
 
     # Keep through traffic in the inner lane beside deliveries. Both
     # directions are offset from the same resampled axis.
@@ -264,7 +266,7 @@ def build_network(d, rows, rail):
         ["bank-n"],
         "양주로 서행",
     )
-    entry("yangju-w", 9.5)
+    entry("yangju-w", 15.8)
 
     # The Y junction has two through movements and a right turn in each
     # direction. No U-turn or shortcut between unconnected ways is inferred.
@@ -609,4 +611,5 @@ def build_network(d, rows, rail):
         "junctions": junctions,
         "signals": signals,
         "entries": entries,
+        "buses": buses.services(lanes, roads, entries),
     }

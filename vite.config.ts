@@ -6,7 +6,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 690,
     rolldownOptions: {
       output: {
-        codeSplitting: { groups: [{ name: 'three', test: /node_modules\/three\// }] },
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules\/three\// },
+            { name: 'plans', test: /\/data\/overrides\// },
+          ],
+        },
       },
     },
   },

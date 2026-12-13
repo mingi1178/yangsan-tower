@@ -95,7 +95,20 @@ export interface Movement {
   group: string
   conflicts: string[]
 }
+export interface BusCall {
+  id: number
+  name: string
+  sM: number
+  shift: number
+  bay: number
+}
+export interface BusService {
+  line: string
+  path: string[]
+  calls: BusCall[]
+}
 export interface Network {
+  buses?: BusService[]
   paths: Route[]
   junctions: { id: string; kind: 'merge' | 'signal'; movements: Movement[] }[]
   signals: { id: string; phases: { seconds: number; allow: string[] }[] }[]

@@ -4,7 +4,10 @@ import { litSurface } from './signs'
 import { Batch, ink, surface, TAU } from './batch'
 import { axle, wheel, wheelbase, crank, bikeFrame, helmet, distantBike } from './bicycles'
 import { people } from '../sim/walkers'
-import type { Network, Point } from '../model'
+import { Path, STEP } from '../sim/path'
+import { boarding } from '../sim/bus'
+import type { Traffic } from '../sim/traffic'
+import type { Network, Point, Street } from '../model'
 
 const white = 0xffffff
 const tops = [0xefdcbf, 0xa54a32, 0x315479, 0xefe8df, 0x537967, 0x44434d, 0x86a2a9, 0xc4953f, 0x9b8195]
@@ -151,8 +154,24 @@ export function pedestrians(
   network: Network,
   low: boolean,
   lit: ReturnType<typeof cycleSurface>,
+  traffic: Traffic,
+  roads: Street[],
 ) {
+  const platforms = roads.flatMap((rd) =>
+    (rd.platforms ?? []).flatMap((p) => {
+      const queue = traffic.queues.get(p.id)
+      if (!queue) return []
+      const path = new Path(rd.points)
+      const [x, y, z] = path.at(p.sM)
+      const [ax, slope, az] = path.tangent(p.sM, 1.25)
+      const lip = rd.width * 0.5 + p.bay
+      const a = ax * p.side,
+        b = az * p.side
+      return [{ queue, x: x - b * lip, y, z: z + a * lip, a, b, slope: slope * p.side }]
+    }),
+  )
   const all = people(network)
+  const capacity = all.length + platforms.length * 2
   const walkers = all.filter((w) => !w.way.cycling)
   const riders = all.filter((w) => w.way.cycling)
   const byId = new Map(all.map((w) => [w.id, w]))
@@ -167,7 +186,7 @@ export function pedestrians(
     n: number,
     name: string,
     mat: T.Material = material,
-    count = all.length,
+    count = capacity,
   ) {
     const mesh = new T.InstancedMesh(geometry, mat, Math.max(1, count * n))
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -245,7 +264,7 @@ export function pedestrians(
     1,
     'footfall',
     shade,
-    all.length + riders.length,
+    capacity + riders.length,
   )
   const m = new T.Matrix4()
   let dx = 1,
@@ -372,6 +391,51 @@ export function pedestrians(
     }
   }
   const scale = new T.Vector3()
+  // Evaluate each foot separately while the other foot is still on the
+  // pavement. Keep the body movement continuous across the step.
+  const step = (v: number) => 0.239 * Math.min(1, Math.max(0, (0.05 - v) / 0.43))
+  function pedestrian(
+    top: number,
+    trouser: number,
+    coat: number,
+    turn: number,
+    stride: number,
+    edge = 1,
+    across = 0,
+    size = 1,
+  ) {
+    const hip = 0.858 - 0.023 * Math.cos(turn * TAU * 2)
+    const drop = hip - 0.874,
+      lean = stride * 0.013 * Math.sin(TAU * turn)
+    part(bodies, top, 0, drop, lean)
+    part(heads[coat], white, 0, drop, lean)
+    part(shadows, white, 0, 0.027)
+    for (const side of [-1, 1]) {
+      const phase = (turn + (side === 1 ? 0.5 : 0)) % 1
+      // Linear progress on the planted foot cancels forward translation.
+      // Solve a two-link leg in the sagittal plane to the swinging ankle.
+      const air = Math.max(0, (phase - 0.51) / 0.49)
+      const reach = stride * 0.331 * (air === 0 ? 1 - (2 * phase) / 0.51 : -Math.cos(Math.PI * air))
+      const lift = across ? (step(edge + across * reach * size) - step(edge)) / size : 0
+      const heel = 0.089 + stride * 0.129 * Math.sin(Math.PI * air) + lift
+      const hipToFoot = Math.hypot(reach, hip - heel)
+      const bend = Math.sqrt(Math.max(0.0001, 0.43 ** 2 - (hipToFoot * 0.5) ** 2)) / hipToFoot
+      const kneeX = reach * 0.5 + (hip - heel) * bend,
+        kneeY = (hip + heel) * 0.5 + reach * bend
+      link(trouser, 0.093 * side, 0.093, 0, hip, kneeX, kneeY)
+      link(trouser, 0.093 * side, 0.074, kneeX, kneeY, reach, heel)
+      part(shoes, coat % 2 ? 0xedebe2 : 0x303437, reach, heel - 0.089, 0.093 * side)
+      const elbow = -reach * 0.424,
+        sh = 1.343 + drop
+      const eh = sh + Math.sqrt(0.299 ** 2 - elbow ** 2) * -1
+      const wrist = elbow * 2 + 0.104,
+        hand = eh - Math.sqrt(Math.max(0.002, 0.27 ** 2 - (wrist - elbow) ** 2))
+      const k = 0.212 * side + lean
+      link(top, k, 0.074, 0, sh, elbow, eh)
+      link(coat === 1 ? skin[coat] : top, k, 0.057, elbow, eh, wrist, hand)
+      link(skin[coat], k, 0.041, wrist, hand, wrist + 0.021, hand - 0.097)
+    }
+  }
   function update(time: number, c: T.Camera, focus: T.Vector3, span: number) {
     const field = c instanceof T.PerspectiveCamera,
       eye = field ? c.position : focus
@@ -409,37 +473,35 @@ export function pedestrians(
         part(far, top)
         continue
       }
-      const turn = (w.phase + d / (1.298 * w.scale)) % 1
-      const hip = 0.858 - 0.023 * Math.cos(turn * TAU * 2)
-      const drop = hip - 0.874,
-        lean = 0.013 * Math.sin(TAU * turn)
-      part(bodies, top, 0, drop, lean)
-      part(heads[w.coat], white, 0, drop, lean)
-      part(shadows, white, 0, 0.027)
-      for (const side of [-1, 1]) {
-        const phase = (turn + (side === 1 ? 0.5 : 0)) % 1
-        // Linear progress on the planted foot cancels forward translation.
-        // Solve a two-link leg in the sagittal plane to the swinging ankle.
-        const air = Math.max(0, (phase - 0.51) / 0.49)
-        const reach = 0.331 * (air === 0 ? 1 - (2 * phase) / 0.51 : -Math.cos(Math.PI * air))
-        const heel = 0.089 + 0.129 * Math.sin(Math.PI * air)
-        const hipToFoot = Math.hypot(reach, hip - heel)
-        const bend = Math.sqrt(Math.max(0.0001, 0.43 ** 2 - (hipToFoot * 0.5) ** 2)) / hipToFoot
-        const kneeX = reach * 0.5 + (hip - heel) * bend,
-          kneeY = (hip + heel) * 0.5 + reach * bend
-        link(trouser, 0.093 * side, 0.093, 0, hip, kneeX, kneeY)
-        link(trouser, 0.093 * side, 0.074, kneeX, kneeY, reach, heel)
-        part(shoes, w.coat % 2 ? 0xedebe2 : 0x303437, reach, heel - 0.089, 0.093 * side)
-        const elbow = -reach * 0.424,
-          sh = 1.343 + drop
-        const eh = sh + Math.sqrt(0.299 ** 2 - elbow ** 2) * -1
-        const wrist = elbow * 2 + 0.104,
-          hand = eh - Math.sqrt(Math.max(0.002, 0.27 ** 2 - (wrist - elbow) ** 2))
-        const k = 0.212 * side + lean
-        link(top, k, 0.074, 0, sh, elbow, eh)
-        link(w.coat === 1 ? skin[w.coat] : top, k, 0.057, elbow, eh, wrist, hand)
-        link(skin[w.coat], k, 0.041, wrist, hand, wrist + 0.021, hand - 0.097)
-      }
+      pedestrian(top, trouser, w.coat, (w.phase + d / (1.298 * w.scale)) % 1, 1)
+    }
+    riding = false
+    const lag = STEP - (time - traffic.time)
+    for (const p of platforms) {
+      const dist = (eye.x - p.x) ** 2 + (eye.z - p.z) ** 2 + (eye.y - p.y) ** 2
+      if (dist > (field ? 240 * 240 : (span + 50) ** 2)) continue
+      boarding(p.queue, Math.max(0, Math.min(STEP, lag)), (seed, u, v, bearing, d, stride) => {
+        x = p.x + p.a * u - p.b * v
+        z = p.z + p.b * u + p.a * v
+        y = p.y + p.slope * u + 0.235 + step(v)
+        const scale = 0.912 + (seed % 12) * 0.009
+        dx = scale * (p.a * Math.cos(bearing) - p.b * Math.sin(bearing))
+        dz = scale * (p.b * Math.cos(bearing) + p.a * Math.sin(bearing))
+        const coat = seed % 5,
+          top = tops[seed % tops.length]
+        if (dist > (low ? 65 : 115) ** 2 || (!field && span > 316)) part(far, top)
+        else
+          pedestrian(
+            top,
+            pants[coat],
+            coat,
+            (d / (1.298 * scale)) % 1,
+            stride,
+            v,
+            Math.sin(bearing),
+            scale,
+          )
+      })
     }
     for (const p of parts) {
       p.visible = p.count > 0

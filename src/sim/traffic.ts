@@ -1,4 +1,5 @@
-import type { Network, Movement, Point, Route } from '../model'
+import { BusTrip, Queue } from './bus'
+import type { BusService, Network, Movement, Point, Route } from '../model'
 import { Plaza, channel } from './toll'
 import { Path, STEP, type Follow } from './path'
 
@@ -34,6 +35,7 @@ export class Lane extends Path {
 }
 export type Passage = { gate: Gate; line: number; exit: number }
 export class Vehicle {
+  bus?: BusTrip
   previous = 0
   d = 0
   speed = 0
@@ -44,6 +46,7 @@ export class Vehicle {
   turns: Passage[] = []
   index = 0
   nextGate = 0
+  yielding?: Passage
   held?: Passage
   leader?: Vehicle
   total = 0
@@ -55,7 +58,9 @@ export class Vehicle {
     public paint: number,
     public factor: number,
     rand: () => number,
+    service?: BusService,
   ) {
+    if (service) this.bus = new BusTrip(service, serial)
     this.model = vehicles[kind]
     let lane: Lane | undefined = first
     while (lane) {
@@ -67,6 +72,12 @@ export class Vehicle {
       }
       this.total += lane.length
       if (this.itinerary.length > 25) throw new Error('경로 순환')
+      if (service) {
+        const desired = service.path[this.itinerary.length]
+        lane = lane.next.find((v) => v.id === desired)
+        if (desired && !lane) throw new Error('버스 노선의 연결이 끊겼습니다.')
+        continue
+      }
       const keep: number = lane.id.startsWith('toll-') ? 0.5 : lane.id === 'west-in' ? 0.67 : 0.6
       lane = lane.next[lane.next.length === 2 && rand() > keep ? 1 : 0]
     }
@@ -100,6 +111,12 @@ export class Vehicle {
     const i = this.segment(d)
     const lane = this.itinerary[i]
     const point = lane.at(d - this.starts[i])
+    const lateral = this.bus?.shift(d)
+    if (lateral) {
+      const [x, , z] = lane.tangent(d - this.starts[i], 3.56)
+      point[0] -= lateral * z
+      point[2] += lateral * x
+    }
     return lane.plaza
       ? lane.plaza.place(point, channel(lane.id === 'toll-in', this.serial, this.kind))
       : point
@@ -145,9 +162,17 @@ const newAudit = () => ({
   perZone: {} as Record<string, number>,
 })
 export class Traffic {
+  queues = new Map<number, Queue>()
   lanes = new Map<string, Lane>()
   gates = new Map<string, Gate>()
-  entries: { lane: Lane; gap: number; countdown: number }[] = []
+  entries: {
+    lane: Lane
+    gap: number
+    countdown: number
+    services: BusService[]
+    due: number
+    dispatch: number
+  }[] = []
   active: Vehicle[] = []
   time = 0
   serial = 0
@@ -161,6 +186,11 @@ export class Traffic {
     public net: Network,
     warmup = 160,
   ) {
+    for (const service of net.buses ?? []) {
+      for (const call of service.calls) {
+        if (!this.queues.has(call.id)) this.queues.set(call.id, new Queue(call.id))
+      }
+    }
     for (const p of net.paths) if (p.mode === 'car') this.lanes.set(p.id, new Lane(p))
     for (const lane of this.lanes.values()) lane.next = lane.source.next.map((k) => this.lanes.get(k)!)
     for (const j of net.junctions) {
@@ -180,7 +210,10 @@ export class Traffic {
     }
     for (const g of this.gates.values()) g.blockers = g.conflicts.map((id) => this.gates.get(id)!)
     for (const l of this.lanes.values()) l.gates.sort((a, b) => a.sM - b.sM)
-    this.entries = net.entries.map((e) => ({
+    this.entries = net.entries.map((e, i) => ({
+      services: (net.buses ?? []).filter((s) => s.path[0] === e.id),
+      due: (i * 23 + 8) % 63,
+      dispatch: 0,
       lane: this.lanes.get(e.id)!,
       gap: e.interval,
       countdown: this.rand() * e.interval,
@@ -209,18 +242,19 @@ export class Traffic {
       }
     }
   }
-  private spawn(lane: Lane) {
+  private spawn(lane: Lane, service?: BusService) {
     // Small mixed fleet. Colours and branch choice stay stable at all frame rates.
     const r = this.rand()
-    const kind = r < 0.57 ? 0 : r < 0.85 ? 1 : r < 0.96 || lane.id.endsWith('fast') ? 2 : 3
+    const kind = service ? 3 : r < 0.59 ? 0 : r < 0.88 ? 1 : 2
     const paint = Math.floor(this.rand() ** 1.43 * paints.length)
     const v = new Vehicle(
       ++this.serial,
       lane,
       kind,
       paint,
-      (0.9 + 0.17 * this.rand()) * (kind >= 2 ? 0.865 : 1),
+      (0.9 + 0.17 * this.rand()) * (kind === 2 ? 0.865 : 1),
       this.rand,
+      service,
     )
     this.active.push(v)
     return v
@@ -347,11 +381,33 @@ export class Traffic {
           target,
           Math.sqrt(5.7 * Math.max(0, distance - 1.05) + (Math.max(0, tail - 3.6) * 1.5) ** 2),
         )
-      const clearing = g.signal && g.left < distance / Math.max(1, v.speed) + 0.28 && g.left < 4.8
+      // Commit to a stop before the amber dilemma zone. Re-evaluating
+      // only ETA on every frame makes a slowing queue switch from go to
+      // stop after the last safe braking point.
+      if (g.state !== 'amber') v.yielding = undefined
+      const canStop = distance >= 1.01 + (v.speed * v.speed) / 7.2
+      if (g.state === 'amber' && canStop && g.left < distance / Math.max(1, v.speed) + 0.64)
+        v.yielding = turn
+      const clearing =
+        v.yielding === turn ||
+        (g.signal && g.left < distance / Math.max(1, v.speed) + (canStop ? 0.36 : 0.07) && g.left < 4.8)
       mayEnter = !blocked && !boxed && g.state !== 'red' && !clearing
       if (!mayEnter) {
         target = Math.min(target, Math.sqrt(5.7 * Math.max(0, distance - 1.05)))
         bound = Math.min(bound, distance - 0.83)
+      }
+    }
+    if (v.bus) {
+      const bus = v.bus
+      const call = bus.next
+      bus.tick(v.d, v.speed, dt)
+      if (call && (bus.boarding || call !== bus.next)) this.queues.get(call.id)!.visit(bus)
+      if (bus.next) {
+        const left = Math.max(0, bus.next.sM - v.d)
+        // Limit stopping distance AND integrate up to the exact marker.
+        // Respect a more restrictive queue or signal all the way in.
+        target = Math.min(target, Math.sqrt(3.62 * left))
+        bound = Math.min(bound, left)
       }
     }
     const prior = v.speed
@@ -377,9 +433,17 @@ export class Traffic {
     if (emit) {
       for (const e of this.entries) {
         e.countdown -= dt
+        e.due -= dt
         if (e.countdown > 0 || (e.lane.cars[0]?.s ?? Infinity) < e.lane.source.speedMps * 1.88 + 10)
           continue
-        const v = this.spawn(e.lane)
+        const run =
+          e.services.length && e.due <= 0 ? e.services[e.dispatch % e.services.length] : undefined
+        if (run) {
+          e.dispatch++
+          // Compressed illustrative schedule, delayed if the entry is occupied.
+          e.due = (e.services.length > 1 ? 68 : 108) + ((e.dispatch * 11) % 19)
+        }
+        const v = this.spawn(e.lane, run)
         e.lane.cars.unshift(v)
         e.countdown = e.gap * (0.71 + this.rand() * 0.58)
       }
@@ -415,7 +479,7 @@ export class Traffic {
         score = Infinity
       for (const v of available) {
         const k = v.lane.id
-        if (!re.test(k)) continue
+        if (v.bus || !re.test(k)) continue
         const cost = Math.abs(v.s - distance) + (v.kind > 1 ? 90 : 0)
         if (cost < score) {
           best = v
@@ -424,11 +488,25 @@ export class Traffic {
       }
       return { name, car: best }
     }
+    // Prefer an approaching bus at the tower. Keep the option usable
+    // between services by falling back to another upcoming stop.
+    let bus: Vehicle | undefined,
+      score = Infinity
+    for (const v of this.active) {
+      const next = v.bus?.next
+      if (!next || !v.canFollow || v.total - v.d < 90) continue
+      const cost = (next.name === '양산타워' ? 0 : 255) + Math.abs(next.sM - v.d - 82)
+      if (cost < score) {
+        bus = v
+        score = cost
+      }
+    }
     return [
       pick('남양산IC', /^(exit-w|join-w)$/, 191),
       pick('강변로', /^rivera$/, 443),
       pick('교량', /^ne1$/, 482),
       pick('시가지', /^sapa$/, 1350),
+      { name: bus?.bus?.label + ' 버스', car: bus },
     ].filter((e) => e.car)
   }
 }

@@ -3,6 +3,7 @@ import { Traffic, vehicles, paints } from '../sim/traffic'
 import { Batch, ink, TAU } from './batch'
 import { headlights } from './headlights'
 import { canvasMap } from './architecture'
+import { busBody, busBoards, busInterior } from './busBody'
 import { parkingFleet } from './parked'
 import type { Point, Data } from '../model'
 
@@ -37,7 +38,7 @@ function buildBody(kind: number, near: boolean) {
     b.box(x, y, z, a, r, c, color)
     mark(id)
   }
-  function loft(levels: number[][], col: number, id: number, closed = true) {
+  function loft(levels: number[][], col: number, id: number, closed = true, omitRight = false) {
     let prev: Point[] = []
     for (const [height, back, front, width, trim] of levels) {
       const poly: Point[] = near
@@ -72,7 +73,8 @@ function buildBody(kind: number, near: boolean) {
       const count = poly.length
       if (prev.length)
         for (let j = 0; j < count; j++)
-          b.quad(prev[j], poly[j], poly[(j + 1) % count], prev[(j + 1) % count], col, 0.92, 1)
+          if (!omitRight || j !== 4)
+            b.quad(prev[j], poly[j], poly[(j + 1) % count], prev[(j + 1) % count], col, 0.92, 1)
       prev = poly
     }
     if (closed) for (let j = 2; j < prev.length; j++) b.tri(prev[0], prev[j], prev[j - 1], col)
@@ -108,6 +110,42 @@ function buildBody(kind: number, near: boolean) {
       )
       b.tri(rim(i, 0.693, 0.042), rim(i + 1, 0.693, 0.042), rim(i, 0, 0.056), i % 2 ? chrome : 0x536067)
       b.tri(rim(i, 0.228, 0.059), rim(i + 1, 0.228, 0.059), rim(i, 0, 0.06), 0xb8c0c4)
+    }
+    if (bus) {
+      for (let i = 0; i < 14; i++) {
+        b.quad(
+          rim(i, 0.696, 0.048),
+          rim(i, 0.575, 0.061),
+          rim(i + 1, 0.575, 0.061),
+          rim(i + 1, 0.696, 0.048),
+          0xd6d9d6,
+        )
+        b.quad(
+          rim(i, 0.575, 0.061),
+          rim(i, 0.267, 0.058),
+          rim(i + 1, 0.267, 0.058),
+          rim(i + 1, 0.575, 0.061),
+          i % 2 ? 0x899397 : 0xa6adaf,
+        )
+        b.tri(rim(i, 0.262, 0.063), rim(i + 1, 0.262, 0.063), rim(i, 0, 0.071), 0x354352)
+        const ring = (i * Math.PI) / 7
+        const at = (a: number): Point => [
+          x + rad * 0.449 * Math.cos(ring) + 0.032 * Math.cos(a),
+          rad + 0.008 + rad * 0.449 * Math.sin(ring) + 0.032 * Math.sin(a),
+          z + side * 0.063,
+        ]
+        for (let j = 0; j < 5; j++)
+          b.tri(
+            at((j * TAU) / 5),
+            at(((j + 1) * TAU) / 5),
+            [
+              x + rad * 0.449 * Math.cos(ring),
+              rad + 0.008 + rad * 0.449 * Math.sin(ring),
+              z + side * 0.063,
+            ],
+            0x172631,
+          )
+      }
     }
     mark(0)
     // Centre the animated rim on its axle in the vertex shader.
@@ -301,86 +339,10 @@ function buildBody(kind: number, near: boolean) {
       for (const i of [-1, 0, 1]) box(l + 0.039, 0.48 + i * 0.084, 0, 0.017, 0.021, 0.886, chrome)
     }
   } else {
-    box(0, 0.538, 0, l * 1.98, 0.364, w * 1.77, 0x363f46)
     if (bus) {
-      loft(
-        [
-          [0.308, -l + 0.1, l - 0.04, w - 0.054, 0.194],
-          [0.524, -l, l, w, 0.139],
-          [1.42, -l, l, w, 0.139],
-        ],
-        0xffffff,
-        1,
-      )
-      loft(
-        [
-          [1.42, -l + 0.014, l - 0.015, w, 0.14],
-          [2.83, -l + 0.052, l - 0.16, w - 0.047, 0.14],
-        ],
-        glass,
-        2,
-      )
-      box(-0.04, 2.902, 0, 2 * l - 0.12, 0.172, w * 1.94, 0xe4e7db)
-      box(-0.62, 3.043, 0, 3.446, 0.13, 1.42, 0xb7c2c4)
-      box(0, 0.88, 0, 2 * l - 0.2, 0.588, w * 2 + 0.028, 0xefefea)
-      for (const sign of [-1, 1]) {
-        for (let j = 0; j < 8; j++)
-          box(-l + 0.27 + j * 1.23, 2.109, (w - 0.012) * sign, 0.054, 1.43, 0.07, 0x171c1d)
-        box(0.044, 2.517, (w - 0.022) * sign, l * 1.91, 0.052, 0.079, 0x121822)
-        if (sign === 1)
-          for (const dx of [3.846, -0.571]) {
-            box(dx, 1.457, w + 0.023, 1.18, 2.111, 0.043, glass, 2)
-            box(dx, 1.6, w + 0.055, 0.073, 2.11, 0.029, dark)
-          }
-      }
-      if (near) {
-        const tail = -l - 0.014
-        box(tail, 1.453, 0, 0.076, 0.131, w * 1.746, 0x171e23)
-        box(tail, 2.683, 0, 0.136, 0.373, w * 1.77, 0x212725)
-        box(tail, 2.081, 0, 0.131, 0.047, w * 1.78, 0x131a1e)
-        box(tail, 0.401, 0, 0.091, 0.111, w * 1.81, 0x697277)
-        box(tail, 0.978, 0, 0.052, 0.669, 1.59, 0xf0eee6)
-        for (let j = 0; j < 7; j++)
-          box(tail - 0.032, 0.842 + j * 0.061, 0, 0.021, 0.034, 1.36, 0x5a6465)
-        box(tail - 0.048, 1.27, 0, 0.062, 0.079, 0.305, chrome)
-        for (const s of [-1, 1]) {
-          box(tail, 0.896, 0.978 * s, 0.084, 0.648, 0.182, 0x202529)
-          for (let j = 0; j < 3; j++)
-            box(
-              tail - 0.072,
-              0.721 + j * 0.183,
-              0.978 * s,
-              0.068,
-              0.121,
-              0.128,
-              j === 2 ? 0xef7419 : 0xcc2e2c,
-              j === 2 ? 5 : 4,
-            )
-          box(tail, 2.193, 0.882 * s, 0.126, 0.634, 0.076, 0x171e23)
-          box(4.811, 2.292, s * 1.363, 0.179, 0.384, 0.121, 0x233238)
-          b.beam([4.794, 2.683, s * 1.092], [4.82, 2.519, s * 1.396], 0.067, 0x232323)
-          mark(0)
-          for (let j = 0; j < 8; j++)
-            box(-l + 0.736 + j * 1.198, 2.09, (w - 0.003) * s, 0.024, 1.29, 0.043, 0x3f4e52)
-          for (const axle of [-l * 0.613, l * 0.603]) {
-            for (let j = 0; j < 11; j++) {
-              const edge = (i: number): Point => [
-                axle + 0.497 * Math.cos((i * Math.PI) / 11),
-                0.434 + 0.497 * Math.sin((i * Math.PI) / 11),
-                s * (w + 0.018),
-              ]
-              b.beam(edge(j), edge(j + 1), 0.042, dark, 0.055)
-              mark(0)
-            }
-          }
-        }
-        const x = tail - 0.085
-        b.quad([x, 2.543, 0.766], [x, 2.832, 0.766], [x, 2.832, -0.766], [x, 2.543, -0.766], 0xffffff)
-        mark(8)
-      }
-      box(l - 0.063, 2.589, 0, 0.133, 0.308, 1.97, dark)
-      for (let k = -3; k <= 3; k++) box(l + 0.007, 2.59, k * 0.218, 0.038, 0.139, 0.17, 0xffbe2e, 5)
+      busBody(b, box, loft, mark, near, l, w)
     } else {
+      box(0, 0.538, 0, l * 1.98, 0.364, w * 1.77, 0x363f46)
       box(-0.96, 1.92, 0, 4.57, 2.248, 2.135, 0xdfdfd9)
       box(2.29, 1.267, 0, 1.93, 1.72, 2.06, 0xffffff, 1)
       box(2.23, 1.923, 0, 2.025, 0.85, 2.07, glass, 2)
@@ -416,10 +378,11 @@ function buildBody(kind: number, near: boolean) {
       }
       box(-l, 1.92, 0, 0.08, 2.26, 0.029, 0x646f72)
     }
-    for (const s of [-1, 1]) {
-      box(-l, 0.66, s * (w - 0.2), 0.086, 0.183, 0.305, 0xef4232, 4)
-      box(l, 0.781, s * (w - 0.24), 0.092, 0.195, 0.379, 0xffefa5, 3)
-    }
+    if (!bus || !near)
+      for (const s of [-1, 1]) {
+        box(-l, 0.66, s * (w - 0.2), 0.086, 0.183, 0.305, 0xef4232, 4)
+        box(l, 0.781, s * (w - 0.24), 0.092, 0.195, 0.379, 0xffefa5, 3)
+      }
   }
   for (const s of [-1, 1]) {
     wheel(-l * 0.613, w * s, tall ? 0.45 : 0.333)
@@ -455,17 +418,8 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
   ctx.textAlign = 'center'
   ctx.fillText('양산  160', 135, 54)
   const plate = { value: canvasMap(sheet, false) }
-  const board = document.createElement('canvas')
-  board.width = 384
-  board.height = 72
-  const sign = board.getContext('2d')!
-  sign.fillStyle = '#0f1615'
-  sign.fillRect(0, 0, 384, 72)
-  sign.fillStyle = '#ffc15a'
-  sign.font = 'bold 51px sans-serif'
-  sign.textAlign = 'center'
-  sign.fillText('양 산   순 환', 192, 55)
-  const line = { value: canvasMap(board, false) }
+  const cabin = { value: busInterior() }
+  const line = busBoards(traffic.net.buses ?? [])
   const night = { value: 0 }
   const lights = headlights(parent, night)
   const paint = new T.MeshPhongMaterial({
@@ -479,14 +433,22 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
     s.uniforms.night = night
     s.uniforms.plate = plate
     s.uniforms.busLine = line
+    s.uniforms.cabin = cabin
     s.vertexShader =
       base +
-      'attribute float part; attribute float stop; attribute float spin;\n' +
+      'attribute float part; attribute vec3 stop; attribute float spin;\n' +
       s.vertexShader
         .replace(
           '#include <begin_vertex>',
           `
         #include <begin_vertex>
+        if(part>8.5&&part<9.5){
+          float angle=stop.y*1.456*uv.y;
+          float c=cos(angle),t=sin(angle);
+          vec2 hinge=vec2(uv.x,1.235);
+          transformed.xz=mat2(c,t,-t,c)*(position.xz-hinge)+hinge;
+        }
+        if(part==10.) transformed.z+=stop.y*.15;
         if(part>6.5&&part<7.5){
           float c=cos(spin),t=sin(spin);
           transformed.xy=mat2(c,-t,t,c)*(position.xy-uv)+uv;
@@ -497,23 +459,34 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
           '#include <color_vertex>',
           `
       vColor = vec4(color,1.);
-      feature=part; brake=stop;tagUV=uv;
+      feature=(part>9.1&&part<9.5)?2.:part; brake=stop.x;tagUV=uv;
+      if(part==10.||part==13.) brake=stop.y;
+      if(part==8.) tagUV.y=stop.z+(uv.y-.5)*${1 / Math.max(1, line.rows.size)};
       if(abs(part-1.)<.4)vColor.rgb*=instanceColor;
     `,
         )
     s.fragmentShader =
       base +
-      'uniform float night;uniform sampler2D plate;uniform sampler2D busLine;\n' +
+      'uniform float night;uniform sampler2D cabin;uniform sampler2D plate;uniform sampler2D busLine;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
       #include <color_fragment>
-      if(feature>7.5){
+      if(abs(feature-8.)<.4){
         diffuseColor.rgb=texture2D(busLine,vec2(1.-tagUV.x,tagUV.y)).rgb;
         totalEmissiveRadiance+=diffuseColor.rgb*.75;
       }
+      if(feature==10.||feature==13.)
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.63)*(.21+.77*brake)*night;
+      if(feature>10.5&&feature<12.5){
+        vec2 p=clamp(tagUV,.008,.992);
+        p.x=feature>11.5?.5*p.x:(feature>11.1?.75:.5)+p.x*.25;
+        vec3 inside=texture2D(cabin,p).rgb;
+        diffuseColor.rgb=inside*.63;
+        totalEmissiveRadiance+=inside*vec3(1.,.88,.71)*(.1+.78*night);
+      }
       if(abs(feature-6.)<.4)diffuseColor.rgb=texture2D(plate,vec2(1.-tagUV.x,tagUV.y)).rgb;
-      if(feature>.5&&feature<2.5){
+      if((feature>.5&&feature<2.5)||(feature>10.5&&feature<12.5)){
         vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normalize(vNormal)),viewMatrix);
         float outline=.145+.112*sin(ray.z*13.+.7*sin(ray.z*64.))+.105*sin(ray.x*29.)+.047*sin(ray.y*115.+ray.x*71.);
         float sky=smoothstep(outline-.047,outline+.06,ray.y);
@@ -535,7 +508,7 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
   const max = 512,
     groups = Array.from({ length: 8 }, (_, i) => {
       const g = buildBody(i % 4, i >= 4)
-      const stop = new T.InstancedBufferAttribute(new Float32Array(max), 1)
+      const stop = new T.InstancedBufferAttribute(new Float32Array(max * 3), 3)
       const spin = new T.InstancedBufferAttribute(new Float32Array(max), 1)
       g.setAttribute('spin', spin)
       g.setAttribute('stop', stop)
@@ -601,8 +574,14 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
       matrix.makeBasis(fwd, up, right)
       matrix.setPosition(point[0], point[1] + 0.049, point[2])
       g.mesh.setMatrixAt(i, matrix)
-      g.mesh.setColorAt(i, ink(v.kind === 3 ? (v.serial % 2 ? 0x2895bc : 0x269e7a) : paints[v.paint]))
-      g.stop.setX(i, v.brake ? 1 : 0)
+      g.mesh.setColorAt(i, ink(v.kind === 3 ? 0x00978d : paints[v.paint]))
+      const trip = v.bus
+      g.stop.setXYZ(
+        i,
+        v.brake ? 1 : 0,
+        trip ? trip.previous + (trip.door - trip.previous) * a : 0,
+        trip ? (line.rows.get(trip.service) ?? 0.5) : 0.5,
+      )
       if (near) g.spin.setX(i, s / (v.kind > 1 ? 0.45 : 0.333))
       if (field ? dist < 270 * 270 : span < 1700) {
         matrix.scale(scale.set(v.model.length * 1.23, 1, v.model.width * 1.37))

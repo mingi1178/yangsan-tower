@@ -69,7 +69,7 @@ export function buildWorld(data: Data, low: boolean) {
     : []
   const train = trains[0] ?? null
   const traffic = new Traffic(data.mobility)
-  const crowd = pedestrians(scene, data.mobility, low, bikeLights)
+  const crowd = pedestrians(scene, data.mobility, low, bikeLights, traffic, data.city.roads)
   const fleet = cars(scene, traffic, data)
   // Place permanent structures before furniture. The lamp clearance
   // queries must see shelter roofs, gates and entrances as well as walls.

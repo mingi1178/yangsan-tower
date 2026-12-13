@@ -1,0 +1,109 @@
+"""City bus service fragments on the model's directed road network.
+
+Stop order and line codes come from BIS. Only reconstruct legs supported by
+both the route table and adjacent-stop data. Headways, through movements
+outside the observed stop sequence and running times are illustrative.
+"""
+
+from itertools import pairwise
+
+import numpy as np
+import shapely as sh
+
+from .stops import BIS, frame
+from .streets import road_line
+
+# Line, path IDs (including connecting arcs), signed-direction platform IDs.
+# Terminal names beyond the model boundary are intentionally not inferred.
+LEGS = (
+    ("8", "rivera", (4629, 4544)),
+    ("8", "bank-in bank-mid riverb bank-school bank-n", (4737, 4630)),
+    ("26", "geumo-n riverb bank-school bank-n", (4546, 4763, 4737, 4630)),
+    ("순환20-1", "bank-in geumo-s", (4764, 4545)),
+    ("56", "yangju-w bank-n", (3397, 3398, 3404, 3405)),
+    ("1100", "geumo-n riverb yangju-e", (4546, 4763, 3410, 3411, 3406, 3407)),
+    ("1300", "sapa", (4314, 3393)),
+    ("1500", "sapb", (3396, 4313)),
+    ("10", "sapa", (4419, 4314)),
+    ("10", "sapb", (4313, 4418)),
+    ("11", "sapa", (4525,)),
+    ("11", "sapb", (4526,)),
+    ("순환40", "yangsan-s turn-w west-out", (3408,)),
+    ("순환40-1", "west-in turn-n yangsan-n", (3409,)),
+    ("23", "north1 north2 north3", (1429,)),
+    ("23", "south1 south2 south3", (2808,)),
+    ("1100", "south1 south2 south3", (5139,)),
+)
+
+
+def locate(axis, rd, stop):
+    centre, tangent, right = frame(road_line(rd), stop["sM"])
+    side = stop["side"]
+    # Retain extra clearance in inset bays for the tail swing of a 9.74 m
+    # body. Near-side running boards bridge part of this during boarding.
+    inset = 1.57 if stop["bay"] else 1.47
+    target = centre + side * right * (rd["width"] * 0.5 + stop["bay"] - inset)
+    s = axis.project(sh.Point(target))
+    p, u, n = frame(axis, s)
+    shift = (target - p) @ n
+    if (
+        tangent @ u * side < 0.985
+        or not -0.35 < shift < 10.0
+        or abs((target - p) @ u) > 0.18
+    ):
+        return None
+    return s, shift
+
+
+def services(lanes, roads, entries):
+    platforms = {
+        stop["id"]: (rd, stop)
+        for rd in roads.values()
+        for stop in rd.get("platforms", [])
+    }
+    links = {(a, b): lines for a, b, lines in BIS["links"]}
+    axes = {
+        key: sh.LineString(np.array(lane["points"])[:, [0, 2]])
+        for key, lane in lanes.items()
+        if lane["mode"] == "car"
+    }
+    result = []
+    for number, keys, ids in LEGS:
+        path = keys.split()
+        if not any(q["id"] == path[0] for q in entries) or lanes[path[-1]]["next"]:
+            raise ValueError(f"Bus {number} needs a complete itinerary {keys}")
+        for a, b in pairwise(path):
+            if b not in lanes[a]["next"]:
+                raise ValueError(f"Unknown movement {a} to {b}")
+        for a, b in pairwise(ids):
+            if number not in links.get((a, b), []):
+                raise ValueError(f"Missing {number} link {a} to {b}")
+        calls = []
+        for code in ids:
+            rd, stop = platforms[code]
+            if number not in stop["lines"]:
+                raise ValueError(f"Missing line {number} at {code}")
+            offset = 0.0
+            matches = []
+            for key in path:
+                if rd["id"] in lanes[key]["sourceWayIds"]:
+                    pose = locate(axes[key], rd, stop)
+                    if pose is not None:
+                        matches.append((pose[0] + offset, pose[1]))
+                offset += axes[key].length
+            if len(matches) != 1:
+                raise ValueError((number, code, matches))
+            d, shift = matches[0]
+            if not ((calls[-1]["sM"] if calls else 0) + 52 < d < offset - 42):
+                raise ValueError((number, code, d, offset))
+            calls.append(
+                {
+                    "id": code,
+                    "name": stop["name"],
+                    "sM": round(d, 3),
+                    "shift": round(shift, 3),
+                    "bay": stop["bay"],
+                }
+            )
+        result.append({"line": number, "path": path, "calls": calls})
+    return result

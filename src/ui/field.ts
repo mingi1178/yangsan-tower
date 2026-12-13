@@ -47,9 +47,12 @@ function rides(e: Explorer) {
       const b = document.createElement('button')
       icon(b, vehicleIcon(car))
       const txt = document.createElement('span')
-      txt.textContent = car.model.type + '  ·  ' + Math.round(car.speed * 3.6) + ' km/h'
+      txt.textContent = car.bus?.next
+        ? car.bus.next.name
+        : car.model.type + '  ·  ' + Math.round(car.speed * 3.6) + ' km/h'
       b.append(name, txt)
       b.dataset.run = car.id
+      if (car.bus) b.dataset.line = car.bus.line
       b.onclick = () => {
         panel.close()
         void e.enter('drive', car.id)
@@ -272,7 +275,8 @@ export function fieldUI(e: Explorer) {
       } else if (e.mode === 'walk') {
         fieldName.textContent = e.walker.lobby ? '입구 광장' : '양산천 산책'
         sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
-      } else if (e.mode === 'drive') fieldName.textContent = e.car!.model.type + ' 추적'
+      } else if (e.mode === 'drive')
+        fieldName.textContent = e.car!.bus ? e.car!.bus.label + ' 버스' : e.car!.model.type + ' 추적'
       else if (e.mode === 'rail') fieldName.textContent = '도시철도 2호선 추적'
       else if (e.mode === 'drone') fieldName.textContent = '드론 비행'
       else if (e.mode === 'tour') fieldName.textContent = '자동 투어'
@@ -323,7 +327,11 @@ export function fieldUI(e: Explorer) {
     }
     if (e.mode === 'drive' && e.car) {
       const car = e.car
-      const str = `${car.lane.source.name}  ·  ${Math.round(car.speed * 3.6)} km/h`
+      const call = car.bus?.next
+      const str =
+        call && car.bus
+          ? (car.bus.boarding ? (car.bus.door > 0.02 ? '승하차' : '정차') : '다음') + ' · ' + call.name
+          : `${car.lane.source.name}  ·  ${Math.round(car.speed * 3.6)} km/h`
       if (sub.textContent !== str) sub.textContent = str
     }
   }

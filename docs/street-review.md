@@ -35,7 +35,7 @@
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
-- [ ] **M03 시내버스** — [버스](../src/world/vehicles.ts)와 [교통 모형](../src/sim/traffic.ts). 9.74 × 2.47 × 3.11 m 차체의 지역 도색, 행선판, 앞·중문, 좌석 창과 옥상 장치를 사진과 비교한다. T04 정류장과의 방향 관계, 긴 차체의 회전과 정차, 야간 실내등 및 뒤따르는 카메라를 확인한다. 현재 ‘양산 순환’은 모형용 행선판이다.
+- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). 먼저 기존 주행 차로에 붙은 정류장 29곳을 마쳤다. 추가 구간은 아래에서 따로 센다.
 - [x] **M04 도시철도 · 부산 2호선** — [전동차](../src/world/train.ts), [운행](../src/sim/train.ts), [남양산역](../src/world/railway.ts). 6량, 칸당 중심 간격 17.5 m다. 전두부와 후미, 띠 색, 행선 표시, 출입문과 대차, 연결부와 지붕 설비를 비교한다. 곡선 선로, 역 진입·정차·재출발, 승강장 간격과 야간 조명, 편성이 밖으로 나갈 때의 추적 해제를 확인한다.
 
 ### 이동수단 검수 방법
@@ -92,3 +92,15 @@
 - [양산시 쉼터 사진](https://www.welfarehello.com/community/hometownNews/ec833592-2ee6-40ac-af47-fc5d458b00d8)과 [삽량로 거리 사진](https://bizno.net/article/6200304378)을 참고해 곡면 지붕과 유리 바람막이, 목재 의자, 조명, 번호와 노선을 넣었다. 개별 시설물이 확인되지 않은 곳은 공간과 주변 배치를 보고 선택했다. 쉼터 44곳과 [지주형 7곳](verification/m4-stop-school.webp)의 구분, 승강장 부속물과 접근로 형상은 추정이다.
 - [벽산블루밍](verification/m4-stop-fruit.webp) 배송차와 울타리, [황산우체국](verification/m4-stop-post.webp) 가로수 간격을 조정했다. [반도6차](verification/m4-stop-turn.webp)의 도로 글자와 회전 표시가 겹치지 않게 했다. [남양산역](verification/m4-stop-urban.webp)과 [반대쪽](verification/m4-stop-station.webp)의 [밤](verification/m4-night-stop-station.webp), [관제센터 서쪽 진입](verification/m4-stop-ramp.webp)을 확인했다.
 - [지도 검사](../tests/test_mobility.py)는 차로 방향과 폭, 원본 번호·노선, 건물·주차면·수목을 대조한다. [브라우저 검사](../tests/platforms.mjs)는 정지한 버스가 차지하는 공간과 두 출입문, 승강장 안쪽으로 향하는 경로 927개를 확인한다. [브라우저 시점](../tests/facility.mjs)은 `node tests/facility.mjs stop-road stop-tower stop-post stop-fruit stop-station`으로 재현한다. 움직이는 동안의 감속과 승하차 시점은 M03에 기록한다.
+
+## M03 시내버스
+
+### 1차 · 기존 차로의 29곳
+
+- [양산 8번 사진](https://www.khan.co.kr/article/202111191442001)과 [세원 후면 사진](https://blog.naver.com/ahzkqpdlrmf/220995633725)을 [정류장 시점](verification/m4-bus-kerb.webp)과 [야간 후면](verification/m4-night-bus-tail.webp)에 대조했다. 청록색 하단, 흰 지붕, 두 줄 창, 냉방 설비, 측면 거울과 휠을 모델링했다. 노선마다 차종이 다른 점은 단순화했다. 기존 9.74 × 2.47 × 3.11 m 모형을 공통으로 쓰며 실제 기종의 치수, 실내 배치나 문 기구를 재현한 것은 아니다.
+- [양산시 노선과 정차 순서](../data/README.md#버스-정류장) 두 자료에 공통으로 나오는 번호와 인접 정류장 쌍만 [운행 구간](../pipeline/buses.py)에 넣는다. 12개 노선의 17개 구간에 정차하는 29곳을 우선 연결했다. 운행 경계 밖 종점은 표기하지 않는다. 노선별 실제 전체 동선과 배차 시간은 복원하지 않았다. 일반 차량이 무작위로 버스로 바뀌지 않으며 차로 합류와 제동, 신호 대기를 공유한다.
+- [앞문 승차](verification/m4-bus-door.webp)와 [가운데 문 하차](verification/m4-bus-aisle.webp)는 차가 완전히 서고 문이 열린 뒤에 시작한다. 승객은 발판에서 발 높이를 따로 맞추며 정류장별로 기다리는 사람이 바뀐다. 정차는 6.7~10초다. [터미널](verification/m4-terminal-bus-top.webp)은 도로 확폭을 앞당겼다. 3393번은 OSM 표지 중심과의 오차를 9 cm 이내로 유지하고 유리 옆판을 줄였다. 3411번 서쪽 주차 모형과 2808번 방호벽 끝을 조정했다.
+- [차량 선택](verification/m4-m-bus-menu.webp)에서 번호가 붙은 버스를 누르면 [다음 정류장과 승하차 상태](verification/m4-m-bus-tracking.webp)가 보인다. 교통 재생을 멈추면 발판, 문, 승객도 함께 멈춘다.
+- [10분 검사](../tests/traffic.test.ts)에서 차체 간격 1,569,389건, 교차로 통과 2,253건을 확인했다. [29곳 승하차 검사](../tests/buses.test.ts)는 118회 개문과 외곽 점 146,548개를 검사했다. [브라우저](../tests/bus-routes.mjs)에서 시설물과 차체 69,165구간, 대기와 통행 261구간, 추적 7,685시점을 검사했다. 접촉과 급제동, 신호 위반은 없었다.
+- 연속 운행에서 강변로 합류부로 차량이 몰리는 현상을 확인해 강변로 남쪽 진입과 금오13길, 양주로 진입 간격을 조정했다. `npm run test:traffic`으로 [8시간 운행](verification/m4-bus-long.json)을 재검사했다. 30분마다 센 차량 수는 324~345대, 순간 최대 368대, 최장 정지는 42.35초였다. 장시간 검사는 신호·합류·대기·유입량을 확인한다. 매 프레임 차체 간 간격은 짧은 검사에서 따로 확인한다.
+- [장면 촬영](../tests/board.mjs)은 `node tests/board.mjs bus-kerb bus-door bus-aisle`, `HOUR=21 node tests/board.mjs bus-tail`, `STOP=3393 node tests/board.mjs bus-top`으로 재현한다. 실제 모의 운행 중 지정한 번호에 멈추는 버스를 기다린다.
