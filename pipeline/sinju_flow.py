@@ -1,5 +1,6 @@
 """Through and turning movements for the Sinju-ro / Sapryang-ro junction."""
 
+from .city_flow import east_end
 from .lanes import corner, cut, project
 from .profiles import SAPRYANG, SINJU_SITE
 
@@ -27,6 +28,7 @@ def connect_district(d, route, add, entry, zone):
     add("sap-in", east, SAPRYANG[:1], 12, ["sap-east", "sap-left"], sap)
     add("sap-east", through, SAPRYANG[:1], 12, ["sapa"], sap)
     add("sapa", onward, SAPRYANG, 12, [], sap)
+    west, inward = east_end(d, route, add, entry, zone, west, onward)
     add("sapb", west, SAPRYANG, 12, ["sap-west", "sap-right"], sap)
     add("sap-west", rear, SAPRYANG[:1], 12, ["sap-out"], sap)
     add("sap-out", out, SAPRYANG[:1], 12, [], sap)
@@ -41,7 +43,6 @@ def connect_district(d, route, add, entry, zone):
         add(key, corner(a, b), SAPRYANG[:1] + SINJU, speed, [to], label)
 
     entry("sap-in", 9.7)
-    entry("sapb", 11.15)
     entry("sinju-se", 14.05)
 
     # Sinju-ro's zebra is set further back than the ones along Sapryang-ro.
@@ -57,3 +58,4 @@ def connect_district(d, route, add, entry, zone):
         [(21, "east"), (3, ""), (23, "west"), (3, ""), (17, "side"), (3, "")],
         NODE,
     )
+    return inward

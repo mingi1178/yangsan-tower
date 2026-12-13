@@ -14,6 +14,7 @@ from . import (
     tower_site,
     village_flow,
 )
+from .city_flow import yangju_lane
 from .lanes import bend, clean, connect, corner, cut, project
 from .profiles import (
     BIKE_ROUTES,
@@ -206,7 +207,7 @@ def build_network(d, rows, rail):
 
     # Through corridors. Direction-specific offsets do not change the
     # reference elevation of a bridge or trigger a turn at a projection.
-    sinju_flow.connect_district(d, route, add, entry, zone)
+    inward = sinju_flow.connect_district(d, route, add, entry, zone)
     over = (170417863, 170417861)
     for key, sign in [("overa", 1), ("overb", -1)]:
         add(key, route(over, sign * 2.12)[::sign], over, 15.6, [], "금오로 고가")
@@ -233,8 +234,7 @@ def build_network(d, rows, rail):
 
     # Keep through traffic in the inner lane beside deliveries. Both
     # directions are offset from the same resampled axis.
-    outward = cut(route(YANGJU, 1.64), a=18)
-    inward = cut(route(YANGJU, -1.64), a=18)[::-1]
+    outward = yangju_lane(route, 1)
     add(
         "yangju-e",
         connect(corner(northbound, outward), outward),
@@ -251,7 +251,6 @@ def build_network(d, rows, rail):
         ["bank-n"],
         "양주로 서행",
     )
-    entry("yangju-w", 15.8)
 
     # The Y junction has two through movements and a right turn in each
     # direction. No U-turn or shortcut between unconnected ways is inferred.
@@ -363,17 +362,18 @@ def build_network(d, rows, rail):
     # bumper stops upstream of its own surveyed pedestrian crossing.
     sap_bars = {
         "sapa": 6877736770,
-        "sapb": 6877736771,
-        "yangju-w": 6877736772,
+        "sap-ne": 6877736771,
+        "yangju-in": 6877736772,
         "yangju-e": 6877736769,
     }
     for key, node, inset, cross, seconds in [
         ("yangju-school", 4658728030, 15.2, (), 39),
         ("yangju-station", 2379980583, 16.9, ("yangsan-s", "yangsan-n"), 26),
-        ("yangju-sap", 1435048752, None, ("sapa", "sapb"), 26),
+        ("yangju-sap", 1435048752, None, ("sapa", "sap-ne"), 26),
     ]:
         moves = []
-        for name in ("yangju-w", "yangju-e", *cross):
+        approach = "yangju-in" if key == "yangju-sap" else "yangju-w"
+        for name in (approach, "yangju-e", *cross):
             lane = lanes[name]
             points = np.asarray(lane["points"])
             centre = project(points, d.nodes[node])
@@ -387,15 +387,22 @@ def build_network(d, rows, rail):
                     name,
                     stop - lane["sM"][-1],
                     2 * (centre - stop),
-                    "local" if name.startswith("yangju-") else "cross",
+                    "local"
+                    if name.startswith("yangju-")
+                    else ("left" if name == "sap-ne" else "cross"),
                 )
             )
-        zone(
-            key,
-            moves,
-            [(seconds, "local"), (5, ""), (51 - seconds, "cross"), (5, "")],
-            node,
-        )
+        phases = [(seconds, "local"), (5, ""), (51 - seconds, "cross"), (5, "")]
+        if key == "yangju-sap":
+            phases = [
+                (21, "local"),
+                (3, ""),
+                (20, "cross"),
+                (3, ""),
+                (19, "left"),
+                (3, ""),
+            ]
+        zone(key, moves, phases, node)
     for key, a, b, margin in [
         ("into-school", "bank-school", "yangju-w", 22),
         ("ramp-out", "exit-e", "exit-w", 20),

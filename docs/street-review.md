@@ -6,7 +6,7 @@
 
 ## 1. 교통 시설물
 
-- [ ] **T01 신호등** — [차로 연동](../src/world/streetkit.ts)과 [신호 제어](../src/sim/traffic.ts). [양주로 3곳](building-review.md#14라-양주로-상가와-보호구역)을 포함해 신호 제어 지점 11곳에서 정지선 29개와 신호기 35조를 연동했다. [금오13길](building-review.md#14가-금오13길-상가와-통학로)에서 양방향 3곳을 추가했다. [청운로](building-review.md#09-역세권-공공상업-시설)에서는 정지선 하나에 신호기 두 조를 쓴다. 실제 지도 노드 2개와 시뮬레이션 교차로를 구분해 확인한다. 좌·우회전 중간에 기둥이 차량을 관통하지 않는지, 진행 방향에서 신호가 읽히는지 본다.
+- [ ] **T01 신호등** — [차로 연동](../src/world/streetkit.ts)과 [신호 제어](../src/sim/traffic.ts). [양주로 3곳](building-review.md#14라-양주로-상가와-보호구역)을 포함해 [신호 제어 지점 18곳](#6차--양산시청역)에서 정지선 53개와 차량 신호기 75조를 연동했다. [금오13길](building-review.md#14가-금오13길-상가와-통학로)에서 양방향 3곳을 추가했다. [청운로](building-review.md#09-역세권-공공상업-시설)에서는 정지선 하나에 신호기 두 조를 쓴다. 실제 지도 노드 2개와 시뮬레이션 교차로를 구분해 확인한다. 좌·우회전 중간에 기둥이 차량을 관통하지 않는지, 진행 방향에서 신호가 읽히는지 본다.
 - [ ] **T02 가로등** — [거리 조명](../src/world/night.ts)과 교량·산책로 조명. 도로 및 공원, 요금소의 광원 좌표는 첫 집계에서 931개였다. 금오13길을 추가한 뒤 다시 집계한다. 하천 쪽은 낮은 등, 간선도로는 긴 팔 형태다. 야경 사진과 다리 양끝, 교량 하부의 빛 번짐, 야간 저사양 화면을 확인한다.
 - [ ] **T03 도로 표지판** — [방향 표지](../src/world/streetkit.ts) 10곳과 [요금소](../src/world/toll.ts) 차로 표시. 남양산IC 접근 사진에서 보이는 글자와 노면 유도선부터 확인한다. 도로명과 이동 방향, 가림 및 좌우 반전을 차량 시점에서 본다. 실제 길찾기 정보로 사용하지 않는다.
 - [x] **T04 버스 정류장** · [시 정류장 51곳](review/bus-stops.md)과 [기존 지도 16곳](review/street-sites.md#t04-버스-승강장--16개)을 대조했다. [현장 자료와 브라우저 검수](#t04-버스-정류장)에 위치 보정, 쉼터와 지주 선택, 지상 조명, 버스 승하차 공간을 기록했다.
@@ -31,11 +31,11 @@
 
 ## 4. 이동수단
 
-승용차와 SUV는 한 항목에서 차체 두 종류를 따로 본다. 주차 차량과 움직이는 차량, 정류장과 버스, 역사와 전동차는 서로 다른 모델이다. 아래 치수와 노선 표기는 디오라마 설정이다. 도로 경로 46개와 철도 선형 2개의 시뮬레이션 범위는 [05 교통 설계](05-mobility.md)에 설명한다.
+승용차와 SUV는 한 항목에서 차체 두 종류를 따로 본다. 주차 차량과 움직이는 차량, 정류장과 버스, 역사와 전동차는 서로 다른 모델이다. 아래 치수와 노선 표기는 디오라마 설정이다. 도로 경로 86개와 철도 선형 2개의 시뮬레이션 범위는 [05 교통 설계](05-mobility.md)에 설명한다.
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
-- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [석산마을까지 50곳](#5차--석산마을)의 승하차를 확인했다.
+- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [시 자료의 51곳](#6차--양산시청역)의 승하차를 확인했다.
 - [x] **M04 도시철도 · 부산 2호선** — [전동차](../src/world/train.ts), [운행](../src/sim/train.ts), [남양산역](../src/world/railway.ts). 6량, 칸당 중심 간격 17.5 m다. 전두부와 후미, 띠 색, 행선 표시, 출입문과 대차, 연결부와 지붕 설비를 비교한다. 곡선 선로, 역 진입·정차·재출발, 승강장 간격과 야간 조명, 편성이 밖으로 나갈 때의 추적 해제를 확인한다.
 
 ### 이동수단 검수 방법
@@ -130,3 +130,9 @@
 - [양산대로와 곡리3길](verification/m4-before-gok-top.webp)의 [지도상 회전교차로](https://www.openstreetmap.org/way/661315098)를 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)에서 대조했다. 중앙에 [나무가 자라던 구간](verification/m4-before-gok-wheel.webp)을 [낮은 중앙섬과 바깥쪽 포장](verification/m4-down-gok-wheel.webp)으로 바꾸고 일방통행 화살표, 양쪽 횡단보도와 양보 표시를 넣었다. 섬의 색상과 낮은 잔디, 개별 등기구와 신호 주기는 추정이다.
 - 23번의 [남행](verification/m4-secv-bus-kerb.webp) 2808→2861과 [북행](verification/m4-secw-bus-kerb.webp) 4413→1429를 연결했다. 5139도 이름이 같지만 본선에 있는 다른 지점이다. 남행은 [방호벽을 끊은 좌회전](verification/m4-out-gok-cut.webp)과 [서쪽 호](verification/m4-down-gok-west.webp), 북행은 [동쪽 호](verification/m4-up-gok-wheel.webp)와 길이 약 138 m의 합류로를 지난다. [곡리3길 앞 정류장](verification/m4-secw-bus-top.webp) 보도는 이면도로 입구 직전에 끝난다. [전체 동선](verification/m4-down-gok-top.webp)과 높이를 함께 확인했다.
 - [주행선](../pipeline/village_flow.py)은 곡선 양끝의 진행 방향에 맞춰 보간했다. [23번 차체](../tests/buses.test.ts)와 중앙섬 포장 사이의 최소 여유는 북행 2.90 m, 남행 3.17 m였다. 50곳 승하차 227회, 경로 811,449구간, 승객 450구간, 추적 120,177시점과 [8시간 운행](verification/m4-gok-flow.json)을 검사했다. 양산대로 좌회전 교차로 6,652회와 북행 합류 4,363회를 포함해 총 144,203회 통과했다. 최장 정지는 61초이고 급제동과 신호 위반은 없었다.
+
+### 6차 · 양산시청역
+
+- [기존 동쪽 경계](verification/m4-before-city-top.webp)의 [지상 도로](https://www.openstreetmap.org/way/664947823)와 남부지하차도를 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)으로 구분했다. [정차 구획](verification/m4-hall-bus-top.webp) 앞에 [횡단보도](https://www.openstreetmap.org/node/9007786336)가 있다. [교차로](verification/m4-city-top.webp) 안으로 이어지던 중앙 분리대를 줄이고 [정지선과 신호](verification/m4-city-signal.webp)를 맞췄다. 정류장은 [시 자료](../data/README.md#버스-정류장)의 5230이다.
+- [10번](verification/m4-city10-bus-kerb.webp)은 [양주로 좌회전](verification/m4-city-yangju.webp) 뒤 [쌍용닷홈·청어람](verification/m4-d10-bus-kerb.webp) 3397부터 3405까지 이어지고, [11번](verification/m4-hall-bus-kerb.webp)은 삽량로 직진으로 [신도시현대·청어람](verification/m4-hyun-bus-kerb.webp) 4526에 간다. [해질녘](verification/m4-nhall-bus-kerb.webp), [야간](verification/m4-nt-city-yangju.webp)도 대조했다. [진입로](../pipeline/city_flow.py) 시작에서 22.91 m 만에 정차해도 감속과 클릭 추적에 필요한 거리가 남는다.
+- [양주로 굽이](../tests/traffic.test.ts)에서 반대 차선의 긴 차체가 스쳐 두 차선 중심을 부드럽게 연결하고 양방향 0.25 m 간격의 조합을 검사했다. 양산대로·곡리3길 분기에서는 다른 방향으로 먼저 빠지는 차 뒤의 대기열까지 살펴 정지한다. [8시간 운행](verification/m4-city-flow.json)에서 146,711회 통과, 순간 최대 448대, 최장 정지 59.15초를 기록했다. 신호 위반과 급제동은 없었다. 정차 252회와 [차체 843,957구간·승객 459구간·추적 126,610시점](../tests/bus-routes.mjs)을 확인했다.

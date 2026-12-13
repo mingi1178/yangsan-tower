@@ -7,7 +7,7 @@ try {
   await p.addStyleTag({ content: '.hud,header{display:none!important}' })
   const stop = Number(process.env.STOP || 4544)
   const state = await p.evaluate(
-    async ([stop, delay]) => {
+    async ([stop, delay, line]) => {
       const { world: w, c } = ys
       w.sim.paused = true
       c.cancel()
@@ -18,6 +18,7 @@ try {
         const v = w.traffic.active.find(
           (v) =>
             v.bus?.next?.id === stop &&
+            (!line || v.bus.line === line) &&
             v.bus.door === 1 &&
             v.bus.previous === 1 &&
             v.bus.elapsed >= delay,
@@ -27,7 +28,7 @@ try {
         w.sim.elapsed += 0.05
       }
     },
-    [stop, Number(process.env.DWELL || 2.63)],
+    [stop, Number(process.env.DWELL || 2.63), process.env.LINE],
   )
   assert.ok(state)
   console.log(state)

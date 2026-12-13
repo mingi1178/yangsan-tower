@@ -217,7 +217,7 @@ def test_yangju_school_frontage():
     assert (back["lanes"], back["width"]) == (2, 6.2)
     assert paths["yangju-w"]["next"] == paths["bank-school"]["next"] == ["bank-n"]
     assert paths["riverb"]["next"] == ["bank-school", "yangju-e"]
-    assert abs(lines["yangju-w"].coords[0][1] + 1000) < 1
+    assert abs(lines["yangju-in"].coords[0][1] + 1000) < 1
     assert abs(lines["yangju-e"].coords[-1][1] + 1000) < 1
     for b in city["buildings"]:
         if b["id"] in {"488850003", "490248912", "660880404", "488805178", "488805175"}:
@@ -300,8 +300,8 @@ def test_sapnyang_frontage():
         },
         "yangju-sap": {
             "sapa": 6877736770,
-            "sapb": 6877736771,
-            "yangju-w": 6877736772,
+            "sap-ne": 6877736771,
+            "yangju-in": 6877736772,
             "yangju-e": 6877736769,
         },
     }
@@ -502,7 +502,7 @@ def test_bus_service_sources():
         for c in codes:
             assert line in BIS["stops"][str(c)]["lines"]
     assert {4544, 4737, 3393, 3396} <= visited
-    assert len(visited) == 50
+    assert visited == set(map(int, BIS["stops"]))
 
 
 def test_gangbyeon_footway_and_motor_bridge_landings():
@@ -578,3 +578,18 @@ def test_seoksan_village_links():
     junction = road_line(roads[661315095])
     end = edge.interpolate(sign["sM"] + 6.38)
     assert junction.distance(end) > roads[661315095]["width"] / 2
+
+
+def test_city_hall_stop():
+    approach = paths["city-in"]
+    assert approach["sourceWayIds"] == [664947823]
+    zone = next(j for j in routes["junctions"] if j["id"] == "city-hall")
+    bar = next(m["sM"] for m in zone["movements"] if m["enter"] == "city-in")
+    services = {b["line"]: b for b in routes["buses"] if b["calls"][0]["id"] == 5230}
+    for line, turn, stop in [("10", "sap-yangju", 3397), ("11", "sap-centre", 4526)]:
+        bus = services[line]
+        assert bus["path"][:4] == ["city-in", "city-turn", "sap-ne", turn]
+        assert bus["calls"][1]["id"] == stop
+        # Even the fastest permitted entry needs its full braking distance.
+        d = bus["calls"][0]["sM"]
+        assert 10 + (approach["speedMps"] * 1.07) ** 2 / (2 * 1.81) < d < bar - 6

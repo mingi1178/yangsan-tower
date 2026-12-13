@@ -17,7 +17,7 @@ const served = new Set(net.buses!.flatMap((s) => s.calls.map((c) => c.id)))
 
 test('service follows the right-hand platform and keeps both ends inside the kerb', () => {
   const sim = new Traffic(net, 0)
-  assert.equal(served.size, 50)
+  assert.equal(served.size, stops.size)
   const bands = new Map(
     (city.roads as Street[]).map((r) => [r.id, { centre: new Path(r.points), width: r.width * 0.5 }]),
   )
@@ -30,6 +30,8 @@ test('service follows the right-hand platform and keeps both ends inside the ker
       svc.path,
     )
     for (const call of svc.calls) {
+      v.d = call.sM
+      assert.ok(v.canFollow, String(call.id))
       const { rd, stop, road } = stops.get(call.id)!
       const [px, , pz] = road.at(stop.sM)
       const [a, , b] = road.tangent(stop.sM, 1.25)

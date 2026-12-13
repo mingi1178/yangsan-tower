@@ -145,9 +145,12 @@ export class Vehicle {
     }
   }
   get canFollow() {
-    if (this.d < 27 || this.d > this.total - 30) return false
+    // City Hall is already a full bus length inside the model at the
+    // first stop. Keep the approach selectable through the right turn.
+    const shortEntry = this.bus && this.bus.service.calls[0].sM < 27 && this.d < 75
+    if (this.d < (shortEntry ? 15 : 27) || this.d > this.total - 30) return false
     const [x, , z] = this.at(this.d)
-    return Math.max(Math.abs(x), Math.abs(z)) < 982
+    return Math.max(Math.abs(x), Math.abs(z)) < (shortEntry ? 990.5 : 982)
   }
 }
 
@@ -379,10 +382,18 @@ export class Traffic {
       // Forecast the tail of a queue slowing beyond the intersection.
       // A binary 3 m/s threshold can close a gate with less than a metre
       // left to brake when the car ahead decelerates on amber.
-      const tail = leader?.speed ?? Infinity
-      const lacksSpace = gap < turn.exit - front + v.model.length + 3
+      const required = turn.exit - front + v.model.length + 3
+      // The nearest leader can turn off before the queue in our own
+      // branch becomes visible. Check its tail now, while there is still
+      // room to brake before the bar.
+      const queue = lane.next.length > 1 && next?.cars[0]
+      const downstream = queue && remain + queue.s - v.half - queue.half < required
+      const tail = Math.min(leader?.speed ?? Infinity, downstream ? queue.speed : Infinity)
+      const lacksSpace = gap < required || !!downstream
       const boxed = lacksSpace && tail < 3.6
-      if (lacksSpace && tail < 6.5)
+      // Begin easing before the tail falls below queue speed. A merging
+      // vehicle at 13 m/s needs over 18 m to slow even at 4.6 m/s².
+      if (lacksSpace && tail < 9.4)
         target = Math.min(
           target,
           Math.sqrt(5.7 * Math.max(0, distance - 1.05) + (Math.max(0, tail - 3.6) * 1.5) ** 2),
@@ -400,7 +411,7 @@ export class Traffic {
         g.signal &&
         g.state !== 'red' &&
         canStop &&
-        ((g.left < 3.35 && lacksSpace && tail < 7.6) ||
+        ((g.left < Math.max(3.35, v.speed / 3.5 + 1.25) && lacksSpace && tail < 10.7) ||
           (g.state === 'amber' && g.left < distance / Math.max(1, v.speed) + 0.64))
       )
         v.yielding = turn

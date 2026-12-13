@@ -91,7 +91,7 @@ export function paintSap(mark: Batch, road: Batch, rail: Batch, r: Street, obs: 
     [0, 61],
     [99.2, 231],
     [281.51, 493.44],
-    [530.8, path.length],
+    [530.8, site.eastCrossing - 2.15],
   ]) {
     for (let s = start; s < end; s += 2.927) {
       const e = Math.min(s + 2.927, end)
@@ -151,7 +151,7 @@ export function sapFootway(
     [-1, 88.5, 244.34],
     [1, 24, 244.34],
   ]
-  for (const side of [-1, 1]) runs.push([side, 265.11, 501.9], [side, 517.47, path.length])
+  for (const side of [-1, 1]) runs.push([side, 265.11, 501.9], [side, 517.47, site.eastCrossing + 3.08])
   for (const [side, start, end] of runs) {
     const corner = (s: number, ext: number, h = 0) => deck(s, (edge(s, side) + ext) * side, h)
     for (let s = start; s < end; s += 2.51) {

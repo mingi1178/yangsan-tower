@@ -252,3 +252,22 @@ test('a stationary queue at the bar does not restart on amber', () => {
   assert.equal(car.nextGate, 1)
   assert.equal(first.gate.state, 'green')
 })
+
+test('opposing bus bodies clear the bend east of the school at every relative position', () => {
+  const sim = new Traffic(data, 0)
+  const buses = ['yangju-w', 'yangju-e'].map((id) => {
+    const service = data.buses!.find((b) => b.path.includes(id))!
+    const bus = new Vehicle(0, sim.lanes.get(service.path[0])!, 3, 0, 1, () => 0.5, service)
+    const i = service.path.indexOf(id)
+    const centre = bus.starts[i] + bus.itinerary[i].project(620.4, -563.05)
+    return Array.from({ length: 281 }, (_, j) => {
+      bus.d = centre - 35 + 0.25 * j
+      return body(bus)
+    })
+  })
+  for (const a of buses[0])
+    for (const b of buses[1]) {
+      if (Math.hypot(a.x - b.x, a.z - b.z) < 11)
+        assert.ok(apart(a, b) || apart(b, a), JSON.stringify([a.x, a.z, b.x, b.z]))
+    }
+})

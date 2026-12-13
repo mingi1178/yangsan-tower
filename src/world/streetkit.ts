@@ -240,30 +240,33 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const sinju = lane.id === 'sinju-se'
     const sinjuSite = gate.zone === 'sinju'
     const gok = gate.zone === 'gok'
+    const city = lane.id === 'city-in'
     const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
     const zebra = traffic.crossings.find((w) => w.gate === gate)
-    const [span, centre] = gok
-      ? [9.74, 0]
-      : sinjuSite
-        ? sinju
-          ? [8.34, 2.345]
-          : [8.961, 2.435]
-        : zebra
-          ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
-          : beomeo
-            ? [5.98, -0.819]
-            : schoolArm
-              ? [5.83, 1.045]
-              : bank
-                ? [4.9, 0.135]
-                : local
-                  ? [5.55, 1.36]
-                  : commercial
-                    ? [9.74, 0.12]
-                    : sap
-                      ? [9.43, 3.112]
-                      : [6.56, -1.64]
+    const [span, centre] = city
+      ? [13.56, -5.24]
+      : gok
+        ? [9.74, 0]
+        : sinjuSite
+          ? sinju
+            ? [8.34, 2.345]
+            : [8.961, 2.435]
+          : zebra
+            ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
+            : beomeo
+              ? [5.98, -0.819]
+              : schoolArm
+                ? [5.83, 1.045]
+                : bank
+                  ? [4.9, 0.135]
+                  : local
+                    ? [5.55, 1.36]
+                    : commercial
+                      ? [9.74, 0.12]
+                      : sap
+                        ? [9.43, 3.112]
+                        : [6.56, -1.64]
     // The dedicated street models already paint these stop bars.
     if (!sinju && (!beomeo || gate.zone !== 'beomeo'))
       mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
@@ -279,9 +282,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       for (let i = 0; i < (st ? 14 : 10); i++)
         mark.line(a(2.684, 0.08, left + i * 0.968), a(6.153, 0.08, left + i * 0.968), 0.464, 0, color)
     }
-    if (gate.zone === 'sapyang' || sap) {
-      const shift = sap ? -2.24 : -4.92,
-        reach = sinjuSite ? 9.272 : sap ? 9.733 : span
+    if (gate.zone === 'sapyang' || sap || city) {
+      const shift = city ? -5.24 : sap ? -2.24 : -4.92,
+        reach = city ? 6.54 : sinjuSite ? 9.272 : sap ? 9.733 : span
       for (let k = shift - reach; k < shift + reach - 0.2; k += 0.92)
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
@@ -321,6 +324,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       sap ||
       sinju ||
       gok ||
+      city ||
       zebra ||
       gate.zone.startsWith('yangju-')
         ? 1.774
@@ -334,21 +338,23 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       0.144,
       steel,
     )
-    if (zebra || sinjuSite || gok) {
+    if (zebra || sinjuSite || gok || gate.zone === 'city-hall') {
       // A downlight fixed to the arm throws a pool on the crossing.
-      const foot = zebra ? -zebra.offset : gok ? 0 : 1.92
+      const foot = zebra ? -zebra.offset : city ? -3.95 : gok ? 0 : 1.92
       poles.beam(a(stand, 6.31, foot), a(3.74, 6.15, foot), 0.096, steel)
       poles.box(...a(3.77, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
       lights.box(...a(3.77, 6.033, foot), 0.609, 0.044, 0.394, 0xfff4cf, ang)
       lamps.push({ bulb: a(3.77, 6.033, foot), height: 6.033 })
     }
-    for (const mid of commercial || gok
-      ? [-2.966, 2.86]
-      : sinjuSite
-        ? [0.02, 4.91]
-        : sap
-          ? [0.041, 6.25]
-          : [centre]) {
+    for (const mid of city
+      ? [-6.54, -1.1]
+      : commercial || gok
+        ? [-2.966, 2.86]
+        : sinjuSite
+          ? [0.02, 4.91]
+          : sap
+            ? [0.041, 6.25]
+            : [centre]) {
       poles.box(...a(stand - 0.05, 5.91, mid), 0.36, 0.648, 2.14, 0x1b2324, ang)
       for (const k of [-0.86, 0.86])
         poles.beam(a(stand - 0.06, 6.34, mid + k), a(stand - 0.06, 6.12, mid + k), 0.072, ink)

@@ -35,16 +35,25 @@ LEGS = (
         "bank-in bank-approach bend-out geumo-s market-s geumo-exit",
         (4764, 4545),
     ),
-    ("56", "yangju-w bank-n", (3397, 3398, 3404, 3405)),
+    ("56", "yangju-in yangju-w bank-n", (3397, 3398, 3404, 3405)),
     ("1100", "market-n geumo-n riverb yangju-e", (4546, 4763, 3410, 3411, 3406, 3407)),
     ("1300", "sinju-se sinju-left sapa", (3392, 4484, 4314, 3393)),
-    ("1500", "sapb sap-right sinju-nw", (3396, 4313, 4485, 3394)),
+    (
+        "1500",
+        "sap-head sap-ne sap-centre sapb sap-right sinju-nw",
+        (3396, 4313, 4485, 3394),
+    ),
     ("21", "sinju-se sinju-right sap-out", (3392, 4484, 4418)),
     ("21", "sap-in sap-left sinju-nw", (4419, 4485, 3394)),
     ("10", "sap-in sap-east sapa", (4419, 4314)),
-    ("10", "sapb sap-west sap-out", (4313, 4418)),
+    ("10", "sap-head sap-ne sap-centre sapb sap-west sap-out", (4313, 4418)),
     ("11", "sap-in sap-east sapa", (4525,)),
-    ("11", "sapb sap-west sap-out", (4526,)),
+    ("11", "city-in city-turn sap-ne sap-centre sapb sap-west sap-out", (5230, 4526)),
+    (
+        "10",
+        "city-in city-turn sap-ne sap-yangju yangju-w bank-n",
+        (5230, 3397, 3398, 3404, 3405),
+    ),
     ("순환40", "yangsan-s turn-w west-out", (3408,)),
     ("순환40-1", "west-in turn-n yangsan-n", (3409,)),
     ("23", "village-n gok-link north1 north2 north3", (4413, 1429)),
@@ -62,6 +71,8 @@ def locate(axis, rd, stop):
     # The departure from Seoksan bends right almost at the stop.
     if rd["id"] == 170417858:
         inset = 1.57 if stop["side"] < 0 else 1.53
+    if rd["id"] == 664947823:
+        inset = 1.55
     target = centre + side * right * (rd["width"] * 0.5 + stop["bay"] - inset)
     s = axis.project(sh.Point(target))
     p, u, n = frame(axis, s)
@@ -114,7 +125,14 @@ def services(lanes, roads, entries):
             if len(matches) != 1:
                 raise ValueError((number, code, matches))
             d, shift = matches[0]
-            if not ((calls[-1]["sM"] if calls else 0) + 52 < d < offset - 42):
+            # The approach to City Hall starts at the edge of the tile.
+            # Require enough distance to stop even at 1.07 times lane speed
+            # with a full body length of margin for a first call.
+            first = lanes[path[0]]["speedMps"]
+            earliest = (
+                calls[-1]["sM"] + 52 if calls else 10 + (1.07 * first) ** 2 / 3.62
+            )
+            if not (earliest < d < offset - 42):
                 raise ValueError((number, code, d, offset))
             calls.append(
                 {
