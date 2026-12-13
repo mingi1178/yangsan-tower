@@ -1,11 +1,19 @@
 import * as T from 'three'
 import { Batch, TAU, local, surface } from './batch'
 import { label, litSurface, polar } from './signs'
-import type { Point, XZ } from '../model'
+import type { Building, Point, XZ } from '../model'
+import { plantUtilities } from './utilities'
+import { curvedScreen, riverMural } from './cladding'
+import type { Obstacles } from './collision'
 
 /** The stack occupies the recessed corner of the recovery centre.
  * Local +X runs south-west, parallel to the long surveyed wall of OSM 471335245. */
-export function recoveryCentre(scene: T.Scene) {
+export function recoveryCentre(
+  scene: T.Scene,
+  buildings: Building[],
+  low: boolean,
+  obstacles: Obstacles,
+) {
   const group = new T.Group()
   group.rotation.y = -2.48399317
   group.name = 'recovery-centre-471335245'
@@ -111,6 +119,7 @@ export function recoveryCentre(scene: T.Scene) {
   entry.position.z = -1.72
   group.add(entry)
   const lobby = entrance(entry, sign)
+  curvedScreen(group, metal, obstacles)
   // Sheet seams and roof monitors.
   for (let i = -6; i < 85; i += 1.53) {
     const z = i < 29 ? -28.16 - (i + 6) * 0.5 : -45.8
@@ -139,7 +148,7 @@ export function recoveryCentre(scene: T.Scene) {
       for (let j = 0; j < 4; j++)
         metal.box(...p(((i * 7 + j * 11) % 44) - 21, y + 0.68, 0.35), 4.3, 1.29, 0.084, 0xb0c2d2, angle)
   }
-  label(group, p(2, 21, 0.47), 17, 4.32, angle, '양 산 시', 'Y A N G S A N', '', '#3c6c82', 0.1)
+  riverMural(group, p(-11.64, 26.14, 0.52), angle)
   walls.box(93.41, 7.47, -21.5, 19.4, 16.12, 40, ivory)
   for (let i = 0; i < 14; i++) metal.box(103.15, 1 + i, -21.5, 0.21, 0.111, 40, rib)
   for (let i = 0; i < 5; i++) walls.box(92.6, 16, -6 - i * 7, 12, 0.96, 2.65, 0xb8c3c0)
@@ -148,7 +157,19 @@ export function recoveryCentre(scene: T.Scene) {
   metal.box(-19, 11.17, -18.6, 10.1, 0.47, 10.86, ivory)
   walls.box(-19, 5.5, -18.6, 9.8, 11.19, 10.48, silver)
   glazing.box(-24, 6, -18.5, 0.2, 9.5, 8, glass)
-  label(group, [48, 19.5, 6.17], 17.4, 6.5, 0, '양산시', 'Y A N G S A N', '', '#f8faff', 0.37)
+  // Framed loading doors, pipes and the sheet-metal returns of the annex.
+  for (let i = 0; i < 6; i++) {
+    const z = -5.31 - i * 6.3
+    metal.box(103.31, 12, z, 0.19, 1.17, 4.59, 0x425961)
+    for (let j = -1; j <= 1; j++) metal.box(103.43, 12, z + 1.17 * j, 0.08, 1.26, 0.071, 0xb5c1c9)
+    if (i % 2) metal.box(103.34, 2.83, z, 0.19, 5.66, 4.17, 0x8b999d)
+  }
+  for (let j = 0; j < 4; j++) {
+    const x = 25.13 + j * 13.7
+    metal.box(x, 13.39, 6.09, 13.68, 1.38, 0.48, 0x6a777e)
+    metal.box(x, 12.55, 6.31, 13.68, 0.22, 0.79, 0xb6bfc0)
+    metal.box(x, 22.16, 6.03, 0.15, 17.33, 0.34, 0x9fadb2)
+  }
   walls.add(group, surface(), 'recovery-shell')
   metal.add(group, surface(), 'roof-and-screens')
   glazing.add(
@@ -157,39 +178,8 @@ export function recoveryCentre(scene: T.Scene) {
     'plant-glass',
   )
   scene.add(group)
-  const b = new Batch()
-  // Industrial tanks to the west and a separate smaller exhaust, placed in plan.
-  for (const [x, z] of [
-    [-112.1, 100.65],
-    [-133.61, 117.56],
-  ]) {
-    b.cylinder(x, -1, z, 12.03, 23.5, 0xe4e3e1, 44)
-    for (const y of [1, 6, 12, 18, 22.63]) b.cylinder(x, y, z, 12.13, 0.15, 0xadb5b7, 44, 12.17, false)
-    for (let j = 0; j < 40; j++) {
-      const pt = (k: number, y: number): Point => [
-        x + 11.79 * Math.cos((k * TAU) / 40),
-        y,
-        z + 11.79 * Math.sin((k * TAU) / 40),
-      ]
-      b.beam(pt(j, 23.67), pt(j + 1, 23.67), 0.087, 0xd6ad48)
-      b.beam(pt(j, 22.53), pt(j, 23.67), 0.075, 0xd6ad48)
-      b.beam(pt(j, 1.3 + j * 0.52), pt(j + 1, 1.3 + (j + 1) * 0.52), 0.85, 0xa1aab0, 0.13)
-    }
-  }
-  b.cylinder(-78, 1, 129, 3.16, 49, 0xe2e1db, 24, 2.52)
-  for (const y of [42, 46, 49]) b.cylinder(-78, y, 129, 2.83, 0.47, 0xddbb65, 24)
-  for (let i = 0; i < 4; i++)
-    b.box(
-      -78 + 2.92 * Math.cos((i * TAU) / 4),
-      25,
-      129 + 2.92 * Math.sin((i * TAU) / 4),
-      0.13,
-      50,
-      0.14,
-      0xb2a781,
-    )
-  b.add(scene, surface(), 'plant-utilities')
-  return { group, entry, sign, lobby }
+  const utilities = plantUtilities(scene, buildings, low)
+  return { group, entry, sign, lobby, utilities }
 }
 
 /** u is visitor's right as seen from the forecourt, v points toward parking. */

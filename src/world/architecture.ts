@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { hasCustomShell } from './plantLayout'
 import { Batch, ink, local, pick, random, surface } from './batch'
 import type { Building, Point } from '../model'
 
@@ -123,7 +124,7 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
   const groups: Map<Style, Batch> = new Map()
   const materials: T.MeshPhongMaterial[] = []
   for (const b of buildings) {
-    if (b.use === 'plant' || ['659270440', '659270441'].includes(b.id)) continue
+    if (hasCustomShell(b)) continue
     const style = buildingStyle(b),
       apart = style === 'apartments',
       shed = style === 'factory',

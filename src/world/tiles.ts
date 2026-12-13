@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { hasCustomShell } from './plantLayout'
 import { unpack, type Data, type Tile, type Point } from '../model'
 import { Batch, pick, random, surface, local } from './batch'
 import { riverbank } from './shore'
@@ -24,7 +25,7 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
   pen.textBaseline = 'middle'
   for (const i of tile.members) {
     const b = data.city.buildings[i]
-    if (b.use === 'plant' || ['659270440', '659270441'].includes(b.id)) continue
+    if (hasCustomShell(b)) continue
     const style = buildingStyle(b),
       apart = style === 'apartments',
       shop = style === 'office' || style === 'school',

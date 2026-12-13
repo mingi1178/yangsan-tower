@@ -121,6 +121,31 @@ def landscape(d, t, roads, buildings, dest):
     color[plaza == 2] = [186, 83, 67]
     color[(plaza == 3) & (land != 6) & (land != 5)] = [217, 185, 137]
     growth[plaza > 0] = 0
+    # Grassed levees and planted screens along the two waterways. The
+    # industrial land-use polygon includes a narrow belt of trees.
+    floodplain = (x > -274) & (x < -181) & (z > 43) & (z < 194) & (shore > 0)
+    belts = [
+        [
+            (-168, 147),
+            (-168, 115),
+            (-154, 95),
+            (-125, 67),
+            (-95, 44),
+            (-70, 30),
+            (-40, 9),
+            (-18, -6),
+        ],
+        [(-165, 104), (-143, 78), (-116, 56), (-78, 32), (-39, 5), (-11, -14)],
+        [(-153, 108), (-140, 90), (-127, 79), (-114, 74)],
+        [(-170, 160), (-163, 185), (-131, 219), (-111, 244)],
+        [(-106, 249), (-58, 206), (-13, 170), (18, 149)],
+        [(23, 143), (43, 128), (45, 90), (53, 48), (48, 20), (44, 2)],
+        [(38, 130), (39, 97), (47, 48), (43, 20), (40, 7)],
+    ]
+    verges = draw_grid([(sh.LineString(line).buffer(4.8), 1) for line in belts], n) > 0
+    verges &= (land != 6) & (land != 7) & (shore > 1)
+    growth[verges | floodplain] = 0.95
+    color[verges | floodplain] = grass[verges | floodplain] * [0.87, 0.94, 0.87]
     color[shore < 5] = [145, 155, 119]
     # Soft contact occlusion around walls, curb edges, viaducts and canopy roots.
     bmask = draw_grid([(g, 1) for g in buildings], n).astype(bool)
@@ -149,6 +174,7 @@ def landscape(d, t, roads, buildings, dest):
     foliage[(corridor > 0) | (plaza > 0)] = False
     # Terrain construction yard and paths are not tree nurseries.
     foliage[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
+    foliage[floodplain] = False
     # Jitter a lattice rather than clustering points around a common pivot.
     iz, ix = np.mgrid[4 : n - 4 : 5, 4 : n - 4 : 5]
     iz = (iz + rng.integers(-2, 3, iz.shape)).ravel()
@@ -202,6 +228,20 @@ def landscape(d, t, roads, buildings, dest):
         )
         if street[cz, cx] == 0 and bdist[cz, cx] > 1.7:
             trees.insert(0, [cx, cz])
+    # Continuous canopy on the upper path, with space at every access lane.
+    clear_walk = nd.distance_transform_edt(walkmask == 0)
+    for line in belts:
+        belt = sh.LineString(line)
+        for point in sh.line_interpolate_point(belt, np.arange(0, belt.length, 4.75)):
+            cx, cz = int(point.x + 1000), int(point.y + 1000)
+            if (
+                verges[cz, cx]
+                and near[cz, cx] > 2.5
+                and clear_walk[cz, cx] > 1.65
+                and bdist[cz, cx] > 3.64
+                and not corridor[cz, cx]
+            ):
+                trees.append((cx, cz))
     if trees:
         points = np.vstack([trees, points])
     # Keep closely spaced canopy groups but do not put trunks through one another.

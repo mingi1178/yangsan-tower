@@ -54,6 +54,7 @@ export function strip(
 function bridge(batch: Batch, road: Street, depth: number, ground: Height, obstacles: Obstacles) {
   const p = road.points,
     w = road.width
+  const gangbyeon = road.id === 170472156
   const offsets = sections(p)
   let prev: Point[] = []
   let s = 0,
@@ -66,9 +67,29 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
       v = move(r, a, 0, -depth, 0)
     if (i) {
       obstacles.add('deck', p[i - 1], c, w, -depth, 0)
-      batch.quad(prev[2], prev[0], l, u, 0xbcbdb5, 0.5)
-      batch.quad(v, r, prev[1], prev[3], 0xbcbdb5, 0.5)
-      batch.quad(prev[2], u, v, prev[3], 0x898d87, 0.56, 0.56)
+      const face = gangbyeon ? 0x489782 : 0xbcbdb5
+      batch.quad(prev[2], prev[0], l, u, face, 0.56)
+      batch.quad(v, r, prev[1], prev[3], face, 0.56)
+      batch.quad(prev[2], u, v, prev[3], gangbyeon ? 0x366e60 : 0x898d87, 0.56, 0.56)
+      if (gangbyeon) {
+        for (const side of [-1, 1]) {
+          const along = side > 0 ? [prev[1], r] : [prev[0], l]
+          batch.beam(
+            move(along[0], a, 0, -0.18, 0),
+            move(along[1], a, 0, -0.18, 0),
+            0.48,
+            0xb9c5bf,
+            0.36,
+          )
+          batch.beam(
+            move(along[0], a, 0, -depth, 0),
+            move(along[1], a, 0, -depth, 0),
+            0.38,
+            0x266c5f,
+            0.11,
+          )
+        }
+      }
       s += length(c, p[i - 1])
     }
     prev = [l, r, u, v]
@@ -92,7 +113,7 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
           -depth,
         )
         batch.box(c[0], c[1] - depth - 0.53, c[2], 2.1, 1.1, w * 0.86, 0xbcb9ac, a, 0.65)
-        const piers = w >= 8 ? [-0.26, 0.26] : [0]
+        const piers = gangbyeon ? [-0.3, 0.361] : w >= 8 ? [-0.26, 0.26] : [0]
         for (const f of piers) {
           const q = move(c, a, 0, 0, w * f)
           const rad = w < 6 ? 0.65 : 0.87
@@ -104,11 +125,68 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
             foot - c[1],
             -depth,
           )
-          batch.cylinder(q[0], foot, q[2], w < 6 ? 0.53 : 0.84, h, 0xb9b7ab, 8, 0.87, false)
+          if (gangbyeon) {
+            const splay = Math.min(h * 0.63, 1.35)
+            batch.cylinder(q[0], foot, q[2], 1.09, h - splay, 0xb9b7ab, 16, 1.12, false)
+            batch.cylinder(q[0], foot + h - splay, q[2], 1.12, splay, 0xc1bdb0, 16, 2.12, false)
+            batch.box(q[0], c[1] - depth - 0.13, q[2], 3.85, 0.32, 4.6, 0x94a29b, a)
+          } else batch.cylinder(q[0], foot, q[2], w < 6 ? 0.53 : 0.84, h, 0xb9b7ab, 8, 0.87, false)
         }
       }
     }
   }
+}
+/** OSM represents the footway on the outer cantilever as a second line.
+ * Keep the accessible surface but carry it on the common steel girder. */
+function gangbyeonWalk(works: Batch, rail: Batch, road: Street, ground: Height, obstacles: Obstacles) {
+  const deck = road.points,
+    white = 0xd6dfde,
+    green = 0x459783
+  const offsets = sections(deck)
+  const at = (i: number, d: number, h: number) => move(deck[i], offsets[i][0], 0, h, d * offsets[i][1])
+  for (let i = 1; i < deck.length; i++) {
+    const span = (d: number, h: number, w: number, depth: number, color: number, b = works) => {
+      b.beam(at(i - 1, d, h), at(i, d, h), w, color, depth)
+    }
+    obstacles.add('deck', at(i - 1, -0.56, 0), at(i, -0.56, 0), 3.1, -2.09, 0.11)
+    obstacles.add('barrier', at(i - 1, 0.91, 0), at(i, 0.91, 0), 0.17, 0, 1.17)
+    span(-0.96, -0.25, 3.98, 0.49, 0xb8c1ba)
+    span(-1.2, -1.23, 2.96, 1.51, green)
+    for (const h of [-2.02, -0.57]) span(-1.2, h, 3.31, 0.104, 0x337663)
+    span(0.92, 0.092, 0.28, 0.246, 0xc4c4bb)
+    for (const h of [0.3, 0.97, 1.16]) span(0.91, h, 0.098, 0.084, white, rail)
+    const a = at(i - 1, 0.91, 0),
+      b = at(i, 0.91, 0)
+    const n = Math.ceil(length(a, b) / 0.27)
+    for (let j = 0; j < n; j++) {
+      rail.box(
+        ...move(mix3(a, b, j / n), 0, 0, 0.581, 0),
+        j % 8 === 0 ? 0.102 : 0.042,
+        1.01,
+        0.052,
+        white,
+        offsets[i][0],
+      )
+    }
+    works.beam(at(i, 0.321, -0.56), at(i, 0.321, -1.978), 0.085, 0x388876, 0.096)
+  }
+  // Outer maintenance steps descend to the upper grass bank.
+  const k = deck.findIndex((p) => p[2] > 114),
+    a = at(k, 1.75, 0)
+  const b = move(a, offsets[k][0], 7.84, 0, 0)
+  b[1] = ground(b[0], b[2]) + 0.11
+  const count = Math.ceil((a[1] - b[1]) / 0.16)
+  const step = (i: number, z: number, y: number) => move(mix3(a, b, i / count), offsets[k][0], 0, y, z)
+  works.box(a[0], a[1] - 0.1, a[2], 1.72, 0.2, 2.4, 0x849395)
+  for (let j = 0; j < count; j++)
+    works.box(...step(j, 0, -0.069), 7.92 / count, 0.119, 1.54, 0xb7bdbb, offsets[k][0])
+  for (const s of [-0.74, 0.74]) {
+    for (const y of [-0.194, 0.65, 1.04])
+      rail.beam(step(0, s, y), step(count, s, y), 0.087, 0xb6c0bc, y < 0 ? 0.32 : 0.075)
+    for (let j = 0; j < 7; j++)
+      rail.beam(step((j * count) / 6, s, -0.2), step((j * count) / 6, s, 1.04), 0.057, 0xb6c0bc)
+  }
+  obstacles.add('steps', a, b, 1.6, -0.26, 1.07)
 }
 export function streets(parent: T.Object3D, city: City, height: Height, obstacles: Obstacles) {
   const road = new Batch(),
@@ -134,7 +212,11 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
           : 0x747877
     strip(top, p, w, 0, 0, color, ground)
     if (r.raised) {
-      bridge(works, r, trail ? 0.48 : 1.25, height, obstacles)
+      if (r.id === 659818714) {
+        gangbyeonWalk(works, rails, r, height, obstacles)
+        continue
+      }
+      bridge(works, r, r.id === 170472156 ? 1.95 : trail ? 0.48 : 1.25, height, obstacles)
       for (let i = 1; i < p.length; i++) {
         const a = p[i - 1],
           b = p[i]

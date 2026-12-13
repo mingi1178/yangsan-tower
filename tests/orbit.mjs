@@ -6,7 +6,7 @@ try {
   const { page: p, errors } = await open(b, 1440, 900, false, { reducedMotion: 'reduce' })
   const before = process.env.BEFORE === '1'
   const prefix = before ? 'old-near-' : 'near-'
-  for (const target of ['court', 'crown', 'car']) {
+  for (const target of ['court', 'crown', 'car', 'tank', 'flue']) {
     const orig = await p.evaluate((target) => {
       const { c, world: w } = ys
       c.go('tower', true)
@@ -14,6 +14,8 @@ try {
       a.width = 630
       let pt = a.center.clone()
       if (target === 'court') pt = w.plant.entry.localToWorld(pt.set(-0.25, 1.3, 20.8))
+      else if (target === 'tank') pt.set(-133.46, 19, 117.43)
+      else if (target === 'flue') pt.set(-112, 58, 154)
       else if (target === 'car') {
         const v = w.traffic.choices()[0].car
         pt.fromArray(v.at(v.sample(w.sim.alpha)))

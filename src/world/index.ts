@@ -63,7 +63,7 @@ export function buildWorld(data: Data, low: boolean) {
   const facades = architecture(buildings, data.city.buildings)
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low, terrain.seasonMix)
-  const plant = recoveryCentre(scene)
+  const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
   const beyond = horizon(scene, data.height, low, trees.extend)

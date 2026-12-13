@@ -129,3 +129,14 @@
 
 - [여름 둑길](verification/m4-grass-walk.webp) · [반대 방향](verification/m4-grass-riverView.webp) · [가을 아침](verification/m4-flora-autumn-8-walk.webp) · [겨울 오후](verification/m4-flora-winter-15-walk.webp) · [주거지](verification/m4-grass-urban.webp). 지면 분류도 B 채널을 보도·건물·차로·광장을 제외한 잔디 영역으로 사용한다. 카메라 주변에만 휘어진 풀잎을 반복 사용하고 저사양 설정에서는 생략한다. 갈대, 자갈과 나무 외곽을 바꾸고 잎 밖으로 튀어나온 가지를 줄였다.
 - [주행등](verification/m4-dipped-drive.webp) · [교량 야경](verification/m4-dipped-bridgecar.webp). 운행 차량 위치와 경사에 따라 가까운 차량 최대 16대의 전조등과 제동등이 노면에 닿는 영역을 계산한다. 고가와 하부 도로의 높이를 구별한다. 두 광원의 밝기, 주행등 범위는 시각적 연출이다. `HOUR=21 node tests/road.mjs drive bridgecar urban below`로 다시 확인한다.
+
+### M4 · 강 건너 사진과 항공 사진에 맞춘 시설동
+
+[강 건너 이전](verification/m4-prev-riverside.webp) · [같은 카메라로 수정 후](verification/m4-riverside.webp) · [항공 이전](verification/m4-prev-aerial.webp) · [항공 수정 후](verification/m4-aerial.webp) · [남동쪽 외장](verification/m4-cladding.webp) · [탱크와 굴뚝](verification/m4-flue.webp) · [냉각 설비](verification/m4-works.webp) · [둔치](verification/m4-levee.webp)
+
+- [2004년 설계안](https://jeun96.com/projects/?bmode=view&idx=2704090)은 배치와 곡면 검토에 사용했다. 전망부 2개 층과 처마, 첨탑, 금색 띠 굴뚝과 저장 탱크는 사용자가 제공한 현장 사진과 항공 사진을 우선했다. 흰 외벽은 공사 가림막이 없는 시기를, ‘꿈이 이루어 지는 곳’은 문구가 보이는 사진을 따랐다. 서로 다른 시기의 모습을 종합했다.
+- 타워 160 m와 OSM 저장 탱크 659270440·659270441의 중심과 직경을 기준으로 두 사진의 카메라와 설비의 높이를 추정했다. 축척이 다른 두 사진에 공통된 값으로 탱크 지붕 29.6 m, 굴뚝 중심 X −112 m, Z 154 m, 높이 약 80 m를 사용했다. 타워 기초 기준의 추정값이다. `node tests/facility.mjs`가 같은 장면에서 두 시점과 근경을 캡처한다.
+- 타워 외장에 가로·세로로 굽은 금속 스크린을 만들고 탱크에는 서로 반대편으로 내려가는 외부 계단, 지붕 난간과 연결부를 냈다. 1448089985의 팬 네 기와 659270499의 연결 통로를 추가했다. 별도로 모델링한 시설동은 일반 건물 생성에서 제외했다. 모델의 건물 644개 중 층수 자료 277개, 사진 비례 8개, 용도별 추정 359개다.
+- 강변로의 차도 170472156과 보도 659818714가 교각을 공유한다. 초록색 강재 거더, 보도 외측 흰 난간과 계단을 추가하고 다방천 합류부 하단 산책로와 제방 높이를 분리했다. 본체의 지형은 60,222삼각형, 수목은 21,457그루다.
+- `node tests/flight.mjs`와 `node tests/footpaths.mjs`, `node tests/stroll.mjs`에서 비행·보행 검사 통과. `node tests/orbit.mjs`로 중앙에 놓인 탱크와 굴뚝도 가시 폭 38 m에서 60 px를 드래그했다. 중심 이탈은 각각 0.01 px 미만이었다.
+- 다음 작업은 6층에서 본 다방천 너머 아파트와 반대쪽 고속도로변 아파트를 최근에 받은 사진에 맞추는 것이다. 이후 조명·성능·기기 검사를 반복한다.

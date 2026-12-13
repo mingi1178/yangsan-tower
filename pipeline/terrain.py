@@ -70,6 +70,16 @@ class Terrain:
         flood += 0.001 * np.clip(-z, -600, 900)
         reach = np.where(x < -180, 42, 22)
         bank = mix(flood, h, smooth(7, reach, distance))
+        # Below the Gangbyeon-ro crossing, the two paths occupy a low
+        # flood bench. The narrow levee running back to the bridge is not
+        # resolved by a 30 m cell. Keep its toe above the mapped waterline.
+        strength = smooth(-284, -254, x) * (1 - smooth(-190, -168, x))
+        strength *= smooth(34, 64, z) * (1 - smooth(164, 202, z))
+        toe = x + 182 + np.maximum(0, z - 101) * 0.64
+        terrace = -3.97 + np.clip((x + 240) * 0.004, -0.08, 0.18)
+        bank = mix(
+            bank, np.minimum(bank, terrace), strength * (1 - smooth(-13, 6, toe))
+        )
         self.h = nd.gaussian_filter(np.where(self.wet, WATER_Y - 1.45, bank), 0.65)
         self.h = np.round(self.h, 2)
         self.h[N // 2, N // 2] = 0

@@ -8,6 +8,19 @@ import shapely as sh
 from .geo import PLANT, REGION, TOWER, pieces
 from .streets import WALK, road_line
 
+# Nominal roof levels relative to the tower datum, inferred from oblique
+# photographs. The footprint geometries remain the original OSM polygons.
+ENERGY_BUILDINGS = {
+    659270439: (5, 20.3),
+    659270440: (1, 29.6),
+    659270441: (1, 29.6),
+    659270442: (3, 15.6),
+    659270443: (2, 10.8),
+    659270497: (2, 8.4),
+    659270498: (2, 9.6),
+    1448089985: (1, 10.7),
+}
+
 
 def seed(key):
     return zlib.crc32(str(key).encode())
@@ -104,26 +117,17 @@ def building_data(d, t, roads):
                 height = 33
                 source = "photo"
                 floors = 6
-            if w.id in (
-                659270439,
-                659270440,
-                659270441,
-                659270442,
-                659270443,
-                659270497,
-                659270498,
-                1448089985,
-            ):
+            if w.id in ENERGY_BUILDINGS:
                 usage = "industrial"
-                floors = 2
-                height = 12 if w.id != 659270498 else 8
+                source = "photo"
+                floors, height = ENERGY_BUILDINGS[w.id]
             outline = sh.orient_polygons(g.simplify(0.02))
             rings = [
                 np.asarray(r.coords[:-1]).round(2)
                 for r in [outline.exterior, *outline.interiors]
             ]
             rawground = t.height(*rings[0].T)
-            ref = 0 if w.id == PLANT else float(np.median(rawground))
+            ref = 0 if source == "photo" else float(np.median(rawground))
             roof = ref + height
             if roof < rawground.max() + 1:
                 roof = rawground.max() + 2

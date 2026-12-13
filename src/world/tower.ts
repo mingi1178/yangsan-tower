@@ -72,10 +72,17 @@ function lattice(b: Batch, light: Batch) {
     shade = 0x637681
   const collar = (y: number, r: number, h: number, c: number) =>
     b.cylinder(0, y, 0, r, h, c, 64, r, false)
+  // A short metal shroud at roof level carries the narrow upper lattice.
+  b.cylinder(0, 135, 0, 1.93, 6.65, 0x948474, 32, 1.71)
+  for (let i = 0; i < 16; i++) {
+    const a = (TAU * i) / 16
+    b.beam(polar(1.94, a, 135.12), polar(1.73, a, 141.68), 0.066, 0xb5ad9f)
+  }
+  for (const y of [135.19, 136.1, 139.8, 141.27]) collar(y, 1.99 - (y - 135) * 0.03, 0.099, 0x9d978e)
   // Two tapered open truss sections and a central broadcast mast.
   for (const [lo, hi, r0, r1, count] of [
-    [135, 146.1, 2.44, 1.81, 6],
-    [146.1, 157.8, 1.18, 0.82, 7],
+    [141.62, 151.4, 1.35, 0.949, 7],
+    [151.4, 157.8, 0.63, 0.282, 5],
   ]) {
     const pt = (i: number, j: number) =>
       polar(r0 + ((r1 - r0) * i) / count, (TAU * (j + 0.5)) / 4, lo + ((hi - lo) * i) / count)
@@ -257,11 +264,17 @@ export function tower(parent: T.Object3D, group: T.Group) {
     }
   }
   ring(130.53, 11.53, 0.31, 0xced3d3, 6.1)
+  for (let i = 0; i < 9; i++) ring(131.56 + 0.265 * i, 5.92, 0.098, 0xcbd1d4)
+  for (let i = 0; i < 24; i++) {
+    const a = (i * TAU) / 24
+    bars.beam(polar(5.78, a, 130.92), polar(5.77, a, 134.92), 0.087, 0xc9cdca)
+    bars.beam(polar(6.6, a, 129.62), polar(9.11, a, 130.35), 0.14, 0x7a8c90)
+  }
 
   for (const [y, r, w, color] of [
     [106.18, 6.7, 0.08, 0xbce7ff],
     [113.83, 10.39, 0.14, 0x75feee],
-    [119.06, 12.64, 0.41, 0xdd5bd5],
+    [119.06, 12.64, 0.41, 0x93b8bf],
     [124.95, 12.96, 0.14, 0xfeecac],
     [130.69, 11.68, 0.14, 0xffbf59],
     [133.68, 5.84, 0.41, 0xffecc8],

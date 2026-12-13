@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import { flue, link, tanks, tankRadius } from './plantLayout'
 import type { Data, Height, Point, XZ } from '../model'
 
 type Hull = {
@@ -46,12 +47,14 @@ export class Obstacles {
       this.add('tower', [-rad, 0, 0], [rad, 0, 0], rad * 2, low, high)
     }
     this.add('station', [-449, 0, 210], [-427, 0, 12], 30, 7, 29)
-    this.add('stack', [-81, 0, 129], [-75, 0, 129], 6.5, 0, 50)
-    for (const [x, z] of [
-      [-112, 101],
-      [-134, 118],
-    ])
-      this.add('silo', [x - 12, 0, z], [x + 12, 0, z], 24, 0, 24)
+    const { x, z, radius, top } = flue
+    this.add('stack', [x - radius, 0, z], [x + radius, 0, z], radius * 2, 0, top + 1)
+    this.add('service-bridge', link[0], link[1], 3.78, -0.29, 3.5)
+    const r = tankRadius + 1.18
+    for (const { x, z, id } of tanks) {
+      const tank = data.city.buildings.find((b) => b.id === id)
+      if (tank) this.add('silo', [x - r, 0, z], [x + r, 0, z], r * 2, 0, tank.h + 1.28)
+    }
   }
   private roof(outline: XZ[], y: number) {
     // Use 2 m horizontal slices for the filled roof, not a bounding box

@@ -1,4 +1,5 @@
 import { Box3, InstancedMesh, Matrix4, Vector3 } from 'three'
+import { flue, tanks, tankRadius } from '../world/plantLayout'
 import type { World } from '../world'
 import type { Cameras } from './camera'
 
@@ -11,6 +12,7 @@ export function orbitPivot(w: World, c: Cameras) {
     w.terrain.plane,
     w.landmark.group,
     w.plant.group,
+    w.plant.utilities,
     w.buildings,
     w.station?.station,
     w.train?.group,
@@ -21,6 +23,16 @@ export function orbitPivot(w: World, c: Cameras) {
   photo?.updateWorldMatrix(true, true)
   const bounds = photo ? new Box3().setFromObject(photo) : null
   const middle = bounds?.getCenter(new Vector3())
+  const axes = [
+    { x: 0, z: 0, low: 30, high: 161, r: 14.5 },
+    { ...flue, low: 0, high: flue.top + 1, r: flue.radius + 0.62 },
+    ...tanks.map((t) => ({
+      ...t,
+      low: 0,
+      high: (c.data.city.buildings.find((b) => b.id === t.id)?.h ?? 0) + 1.28,
+      r: tankRadius + 1.23,
+    })),
+  ]
   const instance = new Matrix4(),
     p = new Vector3()
   const closest = (x: number, y: number) => {
@@ -43,13 +55,22 @@ export function orbitPivot(w: World, c: Cameras) {
       object.geometry.boundingBox!.getCenter(p).applyMatrix4(instance).applyMatrix4(object.matrixWorld)
       return ray.closestPointToPoint(p, new Vector3())
     }
-    if (point.y > 33 && Math.hypot(point.x, point.z) < 14.5) {
-      const d = ray.direction,
-        horizontal = d.x * d.x + d.z * d.z
-      if (horizontal > 0.045) {
-        const t = -(point.x * d.x + point.z * d.z) / horizontal
+    const d = ray.direction,
+      horizontal = d.x * d.x + d.z * d.z
+    if (horizontal > 0.045) {
+      for (const axis of axes) {
+        const { x, z, low, high, r } = axis
+        if (point.y < low || point.y > high || Math.hypot(point.x - x, point.z - z) > r) continue
+        if (axis !== axes[0] && object.parent !== w.plant.utilities) continue
+        const t = -((point.x - x) * d.x + (point.z - z) * d.z) / horizontal
         p.copy(point).addScaledVector(d, t)
-        if (Math.hypot(p.x, p.z) < 6 && p.y < 161 && p.y > 30 && Math.abs(t) < 31) return p
+        if (
+          Math.hypot(p.x - x, p.z - z) < r * 0.42 &&
+          p.y < high &&
+          p.y > low &&
+          Math.abs(t) < 2.15 * r
+        )
+          return p
       }
     }
     return point
