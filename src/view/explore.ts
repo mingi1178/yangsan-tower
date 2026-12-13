@@ -154,7 +154,7 @@ export class Explorer {
       mode === 'rail' &&
       (!train?.run.canFollow(this.world.sim.alpha) || (choice && choice !== train.run.id))
     )
-      return this.notice('다음 열차를 기다려 주세요.')
+      return this.notice('다음 도시철도를 기다려 주세요.')
     if (mode === 'tour' && !this.tour.validate()) {
       this.notice('투어 경로에 장애물이 있어 출발할 수 없습니다.')
       return
@@ -189,7 +189,7 @@ export class Explorer {
     if (id !== this.request) return
     this.pending = null
     if (mode === 'rail' && (!train?.run.canFollow(this.world.sim.alpha) || target !== train.run.id)) {
-      this.notice('선택한 열차가 구간을 벗어났습니다.')
+      this.notice('선택한 도시철도가 구간을 벗어났습니다.')
       this.changed()
       return
     }
@@ -618,7 +618,7 @@ export class Explorer {
           ? !train || this.tracking !== train.run.id || !train.run.canFollow(sim.alpha)
           : !this.car?.canFollow
       ) {
-        this.exit(rail ? '열차가 관람 구간을 벗어났습니다.' : '차량이 관람 구간을 벗어났습니다.')
+        this.exit(rail ? '도시철도가 관람 구간을 벗어났습니다.' : '차량이 관람 구간을 벗어났습니다.')
         return
       }
       const f = (rail ? train!.run : this.car!).follow(sim.alpha)

@@ -34,7 +34,7 @@ const choices: Choice[] = [
   ['walk', Waves, '보행교', '양산천', 'footbridge'],
   ['walk', Building2, '주민편익시설', '입구 광장', 'resident'],
   ['walk', Bike, '자전거 추적', '양산천', 'bicycle'],
-  ['rail', TrainFront, '열차 추적', '2호선'],
+  ['rail', TrainFront, '도시철도 추적', '2호선'],
   ['drive', Car, '차량 추적', '차량 선택'],
 ]
 
@@ -82,7 +82,7 @@ export function voyages(
       const text = missing
         ? '경로 없음'
         : wait
-          ? '다음 열차 대기 중'
+          ? '다음 도시철도 대기 중'
           : mode === 'tour' && reduced()
             ? '세 장면'
             : meta

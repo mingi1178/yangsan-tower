@@ -19,7 +19,7 @@
 - `npm run scene`이 파이프라인으로 지형 61,401삼각형과 타워 단면을 GLB로, 윤곽 644개, 도로·보행로 936구간과 21,459그루의 추정 수목을 압축 자료로 만든다. OSM 514개를 우선하고 겹치지 않는 Overture 130개를 더했다. 맞닿는 외벽 3쌍에서 최대 약 1 ㎡ 겹침을 찾아 분리했다. 건물 쌍별 교집합 면적 0.01 ㎡ 미만, 타워 1개와 최상단 160 m, 수목 뿌리와 지형 검사까지 Python 테스트 7개가 통과한다.
 - React 없이 TypeScript, Three.js와 Vite를 사용한다. `npm run dev -- --port 5187` 실행 후 별도 터미널에서 `npm test`를 쓴다. `node tests/shots.mjs`로 여섯 구도, 앞에 `MOBILE=1`을 붙여 터치 에뮬레이션 구도를 저장할 수 있다. 원본은 `work/shots`에 남는다.
 - Chrome에서 1440 × 900, 390 × 844, 844 × 390, 360 × 740을 검사했다. 세로 120 m, FOV 60°에 대응하는 거리는 103.923 m, 평면 표적 9개 투영 오차는 0.001 CSS px 미만이다. 두 카메라 모두 같은 중심 부재를 선택했다. 네 모서리가 메뉴와 캔버스 경계 안에 들어오며 북쪽 위 구도에서는 지도 북쪽이 화면 위다. WebGL 2 비활성과 필수 GLB 404에서 정적 전경, 안내, 재시도를 확인했다.
-- 지면과 도로, 차선, 교량은 깊이를 분리했다. 교량 높이와 경사, 가로수와 건물 높이 366개는 추정이다. 경사로 일부 접속과 차선은 M3 주행 때 재검사한다. 다음 단계는 M2의 정밀 타워, 시설동, 역과 열차, 6층 조망과 후미 추적이다.
+- 지면과 도로, 차선, 교량은 깊이를 분리했다. 교량 높이와 경사, 가로수와 건물 높이 366개는 추정이다. 경사로 일부 접속과 차선은 M3 주행 때 재검사한다. 다음 단계는 M2의 정밀 타워, 시설동, 역과 도시철도, 6층 조망과 후미 추적이다.
 
 ### M2 작업 메모
 
@@ -28,7 +28,7 @@
 
 ## M2 · 전망대와 2호선
 
-[타워 상세](verification/m2-tower.webp) · [정문](verification/m2-entrance.webp) · [6층](verification/m2-deck.webp) · [열차 추적](verification/m2-rail.webp) · [승강장](verification/m2-platform.webp)
+[타워 상세](verification/m2-tower.webp) · [정문](verification/m2-entrance.webp) · [6층](verification/m2-deck.webp) · [도시철도 추적](verification/m2-rail.webp) · [승강장](verification/m2-platform.webp)
 
 - 외부를 향한 창틀 사이로 시점을 옮겼다. 초기 후보는 `control.json`, 실제 사용한 바닥은 `views.json`의 (-11.02, 120, 3.07)이다. 눈높이는 121.6 m다. 디오라마의 받침대와 외부 띠를 숨기고 전망대 내부 바닥과 천장, 창턱 및 난간을 켠다.
 - 지형과 주요 외형은 초기 자료에 둔다. 해당 구역 확대 시 500 m 단위 타일 16개 중 가까운 구역의 창호와 발코니, 출입구, 간판, 자갈과 물가 식생을 추가한다. 각 건물의 상세 형상은 중심이 들어간 타일이 소유한다. 나무는 같은 시드의 인스턴스를 유지하고 거리별 가지와 수관 모양을 전환한다. 첫 원근 진입에서만 별도 위성 색면과 산지·건물 실루엣 약 532 KiB를 받는다.
@@ -71,7 +71,7 @@
 
 [드론 야경](verification/m4-c-night-png.webp) · [밤의 보행교](verification/m4-reflect-summer-21-bridge.webp) · [겨울 아침 전망대](verification/m4-reflect-winter-8-deck.webp) · [가로 화면 조작](verification/m4-mf-landscape.webp) · [시간 패널](verification/m4-mc-settings.webp)
 
-- 탐색 버튼은 드론, 자동 투어, 전망대, 입구 광장, 둑길, 보행교, 열차, 차량으로 연결한다. 광장과 둑길, 보행교는 한 산책 모드의 다른 출발점이다. 드론은 지표 위 10~5,000 m, 중심에서 동서남북 각 980 m 이내다. 72초 투어는 합류부, 남양산역, 타워 순으로 진행한다. 동작 줄이기를 켜면 세 장면을 직접 넘긴다. 모드를 바꿔도 최초 디오라마 구도를 유지한다.
+- 탐색 버튼은 드론, 자동 투어, 전망대, 입구 광장, 둑길, 보행교, 도시철도, 차량으로 연결한다. 광장과 둑길, 보행교는 한 산책 모드의 다른 출발점이다. 드론은 지표 위 10~5,000 m, 중심에서 동서남북 각 980 m 이내다. 72초 투어는 합류부, 남양산역, 타워 순으로 진행한다. 동작 줄이기를 켜면 세 장면을 직접 넘긴다. 모드를 바꿔도 최초 디오라마 구도를 유지한다.
 - 시계에서 계절·시간·하루 재생·저사양 모드를 바꾼다. 여름 15시가 기본값이다. 대표일과 [NOAA 태양 위치 근사식](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)으로 계산한 기하학적 태양 방향을 사용한다. 현지 기상이나 실제 야간 조명 일정은 반영하지 않는다. 하루는 180초로 교통과 독립적이다. 낙엽수는 같은 위치에서 색과 수관을 바꾼다.
 - 지도에서 추정한 도로와 길에 가로등 874개를 배치했다. 등기구 위치와 도로 높이로 야간 노면을 밝히고 교량 아래로 번지는 빛을 줄였다. 관람 시점 근처의 그림자를 세밀하게 그리고, 수면에 비칠 만한 건축물과 하늘을 낮은 해상도로 투영한다. 저사양 모드에서는 반사를 끄고 수목 단계와 화소 수, 그림자 해상도를 낮춘다.
 - 카메라 버튼과 시간 패널에서 PNG를 저장한다. 이미지 본문에는 OpenStreetMap 표기와 주소, PNG iTXt에는 자료 출처와 링크를 기록한다. Chrome에서 다운로드한 파일 네 개의 크기, 문자, 블록 CRC를 검사했다.
@@ -88,7 +88,7 @@
 
 ### 관람 피드백 · 움직이는 대상 바로 추적과 접속 화면
 
-- [차량 선택](verification/m4-pick-hover-drive.webp) → [승용차 추적](verification/m4-pick-drive.webp) · [객차 선택](verification/m4-pick-hover-rail.webp) → [열차 추적](verification/m4-pick-rail.webp) · [보행교의 보행자](verification/m4-pick-walk.webp) · [터치 추적](verification/m4-pick-m-walk.webp).
+- [차량 선택](verification/m4-pick-hover-drive.webp) → [승용차 추적](verification/m4-pick-drive.webp) · [객차 선택](verification/m4-pick-hover-rail.webp) → [도시철도 추적](verification/m4-pick-rail.webp) · [보행교의 보행자](verification/m4-pick-walk.webp) · [터치 추적](verification/m4-pick-m-walk.webp).
 - 화면에 표시된 차체·객차·보행자의 위치를 사용한다. 마우스를 올리면 이름을 표시하고, 클릭 또는 탭 한 번으로 해당 대상을 따라간다. 누른 시점에 운행 ID를 고정한다. 손가락 두 개나 드래그로는 시작하지 않는다. 추적 중 다른 대상을 눌러도 최초 디오라마 구도를 보관한다. 교통을 멈췄다면 추적 대상도 정지해 있다.
 - 정적인 건물과 교량, 지면으로 가려진 대상은 시선 검사로 거른다. 전차선 주위의 빈 공간은 카메라 이동만 막고 클릭은 통과시킨다. 수목의 낱잎이나 모든 부속물의 픽셀 단위 가림을 판정하지는 않는다. 보행자 추적은 산책 모드의 추가 구도다. [보행자 13개 경로](verification/m4-stroll.json)에서 30 Hz로 한 바퀴씩 진행한 382,679개 위치의 시선·눈 위치 경로를 확인했다. 기본 거리에서 정적 충돌체 관통 0회다.
 - [정상 접속](verification/m4-startup.webp) 시 정적 장면을 불러오지 않는다. 로딩 동안 필요한 안내를 표시한 뒤 바로 3D 화면을 연다. 지연 응답 중 대체 이미지 요청 0건, WebGL 2 미지원과 필수 파일 누락 시에만 대체 이미지 및 재시도를 확인했다. `node tests/picking.mjs`, `node tests/stroll.mjs`, `node tests/fallback.mjs`로 재검사한다.
@@ -109,7 +109,7 @@
 
 ### 모바일 그래픽 확인
 
-- Android API 36 Pixel 8 에뮬레이터와 Chrome 133에서 전경·타워·광장·둑길·차량·열차·전망대·드론·야간·투어를 검사했다. [입구](verification/m4-android-entrance.webp) · [야경](verification/m4-android-night.webp). 412 × 784, DPR 2.625, 기기 내 소프트웨어 렌더러와 저사양 설정으로 첫 접속 후 준비까지 13.78초가 걸렸다. 10장 모두 캔버스의 밝기 분포와 WebGL 오류를 검사했다. 실물 휴대전화의 성능은 별도 측정이 필요하다.
+- Android API 36 Pixel 8 에뮬레이터와 Chrome 133에서 전경·타워·광장·둑길·차량·도시철도·전망대·드론·야간·투어를 검사했다. [입구](verification/m4-android-entrance.webp) · [야경](verification/m4-android-night.webp). 412 × 784, DPR 2.625, 기기 내 소프트웨어 렌더러와 저사양 설정으로 첫 접속 후 준비까지 13.78초가 걸렸다. 10장 모두 캔버스의 밝기 분포와 WebGL 오류를 검사했다. 실물 휴대전화의 성능은 별도 측정이 필요하다.
 - macOS 호스트 GPU를 전달하는 에뮬레이터 설정에서 셰이더 오류가 발생해 Android 에뮬레이터의 SwiftShader와 Vulkan 비활성 조합으로 확인했다. 이제 그래픽 프로그램 링크 오류도 대체 화면으로 안내한다. 소프트웨어 렌더링과 메모리 제약 기기는 저사양으로 시작한다. 소프트웨어 렌더링의 저사양 설정에서는 그림자도 생략한다.
 - 건물·거리 장식의 정점 속성, 받침대 단면과 원거리 수목을 줄이고 화면에서 작은 철도·도로 세부 형상은 확대하면서 표시한다. 성능 검사는 `tests/cold.mjs`, `tests/profile.mjs`로 분리했다.
 
@@ -213,3 +213,7 @@
 
 - `npm run test:geo` 21건, `npm run test:sim` 10건, `npx tsc --noEmit` 및 Chrome `node tests/glazing.mjs` 통과. 굴뚝 북면에서 서면으로 빠져나가 강물까지 닿은 시료 554개와 반대편 등 13개를 확인했다.
 - `node tests/facility.mjs heating-near heating-west heating-south heating-court glass-west glass-south glass-detail`로 재촬영한다. 다음은 04 남양산역, 05 양주문화체육센터다.
+
+### M4 · 도시철도 표기 통일
+
+남양산역에서는 ‘도시철도 따라가기’, 탐색창에서는 ‘도시철도 추적’, 추적할 때는 ‘도시철도 2호선 추적’으로 표시한다. 클릭 힌트, 대기·이탈 안내, 조작 도움말과 설계 문서도 같은 용어를 쓴다. `node tests/metro-labels.mjs`로 320·390·844·1440 px에서 이름, 버튼과 상단 제목의 잘림 여부를 검사했다. 내부 모드 키 `rail`은 유지했다.

@@ -28,8 +28,8 @@ const start = {
   deck: [Binoculars, '전망대에서 보기'],
   pending: [LoaderCircle, '불러오는 중 · 취소'],
   retry: [RotateCw, '경로 다시 불러오기'],
-  wait: [TrainFront, '다음 열차 대기 중'],
-  rail: [TrainFront, '열차 따라가기'],
+  wait: [TrainFront, '다음 도시철도 대기 중'],
+  rail: [TrainFront, '도시철도 따라가기'],
   drive: [Car, '차량 따라가기'],
   walk: [Footprints, '강변 산책'],
 } satisfies Record<string, [IconNode, string]>
@@ -265,7 +265,7 @@ export function fieldUI(e: Explorer) {
         fieldName.textContent = e.walker.lobby ? '입구 광장' : '양산천 산책'
         sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
       } else if (e.mode === 'drive') fieldName.textContent = e.car!.model.type + ' 추적'
-      else if (e.mode === 'rail') fieldName.textContent = '2호선 열차 추적'
+      else if (e.mode === 'rail') fieldName.textContent = '도시철도 2호선 추적'
       else if (e.mode === 'drone') fieldName.textContent = '드론 비행'
       else if (e.mode === 'tour') fieldName.textContent = '자동 투어'
       if (field) el('#view').focus({ preventScroll: true })

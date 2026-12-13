@@ -86,7 +86,7 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
     if (w.train)
       for (const coach of w.train.group.children) {
         if (coach.visible && Math.abs(coach.position.z) < 1000)
-          body('rail', w.train.run.id, '2호선 열차', coach.matrixWorld, 17.2, 4.08, 2.75)
+          body('rail', w.train.run.id, '도시철도 2호선', coach.matrixWorld, 17.2, 4.08, 2.75)
       }
     if (w.crowd.group.visible)
       for (const { walker, position, shown, yaw } of w.crowd.visible) {
