@@ -90,7 +90,7 @@ export class Environment extends Day {
     downlight.intensity = night * 89
     if (station) {
       station.signs.emissiveIntensity = 0.75 + night * 1.28
-      station.windows.emissiveIntensity = 0.085 + night * 1.55
+      station.windows.emissiveIntensity = 0.085 + night * 0.94
     }
     if (train) train.lighting.emissiveIntensity = 0.27 + night * 2.16
     fleet.night.value = night

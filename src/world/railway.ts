@@ -4,7 +4,9 @@ import { Batch, surface } from './batch'
 import { mix3, move, signedYaw, strip } from './transport'
 import type { Obstacles } from './collision'
 import { Path } from '../sim/path'
+import { CAR_SPAN, COACHES, DOORS } from '../sim/train'
 import { label, litSurface } from './signs'
+import { stationAccess, stationDatum } from './stationAccess'
 
 const concrete = 0xc2c5c1,
   light = 0xe3e5e0,
@@ -129,31 +131,46 @@ export function railway(
   hardware.add(group, surface(), 'permanent-way', false)
   cables.add(group, surface(), 'catenary', false)
   parent.add(group)
-  return makeStation(group)
+  return makeStation(group, height, obstacles, low)
 }
 
-function makeStation(parent: T.Group) {
+function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low: boolean) {
   const station = new T.Group()
-  station.position.set(-439.1, 16.2, 119.61)
-  station.rotation.y = 1.46265
+  const { x, z, rail, angle } = stationDatum
+  station.position.set(x, rail, z)
+  station.rotation.y = angle
   station.name = '남양산역'
   const b = new Batch(),
+    platformGlass = new Batch(),
     glazing = new Batch(),
     lamp = new Batch(),
     frame = new Batch()
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, c: number) =>
     b.box(x, y, z, w, h, d, c)
   box(9, -1.01, 0, 191, 1.36, 20.47, 0x9ca9ac)
-  box(9, -4.98, 0, 190, 6.8, 18.67, 0xd5d9d7)
-  box(9, -8.57, 0, 190.64, 0.48, 19.87, 0x9ca5a5)
-  for (let x = -78; x < 104; x += 16) {
-    box(x, -9.15, 0, 2.65, 1.13, 18.4, 0x9a9e9b)
-    for (const k of [-1, 1]) box(x, -13.71, k * 5.68, 2.41, 9.82, 2.82, 0xb9beba)
-  }
+  box(9, -3.93, 0, 190, 4.69, 18.67, 0xd5d9d7)
+  box(9, -6.52, 0, 190.64, 0.48, 19.87, 0x9ca5a5)
+  stationAccess(station, b, frame, glazing, lamp, height, obstacles, low)
+  const nameplates: T.Matrix4[] = []
+  const wayfinding: T.Matrix4[] = []
+  const instance = (x: number, y: number, z: number, yaw: number) =>
+    new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z)
   for (const f of [-1, 1]) {
-    box(9, 0.36, 6.95 * f, 189, 1.49, 6.44, 0xc2cacc)
+    // The southernmost 13.5 m start on the transition curve. Ease the
+    // platform edge back there while keeping the stop boards on the straight.
+    box(15.75, 0.36, 6.95 * f, 175.5, 1.49, 6.44, 0xc2cacc)
+    box(-78.75, 0.36, 7.01 * f, 13.5, 1.49, 6.32, 0xc2cacc)
+    const nose = (x: number, y: number, z: number): Point => [x, y, f * z]
+    b.tri(nose(-85.5, 1.105, 3.85), nose(-72, 1.105, 3.73), nose(-72, 1.105, 3.85), 0xc2cacc)
+    b.quad(
+      nose(-85.5, -0.385, 3.85),
+      nose(-72, -0.385, 3.73),
+      nose(-72, 1.105, 3.73),
+      nose(-85.5, 1.105, 3.85),
+      0xabb3b5,
+    )
     box(9, 1.14, 4.46 * f, 188, 0.044, 0.51, 0xe4ba47)
-    glazing.box(9, 3.58, f * 10.17, 188, 4.81, 0.15, 0x345669)
+    glazing.box(9, 3.58, f * 10.17, 188, 4.81, 0.15, 0x3a535a)
     glazing.box(9, -4.65, f * 9.43, 186, 2.27, 0.11, blue)
     for (let i = -84; i <= 103; i += 3.38) {
       box(i, 3.26, 10.27 * f, 0.083, 5.88, 0.15, inox)
@@ -163,30 +180,71 @@ function makeStation(parent: T.Group) {
         box(i, -0.27, 10.32 * f, 0.25, 4.09, 0.3, light)
       }
     }
+    for (let i = -83; i < 103; i += 1.69) frame.box(i, 3.58, f * 10.056, 0.068, 4.82, 0.088, 0xb7c7c6)
+    for (let j = 0; j < 5; j++) frame.box(9, 1.65 + j * 1.03, 10.069 * f, 188, 0.062, 0.091, 0xadbdc2)
+    for (let i = -80; i < 104; i += 8.2) {
+      const accent = Math.round(i + 80) % 5 === 0
+      if (Math.abs(i % 15.9) < 8.7) {
+        for (const direction of [-1, 1])
+          wayfinding.push(instance(i + direction * 0.067, 3.98, f * 8.59, (direction * Math.PI) / 2))
+        frame.box(i, 3.98, f * 8.59, 0.118, 0.666, 2.81, 0x40505a)
+        for (const z of [7.71, 9.49]) frame.box(i, 4.89, z * f, 0.067, 1.84, 0.067, 0x9faaa9)
+      }
+      lamp.box(i, 5.71, f * 8.94, 6.26, 0.086, 0.17, accent ? 0xcfd8c9 : 0xf7eacf)
+      if (Math.abs(i) < 18 || Math.abs(i + 52) < 4) continue
+      const p = i + 1.12
+      frame.box(p, 2.37, 9.91 * f, 0.73, 2.29, 0.24, accent ? 0x415771 : 0x818987)
+      frame.box(p, 2.92, 9.706 * f, 0.62, 0.26, 0.173, 0xb8c7c9)
+      if (Math.abs(i % 4) > 2) continue
+      frame.box(p, 1.62, 9.286 * f, 3.16, 0.092, 0.547, 0x7b8584)
+      for (const d of [-1.12, 1.12]) frame.box(p + d, 1.368, 9.36 * f, 0.113, 0.502, 0.424, 0x97a2a2)
+      frame.box(p, 1.85, 9.573 * f, 3.14, 0.39, 0.081, 0x8e9796)
+    }
     for (let i = 0; i < 6; i++) box(9, 0.99 + i * 0.923, 10.29 * f, 189, 0.092, 0.14, inox)
     for (const y of [-1.53, -0.87, -0.21, 0.45]) box(9, y, 10.15 * f, 190, 0.67, 0.47, 0xd2d7d8)
     box(9, -0.18, f * 10.418, 190, 0.052, 0.1, 0x667782)
     box(9, 6.09, f * 10.29, 190, 0.21, 0.3, teal)
-    // Platform screen doors and glass end walls. The clear running envelope is 3.74 m from centre.
-    glazing.box(4, 2.47, f * 3.93, 164, 2.34, 0.059, 0x47707b)
-    box(4, 1.32, f * 3.932, 164, 0.37, 0.168, slate)
+    // The 24 pairs on either side share the four door centres of each coach.
+    // Segmented glass, narrow silver rails and yellow tactile strips remain
+    // readable looking lengthwise down the platform.
+    platformGlass.box(4, 2.47, f * 3.93, 164, 2.34, 0.059, 0x40606b)
+    box(4, 1.29, f * 3.932, 164, 0.31, 0.168, slate)
     box(4, 3.82, f * 3.948, 164, 0.55, 0.229, 0xe9eae2)
     box(4, 3.61, f * 3.813, 164, 0.076, 0.058, 0x649450)
-    for (let i = -77.69; i <= 86; i += 1.44) frame.box(i, 2.62, f * 3.924, 0.1, 2.46, 0.159, 0xe3e6e1)
+    box(4, 3.63, f * 4.09, 164, 0.088, 0.154, 0x5c994f)
+    for (let c = 0; c < COACHES; c++) {
+      const coach = stationDatum.stop + (c - (COACHES - 1) / 2) * CAR_SPAN
+      for (const centre of DOORS) {
+        const s = coach + centre
+        for (const k of [-1, 0, 1]) {
+          frame.box(s + k * 0.91, 2.46, 3.94 * f, k === 0 ? 0.083 : 0.15, 2.27, 0.203, 0xc5cfd0)
+          if (k !== 0) frame.box(s + k * 0.132, 2.48, f * 4.051, 0.031, 0.78, 0.061, 0x8f9e9e)
+        }
+        frame.box(s, 2.24, 4.011 * f, 1.72, 0.077, 0.105, 0xa6c6c1)
+        for (const k of [-1, 1]) {
+          const q = s + k * 0.9
+          frame.box(q, 1.144, 5.13 * f, 0.16, 0.029, 0.37, 0x356b7d)
+          frame.box(q, 3.63, 4.135 * f, 0.151, 0.108, 0.074, 0xf1b840)
+        }
+        frame.box(s, 3.15, 4.064 * f, 0.082, 0.256, 0.04, 0xecce6a)
+        frame.box(s, 3.828, 4.11 * f, 1.46, 0.237, 0.06, 0x32785b)
+      }
+    }
+    for (let i = -77.73; i < 86; i += 1.48)
+      if (Math.abs(i) > 52.5) frame.box(i, 2.62, f * 3.924, 0.1, 2.46, 0.159, 0xe3e6e1)
+    for (let i = -84; i < 103; i += 3.14) {
+      frame.box(i, 1.119, 7.12 * f, 0.017, 0.023, 6.11, 0x939e9d)
+      if (!low)
+        for (let j = 0; j < 11; j++)
+          frame.box(i + j * 0.285, 1.179, 4.46 * f, 0.18, 0.018, 0.051, 0xf1cf5f)
+    }
+    for (let i = 5.07; i < 10.12; i += 1.43) frame.box(9, 1.119, i * f, 189, 0.023, 0.022, 0x96a2a0)
     for (let i = -70; i < 97; i += 22) {
+      if (Math.abs(i) < 68) {
+        nameplates.push(instance(i, 3.866, 3.799 * f, f === 1 ? Math.PI : 0))
+        nameplates.push(instance(i, 3.866, 4.163 * f, f === 1 ? 0 : Math.PI))
+      }
       lamp.box(i, 5.57, 6.23 * f, 10.22, 0.13, 0.37, 0xffedc3)
-      label(
-        station,
-        [i, 3.86, 3.799 * f],
-        3.41,
-        0.408,
-        f === 1 ? Math.PI : 0,
-        '242  남양산   Namyangsan',
-        '',
-        '#ebece7',
-        '#234943',
-        0.22,
-      )
     }
     for (const z of [10.37, 4.64]) {
       box(9, 6.08, z * f, 191, 0.18, 0.32, 0xb1b9bd)
@@ -246,7 +304,22 @@ function makeStation(parent: T.Group) {
       }
       for (const y of [1.27, 4.73]) box(mid, y, side * 10.46, w - 0.28, 0.126, 0.106, 0x899398)
       for (let j = 0; j < 4; j++) box(mid, -5.74 + j * 0.64, side * 9.595, w, 0.082, 0.21, 0x9babb3)
-      lamp.box(mid, 5.35, side * 10.07, w - 0.67, 0.153, 0.112, 0xc0f6df)
+      // Narrow pale eave panels and individual platform lights read as
+      // separate bays in the river reflection.
+      const nlit = Math.round((w - 6.54) / 2.14)
+      const pitch = (w - 6.54) / nlit
+      for (let i = 0; i < nlit; i++) {
+        const x = left + 3.27 + pitch * (i + 0.5)
+        const shade = (i + Math.round(mid)) % 6 === 0
+        const lampCol = shade ? 0x5f786e : i % 7 === 1 ? 0x94bcb8 : 0xd7efda
+        const y = shoulder ? 4.3 : 3.73
+        lamp.box(x, y, side * 10.306, pitch - 0.21, 0.476, 0.107, lampCol)
+        if (shoulder && !shade) lamp.box(x, -3.969, side * 9.512, pitch - 0.3, 0.466, 0.108, 0x718990)
+      }
+      for (let i = 0; i < w; i += 2.1)
+        frame.box(left + i, -0.91, side * 10.678, 0.031, 4.67, 0.067, 0xbbbdb8)
+      frame.box(mid, -3.14, side * 10.749, w, 0.173, 0.339, 0x9ca7a9)
+      frame.box(mid, 5.36, side * 10.71, w, 0.093, 0.19, 0x9ca7a9)
       if (shoulder) {
         glazing.box(mid, 6.53, side * 10.86, w - 0.33, 1.01, 0.184, 0x34474c)
         box(mid, 6.01, side * 11.03, w, 0.21, 0.38, 0xced1cf)
@@ -256,58 +329,91 @@ function makeStation(parent: T.Group) {
   // The central curtain wall projects on both sides. Western concourse follows the mapped exit.
   for (const side of [-1, 1]) {
     const z = side * 13.48
-    box(1, -4.8, side * 11.92, 33, 9, 3.8, light)
-    glazing.box(1, 0.02, z, 32.91, 14.39, 0.98, blue)
+    box(1, -3.56, side * 11.92, 33, 6.84, 3.8, light)
+    glazing.box(1, 0.02, z, 32.91, 14.39, 0.98, 0x314d50)
+    for (let j = 0; j < 14; j++) {
+      const x = -14.07 + j * 2.28
+      lamp.box(x, -1.27, side * 14.01, 2.04, 0.29, 0.073, j === 4 || j === 5 ? 0x466b69 : 0xb1d0c3)
+      frame.box(x, 6.72, side * 14.019, 2.15, 0.38, 0.076, 0x273835)
+    }
+    for (const j of [-1, 1]) {
+      for (let i = 0; i < 3; i++)
+        frame.box(1 + j * 17.19, 1.23 + i * 1.72, side * 12.673, 1.02, 0.132, 2.85, inox)
+    }
     for (let i = -15; i < 18; i += 1.94) box(i, 0, z + side * 0.55, 0.082, 14.38, 0.172, inox)
     for (let i = -7; i < 8; i += 1.56) box(1, i, z + side * 0.58, 33, 0.086, 0.224, inox)
     for (const k of [-1, 1]) box(1 + 16.87 * k, -0.61, z - 0.88 * side, 0.69, 15.46, 3.14, 0xb9bdb9)
+    for (const s of [-1, 1])
+      for (const dx of [11.5, 12.83, 14.17, 15.49])
+        frame.box(1 + s * dx, 0.18, side * 14.213, 0.126, 14.48, 0.204, 0xabc1c5)
     box(1, 7.39, z + 0.446 * side, 34.49, 0.37, 0.59, 0xdee0dc)
-    box(1, 7.99, z + 0.19 * side, 34.43, 1.2, 0.51, 0x819196)
-    box(-6.95, 4.45, z + side * 0.92, 1.71, 1.71, 0.242, 0xdba95a)
+    box(1, 7.99, z + 0.19 * side, 34.43, 1.2, 0.51, 0xb6b8b2)
+    for (let i = 0; i < 5; i++)
+      frame.box(1, 7.46 + i * 0.218, side * 14.033, 34.07, 0.046, 0.115, 0x838787)
+    box(-8.57 * side, 3.88, z + side * 0.92, 1.53, 1.53, 0.242, 0xdba95a)
+    for (const j of [-1, 1])
+      frame.beam(
+        [-8.86 * side, 3.86, side * 14.545],
+        [-8.12 * side, 3.86 + j * 0.42, side * 14.545],
+        0.17,
+        0xf3edd4,
+      )
     label(
       station,
-      [1.32, 4.28, z + side * 0.87],
-      14.53,
-      3.77,
+      [-0.33 * side, 3.77, z + side * 0.87],
+      13.47,
+      3.21,
       side === 1 ? 0 : Math.PI,
       '남양산역',
       'Namyangsan  南梁山',
-      '#2e4547',
+      '',
       '#ffffff',
-      0.44,
+      1.18,
     )
   }
-  // Ochre annex visible on the riverside. Its support columns remain
-  // behind the separate cycleway leading to the footbridge.
-  box(-4.52, -5.93, 17.64, 30.21, 7.37, 8.25, 0xbc8654)
-  box(-4.52, -2.19, 17.64, 30.73, 0.33, 8.79, 0xbcbeb7)
-  box(-4.52, -2.01, 17.64, 29.89, 0.12, 8.17, 0x858a87)
-  for (let i = 0; i < 8; i++) box(-4.52, -9.14 + i * 0.95, 21.796, 30.22, 0.062, 0.067, 0x876449)
-  for (let j = -18; j < 11; j += 2.56) box(j, -5.9, 21.786, 0.041, 7.29, 0.055, 0xa57350)
-  for (const [x, w] of [
-    [-16.83, 2.26],
-    [-10.41, 5.14],
-    [-1.5, 2.42],
-    [4.21, 1.24],
-    [8.06, 1.33],
-  ]) {
-    glazing.box(x, -5.46, 21.883, w, 1.53, 0.127, 0x354a50)
-    box(x, -5.46, 21.968, w, 0.093, 0.12, 0x88867d)
+  const signsAt = (sign: T.Mesh, matrices: T.Matrix4[]) => {
+    const batch = new T.InstancedMesh(sign.geometry, sign.material, matrices.length)
+    batch.name = sign.name
+    matrices.forEach((matrix, i) => batch.setMatrixAt(i, matrix))
+    station.remove(sign)
+    station.add(batch)
   }
-  for (let x = -17; x < 12; x += 6.34) {
-    box(x, -13.66, 19.6, 0.74, 8.75, 1.56, 0xada99e)
-    box(x, -1.52, 15.2, 4.2, 0.72, 1.82, inox)
-    for (let i = -1; i <= 1; i++) box(x + 0.91 * i, -1.12, 15.34, 0.62, 0.122, 1.17, slate)
-  }
-  for (const s of [-1, 1]) box(-4.52, -1.8, 17.64 + s * 4.21, 30.69, 0.51, 0.246, 0xb2b7b5)
-  box(10, -5.78, -31, 9.61, 0.77, 34.83, 0xbabdb8)
-  glazing.box(10, -3.53, -30.92, 9.11, 3.84, 34, 0x517483)
-  box(10, -1.43, -30.92, 9.69, 0.43, 34.35, light)
-  for (let k = 0; k < 13; k++) box(10, -3.64, -15.3 - k * 2.59, 9.3, 4.41, 0.11, inox)
-  box(10, -10.21, -46, 11.35, 17.56, 7.7, 0xc4cdcd)
-  for (let j = 0; j < 22; j++) box(4.3 + j * 0.511, -17.83 + j * 0.226, -48, 1.11, 1.45, 5.64, 0xb4bdc2)
-  box(10, -0.77, -46, 12.5, 0.68, 8.66, 0xe0e1da)
-  label(station, [10, -3.42, -49.91], 6.79, 1.77, Math.PI, '② 남양산역', 'Namyangsan', '#304e56')
+  signsAt(
+    label(
+      station,
+      [0, 0, 0],
+      3.41,
+      0.408,
+      0,
+      '242   남양산    Namyangsan',
+      '',
+      '#ebece7',
+      '#234943',
+      0.28,
+    ),
+    nameplates,
+  )
+  signsAt(
+    label(
+      station,
+      [0, 0, 0],
+      2.68,
+      0.58,
+      0,
+      '나가는 곳   ↓   1 · 2 · 3',
+      'Way out',
+      '#2c4549',
+      '#ffe585',
+      0.72,
+    ),
+    wayfinding,
+  )
+  const psd = litSurface(0.14)
+  psd.transparent = true
+  psd.opacity = 0.468
+  psd.depthWrite = false
+  psd.forceSinglePass = true
+  platformGlass.add(station, psd, 'platform-screen-glass', false)
   b.add(station, surface(), 'station-shell')
   frame.add(station, surface(), 'station-trusses')
   const windows = litSurface(0.085)

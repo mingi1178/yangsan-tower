@@ -233,3 +233,81 @@ def test_heating_campus():
             ]
         )
         assert roof.contains(footprint)
+
+
+def test_namyangsan_station():
+    from pipeline.geo import District
+    from pipeline.station import RAIL, SITE, frame, station_ground
+
+    d = District()
+    for key, node in (
+        ("west", 8268752339),
+        ("north", 8268752340),
+        ("east", 8268752341),
+    ):
+        assert np.allclose(frame(*d.nodes[node]), SITE[key], atol=0.006)
+    paths = json.loads((root / "mobility.json").read_text())["paths"]
+    for p in paths:
+        if p["mode"] != "rail":
+            continue
+        line = np.asarray(p["points"])
+        u, v = frame(line[:, 0], line[:, 2])
+        inside = (u >= -86) & (u <= 105)
+        assert np.allclose(line[inside, 1], RAIL)
+        assert (
+            np.max(
+                np.abs(np.diff(line[:, 1]))
+                / np.linalg.norm(np.diff(line[:, [0, 2]], axis=0), axis=1)
+            )
+            < 0.019
+        )
+        # Stop boards on the straight and an eased platform nose at the
+        # southern curve. A coach spans bogies 11.8 m apart.
+        chain = np.r_[
+            0, np.cumsum(np.linalg.norm(np.diff(line[:, [0, 2]], axis=0), axis=1))
+        ]
+
+        def at_chain(t):
+            return np.column_stack([np.interp(t, chain, q) for q in (u, v)])
+
+        centres = np.arange(-117, 117, 0.1) + p["stops"][0]["sM"]
+        a, d = at_chain(centres - 5.9), at_chain(centres + 5.9)
+        tangent = (d - a) / 11.8
+        across = tangent[:, [1, 0]] * [-1, 1]
+        for offset, radius in [
+            (8.46, 1.345),
+            (6.4, 1.456),
+            (7.21, 1.456),
+            (8.72, 1.25),
+        ]:
+            for sign in (-1, 1):
+                x, z = ((a + d) / 2 + sign * offset * tangent + across * radius).T
+                platform = (x >= -85.5) & (x <= 103.5)
+                edge = 3.73 + 0.12 * np.clip((-72 - x) / 13.5, 0, 1)
+                assert np.min((edge - abs(z))[platform]) > 0.051
+        centre = sh.LineString(line[:, [0, 2]]).interpolate(p["stops"][0]["sM"])
+        assert abs(frame(centre.x, centre.y)[0] - SITE["stop"]) < 0.001
+        for a in city["roads"]:
+            road = np.asarray(a["points"])
+            intersection = sh.LineString(road[:, [0, 2]]).intersection(
+                sh.LineString(line[:, [0, 2]])
+            )
+            if (
+                intersection.is_empty
+                or intersection.geom_type != "Point"
+                or not -355 < intersection.y < 520
+            ):
+                continue
+            levels = []
+            for path in [line, road]:
+                geometry = sh.LineString(path[:, [0, 2]])
+                levels.append(
+                    sh.LineString(path[:, [0, 2, 1]])
+                    .interpolate(geometry.project(intersection))
+                    .z
+                )
+            assert levels[0] - levels[1] - 2.17 > 4.6, (a["id"], levels)
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    assert not np.any(station_ground(trees[:, 0] / 10, trees[:, 2] / 10))

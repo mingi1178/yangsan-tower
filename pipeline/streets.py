@@ -9,6 +9,7 @@ from scipy import ndimage as nd
 from . import tower_site
 from .geo import REGION, pieces
 from .profiles import CYCLEWAYS, dim, profile_links
+from .station import RAIL
 
 WIDTHS = {
     "motorway": 11.8,
@@ -271,7 +272,7 @@ def rail_data(d):
         y = np.interp(
             z,
             [-1200, -973, -720, -320, 0, 210, 490, 650, 750, 1200],
-            [17.5, 17.5, 15.4, 15.8, 16.2, 16.2, 15.4, 14.2, 14.1, 13.2],
+            [17.5, 17.5, 15.4, 15.8, RAIL, RAIL, 15.4, 14.2, 14.1, 13.2],
         )
         points = np.stack([x, y, z], axis=1)
         p = sh.LineString(pts)

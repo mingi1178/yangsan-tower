@@ -178,7 +178,9 @@ def building_data(d, t, roads):
                     "base": round(min(float(rawground.min()), ref) - 0.85, 2),
                     "source": "overture" if add else "osm",
                     "method": source,
-                    "name": tgs.get("name", ""),
+                    "name": "다인 로얄팰리스 물금3차"
+                    if w.id == 955220105
+                    else tgs.get("name", ""),
                     "rings": [r.tolist() for r in rings],
                     **(estate_parts(d, outline) if usage == "apartments" else {}),
                 }

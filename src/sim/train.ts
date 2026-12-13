@@ -2,6 +2,7 @@ import type { Route } from '../model'
 import { Path, type Follow } from './path'
 export const CAR_SPAN = 17.5
 export const COACHES = 6
+export const DOORS = [-6.4, -2.12, 2.12, 6.4] as const
 export const HALF = (COACHES * CAR_SPAN) / 2
 export class TrainRun {
   readonly path: Path

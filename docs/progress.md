@@ -217,3 +217,9 @@
 ### M4 · 도시철도 표기 통일
 
 남양산역에서는 ‘도시철도 따라가기’, 탐색창에서는 ‘도시철도 추적’, 추적할 때는 ‘도시철도 2호선 추적’으로 표시한다. 클릭 힌트, 대기·이탈 안내, 조작 도움말과 설계 문서도 같은 용어를 쓴다. `node tests/metro-labels.mjs`로 320·390·844·1440 px에서 이름, 버튼과 상단 제목의 잘림 여부를 검사했다. 내부 모드 키 `rail`은 유지했다.
+
+### M4 · 건물 검수 04
+
+[남양산역과 역 뒤 건물](building-review.md#04-남양산역과-역-뒤-건물) 2개 동과 역사를 확인했다. 역 좌표와 높이는 `data/overrides/station.json`을 공유한다. 3개 출입구와 보도, 기둥·교량을 따로 충돌 판정한다. 양방향 정차 시 48개 문 중심을 확인했고, 남쪽 끝 13.5 m는 선로 곡선에 따라 승강장 가장자리를 조정했다. 문 중심 차이 3 mm 이내, 간격 5.1 cm 초과는 모델 안의 검증 기준이다.
+
+- `npm run test:geo` 22건 및 `npm run test:sim` 11건 통과. `node tests/rail-visibility.mjs` 816곳의 후미 시야와 `node tests/footpaths.mjs`의 보행로 확인. `node tests/facility.mjs station-west station-door station-north station-zoom station-podium station-platform`으로 재촬영한다. 다음은 이동수단 M04와 건물 05다.

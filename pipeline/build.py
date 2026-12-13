@@ -18,6 +18,7 @@ from .landscape import INLINE_CORE, landscape
 from .mobility import build_network
 from .profiles import exclusions
 from .resident import parking_areas
+from .station import RAIL
 from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .validate import verify
@@ -257,7 +258,7 @@ def build():
         ("all", "전경", [0, 0, 0], 225, 37, 0),
         ("tower", "양산타워", [tower_site.X, 116, tower_site.Z], 245, 14, 160),
         ("river", "물길", [-231, 0, -48], 205, 50, 830),
-        ("station", "남양산역", [-440, 16.2, 120], 120, 24, 480),
+        ("station", "남양산역", [-440, RAIL, 120], 120, 24, 480),
         ("ic", "남양산IC", [166, 3, 24], 145, 55, 760),
         ("plan", "위에서", [0, 0, 0], 180, 90, 0),
     ]

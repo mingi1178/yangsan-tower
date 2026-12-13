@@ -32,9 +32,11 @@ def group(b, x, z):
         return 1
     if i in ("471335245", "659270498"):
         return 2
-    if i.startswith("heating-") or i == "1448089985" or i in {
-        str(j) for j in range(659270439, 659270444)
-    }:
+    if (
+        i.startswith("heating-")
+        or i == "1448089985"
+        or i in {str(j) for j in range(659270439, 659270444)}
+    ):
         return 3
     if i in ("955220105", "955220104"):
         return 4

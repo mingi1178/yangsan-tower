@@ -62,8 +62,6 @@ export class Obstacles {
       const { x, z } = towerSite
       this.add('tower', [x - rad, 0, z], [x + rad, 0, z], rad * 2, low, high)
     }
-    this.add('station', [-449, 0, 210], [-427, 0, 12], 30, 7, 29)
-    this.add('station-annex', [-424.56, 0, 140.46], [-420.87, 0, 110.22], 9.13, -1.61, 15.45)
     const { x, z, radius, top } = flue
     this.add('stack', [x - radius, 0, z], [x + radius, 0, z], radius * 2, 0, top + 1)
     const { x: sx, z: sz, top: high } = squareFlue

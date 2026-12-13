@@ -152,7 +152,7 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
         ? 0x677673
         : b.id === '955220104'
           ? 0xc3c3c1
-          : 0xfdfaf4
+          : 0xfbf6e9
       : pick(shed ? [0xdfdfda, 0xbac8d2, 0xdbe1e0] : warm, rand())
     const points = b.rings[0].map(([x, z]) => new T.Vector2(x, z))
     const holes = b.rings.slice(1).map((r) => r.map(([x, z]) => new T.Vector2(x, z)))
@@ -199,7 +199,9 @@ export function architecture(parent: T.Object3D, buildings: Building[]) {
             facadeTone,
             b.estate ? 0.811 : 0.62,
             1.04,
-            cols / 4,
+            (station
+              ? Math.max(1, Math.round(length / (b.id === 'namyangsan-upper' ? 2.54 : 2.16)))
+              : cols) / 4,
             b.levels / 4,
             Math.floor(rand() * 16) * 0.25,
             Math.floor(rand() * 16) * 0.25,

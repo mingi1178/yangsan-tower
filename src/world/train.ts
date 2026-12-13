@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch, surface } from './batch'
 import { litSurface, label } from './signs'
-import { TrainRun, CAR_SPAN, COACHES, HALF } from '../sim/train'
+import { TrainRun, CAR_SPAN, COACHES, DOORS, HALF } from '../sim/train'
 import type { Point } from '../model'
 
 const graphite = 0x293237,
@@ -38,7 +38,7 @@ function car(cab: -1 | 0 | 1, roofUnit: boolean, mat: T.Material, lit: T.Materia
     box(0, 1.87, s * 1.35, 16.87, 0.31, 0.031, sash)
     box(0, 2.108, s * 1.351, 16.87, 0.064, 0.032, green)
     box(0, 3.49, s * 1.345, 16.77, 0.056, 0.042, 0xe7f0e9)
-    for (const x of [-6.4, -2.12, 2.12, 6.4]) {
+    for (const x of DOORS) {
       box(x, 2.19, s * 1.363, 1.61, 2.18, 0.034, slate)
       for (const f of [-1, 1]) {
         const d = x + f * 0.383

@@ -8,6 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import resident, tower_site
+from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
 
@@ -390,7 +391,12 @@ def landscape(d, t, roads, buildings, dest):
     clear = (v > 6) & (v < 64) & (u > -17) & (u < 33)
     # Explicit planting is inserted after the random sequence so pruning
     # one bed does not change tree heights in unrelated neighbourhoods.
-    keep = ~facility[cz, cx] & ~clear
+    sx, sz = np.where((x > -520) & (x < -392) & (z > -10) & (z < 222))
+    square = station_ground(x[sx, sz], z[sx, sz])
+    pavement = square & (street[sx, sz] == 0) & (walkmask[sx, sz] == 0)
+    color[sx[pavement], sz[pavement]] = [154, 156, 150]
+    growth[sx[square], sz[square]] = 0
+    keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez)
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     border_points = (
         [

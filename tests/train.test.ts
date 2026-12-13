@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TrainRun } from '../src/sim/train'
+import { TrainRun, COACHES, CAR_SPAN, HALF, DOORS } from '../src/sim/train'
+import station from '../data/overrides/station.json'
 import { Simulation, STEP } from '../src/sim/path'
 
 const routes = JSON.parse(readFileSync('public/scene/mobility.json', 'utf8')).paths
@@ -41,4 +42,36 @@ test('fixed step and pause', () => {
     return f.sM
   }
   assert.ok(Math.abs(replay(30) - replay(60)) < 1e-8)
+})
+
+test('Namyangsan · every coach door aligns on the correct platform at a stop', () => {
+  const { angle, x, z, stop } = station
+  const c = Math.cos(angle),
+    s = Math.sin(angle)
+  let checked = 0
+  for (const r of routes.filter((r: { mode: string }) => r.mode === 'rail')) {
+    const train = new TrainRun(r)
+    for (let i = 0; i < COACHES; i++) {
+      const d = train.stop + HALF - (i + 0.5) * CAR_SPAN
+      const a = train.path.at(d - 5.9),
+        b = train.path.at(d + 5.9)
+      const k = Math.hypot(b[0] - a[0], b[2] - a[2])
+      const tx = (b[0] - a[0]) / k,
+        tz = (b[2] - a[2]) / k
+      for (const door of DOORS) {
+        const worldX = (a[0] + b[0]) * 0.5 + tx * door - tz * 1.456 - x
+        const worldZ = (a[2] + b[2]) * 0.5 + tz * door + tx * 1.456 - z
+        const along = c * worldX - s * worldZ
+        const lateral = s * worldX + c * worldZ
+        const sign = r.id === 'track-A' ? 1 : -1
+        const target = stop + sign * ((2.5 - i) * CAR_SPAN + door)
+        assert.ok(Math.abs(target - along) < 0.003)
+        assert.ok(sign * lateral < 3.73 && sign * lateral > 3.55)
+        assert.equal(a[1], station.rail)
+        assert.equal(b[1], station.rail)
+        checked++
+      }
+    }
+  }
+  assert.equal(checked, 48)
 })
