@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { branches } from './branches'
 import { entryFrame } from './towerSite'
-import { Batch, random, TAU, ink, pick, surface, clamp } from './batch'
+import { treeDetail } from './treeDetail'
+import { Batch, random, TAU, ink, pick, surface } from './batch'
 import type { Height, Point } from '../model'
 
 /** A seeded leaf cluster. The trunk and the placement of the sprays remain 3D. */
@@ -220,8 +221,7 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     buckets[2 * (row * 4 + col) + Number(source[i + 4] === 1)].push(i)
   }
   const rand = random(152)
-  const instances: T.InstancedMesh[] = []
-  const cell: T.Vector3[] = []
+  const instances: T.InstancedMesh<T.BufferGeometry, T.Material>[] = []
   const types: number[] = []
   const summer: Float32Array[] = []
   const positions: number[][] = []
@@ -264,10 +264,10 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     positions.push(bin)
     instances.push(mesh)
     types.push(kind)
-    cell.push(new T.Vector3((Math.floor(n / 2) % 4) * 500 - 750, 0, Math.floor(n / 8) * 500 - 750))
   }
   for (const [n, bin] of buckets.entries()) populate(parent, n, bin)
   const borderIndex = instances.length
+  const detail = treeDetail(parent, instances, types, low)
   populate(parent, 40, court)
   function extend(host: T.Group, coords: Int16Array, height: Height) {
     const offset = source.length
@@ -331,29 +331,25 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
         }
       }
       colors.needsUpdate = true
+      detail.recolor(i)
     }
   }
   function update(camera: T.Camera, focus: T.Vector3, span: number, lite = false) {
     const field = camera instanceof T.PerspectiveCamera
     const origin = field ? camera.position : focus
-    for (let i = 0; i < cell.length; i++) {
-      if (!usesDetail[i]) continue
-      const x = Math.max(Math.abs(cell[i].x - origin.x) - 250, 0),
-        z = Math.max(Math.abs(cell[i].z - origin.z) - 250, 0)
-      const dist = Math.hypot(x, z, field ? Math.max(0, origin.y - 92) : 0)
-      if (i === borderIndex && active === 3 && woody) {
-        const nearby = field
-          ? Math.hypot(origin.x - 35, origin.z + 20, origin.y) < 106
-          : span < 295 && Math.hypot(origin.x - 35, origin.z + 20) < 260
-        instances[i].material = nearby ? bark : winter!
-        instances[i].geometry = nearby ? woody : bare[0]
-        continue
-      }
-      const close = field ? dist < 77 : span < 395 && dist < 175
-      const medium = field ? dist < 550 : span < 1100 && dist < 550
-      const detail = clamp(close && !low && !lite ? 2 : medium && (!lite || dist < 125) ? 1 : 0, 0, 2)
-      instances[i].geometry = (active === 3 && !types[i] ? bare : shapes[types[i]])[detail]
+    const shape = (t: number) => (active === 3 && !t ? bare : shapes[t])
+    detail.update(camera, focus, span, lite, shape)
+    const court = instances[borderIndex]
+    if (!court || !usesDetail[borderIndex]) return
+    const dist = Math.hypot(origin.x - 35, origin.z + 20)
+    const close = field ? Math.hypot(dist, origin.y) < 106 : span < 295 && dist < 260
+    if (active === 3 && woody) {
+      court.material = close ? bark : winter!
+      court.geometry = close ? woody : bare[0]
+    } else {
+      const medium = field ? dist < 444 : span < 1100 && dist < 550
+      court.geometry = shapes[0][close && !low && !lite ? 2 : medium ? 1 : 0]
     }
   }
-  return { instances, types, shapes, update, mat, setSeason, extend }
+  return { instances, tiers: detail.draws, types, shapes, update, mat, setSeason, extend }
 }
