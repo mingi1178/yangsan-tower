@@ -12,6 +12,7 @@ import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
 
+from . import station
 from .ledger import SCHEDULES
 
 EAST = (
@@ -202,6 +203,7 @@ def carriageways(roads):
 
 def profile_links(roads, t):
     carriageways(roads)
+    station.align_approach(roads)
     for i in DRIVEN.union(RIVERSIDE, {659818714, 1177509835}):
         r = roads[i]
         p = np.array(r["points"])
@@ -364,6 +366,7 @@ def profile_links(roads, t):
         YANGJU,
         SAPRYANG,
         (170417863, 170417861),
+        (468198769, 461217748, 461217749),
         (1500221270, 473814346, 305952962),
         (170417862, 800631678, 659444609),
         (659444610, 488866617, 275735653),
@@ -441,6 +444,9 @@ def profile_links(roads, t):
         ([YANGJU[0], 170472136], (-80.99, -623.67)),
         ([YANGJU[1], 130211214], (398.38, -573.11)),
         ([YANGJU[1], 170472141], (688.86, -891.83)),
+        ([672601505, 461217749], tuple(roads[672601505]["points"][-1][::2])),
+        ([672601505, 130211348], (-967.76, -367.97)),
+        ([672601505, 659444612], (-714.71, -97.83)),
         ([SINJU_SITE["way"], 130211348], (-670.87, -648.69)),
         ([GEUMO, 279969682], (-220.4, 602.43)),
         ([130211214, 170472141], (435, -920)),
@@ -541,6 +547,9 @@ def exclusions(roads, tracks):
                             sh.line_locate_point(g, loc[hit]), steps[j], paths[j][:, 1]
                         )
                         flags[hit[abs(y - sy[hit]) < 1.75]] &= ~bit
+        if key == 461217749:
+            u, _ = station.frame(*m.T)
+            flags[(u > 63) & (u < 96)] &= ~2
         if key == GEUMO:
             for x, z in GEUMO_SITE["junctions"]:
                 flags[np.linalg.norm(m - (x, z), axis=1) < 6.34] &= ~8
@@ -554,6 +563,8 @@ def exclusions(roads, tracks):
             ((688.86, -891.83), 10.2),
             ((-80.99, -623.67), 11.2),
             ((10.61, 663.92), 11.8),
+            ((-967.76, -367.97), 14.03),
+            ((-453.55, 34.87), 12.8),
         ]:
             flags[np.linalg.norm(m - pos, axis=1) < radius] &= ~8
         if (flags != 15).any():

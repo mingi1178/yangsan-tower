@@ -80,6 +80,15 @@ try {
             inspect(call.sM, call)
           }
         }
+        for (const walk of w.traffic.crossings) {
+          for (const u of [-0.731, 0.746]) {
+            for (const h of [0.47, 1.21, 1.75]) {
+              a.fromArray(walk.at(u, -walk.half - 1.39, h))
+              b.fromArray(walk.at(u, walk.half + 1.39, h))
+              if (ob.sweep(a, b, 0.29) < 1) report.contacts[walk.gate.id + '/' + ob.last] = [u, h]
+            }
+          }
+        }
         return report
       })
       console.log(JSON.stringify(survey).slice(0, 1570))

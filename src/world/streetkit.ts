@@ -1,3 +1,4 @@
+import { crossings } from './crosswalk'
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
 import { sinjuWalk, sinjuRoad } from './sinjuRoad'
@@ -225,24 +226,36 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const p = lane.at(gate.sM),
       ang = signedYaw(lane.at(gate.sM - 1), p)
     const a = (i: number, h: number, k: number) => move(p, ang, i, h, k)
-    const commercial = ['beomeo', 'beomgu', 'leaders'].includes(gate.zone)
+    const beomeo = lane.id.startsWith('beomeo-')
+    const commercial = !beomeo && ['beomeo', 'beomgu', 'leaders'].includes(gate.zone)
     const local = lane.id.startsWith('yangju-')
     const sap = lane.id.startsWith('sap')
     const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
-    const span = schoolArm ? 5.83 : bank ? 4.9 : local ? 5.55 : commercial ? 9.74 : sap ? 9.43 : 6.56
-    const centre = schoolArm
-      ? 1.045
-      : bank
-        ? 0.135
-        : local
-          ? 1.36
-          : commercial
-            ? 0.12
-            : sap
-              ? 3.112
-              : -1.64
-    mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
+    const zebra = traffic.crossings.find((w) => w.gate === gate)
+    const [span, centre] = zebra
+      ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
+      : beomeo
+        ? [5.98, -0.819]
+        : schoolArm
+          ? [5.83, 1.045]
+          : bank
+            ? [4.9, 0.135]
+            : local
+              ? [5.55, 1.36]
+              : commercial
+                ? [9.74, 0.12]
+                : sap
+                  ? [9.43, 3.112]
+                  : [6.56, -1.64]
+    // Cheongun-ro's crosswalks and stop bars are part of sideCrossings.
+    if (!beomeo || gate.zone !== 'beomeo')
+      mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
+    if (beomeo && gate.zone === 'beomeo-sap')
+      for (let j = -6; j <= 6; j++) {
+        const t = j * 0.93 - 3.94
+        mark.line(a(2.661, 0.091, t), a(6.15, 0.091, t), 0.465, 0, white)
+      }
     if (gate.zone.startsWith('yangju-') && !local && !sap) {
       const st = gate.zone === 'yangju-station'
       const color = st ? 0xf3c64b : white
@@ -266,22 +279,27 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       }
     }
     // The eastbound terminal bay is still tapering at the stop line.
-    const u = bank
-      ? 3.25
-      : schoolArm
-        ? 4.604
-        : gate.id === 'terminal-sapa'
-          ? 10.774
-          : local
-            ? 4.65
-            : gate.zone === 'yangju-station'
-              ? 2.37
-              : shopping
-                ? 2.38
-                : commercial
-                  ? 6.086
-                  : centre + span / 2 + 0.65
-    const stand = commercial || shopping || sap || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
+    const u = zebra
+      ? zebra.half - zebra.offset + 0.73
+      : beomeo
+        ? 3.18
+        : bank
+          ? 3.25
+          : schoolArm
+            ? 4.604
+            : gate.id === 'terminal-sapa'
+              ? 10.774
+              : local
+                ? 4.65
+                : gate.zone === 'yangju-station'
+                  ? 2.37
+                  : shopping
+                    ? 2.38
+                    : commercial
+                      ? 6.086
+                      : centre + span / 2 + 0.65
+    const stand =
+      commercial || beomeo || shopping || sap || zebra || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
@@ -291,6 +309,14 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       0.144,
       steel,
     )
+    if (zebra) {
+      // A downlight fixed to the arm throws a pool on the crossing.
+      const foot = -zebra.offset
+      poles.beam(a(stand, 6.31, foot), a(3.74, 6.15, foot), 0.096, steel)
+      poles.box(...a(3.77, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
+      lights.box(...a(3.77, 6.033, foot), 0.609, 0.044, 0.394, 0xfff4cf, ang)
+      lamps.push({ bulb: a(3.77, 6.033, foot), height: 6.033 })
+    }
     for (const mid of commercial ? [-2.966, 2.86] : sap ? [0.041, 6.25] : [centre]) {
       poles.box(...a(stand - 0.05, 5.91, mid), 0.36, 0.648, 2.14, 0x1b2324, ang)
       for (const k of [-0.86, 0.86])
@@ -303,7 +329,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         bulbs.push({ gate, phase, pose })
       }
     }
-    if (commercial || shopping) continue
+    if (commercial || beomeo || shopping || zebra) continue
     // Arrows run along the gradient of the incoming lane.
     for (const distance of [12, 40]) {
       const x = lane.at(gate.sM - distance),
@@ -355,6 +381,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     label(signs, at(-0.259, 7, 0), w, h, ang + Math.PI / 2, text, sub, '#19634e', '#ffffee', 0.31)
   }
   tollGate(signs, data.city, mark, lights, lamps, obs)
+  const updateCrossings = crossings(parent, traffic, mark, poles, curb, obs)
   screens(data.city, poles, panels, mark, obs)
   poles.add(parent, surface(), 'road-hardware')
   lights.add(parent, light, 'road-lights', false)
@@ -382,6 +409,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   signs.add(lenses)
   parent.add(signs)
   function update() {
+    updateCrossings()
     for (let i = 0; i < bulbs.length; i++) {
       const lamp = bulbs[i]
       const tint =

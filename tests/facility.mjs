@@ -21,6 +21,16 @@ const relative = new Set([
   'aerial',
 ])
 const sites = {
+  'bus-exit3': [1440, 900, -454, 34, 31, 2.976444, -1.393764, 725],
+  'bus-stairs3': [1440, 900, -451, 1.994, 45, 1.030377, -0.025205, 750],
+  'station-zebra': [1440, 900, -469.3, 2.121, 24.8, 2.690801, -0.023441, 904],
+  'station-pedestrian': [1440, 900, -461, 2.108, 52.21, 1.486684, -0.015951, 736],
+  'station-pole': [1440, 900, -470.8, 2.1, 32.23, 2.568359, 0.127497, 2085],
+  'bus-miracle': [1440, 900, -465, 22, 10, 2.866683, -0.478135, 737],
+  'bus-beomeo': [1440, 900, -731, 32, -117, 2.511267, -0.837248, 760],
+  'bus-motorway': [1440, 900, -557, 33, 630, -1.527345, -0.57747, 620],
+  'bus-megi': [1440, 900, -468.7, 1.53, 66, 2.589491, 0.01941, 713],
+  'bus-sapwest': [1440, 900, -951, 42, -333, -0.485622, -0.801039, 893],
   'bus-span': [1440, 900, -202, 16, -43, 2.547379, -0.303814, 1010],
   'bus-school': [1440, 900, 19, 34, 634, -2.916881, -0.743296, 798],
   'stop-school': [1440, 900, 315.083, 2.591, 411.87, 2.828614, -0.165881, 902],
@@ -467,6 +477,19 @@ try {
     w.beyond.toggle(true)
     w.terrain.base.visible = false
   })
+  if (process.env.CROSSING) {
+    await p.evaluate((elapsed) => {
+      const w = ys.world
+      w.sim.paused = true
+      const crossing = w.traffic.crossings[0]
+      for (let i = 0; i < 3200; i++) {
+        if (crossing.walking && crossing.elapsed >= elapsed) return
+        w.sim.update(0.05)
+        w.sim.elapsed += 0.05
+      }
+      throw Error('No protected crossing interval')
+    }, Number(process.env.CROSSING))
+  }
   const list = process.argv.slice(2)
   for (const name of list.length ? list : Object.keys(sites)) {
     const [originalWidth, originalHeight, ...args] = sites[name]

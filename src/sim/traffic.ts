@@ -1,3 +1,4 @@
+import { stationCrossings, type Crossing } from './crossing'
 import { BusTrip, Queue } from './bus'
 import type { BusService, Network, Movement, Point, Route } from '../model'
 import { Plaza, channel } from './toll'
@@ -162,6 +163,7 @@ const newAudit = () => ({
   perZone: {} as Record<string, number>,
 })
 export class Traffic {
+  crossings: Crossing[]
   queues = new Map<number, Queue>()
   lanes = new Map<string, Lane>()
   gates = new Map<string, Gate>()
@@ -210,6 +212,10 @@ export class Traffic {
     }
     for (const g of this.gates.values()) g.blockers = g.conflicts.map((id) => this.gates.get(id)!)
     for (const l of this.lanes.values()) l.gates.sort((a, b) => a.sM - b.sM)
+    this.crossings = stationCrossings(
+      [...this.gates.values()].filter((g) => g.zone === 'station-square'),
+      this.lanes,
+    )
     this.entries = net.entries.map((e, i) => ({
       services: (net.buses ?? []).filter((s) => s.path[0] === e.id),
       due: (i * 23 + 8) % 63,
@@ -473,6 +479,7 @@ export class Traffic {
       }
     }
     this.active.length = count
+    for (const walk of this.crossings) walk.tick(dt)
     this.time += dt
   }
   find(id: string) {

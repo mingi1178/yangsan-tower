@@ -6,7 +6,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
-from . import fountain, playfields, resident
+from . import fountain, playfields, resident, station
 from .geo import CREEK, RIVER, District, raster
 
 S = 2.5
@@ -192,6 +192,12 @@ class Terrain:
         crest *= smooth(-80, -25, z) * (1 - smooth(252, 331, z))
         levee = 0.26 - 3.95 * smooth(2.1, 17.5, offset)
         bank = mix(bank, levee, crest)
+        # Join Exit 3 to the two landings without a stair across the
+        # footway. The embankment at the opposite entrance stays intact.
+        along, across = station.frame(x, z)
+        court = smooth(18, 58, along) * (1 - smooth(111, 130, along))
+        court *= smooth(-62, -45, across) * (1 - smooth(-6, 1, across))
+        bank = mix(bank, station.SITE["northCourt"]["ground"], court)
         # Gangbyeon-ro 264-1 has a level entrance court and a short slope
         # down to the car park. Leave the Dabangcheon embankment in place.
         u, v = resident.frame(x, z)

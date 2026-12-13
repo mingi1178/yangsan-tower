@@ -17,7 +17,10 @@ const served = new Set(net.buses!.flatMap((s) => s.calls.map((c) => c.id)))
 
 test('service follows the right-hand platform and keeps both ends inside the kerb', () => {
   const sim = new Traffic(net, 0)
-  assert.equal(served.size, 38)
+  assert.equal(served.size, 44)
+  const bands = new Map(
+    (city.roads as Street[]).map((r) => [r.id, { centre: new Path(r.points), width: r.width * 0.5 }]),
+  )
   let samples = 0,
     minimum = Infinity
   for (const svc of net.buses!) {
@@ -55,7 +58,19 @@ test('service follows the right-hand platform and keeps both ends inside the ker
           const lip =
             call.bay * Math.max(0, Math.min(1, (18 - Math.abs(s - stop.sM)) / (terminal ? 7.75 : 9.88)))
           const width = terminal ? 5.15 + 5.05 * Math.min(1, s / 27.6) : rd.width * 0.5
-          const gap = width + lip - Math.hypot(cx - rx, cz - rz)
+          let gap = width + lip - Math.hypot(cx - rx, cz - rz)
+          // At a junction the body may still be on the connecting road
+          // (e.g. Beomeo-ro before the right turn to Namyangsan Station).
+          // Check only the other roads belonging to this directed section.
+          if (gap < 0 && Math.abs(d - call.sM) > 9) {
+            for (const key of v.itinerary[v.segment(d)].source.sourceWayIds!) {
+              if (key === rd.id) continue
+              const { centre, width } = bands.get(key)!
+              const [px, py, pz] = centre.at(centre.project(cx, cz))
+              if (Math.abs(py - v.at(d)[1]) < 1.1)
+                gap = Math.max(gap, width - Math.hypot(px - cx, pz - cz))
+            }
+          }
           samples++
           minimum = Math.min(minimum, gap)
           assert.ok(gap >= 0, call.id + ' ' + [gap, dx, d - call.sM])

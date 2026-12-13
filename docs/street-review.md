@@ -35,7 +35,7 @@
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
-- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [석산동을 포함한 38곳](#2차--석산동)의 승하차를 확인했다.
+- [x] **M03 시내버스** · [시내버스 외관](../src/world/busBody.ts), [운행과 승객](../src/sim/bus.ts), [주간·야간과 추적 검사](#m03-시내버스). [남양산역을 포함한 44곳](#3차--범어로와-남양산역)의 승하차를 확인했다.
 - [x] **M04 도시철도 · 부산 2호선** — [전동차](../src/world/train.ts), [운행](../src/sim/train.ts), [남양산역](../src/world/railway.ts). 6량, 칸당 중심 간격 17.5 m다. 전두부와 후미, 띠 색, 행선 표시, 출입문과 대차, 연결부와 지붕 설비를 비교한다. 곡선 선로, 역 진입·정차·재출발, 승강장 간격과 야간 조명, 편성이 밖으로 나갈 때의 추적 해제를 확인한다.
 
 ### 이동수단 검수 방법
@@ -110,3 +110,10 @@
 - [금오13길·15길·16길](../pipeline/seoksan_flow.py)을 연결했다. 8번의 두 방향은 [시 자료](../data/README.md#버스-정류장)상 정류장 순서가 달라 강변로의 서로 다른 교차로에서 학교와 상가 쪽으로 이어진다. 4629→4544→4764→4829→5167→4830→5168과 5169→5170→5076→5171→5075→4763→4737→4630 순서다. [학교 앞 교차로](verification/m4-bus-school.webp)의 정지선, 현시와 회전반경, 승하차 시간은 추정했다.
 - [석산초등학교](verification/m4-sec-bus-kerb.webp)에서 [보도가 갈라지던 부분](verification/m4-sec-bus-top.webp)을 양끝의 실제 보도 위치까지 연결했다. [반도유보라6차 저녁](verification/m4-ub-bus-kerb.webp), [양산시도시통합관제센터 난간](verification/m4-raised-bus-tail.webp), [강변로 교량 보도와 차로](verification/m4-bus-span.webp)도 다시 확인했다. 교량의 도로와 보도가 같은 지점에서 올라가고 접속로는 높이가 서서히 변한다.
 - 회전할 때 추적 카메라가 차체 뒤가 지나온 곡선을 따르도록 조정했다. 가로등 간섭, 정지선 뒤의 공간이 부족할 때 황색 신호 판단도 수정했다. 시내버스가 정차하는 곳은 누적 38곳이다. [승하차](../tests/buses.test.ts) 157회, [노선 전체](../tests/bus-routes.mjs)의 차체 709,767구간·승객 342구간·추적 102,089시점, [57개 주행 경로](../tests/chase.mjs) 548,998시점에서 충돌과 추적 해제는 없었다. 급제동과 신호 위반은 [8시간 검사](verification/m4-seoksan-flow.json)에서 0건이었다. 차량 수는 30분마다 338~367대, 순간 최대 376대, 최장 정지는 58.95초였다.
+
+### 3차 · 범어로와 남양산역
+
+- [반도유보라2차](verification/m4-ban-bus-kerb.webp)와 [우미린아파트](verification/m4-woomi-bus-kerb.webp), 남양산역 [남행](verification/m4-mira-bus-tail.webp)·[북행](verification/m4-rail-bus-kerb.webp)의 8번 운행을 연결했다. 4705→4430→4436, 4437→4431→4704 순서로 누적 44곳이다. [범어로](verification/m4-bus-beomeo.webp)와 [고가 아래](verification/m4-bus-motorway.webp), [삽량로](verification/m4-bus-sapwest.webp)를 따라 정지선과 회전 공간을 확인했다.
+- [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)과 [역사](building-review.md#04-남양산역과-역-뒤-건물)를 대조했다. 3번 출입구에 도로가 닿았던 [기존 배치](verification/m4-before-bus-exit3.webp)를 [보도와 횡단보도가 이어지는 형태](verification/m4-bus-exit3.webp)로 고쳤다. 대기 지점에 걸린 자전거 거치대 두 줄을 남쪽으로 옮겼다. [거리에서 본 문 앞](verification/m4-before-bus-stairs3.webp)에 약 3.2 m 폭의 [보도와 점자블록](verification/m4-bus-stairs3.webp)을 만들었다. 메기로 중심선은 삼거리에서 서쪽으로 약 3 m 보정했고, 보도 폭과 높이, [야간 출입구 조명](verification/m4-nt-bus-stairs3.webp)은 모델 추정이다.
+- [역 앞 삼거리](verification/m4-nt-bus-miracle.webp)는 [보행 신호](verification/m4-station-pole.webp)와 [낮](verification/m4-station-pedestrian.webp)·[저녁](verification/m4-nt-station-zebra.webp)의 횡단을 함께 본다. 차량 후미가 교차로를 완전히 벗어나고 건널 시간이 충분할 때만 [보행자](../src/sim/crossing.ts)가 출발한다. 순서와 시간은 모의 설정이다. [10분 검증](../tests/traffic.test.ts)에서 보행자 7,568단계의 최소 차체 여유는 2.45 m였다. 차량 유입 종료 후에는 남은 거리, 신호 횟수와 정차 수로 도착 기한을 계산하고 90초를 넘는 연속 정지를 따로 검사한다.
+- [8시간 모의 운행](verification/m4-beomeo-flow.json)에서 삼거리 3,108회 포함 총 125,416회 교차로를 지났다. 30분마다 집계한 차량은 355~381대, 순간 최대 404대, 최장 정지는 59.9초다. 신호 위반과 급제동은 없었다. [정류장 검사](../tests/buses.test.ts)에서 191회 승하차를 확인했고 [경로 검사](../tests/bus-routes.mjs)는 보행자의 무릎·가슴·눈높이에서도 시설물과의 접촉을 확인한다.

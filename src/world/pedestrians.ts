@@ -171,7 +171,7 @@ export function pedestrians(
     }),
   )
   const all = people(network)
-  const capacity = all.length + platforms.length * 2
+  const capacity = all.length + (platforms.length + traffic.crossings.length) * 2
   const walkers = all.filter((w) => !w.way.cycling)
   const riders = all.filter((w) => w.way.cycling)
   const byId = new Map(all.map((w) => [w.id, w]))
@@ -477,6 +477,24 @@ export function pedestrians(
     }
     riding = false
     const lag = STEP - (time - traffic.time)
+    for (const crossing of traffic.crossings) {
+      if (eye.distanceToSquared(new T.Vector3(...crossing.at(0, 0))) > (field ? 235 : span + 53) ** 2)
+        continue
+      for (const j of [0, 1]) {
+        const pose = crossing.pose(j, Math.max(0, Math.min(STEP, lag)))
+        const scale = 0.938 + (pose.seed % 9) * 0.012
+        x = pose.x
+        y = pose.y
+        z = pose.z
+        dx = pose.dx * scale
+        dz = pose.dz * scale
+        const coat = pose.seed % 5,
+          top = tops[pose.seed % tops.length]
+        const dist = (eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2
+        if (dist > (low ? 65 : 115) ** 2 || (!field && span > 316)) part(far, top)
+        else pedestrian(top, pants[coat], coat, (pose.travel / (1.298 * scale)) % 1, pose.stride)
+      }
+    }
     for (const p of platforms) {
       const dist = (eye.x - p.x) ** 2 + (eye.z - p.z) ** 2 + (eye.y - p.y) ** 2
       if (dist > (field ? 240 * 240 : (span + 50) ** 2)) continue

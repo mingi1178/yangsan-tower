@@ -16,6 +16,8 @@ from .streets import road_line
 # Line, path IDs (including connecting arcs), signed-direction platform IDs.
 # Terminal names beyond the model boundary are intentionally not inferred.
 LEGS = (
+    ("8", "beomeo-se beomeo-turn megi-s", (4705, 4430, 4436)),
+    ("8", "megi-n megi-turn beomeo-nw", (4437, 4431, 4704)),
     (
         "8",
         "rivera bend-in geumo-s seoksan-s estate-turn geumo-exit",

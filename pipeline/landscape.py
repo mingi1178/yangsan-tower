@@ -667,6 +667,10 @@ def landscape(d, t, roads, buildings, dest, walks):
     excluded = sh.union_all(
         [
             *housing.clearances(),
+            # Keep both waiting areas and the view of the crossing signals
+            # clear at Namyangsan Station, including crowns above the kerb.
+            sh.LineString([(-463.0, 25.6), (-465.0, 41.5)]).buffer(3.7),
+            sh.LineString([(-460.7, 50.2), (-444.9, 52.4)]).buffer(3.7),
             walks.buffer(0.87, quad_segs=2),
             *(playfields.outline(f).buffer(1.7) for f in playfields.FIELDS),
         ]

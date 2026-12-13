@@ -4,7 +4,7 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 
 import numpy as np
 
-from . import buses, fountain, resident, seoksan_flow, tower_site
+from . import beomeo_flow, buses, fountain, resident, seoksan_flow, tower_site
 from .lanes import bend, clean, connect, corner, cut, project
 from .profiles import (
     BIKE_ROUTES,
@@ -330,11 +330,11 @@ def build_network(d, rows, rail):
         [(33, "ew"), (4, ""), (17, "turn"), (4, "")],
         2804077693,
     )
-    # Junctions are placed at the mapped crossroads. The intervening
-    # pedestrian crossing is measured from the showroom and Leaders corner.
-    # Phases are illustrative. Cross traffic is held as an empty phase.
+    beomeo_flow.station(d, route, add, entry)
+    beomeo_flow.junctions(d, lanes, zone)
+    # Preserve the two nearby crossings on Cheongun-ro. Side traffic at
+    # these two nodes is represented by a reserved phase.
     for key, node, setback, seconds in [
-        ("beomeo", 2380230368, 21.1, 42),
         ("leaders", None, 6.65, 48),
         ("beomgu", 2381217921, 21.1, 39),
     ]:

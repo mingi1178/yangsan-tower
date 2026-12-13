@@ -32,6 +32,8 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
   const heavyBraking: Record<string, number> = {}
   let peak = 0,
     checks = 0,
+    pedestrians = 0,
+    kerb = Infinity,
     frame = 0
   const previous = new Map<Vehicle, number>()
   for (let tick = 0; tick < 12000; tick++) {
@@ -76,6 +78,30 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
       if (list) list.push(a)
       else grid.set(i, [a])
     }
+    for (const walk of t.crossings) {
+      for (const j of [0, 1]) {
+        const person = walk.pose(j, 0)
+        if (person.stride > 0) {
+          assert.ok(walk.walking && walk.gate.state === 'red')
+          pedestrians++
+        }
+        const i = Math.floor(person.x / 12) * 512 + Math.floor(person.z / 12)
+        for (let x = -512; x <= 512; x += 512)
+          for (let z = -1; z <= 1; z++) {
+            for (const a of grid.get(i + x + z) ?? []) {
+              if (a.y > person.y + 1.88 || a.y + a.h < person.y) continue
+              const dx = a.x - person.x,
+                dz = a.z - person.z
+              const clear = Math.hypot(
+                Math.max(0, Math.abs(a.tx * dx + a.tz * dz) - a.r),
+                Math.max(0, Math.abs(a.tx * dz - a.tz * dx) - a.w),
+              )
+              kerb = Math.min(kerb, clear)
+              assert.ok(clear > 0.31, walk.gate.id + ' ' + a.car.id + ' ' + tick)
+            }
+          }
+      }
+    }
     for (const g of t.gates.values()) {
       for (const v of g.occupants) {
         if (v.held?.gate !== g || v.d - v.half > v.held.exit + 0.001) ledger.add(g.id + '@' + v.id)
@@ -85,14 +111,37 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
     frame++
   }
   const snapshot = structuredClone(t.audit)
-  // The longest route is 3.72 km and now includes a 30 km/h school
-  // stretch with three new lights. Measure the drain instead of assuming
-  // all vehicles have gone after the old 450 s allowance.
+  // A vehicle can still have over four kilometres and multiple signals
+  // ahead when inflow stops. Allow its own free-flow time, a full cycle
+  // at each remaining signal and scheduled dwell. Retain the per-vehicle
+  // 90 s standstill check through the last tick, even on the longest run.
+  const cycles = new Map(data.signals.map((s) => [s.id, s.phases.reduce((d, p) => d + p.seconds, 0)]))
+  const deadline = new Map(
+    t.active.map((v) => {
+      const running = v.itinerary
+        .slice(v.index)
+        .reduce((d, l, i) => d + (l.length - (i ? 0 : v.s)) / v.freeSpeed(l), 0)
+      const turns = v.turns.slice(v.nextGate).reduce((s, p) => s + (cycles.get(p.gate.zone) ?? 30), 0)
+      const dwell = v.bus ? (v.bus.service.calls.length - v.bus.index) * 18 : 0
+      return [v, running + turns + dwell + 90]
+    }),
+  )
   let drain = 0
-  while (drain < 600 / STEP && t.active.length) {
+  while (t.active.length) {
     t.tick(STEP, false)
     drain++
+    for (const v of t.active) {
+      if (drain * STEP > deadline.get(v)!) assert.fail(`${v.id} stuck on ${v.lane.id}`)
+    }
   }
+  assert.equal(
+    t.audit.longWait.length +
+      t.audit.lost.length +
+      t.audit.red.length +
+      t.audit.hardBrakes +
+      t.audit.conflicts.length,
+    0,
+  )
   for (const g of t.gates.values()) if (g.occupants.size) ledger.add(g.id)
   const report = {
     seed: 42,
@@ -101,6 +150,8 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
     frames: frame,
     peak,
     bodyChecks: checks,
+    pedestrianSteps: pedestrians,
+    pedestrianClearance: +kerb.toFixed(3),
     ...snapshot,
     maxWait: +snapshot.maxWait.toFixed(3),
     offLane: [...off],
@@ -112,6 +163,7 @@ test('seed 42 · 600 seconds of signals, merges, lanes and body clearance at 20 
   }
   console.log(JSON.stringify(report).slice(0, 1500))
   if (process.env.REPORT) writeFileSync(process.env.REPORT, JSON.stringify(report, null, 2) + '\n')
+  assert.ok(pedestrians > 5000)
   assert.equal(crash.size, 0)
   assert.equal(snapshot.hardBrakes, 0)
   assert.equal(t.active.length, 0)
@@ -142,4 +194,36 @@ test('fixed seed repeats IDs, route, body pose and signal state', () => {
     ])
   }
   assert.deepEqual(replay(), replay())
+})
+
+test('station crossing waits for both approaches and declines a late start', () => {
+  const traffic = new Traffic(data, 0)
+  assert.equal(traffic.crossings.length, 2)
+  const [west, south] = traffic.crossings
+  const car = new Traffic(data).active[0]
+  for (const g of [west.gate, south.gate]) {
+    g.state = 'red'
+    g.left = 23
+    g.occupants.clear()
+  }
+  south.gate.occupants.add(car)
+  const start = west.pose(0, 0)
+  west.tick(STEP)
+  assert.equal(west.walking, false)
+  south.gate.occupants.delete(car)
+  west.gate.left = 8
+  for (let i = 0; i < 150; i++) west.tick(STEP)
+  assert.deepEqual(west.pose(0, 0), start)
+  west.gate.state = 'green'
+  west.tick(STEP)
+  west.gate.state = 'red'
+  west.gate.left = 26
+  for (let i = 0; i < 330; i++) west.tick(STEP)
+  const finish = west.pose(0, 0)
+  assert.ok(Math.hypot(finish.x - start.x, finish.z - start.z) > 15)
+  assert.equal(west.walking, false)
+  west.gate.state = 'green'
+  west.tick(STEP)
+  assert.equal(west.pose(0, 0).x, finish.x)
+  assert.equal(west.pose(0, 0).z, finish.z)
 })

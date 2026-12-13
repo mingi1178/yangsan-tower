@@ -16,7 +16,6 @@ export function stationPoint(x: number, y: number, z: number): Point {
 }
 const trim = 0xb9bfc0,
   aluminium = 0xe4e5de,
-  charcoal = 0x464849,
   strip = 0x79878a,
   warm = 0xc88b56
 export function stationAccess(
@@ -220,9 +219,9 @@ export function stationAccess(
   landing(5.91, -50.66, 7.32, 2.52, yWest)
   // Northern access below the western shoulder, set back from the curb.
   const north = data.north[0],
-    curb = -16.77,
+    curb = data.northCourt.kerb,
     front = -13.56
-  const yz = ground(north, front) + 0.099
+  const yz = data.northCourt.height - rail
   block(north, -10.63, 9.63, 5.74, yz - 0.63, deck + 0.83, 0xc1c3bd)
   solid('station-north', north, -10.63, 9.63, 5.74, yz - 0.63, deck + 0.84)
   for (let j = 0; j < 8; j++) {
@@ -240,26 +239,55 @@ export function stationAccess(
     block(north + k * 4.705, front - 0.065, 0.19, 0.346, yz, deck + 0.89, strip)
     l.box(north + k * 4.705, yz + 3.65, front - 0.244, 0.119, 0.813, 0.076, 0xeef7e5)
   }
-  const walk = (x: number, z: number, h = 0): Point => [x, ground(x, z) + 0.123 + h, z]
-  for (let i = 0; i < 23; i++) {
-    const x = north - 11 + i,
-      a = walk(x, curb),
-      d = walk(x + 1, curb)
-    const u = walk(x, -13.47),
-      v = walk(x + 1, -13.47)
-    f.quad(a, u, v, d, i % 2 ? 0xc3baa4 : 0xbdb6a4)
-    f.beam(a, d, 0.159, 0x86837c, 0.294, true)
-    f.beam(a, u, 0.024, charcoal)
-    f.beam(walk(x, -14.4), walk(x + 1, -14.4), 0.031, strip)
+  // The saw-cut paving and the tactile strip run from the crossing
+  // landing to the door sill, beyond the edge of the Megi carriageway.
+  const walk = (x: number, z: number, h = 0): Point => [x, yz + h, z]
+  const south = 69.17
+  for (let i = 0; i < 27; i++) {
+    const x = south + i
+    block(x + 0.5, -15.12, 1.002, 3.26, yz - 0.58, yz - 0.012, 0x8d897d)
+    for (let j = 0; j < 4; j++) {
+      const a = curb + j * 0.824
+      const top = (x: number, z: number) => walk(x, z)
+      f.quad(
+        top(x, a),
+        top(x, a + 0.824),
+        top(x + 1, a + 0.824),
+        top(x + 1, a),
+        [0xbeb7a7, 0xc5bca7, 0xc5beaf, 0xc9c1b2][(i + j * 3) % 4],
+      )
+      f.beam(walk(x, a, -0.003), walk(x + 1, a, -0.003), 0.021, 0x898578)
+    }
+    f.beam(walk(x, curb + 0.084, -0.084), walk(x + 1, curb + 0.084, -0.084), 0.188, 0x928f87, 0.183)
+    f.beam(walk(x, curb, -0.004), walk(x, -13.47, -0.004), 0.021, 0x817c70)
     for (let j = 0; j < 3; j++)
       f.beam(
-        walk(x, -15.44 + j * 0.115, 0.024),
-        walk(x + 1, -15.44 + j * 0.115, 0.024),
+        walk(x, -15.55 + j * 0.115, 0.019),
+        walk(x + 1, -15.55 + j * 0.115, 0.019),
         0.103,
         0xe3b359,
-        0.036,
+        0.032,
         true,
       )
+  }
+  for (let i = -1; i <= 1; i++)
+    f.beam(
+      walk(north + i * 0.115, -15.29, 0.017),
+      walk(north + i * 0.115, front - 0.16, 0.017),
+      0.098,
+      0xe3b359,
+      0.029,
+    )
+  for (const z of [-15.43, front - 0.426]) {
+    block(north, z, 0.62, 0.58, yz + 0.019, yz + 0.045, 0xf4bd45)
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++)
+        f.cylinder(north + i * 0.107, yz + 0.043, z + j * 0.106, 0.031, 0.016, 0xffcf57, 6)
+  }
+  // Bring the return of the paving down to the adjacent undercroft.
+  for (let i = 0; i < 8; i++) {
+    const x = 63.61 + i * 0.694
+    block(x + 0.347, -14.58, 0.697, 1.17, yz - 0.54, yz, 0xaca99d)
   }
   // Street and river guide signs face their respective paths.
   for (const [x, z, k, n] of [
@@ -304,8 +332,10 @@ export function stationAccess(
     [17, 1.89, -38.63, 0.626],
     [48, -49.56, 17.93, 0.578],
     [48, 14.42, 17.93, 0.578],
-    [42, 50.53, -12.88, 0.532],
-    [43, 50.53, -9.54, 0.532],
+    // Reserve the southern zebra landing in front of Exit 3. Keep
+    // the full rack capacity by starting both rows farther south.
+    [42, 40.21, -12.88, 0.532],
+    [43, 40.21, -9.54, 0.532],
     [42, 86, -12.88, 0.519],
     [43, 86, -9.54, 0.519],
   ]

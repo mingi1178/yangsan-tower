@@ -126,9 +126,16 @@ def test_cheongun_signals_and_turn_pockets():
         ("leaders", 155.3, 6.65),
         ("beomgu", 236.6, 21.1),
     ]:
-        assert {m["enter"] for m in movements[key]} == {"west-out", "east"}
+        main = {"west-out", "east"}
+        side = {"beomeo-se", "beomeo-nw"} if key == "beomeo" else set()
+        assert {m["enter"] for m in movements[key]} == main | side
         for m in movements[key]:
             p = lines[m["enter"]].interpolate(m["sM"])
+            if m["enter"] in side:
+                assert abs(road_line(roads[672601505]).distance(p) - 3.94) < 0.15
+                assert abs(axis.distance(p) - 18.46) < 0.44
+                assert m["clearM"] == 36.92
+                continue
             assert abs(axis.distance(p) - 5.82) < 0.14
             d = stop if m["enter"] == "east" else -stop
             assert abs(axis.project(p) - (s + d)) < 0.49
@@ -495,7 +502,7 @@ def test_bus_service_sources():
         for c in codes:
             assert line in BIS["stops"][str(c)]["lines"]
     assert {4544, 4737, 3393, 3396} <= visited
-    assert len(visited) == 38
+    assert len(visited) == 44
 
 
 def test_gangbyeon_footway_and_motor_bridge_landings():

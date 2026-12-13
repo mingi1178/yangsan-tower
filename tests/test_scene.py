@@ -247,6 +247,16 @@ def test_namyangsan_station():
         ("east", 8268752341),
     ):
         assert np.allclose(frame(*d.nodes[node]), SITE[key], atol=0.006)
+    # The east kerb of Megi-ro meets the paving at Exit 3. The tactile
+    # strip must stay on the walk, 128 mm above the carriageway.
+    street = next(r for r in city["roads"] if r["id"] == 461217749)
+    approach = np.array(street["points"])
+    u, v = frame(approach[:, 0], approach[:, 2])
+    edge = (u >= 67) & (u <= 93.5)
+    court = SITE["northCourt"]
+    assert edge.sum() >= 4
+    assert np.allclose(v[edge] + street["width"] / 2, court["kerb"], atol=0.02)
+    assert np.allclose(approach[edge, 1] + 0.128, court["height"], atol=0.01)
     paths = json.loads((root / "mobility.json").read_text())["paths"]
     for p in paths:
         if p["mode"] != "rail":
