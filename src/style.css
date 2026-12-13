@@ -395,10 +395,6 @@ header,
     letter-spacing: 0.13em;
     padding-top: 2px;
   }
-  header img {
-    width: 38px;
-    height: 41px;
-  }
   .tools {
     gap: 7px;
   }
@@ -459,7 +455,7 @@ header,
 body[data-detail] header {
   background: var(--chip);
   border-radius: 40px;
-  padding: 5px 3px 5px 12px;
+  padding: 5px 3px 5px 18px;
   box-shadow: 0 4px 20px #142d3a18;
 }
 body[data-detail] h1 {
@@ -467,10 +463,6 @@ body[data-detail] h1 {
 }
 body[data-detail] h1 span {
   font-size: 6px;
-}
-body[data-detail] header img {
-  width: 32px;
-  height: 35px;
 }
 body[data-detail] #scale {
   background: #fcfffbdd;
@@ -1014,9 +1006,6 @@ body[data-mode='drone'] #keys small {
   color: #fbfcf9;
   text-shadow: none;
 }
-:root[data-night] body:not([data-detail]) header img {
-  filter: brightness(2.4);
-}
 :root[data-night] body:not([data-detail]) #info:hover {
   color: var(--ink);
 }
@@ -1438,14 +1427,11 @@ body[data-failed][data-field] header,
 body[data-failed] header {
   display: flex;
   background: var(--chip);
-  padding: 4px 8px;
+  padding: 4px 5px 4px 18px;
   border-radius: 38px;
 }
 body[data-failed] :is(h1, #info) {
   color: var(--ink) !important;
-}
-body[data-failed] header img {
-  filter: none !important;
 }
 #issue {
   z-index: 3;

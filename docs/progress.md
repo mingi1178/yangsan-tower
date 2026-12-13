@@ -223,3 +223,7 @@
 [남양산역과 역 뒤 건물](building-review.md#04-남양산역과-역-뒤-건물) 2개 동과 역사를 확인했다. 역 좌표와 높이는 `data/overrides/station.json`을 공유한다. 3개 출입구와 보도, 기둥·교량을 따로 충돌 판정한다. 양방향 정차 시 48개 문 중심을 확인했고, 남쪽 끝 13.5 m는 선로 곡선에 따라 승강장 가장자리를 조정했다. 문 중심 차이 3 mm 이내, 간격 5.1 cm 초과는 모델 안의 검증 기준이다.
 
 - `npm run test:geo` 22건 및 `npm run test:sim` 11건 통과. `node tests/rail-visibility.mjs` 816곳의 후미 시야와 `node tests/footpaths.mjs`의 보행로 확인. `node tests/facility.mjs station-west station-door station-north station-zoom station-podium station-platform`으로 재촬영한다. 다음은 이동수단 M04와 건물 05다.
+
+### M4 · 상단 제목
+
+‘양산타워’ 왼쪽의 로고를 제거하고 제목과 안내 버튼의 안쪽 여백을 조정했다. 브라우저 탭의 아이콘과 실물 건물의 외벽 표식은 유지했다. Chrome에서 [320 px 전경](verification/m4-title-compact-all.webp)과 [1440 px 타워 근경](verification/m4-title-heading-tower.webp)을 확인했다.
