@@ -8,16 +8,77 @@ import {
   LocateFixed,
   RotateCw,
   LoaderCircle,
+  Footprints,
+  Car,
+  ListFilter,
+  X,
+  Camera,
+  BusFront,
+  Truck,
+  type IconNode,
 } from 'lucide'
 import { el, icon } from './chrome'
 import { reduced } from '../view/camera'
 import type { Explorer } from '../view/explore'
+import type { Vehicle } from '../sim/traffic'
 
+const start = {
+  deck: [Binoculars, '전망대에서 보기'],
+  pending: [LoaderCircle, '불러오는 중 · 취소'],
+  retry: [RotateCw, '경로 다시 불러오기'],
+  wait: [TrainFront, '다음 열차 대기 중'],
+  rail: [TrainFront, '열차 따라가기'],
+  drive: [Car, '차량 따라가기'],
+  walk: [Footprints, '강변 산책'],
+} satisfies Record<string, [IconNode, string]>
+type Action = keyof typeof start | ''
+const vehicleIcon = (v: Vehicle) => (v.kind === 3 ? BusFront : v.kind === 2 ? Truck : Car)
+
+function rides(e: Explorer) {
+  const panel = el<HTMLDialogElement>('#rides')
+  const list = el('#ride-list')
+  icon('#ride-close', X)
+  const refresh = () => {
+    list.replaceChildren()
+    for (const { name, car } of e.world.traffic.choices()) {
+      if (!car) continue
+      const b = document.createElement('button')
+      icon(b, vehicleIcon(car))
+      const txt = document.createElement('span')
+      txt.textContent = car.model.type + '  ·  ' + Math.round(car.speed * 3.6) + ' km/h'
+      b.append(name, txt)
+      b.dataset.run = car.id
+      b.onclick = () => {
+        panel.close()
+        void e.enter('drive', car.id)
+      }
+      list.append(b)
+    }
+    if (!list.childElementCount) list.textContent = '현재 선택할 차량이 없습니다.'
+  }
+  el('#ride-refresh').onclick = refresh
+  panel.onclick = (ev) => {
+    if (
+      ev.target === panel &&
+      (ev.clientX < panel.offsetLeft ||
+        ev.clientX > panel.offsetLeft + panel.offsetWidth ||
+        ev.clientY < panel.offsetTop ||
+        ev.clientY > panel.offsetTop + panel.offsetHeight)
+    )
+      panel.close()
+  }
+  return () => {
+    refresh()
+    panel.showModal()
+  }
+}
 export function fieldUI(e: Explorer) {
   const { c, world: w } = e,
-    sim = w.sim
+    sim = w.sim,
+    showRides = rides(e)
   const action = el<HTMLButtonElement>('#action'),
     actions = el('#actions'),
+    more = el('#more'),
     back = el('#back'),
     bar = el('#return-bar')
   const fieldName = el('#field-name'),
@@ -35,8 +96,11 @@ export function fieldUI(e: Explorer) {
   icon(align, LocateFixed)
   let timer = 0,
     paused: boolean | undefined,
-    current = '',
+    rate = 0,
+    current: Action = '',
+    key = '-',
     previous = 'diorama'
+  let returnTo: HTMLElement | null = null
   e.notice = (msg) => {
     notice.hidden = false
     notice.textContent = msg
@@ -45,8 +109,12 @@ export function fieldUI(e: Explorer) {
   }
   const leave = () => {
     e.exit()
-    if (!action.disabled && !actions.hidden) action.focus({ preventScroll: true })
-    else el('#view').focus()
+    const target = returnTo?.getClientRects().length
+      ? returnTo
+      : !action.disabled && !actions.hidden
+        ? action
+        : el('#view')
+    target.focus({ preventScroll: true })
   }
   back.onclick = leave
   home.onclick = () => e.select('all')
@@ -55,54 +123,61 @@ export function fieldUI(e: Explorer) {
     sim.paused = !sim.paused
   }
   play.onclick = toggle
+  playState.onclick = () => {
+    sim.rate = sim.rate === 1 ? 2 : sim.rate === 2 ? 0.5 : 1
+  }
+  const available = (v: Vehicle | undefined): Action => {
+    if (e.inside) return ''
+    if (e.pending) return 'pending'
+    if (v) return 'drive'
+    switch (c.preset) {
+      case 'tower':
+        return 'deck'
+      case 'station':
+        return !w.train ? 'retry' : w.train.run.canFollow(sim.alpha) ? 'rail' : 'wait'
+      case 'river':
+        return e.walker.ways.has('walk-892174888') ? 'walk' : 'retry'
+      case 'ic':
+        return w.traffic.lanes.size ? 'drive' : 'retry'
+      default:
+        return ''
+    }
+  }
   const refresh = () => {
     if (paused !== sim.paused) {
       paused = sim.paused
       icon(play, paused ? Play : Pause)
       play.title = paused ? '교통 재생' : '교통 일시정지'
       play.setAttribute('aria-label', play.title)
-      playState.textContent = paused ? '멈춤' : '1×'
     }
-    const train = w.train
-    const value = e.inside
-      ? ''
-      : e.pending
-        ? 'pending'
-        : c.preset === 'tower'
-          ? 'deck'
-          : c.preset === 'station'
-            ? !train
-              ? 'retry'
-              : train.run.canFollow(sim.alpha)
-                ? 'rail'
-                : 'wait'
-            : ''
-    if (value !== current) {
+    if (rate !== sim.rate) {
+      rate = sim.rate
+      playState.textContent = rate + '×'
+      playState.setAttribute('aria-label', '교통 배속 변경, 현재 ' + rate + '배')
+    }
+    let v = e.picked ? w.traffic.find(e.picked) : undefined
+    if (e.picked && !v?.canFollow && !e.pending) {
+      v = undefined
+      e.picked = ''
+      e.notice('선택한 차량이 구간을 벗어났습니다.')
+    }
+    const value = available(v)
+    if (value + e.picked !== key) {
       current = value
+      key = value + e.picked
       actions.hidden = !value
       action.disabled = value === 'wait'
+      more.hidden = true
       if (value) {
-        icon(
-          action,
-          value === 'deck'
-            ? Binoculars
-            : value === 'pending'
-              ? LoaderCircle
-              : value === 'retry'
-                ? RotateCw
-                : TrainFront,
-        )
-        action.append(
-          value === 'deck'
-            ? '전망대에서 보기'
-            : value === 'pending'
-              ? '불러오는 중 · 취소'
-              : value === 'retry'
-                ? '경로 다시 불러오기'
-                : value === 'wait'
-                  ? '다음 열차 대기 중'
-                  : '열차 따라가기',
-        )
+        const [node, str] = start[value]
+        icon(action, v && value === 'drive' ? vehicleIcon(v) : node)
+        action.append(v && value === 'drive' ? v.model.type + ' 따라가기' : str)
+        if (value === 'deck' || value === 'drive' || value === 'walk') {
+          const deck = value === 'deck'
+          more.hidden = false
+          icon(more, deck ? Camera : value === 'walk' ? Footprints : ListFilter)
+          more.append(deck ? '입구 광장' : value === 'walk' ? '보행교' : '차량 선택')
+        }
       }
     }
     if (previous !== e.mode) {
@@ -113,38 +188,69 @@ export function fieldUI(e: Explorer) {
       bar.hidden = !field
       north.hidden = field
       align.hidden = !field
-      zoom.hidden = e.mode === 'deck'
-      fieldName.textContent = e.mode === 'deck' ? '양산타워 전망대' : '2호선 열차 추적'
-      sub.textContent = e.mode === 'deck' ? '6층 홍보관  ·  지상 120 m' : ''
+      zoom.hidden = e.mode === 'deck' || e.mode === 'walk'
+      sub.textContent = ''
+      if (e.mode === 'deck') {
+        fieldName.textContent = '양산타워 전망대'
+        sub.textContent = '6층 홍보관  ·  지상 120 m'
+      } else if (e.mode === 'walk') {
+        fieldName.textContent = e.walker.lobby ? '입구 광장' : '양산천 산책'
+        sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
+      } else if (e.mode === 'drive') fieldName.textContent = e.car!.model.type + ' 추적'
+      else if (e.mode === 'rail') fieldName.textContent = '2호선 열차 추적'
       if (field) el('#view').focus({ preventScroll: true })
-      if (!reduced() && e.mode !== 'rail')
+      if (!reduced() && e.mode !== 'rail' && e.mode !== 'drive')
         el('#view').animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' })
+    }
+    const train = w.train
+    if (e.mode === 'walk' && !e.walker.lobby) {
+      const place = e.walker.footbridge ? '양산천 보행교' : '강변 둑길'
+      if (sub.textContent !== place) sub.textContent = place
     }
     if (e.mode === 'rail' && train) {
       const str = `남양산역  ·  ${train.run.status}  ${Math.round(train.run.speed * 3.6)} km/h`
       if (sub.textContent !== str) sub.textContent = str
     }
+    if (e.mode === 'drive' && e.car) {
+      const car = e.car
+      const str = `${car.lane.source.name}  ·  ${Math.round(car.speed * 3.6)} km/h`
+      if (sub.textContent !== str) sub.textContent = str
+    }
   }
   action.onclick = () => {
-    if (current === 'pending') e.exit()
-    else if (current === 'retry') location.reload()
-    else if (current === 'deck' || current === 'rail') void e.enter(current)
+    if (current === 'pending') {
+      leave()
+      return
+    }
+    returnTo = action
+    if (current === 'retry') location.reload()
+    else if (current && current !== 'wait') void e.enter(current)
+  }
+  more.onclick = () => {
+    returnTo = more
+    if (current === 'deck') {
+      if (e.walker.ways.has('walk-lobby')) void e.enter('walk', 'lobby')
+      else location.reload()
+    } else if (current === 'walk') void e.enter('walk', 'footbridge')
+    else if (current === 'drive') showRides()
   }
   e.changed = refresh
   window.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return
-    if (event.key === 'Escape' && (e.inside || e.pending)) {
+    if (event.key === 'Escape' && (e.inside || e.pending || e.picked)) {
       event.preventDefault()
       leave()
+      return
+    }
+    if (event.key === 'Home') {
+      event.preventDefault()
+      e.select('all')
       return
     }
     if ((event.target as HTMLElement).closest('button,input,a,select')) return
     if (event.code === 'Space') {
       event.preventDefault()
       if (!event.repeat) toggle()
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      e.select('all')
     }
   })
   refresh()

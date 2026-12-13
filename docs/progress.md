@@ -53,3 +53,16 @@
 - [정면 근경](verification/m3-court-pair.webp) · [자전거 거치대 쪽](verification/m3-court-bikes.webp) · [측면](verification/m3-court-side.webp) · [계단 아래](verification/m3-court-door.webp). 위의 정면 및 주차장 화면도 갱신했다. 왼쪽에서 보면 하트가 오른편에, 오른쪽에서 보면 왼편에 놓이는 원근 관계를 확인했다. 위치·치수는 사진 비례 추정이며 대조용 사진과 방문객 모습은 화면에 넣지 않았다.
 - 입체 한글 현판, 처마 밑 패널, 조명, 유리문 게시물, 경사로 지지면, 계단 띠 두 가지와 조형물의 손·옆면·받침을 손봤다. 오른쪽 경사로와 계단 사이에는 관목과 벤치, 광장 왼쪽에는 거치대와 자전거를 추가했다. 계단 화분은 일부 시기의 사진에서만 보여 기본 풍경에는 포함하지 않았다.
 - `node tests/entry.mjs`로 정면과 양 사선, 접근로, 저녁 구도 등 9장을 저장한다. 설치 위치와 방향 검사도 함께 실행한다. 연결 작업은 M3 보행·주행 순서로 이어간다.
+
+## M3 · 강변 산책과 차량 추적
+
+[보행교](verification/m3-footbridge.webp) · [보행자 근경](verification/m3-passers.webp) · [둑길](verification/m3-walk.webp) · [차량 후미](verification/m3-drive.webp) · [사선](verification/m3-quarter.webp) · [고가 아래](verification/m3-below.webp) · [교차로](verification/m3-urban.webp) · [시내버스](verification/m3-bus.webp)
+
+- 도로 중심선에 대응하는 38개 방향 경로, 15개 유입부, 6개 합류 지점과 신호 2곳을 구성했다. 강변로, 삽량로, 양산역로, 청운로, 양산대로와 중앙고속도로지선, 남양산IC 램프가 포함된다. 같은 차로와 접속 차로의 앞차, 합류 우선순위, 정지선과 상충 이동을 계산한다. 차종·배차·차로 수 일부·차로 높이·신호 현시와 표지는 연출이다. 전 구역 통행과 실제 교통량을 재현하지 않는다.
+- 양산타워 → 입구 광장, 물길 → 강변 산책 또는 보행교, 남양산IC → 차량 따라가기 또는 차량 선택으로 진입한다. 움직이는 차량을 누를 수도 있다. W A S D 또는 왼쪽 스틱으로 걷고 드래그로 회전한다. 교통은 일시정지와 0.5·1·2배속을 지원한다. 광장 및 하천의 17개 보행 구간은 지도상 연결을 확인한 곳에서만 이어진다. 계단·차도 통행은 지원하지 않는다.
+- 172명은 길 안에서 왕복하고 두 방향의 통행을 분리한다. 발 디딤과 팔·무릎 움직임을 걸음에 맞춰 계산한다. 버스 노선 표시와 차량 번호는 가상이다. 모델의 수목은 교통 공간을 다시 비워 21,359그루다. 3D 장면은 644동, 936개 도로 및 보행 구간, 지형 60,168삼각형으로 갱신됐다.
+- [10분 검사](verification/m3-traffic.json)의 시드는 42다. 20 Hz로 12,000틱을 진행했고 동시 최대 296대, 도착 1,071대, 교차·합류 856회, 최장 대기 36.3초였다. 차량 쌍 1,050,413회 근접 검사에서 접촉이 없었다. 적색 진입·차선 이탈·중복 점유·점유 미해제·90초 대기·초당 8 m/s 이상 급감속이 모두 0건이었다. 유입 중지 뒤 남은 차량도 없다.
+- [추적 검사](verification/m3-chase.json) 중 삽량로 양방향에서 2호선 상판과 카메라가 충돌했다. OSM의 [철도 고가](https://www.openstreetmap.org/way/1470187754)와 [도로 교량](https://www.openstreetmap.org/way/170472153) 높이 순서에 맞춰 북쪽 철도 종단을 올렸다. [수정한 복층 교차](verification/m3-metrocar.webp)를 포함한 승용차와 버스 경로를 30·60 fps로 계산했다. 406,244개 카메라 표본 중 2,160개는 정차 위치에서 360° 회전했다. 시험한 조건에서 정적 충돌체 관통, 방향 반전과 추적 중단이 없었다. 실제 렌더링 성능은 M4에서 별도로 측정한다.
+- [보행 검사](verification/m3-footpaths.json)는 보행로 중앙과 좌우 0.61 m에서 0.5 m 간격으로 상·중·하단을 검사했다. 높이 보정과 교각 제외 후 46,791개 표본에서 구조물과 지면이 통행을 막지 않았다. 하트 주변은 추가로 통행을 제한한다. 모든 임의 조작에 대한 보증은 아니다.
+- `npm run scene` 후 `npm test`와 `npm run test:routes`를 실행한다. 로그는 `REPORT=docs/verification/m3-chase.json node tests/chase.mjs`처럼 재생성한다. `node tests/road.mjs`는 정지 구도, `node tests/explore.mjs`는 데스크톱과 터치 흐름을 캡처한다. 다음 단계는 M4 조명과 계절, 드론, 투어, 이미지 저장, 복구와 성능 검수다.
+- Chrome 158에서 `npm test`, `npm run test:routes`, Ruff 검사를 통과했다. [터치 광장](verification/m3-m-exp-entry.webp) · [터치 보행교](verification/m3-m-exp-bridge.webp) · [터치 차량 추적](verification/m3-m-exp-drive.webp)은 휴대폰 화면을 에뮬레이션한 것이다.

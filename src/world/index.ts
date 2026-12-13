@@ -12,6 +12,11 @@ import { railway } from './railway'
 import { createTrain } from './train'
 import { TrainRun } from '../sim/train'
 import { Simulation } from '../sim/path'
+import { Traffic } from '../sim/traffic'
+import { pedestrians } from './pedestrians'
+import { cars } from './vehicles'
+import { streetKit } from './streetkit'
+import { Obstacles } from './collision'
 import { streets, lots } from './transport'
 
 export function buildWorld(data: Data, low: boolean) {
@@ -36,13 +41,19 @@ export function buildWorld(data: Data, low: boolean) {
   sun.shadow.radius = 1.58
   scene.add(sky, sun, sun.target)
   const terrain = makeLand(scene, data)
-  streets(scene, data.city, data.height)
+  const obstacles = new Obstacles(data)
+  streets(scene, data.city, data.height, obstacles)
   lots(scene, data.city, data.height)
   const tracks = data.mobility.paths.filter((r) => r.mode === 'rail')
-  const station = railway(scene, tracks, data.height, low)
+  const station = railway(scene, data.mobility.paths, data.height, low, obstacles)
   const train = station ? createTrain(scene, new TrainRun(tracks[0])) : null
+  const traffic = new Traffic(data.mobility)
+  const crowd = pedestrians(scene, data.mobility, low)
+  const fleet = cars(scene, traffic)
+  const furniture = streetKit(scene, data, traffic, obstacles)
   const sim = new Simulation((dt) => {
     train?.run.tick(dt)
+    traffic.tick(dt)
   })
   const buildings = new T.Group()
   buildings.name = 'city'
@@ -54,6 +65,11 @@ export function buildWorld(data: Data, low: boolean) {
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
   return {
+    obstacles,
+    traffic,
+    fleet,
+    crowd,
+    furniture,
     tiles,
     beyond,
     scene,

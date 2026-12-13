@@ -1,0 +1,170 @@
+import { Vector3 } from 'three'
+import type { Data, Height, Point, XZ } from '../model'
+
+type Hull = {
+  kind: string
+  x: number
+  y: number
+  z: number
+  ux: number
+  uz: number
+  length: number
+  radius: number
+  slope: number
+  bottom: number
+  top: number
+  mark: number
+}
+const scale = 1 / 32
+const cell = (x: number, z: number) => x * 1024 + z
+/** Broad phase in plan, narrow phase in the sloping surface's local coordinates.
+ * Layers are independent. A bridge above the viewer never becomes their floor. */
+export class Obstacles {
+  private grid = new Map<number, Hull[]>()
+  private tag = 0
+  private height: Height
+  last = ''
+  constructor(data: Data) {
+    this.height = data.height
+    for (const b of data.city.buildings) {
+      const h = b.use === 'plant' ? 33 : b.h
+      const outline = b.rings[0]
+      for (let j = 0; j < outline.length; j++) {
+        const a = outline[j],
+          q = outline[(j + 1) % outline.length]
+        this.add('wall', [a[0], b.base, a[1]], [q[0], b.base, q[1]], 0.56, -2, h + 1.7)
+      }
+      this.roof(outline, b.base + h)
+    }
+    for (const [rad, low, high] of [
+      [6.4, 0, 109],
+      [13.9, 109, 132],
+      [6.45, 132, 136],
+      [2.35, 136, 160],
+    ]) {
+      this.add('tower', [-rad, 0, 0], [rad, 0, 0], rad * 2, low, high)
+    }
+    this.add('station', [-449, 0, 42], [-464, 0, 201], 31, 11, 29)
+    this.add('stack', [-81, 0, 129], [-75, 0, 129], 6.5, 0, 50)
+    for (const [x, z] of [
+      [-112, 101],
+      [-134, 118],
+    ])
+      this.add('silo', [x - 12, 0, z], [x + 12, 0, z], 24, 0, 24)
+  }
+  private roof(outline: XZ[], y: number) {
+    // Use 2 m horizontal slices for the filled roof, not a bounding box
+    // covering streets outside an L-shaped footprint.
+    const min = Math.min(...outline.map((a) => a[1])),
+      max = Math.max(...outline.map((a) => a[1]))
+    for (let z = min + 0.22; z < max; z += 2) {
+      const crossings: number[] = []
+      for (let j = 0; j < outline.length; j++) {
+        const [x1, z1] = outline[j],
+          [x2, z2] = outline[(j + 1) % outline.length]
+        if (z1 > z !== z2 > z) crossings.push(x1 + ((x2 - x1) * (z - z1)) / (z2 - z1))
+      }
+      crossings.sort((a, b) => a - b)
+      for (let k = 1; k < crossings.length; k += 2)
+        this.add('roof', [crossings[k - 1], y, z], [crossings[k], y, z], 2.34, -1.3, 2.24)
+    }
+  }
+  add(kind: string, a: Point, b: Point, width: number, bottom: number, top: number) {
+    const dx = b[0] - a[0],
+      dz = b[2] - a[2],
+      length = Math.hypot(dx, dz)
+    if (length < 0.001 || bottom >= top) return
+    const radius = 0.5 * width
+    const hull: Hull = {
+      x: a[0],
+      y: a[1],
+      z: a[2],
+      ux: dx / length,
+      uz: dz / length,
+      length,
+      radius,
+      slope: (b[1] - a[1]) / length,
+      bottom,
+      top,
+      kind,
+      mark: -1,
+    }
+    for (
+      let i = Math.floor((Math.min(a[0], b[0]) - radius - 1.5) * scale);
+      i <= Math.floor((Math.max(a[0], b[0]) + radius + 1.5) * scale);
+      i++
+    ) {
+      for (
+        let j = Math.floor((Math.min(a[2], b[2]) - radius - 1.5) * scale);
+        j <= Math.floor((Math.max(a[2], b[2]) + radius + 1.5) * scale);
+        j++
+      ) {
+        const id = cell(i, j),
+          list = this.grid.get(id)
+        if (list) list.push(hull)
+        else this.grid.set(id, [hull])
+      }
+    }
+  }
+  /** Earliest contact fraction for a thick segment against static solids. */
+  sweep(a: Vector3, b: Vector3, r = 0.25) {
+    const dx = b.x - a.x,
+      dy = b.y - a.y,
+      dz = b.z - a.z
+    let first = 1,
+      t0 = 0,
+      t1 = 1
+    this.last = ''
+    const slab = (q: number, v: number, lo: number, hi: number) => {
+      if (Math.abs(v) < 1e-8) return q >= lo && q <= hi
+      const start = (lo - q) / v,
+        end = (hi - q) / v
+      t0 = Math.max(t0, Math.min(start, end))
+      t1 = Math.min(t1, Math.max(start, end))
+      return t1 >= t0
+    }
+    this.tag++
+    for (
+      let i = Math.floor(Math.min(a.x, b.x) * scale);
+      i <= Math.floor(Math.max(a.x, b.x) * scale);
+      i++
+    ) {
+      for (
+        let j = Math.floor(Math.min(a.z, b.z) * scale);
+        j <= Math.floor(Math.max(a.z, b.z) * scale);
+        j++
+      ) {
+        const slots = this.grid.get(cell(i, j))
+        if (!slots) continue
+        for (const h of slots) {
+          if (h.mark === this.tag) continue
+          h.mark = this.tag
+          const x = a.x - h.x,
+            z = a.z - h.z
+          const u = x * h.ux + z * h.uz,
+            du = dx * h.ux + dz * h.uz
+          t0 = 0
+          t1 = first
+          if (!slab(u, du, -r, h.length + r)) continue
+          if (!slab(z * h.ux - x * h.uz, dz * h.ux - dx * h.uz, -h.radius - r, h.radius + r)) continue
+          if (!slab(a.y - h.y - u * h.slope, dy - du * h.slope, h.bottom - r, h.top + r)) continue
+          first = t0
+          this.last = h.kind
+          if (first === 0) return 0
+        }
+      }
+    }
+    // Terrain is a conditioned bilinear field, never the highest rendered surface.
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 1.15))
+    for (let i = 0; i <= n; i++) {
+      const q = i / n
+      if (q > first) break
+      if (a.y + dy * q - r <= this.height(a.x + dx * q, a.z + dz * q)) {
+        first = Math.max(0, (i - 1) / n)
+        this.last = 'ground'
+        break
+      }
+    }
+    return first
+  }
+}

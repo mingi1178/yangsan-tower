@@ -14,6 +14,8 @@ from .glb import terrain_glb, tower_glb
 from .horizon import horizon_assets
 from .ingest import ORIGIN, sha
 from .landscape import landscape
+from .mobility import build_network
+from .profiles import exclusions
 from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .validate import verify
@@ -195,6 +197,7 @@ def build():
     horizon_assets(DEST)
     roads = street_data(d, t)
     tracks = rail_data(d)
+    exclusions(roads, tracks)
     bldgs, shapes = building_data(d, t, roads)
     trees, fields, lots = landscape(d, t, roads, shapes, DEST)
     emit(
@@ -220,7 +223,8 @@ def build():
             np.rint((t.dsm[::2, ::2] - ORIGIN_Y) * 10).astype("<i2").tobytes(), mtime=0
         )
     )
-    emit("mobility.json", {"schemaVersion": 1, "paths": tracks})
+    network = build_network(d, roads, tracks)
+    emit("mobility.json", network)
     presets = [
         ("all", "전경", [0, 0, 0], 225, 37, 0),
         ("tower", "양산타워", [0, 116, 0], 245, 14, 160),
@@ -255,6 +259,8 @@ def build():
         "trees": len(trees),
         "streetSections": len(roads),
         "railLines": len(tracks),
+        "paths": dict(Counter(p["mode"] for p in network["paths"])),
+        "junctions": len(network["junctions"]),
     }
     print(stats)
     tiles = detail_tiles(t, bldgs)

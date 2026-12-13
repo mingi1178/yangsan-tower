@@ -38,9 +38,13 @@
         </div>
         <div id="transport" class="glass">
           <button id="play" class="round"></button>
-          <span id="play-state">교통</span>
+          <button id="play-state" title="교통 배속">1×</button>
         </div>
-        <div id="actions" hidden><button id="action"></button></div>
+        <div id="actions" hidden>
+          <button id="action"></button><button class="glass" id="more" hidden></button>
+        </div>
+        <div id="joystick" role="group" aria-label="이동 스틱"><i></i></div>
+        <div id="keys" class="glass"><kbd>W A S D</kbd> 이동 <span></span> 드래그로 둘러보기</div>
         <div id="notice" class="glass" role="status" hidden></div>
         <div class="tools">
           <button
@@ -75,6 +79,13 @@
         >© OpenStreetMap contributors</a
       >
     </main>
+    <dialog id="rides" aria-labelledby="ride-title">
+      <form method="dialog"><button class="round" aria-label="닫기" id="ride-close"></button></form>
+      <h2 id="ride-title">차량 선택</h2>
+      <p class="sub">모형 속 차량을 뒤에서 따라갑니다.</p>
+      <div id="ride-list"></div>
+      <button id="ride-refresh">목록 새로고침</button>
+    </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <form method="dialog"><button class="round" aria-label="닫기" id="close"></button></form>
       <h2 id="guide-title">양산타워 일대</h2>
@@ -96,9 +107,17 @@
         <dt>전경</dt>
         <dd>전경 버튼 또는 Home</dd>
         <dt>교통 재생</dt>
-        <dd>재생 버튼 또는 스페이스바</dd>
+        <dd>재생 버튼 또는 스페이스바, 숫자를 눌러 0.5·1·2배속 전환</dd>
         <dt>현장 탐색</dt>
-        <dd>양산타워나 남양산역에서 진입합니다. 드래그로 둘러보고 Esc로 돌아옵니다.</dd>
+        <dd>
+          양산타워에서 전망대나 입구로, 남양산역에서 열차로 갑니다. 드래그로 둘러보고 Esc로 돌아옵니다.
+        </dd>
+        <dt>걷기</dt>
+        <dd>물길 또는 입구 광장에서 W A S D 키나 왼쪽 스틱으로 걷습니다.</dd>
+        <dt>차량 추적</dt>
+        <dd>
+          이동하는 차를 누르거나 나들목에서 차량을 고릅니다. 휠 또는 두 손가락으로 거리를 바꿉니다.
+        </dd>
       </dl>
       <h3>모형 기준과 자료</h3>
       <p>
@@ -107,8 +126,8 @@
         있습니다.
       </p>
       <p>
-        원경의 산은 고도 자료로, 시가지는 건물 윤곽을 단순화해 만들었습니다. 열차 운행, 정차 시각과 내부
-        배치는 모형용 설정입니다.
+        원경의 산은 고도 자료로, 시가지는 건물 윤곽을 단순화해 만들었습니다. 열차와 차량 운행, 신호
+        주기, 보행자와 실내 배치는 모형용 설정입니다.
       </p>
       <div id="credits"></div>
     </dialog>

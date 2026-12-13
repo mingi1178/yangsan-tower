@@ -1,0 +1,88 @@
+"""Round-trip the scene independently of the renderer and the traffic integrator."""
+
+import gzip
+import json
+from pathlib import Path
+
+import numpy as np
+import shapely as sh
+
+scene = Path("public/scene")
+city = json.loads(gzip.decompress((scene / "city.json.gz").read_bytes()))
+routes = json.loads((scene / "mobility.json").read_text())
+paths = {r["id"]: r for r in routes["paths"]}
+lines = {k: sh.LineString(np.array(v["points"])[:, [0, 2]]) for k, v in paths.items()}
+
+
+def test_path_continuity():
+    assert len(paths) == len(routes["paths"])
+    for k, v in paths.items():
+        p = np.array(v["points"])
+        s = np.array(v["sM"])
+        assert len(s) == len(p) and s[0] == 0 and np.all(np.diff(s) > 0), k
+        assert (
+            np.max(
+                np.abs(
+                    s[1:]
+                    - np.cumsum(np.linalg.norm(np.diff(p[:, [0, 2]], axis=0), axis=1))
+                )
+            )
+            < 0.025
+        )
+        for j in v["next"]:
+            assert v["mode"] == paths[j]["mode"]
+            q = np.array(paths[j]["points"])
+            if v["mode"] == "walk":
+                assert k in paths[j]["next"]
+                assert np.min(np.linalg.norm(p[:, None] - q[None, :], axis=2)) < 0.2
+            else:
+                assert np.linalg.norm(p[-1] - q[0]) < 0.09, (k, j)
+    assert all(e["id"] in paths for e in routes["entries"])
+
+
+def test_mapped_building_clearance():
+    footprints = [sh.Polygon(v["rings"][0], v["rings"][1:]) for v in city["buildings"]]
+    tree = sh.STRtree(footprints)
+    for k, r in paths.items():
+        half = {"car": 1.25, "rail": 1.56, "walk": 0.56}[r["mode"]]
+        assert not tree.query(lines[k], predicate="dwithin", distance=half).size, k
+
+
+def test_conflicts():
+    signals = {x["id"]: x for x in routes["signals"]}
+    for j in routes["junctions"]:
+        moves = {m["id"]: m for m in j["movements"]}
+        for k, m in moves.items():
+            assert 0 < m["sM"] < lines[m["enter"]].length
+            for other in m["conflicts"]:
+                assert k in moves[other]["conflicts"]
+        if j["kind"] != "signal":
+            continue
+        allowed = set()
+        for phase in signals[j["id"]]["phases"]:
+            assert phase["seconds"] > 0
+            allowed.update(phase["allow"])
+            for k in phase["allow"]:
+                assert not set(moves[k]["conflicts"]).intersection(phase["allow"])
+        assert allowed == set(moves)
+
+
+def test_two_level_crossings():
+    def y(k, point):
+        p = paths[k]
+        return np.interp(lines[k].project(point), p["sM"], np.array(p["points"])[:, 1])
+
+    for high, low, floor in [
+        ("track-A", "sapa", 7.7),
+        ("track-B", "sapb", 7.7),
+        ("track-A", "west-out", 8.6),
+        ("track-B", "east", 8.6),
+        ("sapa", "rivera", 6.5),
+        ("sapb", "riverb", 6.5),
+        ("overa", "track-A", 10),
+        ("overb", "track-B", 10),
+    ]:
+        cross = lines[high].intersection(lines[low])
+        assert not cross.is_empty, (high, low)
+        for p in sh.get_parts(cross):
+            assert y(high, p) - y(low, p) > floor, (high, low)

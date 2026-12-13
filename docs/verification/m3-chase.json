@@ -1,0 +1,14 @@
+{
+  "samples": 406244,
+  "lanes": 38,
+  "fps": [
+    30,
+    60
+  ],
+  "blocked": {},
+  "penetrations": [],
+  "turned": [],
+  "fails": [],
+  "minWidth": 4.766631839654092,
+  "orbits": 2160
+}

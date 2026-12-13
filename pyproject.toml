@@ -16,6 +16,9 @@ dependencies = [
     "pygltflib",
     "pydelatin>=0.4.0",
 ]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
 [dependency-groups]
 dev = [
     "duckdb>=2.0.1",

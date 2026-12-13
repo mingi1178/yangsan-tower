@@ -1,0 +1,300 @@
+import * as T from 'three'
+import { Batch, surface, random, pick } from './batch'
+import { label, litSurface } from './signs'
+import { pavers, move, signedYaw, strip, length } from './transport'
+import { Path } from '../sim/path'
+import type { Traffic, Gate } from '../sim/traffic'
+import type { Data, Point } from '../model'
+import type { Obstacles } from './collision'
+const steel = 0x6a7479,
+  white = 0xf4f1db,
+  ink = 0x273033,
+  al = 0xacaea7
+
+export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Obstacles) {
+  const poles = new Batch(),
+    lights = new Batch(),
+    mark = new Batch(),
+    panels = new Batch()
+  const rnd = random(6403),
+    light = litSurface(0.04)
+  const bulbs: { gate: Gate; material: T.MeshBasicMaterial; phase: string }[] = []
+  const signs = new T.Group()
+  signs.name = 'wayfinding'
+  const walks = new Set(
+    data.mobility.paths.filter((p) => p.mode === 'walk').map((p) => p.sourceWayIds[0]),
+  )
+  const curb = new Batch(),
+    park = new Batch()
+  const lamp = (p: Point, ang: number, side: number, d = 2.5, h = 8.45) => {
+    const [x, y, z] = p
+    const at = (i: number, j: number, k: number) => move(p, ang, i, j, k)
+    const top = new T.Vector3(x, y + h + 0.21, z)
+    if (
+      obs.sweep(new T.Vector3(x, y + 1.22, z), top, 0.13) < 1 ||
+      obs.sweep(top, new T.Vector3(...at(0, h, d * side)), 0.28) < 1
+    )
+      return
+    if (h < 5) {
+      poles.cylinder(x, y - 0.28, z, 0.073, h + 0.29, steel, 8, 0.045)
+      poles.cylinder(x, y - 0.14, z, 0.092, 0.636, steel, 9, 0.081)
+      poles.cylinder(x, y, z, 0.117, 0.106, 0x485458, 8)
+      poles.cylinder(x, y + 0.474, z, 0.09, 0.038, 0xb09665, 9)
+      poles.beam(at(0, h - 0.173, 0), at(0, h + 0.028, d * side * 0.59), 0.067, steel)
+      poles.box(...at(0, h, d * side * 0.7), 0.203, 0.064, 0.608, 0x434f56, ang)
+      lights.box(...at(0, h - 0.044, d * side * 0.7), 0.169, 0.034, 0.516, 0xffefce, ang)
+      obs.add('park-lamp', at(-0.069, 0, 0), at(0.069, 0, 0), 0.165, -0.1, h)
+      return
+    }
+    poles.cylinder(x, y - 0.45, z, 0.133, h + 0.23, steel, 7, 0.077, false)
+    poles.cylinder(x, y - 0.18, z, 0.18, 1.27, steel, 7, 0.155)
+    poles.beam(at(0, h - 0.48, 0), at(0, h, d * 0.39 * side), 0.129, steel)
+    poles.beam(at(0, h, d * 0.39 * side), at(0, h, d * side), 0.12, steel)
+    poles.box(...at(0, h, d * side), 0.395, 0.153, 0.978, 0x495357, ang)
+    lights.box(...at(0, h - 0.092, d * side), 0.344, 0.062, 0.89, 0xffedce, ang)
+    obs.add('post', at(-0.116, 0, 0), at(0.116, 0, 0), 0.25, -0.18, h)
+  }
+  const bench = (p: Point, ang: number) => {
+    for (let i = 0; i < 4; i++)
+      park.box(...move(p, ang, 0, 0.493, (i - 1.5) * 0.146), 2.3, 0.077, 0.121, 0xa47550, ang)
+    for (let i = 0; i < 3; i++)
+      park.box(...move(p, ang, 0, 0.701 + i * 0.124, 0.273), 2.33, 0.109, 0.056, 0xa97550, ang)
+    for (const s of [-1, 1]) {
+      park.box(...move(p, ang, 0.82 * s, 0.228, 0), 0.098, 0.494, 0.36, ink, ang)
+      park.box(...move(p, ang, 0.82 * s, 0.647, 0.317), 0.065, 0.79, 0.081, ink, ang)
+    }
+  }
+  for (const r of data.city.roads) {
+    const p = r.points,
+      w = r.width
+    if (walks.has(r.id) && r.id !== 471335246) {
+      const path = new Path(p)
+      if (r.id === 1381404489) {
+        for (let i = 0; i < path.length; i += 0.54) {
+          const a = path.at(i),
+            b = path.at(i + 0.472)
+          park.line(a, b, w - 0.42, 0.059, pick([0xaa7856, 0xa37151, 0xab7c58, 0xb67f5a], rnd()))
+        }
+        for (const sign of [-1, 1]) {
+          for (const h of [0.18, 0.52, 0.73, 0.88]) {
+            for (let j = 1; j < p.length; j++)
+              park.line(
+                move(p[j - 1], 0, 0, h, 0),
+                move(p[j], 0, 0, h, 0),
+                0.042,
+                0.043,
+                0x756b61,
+                (w * 0.5 - 0.12) * sign,
+              )
+          }
+        }
+      } else {
+        for (const side of [-1, 1])
+          strip(curb, p, 0.106, 0.032, side * (w / 2 - 0.087), 0xdcd2b6, data.height)
+        strip(curb, p, 0.058, 0.035, 0, 0xf7ecbd, data.height)
+      }
+      if (path.length < 68) continue
+      for (let d = 14; d < path.length - 5; d += 31) {
+        const a = path.at(d),
+          theta = signedYaw(a, path.at(d + 1))
+        const side = r.id === 892174888 ? 1 : -1
+        const start = move(a, theta, 0, 0, (w / 2 + (r.raised ? -0.31 : 0.82)) * side)
+        if (!r.raised) start[1] = data.height(start[0], start[2])
+        if (start[1] < -4.91) continue
+        lamp(start, theta, -side, 0.74, 4.04)
+        if (!r.raised && d % 3 < 1) {
+          const q = move(a, theta, 5, 0, w / 2 + 0.93)
+          q[1] = data.height(q[0], q[2])
+          if (q[1] > -4.51) bench(q, theta)
+        }
+      }
+      continue
+    }
+    if (!r.drive || r.tunnel) continue
+    const hw = r.kind.startsWith('motorway')
+    const freeway = r.kind === 'motorway'
+    let step = 9
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1],
+        b = p[i],
+        angle = signedYaw(a, b),
+        edge = r.edge?.[i - 1] ?? 15
+      const len = length(a, b)
+      step -= len
+      for (const s of [-1, 1]) {
+        const flag = s < 0 ? 1 : 2
+        if (!(flag & edge) || !(edge & 8)) continue
+        const offset = s * (w / 2 + (r.raised ? -0.11 : 0.213))
+        const A = move(a, angle, 0, 0, offset),
+          B = move(b, angle, 0, 0, offset)
+        if (!r.raised) {
+          curb.line(move(A, 0, 0, -0.35, 0), move(B, 0, 0, -0.35, 0), 0.324, 0.481, 0xb1afa4)
+          const half = w / 2 + 1.36
+          const x = move(a, angle, 0, -0.26, half * s),
+            z = move(b, angle, 0, -0.26, half * s)
+          curb.line(x, z, 2.35, 0.364, 0xb7b1a4)
+          if (i % 3 === 1)
+            curb.box(
+              ...move(a, angle, 0.35, 0.008, (w / 2 - 0.205) * s),
+              0.722,
+              0.021,
+              0.267,
+              0x454e52,
+              angle,
+            )
+        }
+        // Absorptive lower courses and blue-green translucent upper panels
+        // along model residential sections. Open sections at every ramp.
+        const fence =
+          freeway &&
+          s === 1 &&
+          ((a[0] > -90 && a[0] < 84 && a[2] > 110 && a[2] < 318 && b[0] > a[0]) ||
+            a[0] < -592 ||
+            (a[0] > 596 && b[0] < a[0]))
+        if (fence) {
+          obs.add('noise-wall', A, B, 0.212, 0.22, 4.28)
+          poles.line(move(A, 0, 0, 0.767, 0), move(B, 0, 0, 0.767, 0), 0.129, 1.51, 0xa2b4ae)
+          for (const k of [0.92, 1.27, 1.63, 1.98, 2.29, 3.22, 4.18])
+            poles.line(move(A, 0, 0, k, 0), move(B, 0, 0, k, 0), 0.17, 0.055, steel)
+          poles.box(...move(A, 0, 0, 2.414, 0), 0.122, 3.73, 0.22, 0x6d7777, angle)
+          panels.quad(
+            move(A, 0, 0, 2.34, 0),
+            move(A, 0, 0, 4.2, 0),
+            move(B, 0, 0, 4.2, 0),
+            move(B, 0, 0, 2.34, 0),
+            0x699397,
+          )
+        }
+        if (step <= 0 && (s === 1 || !r.one)) {
+          const safe = !(
+            Math.abs(a[0] + 448) < 14 ||
+            (Math.abs(a[2] - 642) < 21 && a[0] < -470) ||
+            (Math.abs(a[0] - 541) < 21 && a[2] > 410 && a[2] < 499)
+          )
+          const under = hw && a[0] > 65 && a[0] < 158 && a[2] > 83 && a[2] < 169 && a[1] < 4
+          if (safe && !under) {
+            const base = move(A, angle, 0, 0, r.raised ? 0 : s * 0.4)
+            lamp(base, angle, -s, hw ? 2.26 : 1.87, hw ? 8.6 : 7.81)
+          }
+        }
+      }
+      if (step <= 0) step += hw ? 42 : 36.6
+    }
+  }
+  // Each mast and its stop bar are located on the same directed lane as the controller.
+  for (const gate of traffic.gates.values()) {
+    if (!gate.signal) continue
+    const lane = traffic.lanes.get(gate.enter)!
+    const p = lane.at(gate.sM),
+      ang = signedYaw(lane.at(gate.sM - 1), p)
+    const a = (i: number, h: number, k: number) => move(p, ang, i, h, k)
+    const span = lane.id.startsWith('sap') ? 4.34 : 6.56
+    const centre = lane.id.startsWith('sap') ? 0 : -1.64
+    mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
+    if (gate.zone === 'sapyang') {
+      const shift = lane.id.startsWith('sap') ? -2.24 : -4.92
+      for (let k = shift - span; k < shift + span - 0.2; k += 0.92)
+        mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
+    }
+    const u = centre + span / 2 + 0.65
+    const q = a(5.29, 0, u)
+    poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
+    obs.add('signal', a(5.17, 0, u), a(5.41, 0, u), 0.25, -0.2, 6.5)
+    poles.beam(a(5.29, 6.31, u), a(5.29, 6.31, centre - 2.55), 0.144, steel)
+    poles.box(...a(5.24, 5.91, centre), 0.36, 0.648, 2.14, 0x1b2324, ang)
+    for (const k of [-0.86, 0.86])
+      poles.beam(a(5.23, 6.34, centre + k), a(5.23, 6.12, centre + k), 0.072, ink)
+    for (const [idx, phase] of ['red', 'amber', 'green'].entries()) {
+      const offset = centre + (idx - 1) * 0.65
+      poles.box(...a(4.947, 6.158, offset), 0.432, 0.074, 0.523, 0x15191b, ang)
+      const m = new T.MeshBasicMaterial({ color: 0x17232c })
+      const bulb = new T.Mesh(new T.SphereGeometry(0.204, 12, 8), m)
+      bulb.position.fromArray(a(5.028, 5.866, offset))
+      bulb.scale.set(0.39, 1, 1)
+      bulb.rotation.y = -ang
+      bulbs.push({ gate, material: m, phase })
+      signs.add(bulb)
+    }
+    // Arrows run along the gradient of the incoming lane.
+    for (const distance of [12, 40]) {
+      const x = lane.at(gate.sM - distance),
+        b = lane.at(gate.sM - distance - 4.55),
+        theta = signedYaw(b, x)
+      const at = (f: number, l: number): Point =>
+        move(lane.at(gate.sM - distance - f), theta, 0, 0.086, l)
+      mark.line(at(4.5, 0), at(1, 0), 0.36, 0, white)
+      mark.tri(at(0, 0), at(1.52, 0.83), at(1.52, -0.83), white)
+    }
+  }
+  const boards: [string, number, string, string][] = [
+    ['ne1', 699, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
+    ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
+    ['exit-w', 388, '양산   ·   물금   ↑', 'Yangsan      Mulgeum'],
+    ['toll-in', 126, '물금   ↖      ↗   양산', 'Mulgeum         Yangsan'],
+    ['rivera', 790, '양산타워   ↑', 'Yangsan Tower'],
+    ['riverb', 915, '양산천   ↑', 'Yangsancheon'],
+    ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
+    ['east', 1045, '양산시청   ↑', 'City Hall'],
+    ['sapa', 1524, '양산역   ↶', 'Yangsan Station'],
+    ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
+    ['north1', 380, '남양산IC   ↗', 'Nam-Yangsan'],
+    ['toll-out', 113, '남 양 산', 'NAM-YANGSAN'],
+  ]
+  for (const [key, s, text, sub] of boards) {
+    const lane = traffic.lanes.get(key)
+    if (!lane) continue
+    const p = lane.at(s),
+      ang = signedYaw(p, lane.at(s + 1)),
+      high = key === 'ne1' || key === 'sw1'
+    const at = (u: number, h: number, k: number) => move(p, ang, u, h, k)
+    const side = high
+      ? 5.19
+      : key.startsWith('river')
+        ? 2.56
+        : key.startsWith('toll') || key.startsWith('exit')
+          ? 3.23
+          : key === 'north1' || key === 'south1'
+            ? 5.1
+            : 2.58
+    const w = high ? 7.75 : 5.82,
+      h = high ? 2.84 : 2.04
+    const q = at(0, 0, side)
+    poles.cylinder(q[0], q[1] - 0.46, q[2], 0.19, 8.35, steel, 9, 0.123)
+    obs.add('guide', at(-0.15, 0, side), at(0.15, 0, side), 0.34, -0.27, 8.11)
+    for (const y of [6.56, 7.53]) poles.beam(at(0, y, side), at(0, y, -w / 2), 0.127, al)
+    const c = at(-0.17, 7, 0)
+    poles.box(...c, 0.16, h + 0.09, w + 0.09, 0xcbd4cc, ang)
+    obs.add('sign', at(-0.17, 0, w / 2), at(-0.17, 0, -w / 2), 0.217, 7 - h / 2, 7 + h / 2)
+    label(signs, at(-0.259, 7, 0), w, h, ang + Math.PI / 2, text, sub, '#19634e', '#ffffee', 0.31)
+  }
+  poles.add(parent, surface(), 'road-hardware')
+  lights.add(parent, light, 'road-lights', false)
+  park.add(parent, surface(), 'river-benches')
+  curb.add(parent, pavers(true), 'pavement', false)
+  panels.add(
+    parent,
+    surface({ transparent: true, opacity: 0.59, depthWrite: false }),
+    'acoustic-screens',
+  )
+  mark.add(
+    parent,
+    surface({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    'directions',
+    false,
+  )
+  parent.add(signs)
+  function update() {
+    for (const { material, gate, phase } of bulbs) {
+      material.color.setHex(
+        gate.state !== phase
+          ? 0x263233
+          : phase === 'red'
+            ? 0xff3125
+            : phase === 'green'
+              ? 0x21fa96
+              : 0xffbf28,
+      )
+    }
+  }
+  return { light, bulbs, update }
+}

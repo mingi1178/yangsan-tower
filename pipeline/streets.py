@@ -7,6 +7,7 @@ import shapely as sh
 from scipy import ndimage as nd
 
 from .geo import REGION, pieces
+from .profiles import dim, profile_links
 
 WIDTHS = {
     "motorway": 11.8,
@@ -61,7 +62,7 @@ def dimensions(w):
         n = max(1, round(width / 3.5))
     if kind in WALK:
         n = 0
-    return width, n, one
+    return *dim(w.id, width, n), one
 
 
 def smoothway(line):
@@ -200,6 +201,7 @@ def street_data(d, t):
                     "points": np.stack([x, y, z], axis=1).round(2).tolist(),
                 }
             )
+    profile_links({r["id"]: r for r in roads}, t)
     return roads
 
 
@@ -222,10 +224,12 @@ def rail_data(d):
             ]
         )
         x, z = pts.T
+        # The two OSM viaducts (layer 3) span Sapryang-ro (layer 1)
+        # near Z=-968. Reserve space for both superstructures. Model heights.
         y = np.interp(
             z,
-            [-1200, -720, -320, 0, 210, 490, 650, 750, 1200],
-            [12, 13.2, 15.8, 16.2, 16.2, 15.4, 14.2, 14.1, 13.2],
+            [-1200, -973, -720, -320, 0, 210, 490, 650, 750, 1200],
+            [17.5, 17.5, 15.4, 15.8, 16.2, 16.2, 15.4, 14.2, 14.1, 13.2],
         )
         points = np.stack([x, y, z], axis=1)
         p = sh.LineString(pts)

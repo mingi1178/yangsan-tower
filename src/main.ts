@@ -46,11 +46,23 @@ async function start() {
   const controls = inputs(canvas, explorer, (x, y, double) => {
     if (explorer.inside) return
     if (!double) {
+      const pick = c.pick(x, y, [world.fleet.group])
+      const v = world.fleet.fromHit(pick)
+      explorer.picked = ''
+      if (v?.canFollow) {
+        const staticHit = c.pick(x, y, [world.buildings, world.landmark.group, world.plant.group])
+        if (!staticHit || staticHit.distance > pick.distance) {
+          explorer.picked = v.id
+          explorer.changed()
+          return
+        }
+      }
       if (c.preset !== 'station' && world.train && c.pick(x, y, [world.train.group]))
         explorer.select('station')
       else if (c.preset !== 'tower' && c.pick(x, y, [world.landmark.group])) explorer.select('tower')
       return
     }
+    explorer.picked = ''
     const hit = c.pick(x, y, [
       data.tower,
       world.buildings,
@@ -85,9 +97,15 @@ async function start() {
   let last = performance.now(),
     ready = false
   note('빛과 그림자 그리는 중')
+  const resetClock = () => {
+    last = 0
+  }
+  window.addEventListener('focus', resetClock)
+  window.addEventListener('blur', resetClock)
+  document.addEventListener('visibilitychange', resetClock)
   const draw = (now: number) => {
     if (lost) return
-    const dt = Math.min(0.1, (now - last) / 1000)
+    const dt = last ? Math.min(0.1, Math.max(0, now - last) / 1000) : 0
     last = now
     if (!document.hidden) {
       world.sim.tick(dt)
@@ -99,6 +117,14 @@ async function start() {
       if (!reduced()) world.terrain.waves.value += dt
       world.tiles.update(c.active, c.state.center, c.state.width)
       world.trees.update(c.active, c.state.center, c.state.width)
+      world.furniture.update()
+      world.crowd.update(
+        world.sim.elapsed + world.sim.remainder,
+        c.active,
+        c.state.center,
+        c.state.width,
+      )
+      world.fleet.update(world.sim.alpha, c.active, c.state.center, c.state.width)
       renderer.render(world.scene, c.active)
       if (!ready) {
         ready = true

@@ -1,8 +1,8 @@
-import type { Cameras } from './camera'
+import type { Explorer } from './explore'
 
 export function inputs(
   canvas: HTMLCanvasElement,
-  c: Pick<Cameras, 'drag' | 'orbit' | 'pan' | 'zoom'>,
+  c: Explorer,
   tap: (x: number, y: number, double: boolean) => void,
 ) {
   const touches = new Map<number, { x: number; y: number }>()
@@ -72,11 +72,45 @@ export function inputs(
     },
     { passive: false },
   )
+  const stick = document.querySelector<HTMLElement>('#joystick')!
+  const knob = stick.querySelector('i')!
+  const axis = { right: 0, forward: 0 }
+  let owner: number | undefined
+  const release = (ev?: PointerEvent) => {
+    if (ev && ev.pointerId !== owner) return
+    owner = undefined
+    axis.right = axis.forward = 0
+    knob.style.transform = ''
+  }
+  stick.onpointermove = (ev) => {
+    if (owner !== ev.pointerId) return
+    const r = stick.getBoundingClientRect(),
+      dx = ev.clientX - r.x - r.width / 2,
+      dy = ev.clientY - r.y - r.height / 2
+    const d = Math.hypot(dx, dy),
+      scale = d < 3 ? 0 : 1 / Math.max(32, d)
+    axis.right = dx * scale
+    axis.forward = -dy * scale
+    knob.style.transform = `translate(${axis.right * 32}px,${-axis.forward * 32}px)`
+  }
+  stick.onpointerdown = (ev) => {
+    if (owner !== undefined) return
+    ev.preventDefault()
+    stick.setPointerCapture(ev.pointerId)
+    owner = ev.pointerId
+    stick.onpointermove!(ev)
+  }
+  stick.onpointercancel = stick.onpointerup = stick.onlostpointercapture = release
   const reset = () => {
+    release()
+    prevTap = -1e6
     held.clear()
     touches.clear()
     c.drag = false
   }
+  document.addEventListener('focusin', (e) => {
+    if ((e.target as HTMLElement)?.closest?.('dialog')) reset()
+  })
   window.addEventListener('blur', reset)
   document.addEventListener('visibilitychange', reset)
   window.addEventListener('keydown', (e) => {
@@ -100,9 +134,13 @@ export function inputs(
       const x = key('ArrowRight') - key('ArrowLeft'),
         y = key('ArrowUp') - key('ArrowDown')
       const z = key('Minus') - key('Equal')
+      const forward = key('KeyW') - key('KeyS') + axis.forward,
+        right = key('KeyD') - key('KeyA') + axis.right
+      const up = key('KeyE') - key('KeyQ')
+      if (forward || right || up) c.move(forward, right, up, dt)
       if (x || y) {
         if (held.has('ShiftLeft') || held.has('ShiftRight')) c.pan(-x * dt * 450, y * dt * 450)
-        else c.orbit(x * dt * 240, y * dt * 170)
+        else c.orbit(x * dt * (c.inside ? -240 : 240), y * dt * 170)
       }
       if (z) c.zoom(Math.exp(z * dt * 1.5))
     },

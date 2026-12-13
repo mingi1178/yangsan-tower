@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { City, Height, Point, Street } from '../model'
+import type { Obstacles } from './collision'
 import { Batch, clamp, lerp, local, surface } from './batch'
 
 export const isWalk = (r: Street) =>
@@ -30,7 +31,9 @@ export function strip(
   ground?: Height,
 ) {
   const offsets = sections(points)
-  let l: Point | undefined, r: Point | undefined
+  let l: Point | undefined,
+    r: Point | undefined,
+    along = 0
   points.forEach((p, i) => {
     const [ang, k] = offsets[i]
     const left = move(p, ang, 0, dy, (side - width * 0.5) * k),
@@ -39,12 +42,18 @@ export function strip(
       left[1] = Math.max(left[1], ground(left[0], left[2]) + 0.113 + dy)
       right[1] = Math.max(right[1], ground(right[0], right[2]) + 0.113 + dy)
     }
-    if (l && r) batch.quad(l, r, right, left, color)
+    if (l && r) {
+      const step = length(points[i - 1], p)
+      batch.quad(l, r, right, left, color, 1, 1, step, width, along, -width / 2)
+      along += step
+    }
     l = left
     r = right
   })
 }
-function bridge(batch: Batch, p: Point[], w: number, depth: number, ground: Height) {
+function bridge(batch: Batch, road: Street, depth: number, ground: Height, obstacles: Obstacles) {
+  const p = road.points,
+    w = road.width
   const offsets = sections(p)
   let prev: Point[] = []
   let s = 0,
@@ -56,6 +65,7 @@ function bridge(batch: Batch, p: Point[], w: number, depth: number, ground: Heig
     const u = move(l, a, 0, -depth, 0),
       v = move(r, a, 0, -depth, 0)
     if (i) {
+      obstacles.add('deck', p[i - 1], c, w, -depth, 0)
       batch.quad(prev[2], prev[0], l, u, 0xbcbdb5, 0.5)
       batch.quad(v, r, prev[1], prev[3], 0xbcbdb5, 0.5)
       batch.quad(prev[2], u, v, prev[3], 0x898d87, 0.56, 0.56)
@@ -64,21 +74,43 @@ function bridge(batch: Batch, p: Point[], w: number, depth: number, ground: Heig
     prev = [l, r, u, v]
     if (s >= next) {
       next += w < 6 ? 28 : 36
+      if (
+        ((road.edge?.[i - 1] ?? 15) & 4) === 0 ||
+        (Math.abs(c[0] + 455) < 15 && Math.abs(c[2] + 298) < 64)
+      )
+        continue
       if (Math.abs(c[0] + 589) < 16 && Math.abs(c[2] - 647) < 18) continue
       const foot = ground(c[0], c[2]) - 0.5,
         h = c[1] - foot - depth
       if (h > 0.65) {
+        obstacles.add(
+          'bearing',
+          move(c, a, 0, 0, -w * 0.43),
+          move(c, a, 0, 0, w * 0.43),
+          2.12,
+          -depth - 1.1,
+          -depth,
+        )
         batch.box(c[0], c[1] - depth - 0.53, c[2], 2.1, 1.1, w * 0.86, 0xbcb9ac, a, 0.65)
         const piers = w >= 8 ? [-0.26, 0.26] : [0]
         for (const f of piers) {
           const q = move(c, a, 0, 0, w * f)
+          const rad = w < 6 ? 0.65 : 0.87
+          obstacles.add(
+            'pier',
+            move(q, a, -rad, 0, 0),
+            move(q, a, rad, 0, 0),
+            rad * 2,
+            foot - c[1],
+            -depth,
+          )
           batch.cylinder(q[0], foot, q[2], w < 6 ? 0.53 : 0.84, h, 0xb9b7ab, 8, 0.87, false)
         }
       }
     }
   }
 }
-export function streets(parent: T.Object3D, city: City, height: Height) {
+export function streets(parent: T.Object3D, city: City, height: Height, obstacles: Obstacles) {
   const road = new Batch(),
     paint = new Batch(),
     works = new Batch(),
@@ -89,7 +121,7 @@ export function streets(parent: T.Object3D, city: City, height: Height) {
     if (r.tunnel) continue
     const trail = isWalk(r)
     const top = trail ? paths : road
-    const ground = r.raised ? undefined : height
+    const ground = r.raised || r.drive ? undefined : height
     const color = trail
       ? r.id === 1381404489
         ? 0xad7f5e
@@ -97,18 +129,35 @@ export function streets(parent: T.Object3D, city: City, height: Height) {
       : w < 5
         ? 0x989b97
         : r.kind === 'motorway'
-          ? 0x747c80
-          : 0x81878a
+          ? 0x64696b
+          : 0x747877
     strip(top, p, w, 0, 0, color, ground)
     if (r.raised) {
-      bridge(works, p, w, trail ? 0.48 : 1.25, height)
+      bridge(works, r, trail ? 0.48 : 1.25, height, obstacles)
       for (let i = 1; i < p.length; i++) {
         const a = p[i - 1],
           b = p[i]
         for (const side of [-1, 1]) {
           const k = side * (w / 2 - 0.12)
-          if (!trail) works.line(a, b, 0.31, 0.72, 0xc3c4bb, k)
-          else {
+          if (!trail) {
+            if (((r.edge?.[i - 1] ?? 15) & (side < 0 ? 1 : 2)) === 0) continue
+            const angle = signedYaw(a, b),
+              start = move(a, angle, 0, 0, k),
+              end = move(b, angle, 0, 0, k)
+            obstacles.add('barrier', start, end, 0.37, 0, 0.87)
+            works.line(a, b, 0.39, 0.25, 0xb3b0a4, k)
+            works.line(move(a, 0, 0, 0.247, 0), move(b, 0, 0, 0.247, 0), 0.246, 0.55, 0xcdc9be, k)
+            works.line(move(a, 0, 0, 0.55, 0), move(b, 0, 0, 0.55, 0), 0.264, 0.083, 0x92948d, k)
+            if (i % 2 === 0)
+              works.box(
+                ...move(start, angle, 0, 0.795, 0),
+                0.16,
+                0.11,
+                0.22,
+                side < 0 ? 0xf4c359 : 0xfff7db,
+                angle,
+              )
+          } else {
             works.line(move(a, 0, 0, 1, 0), move(b, 0, 0, 1, 0), 0.08, 0.11, 0x514f47, k)
             const q = move(a, signedYaw(a, b), 0, 0.51, k)
             works.box(...q, 0.1, 1.02, 0.1, 0x4d5552)
@@ -117,21 +166,35 @@ export function streets(parent: T.Object3D, city: City, height: Height) {
       }
     }
     if (trail || w < 5) continue
+    function paintLine(side: number, width: number, offset: number, color: number) {
+      const bit = side === 0 ? 8 : side < 0 ? 1 : 2
+      if (!r.edge) {
+        strip(paint, p, width, 0.036, offset, color, ground)
+        return
+      }
+      let start = 0
+      for (let t = 0; t < p.length; t++) {
+        if (t === p.length - 1 || !(r.edge[t] & bit) || !(r.edge[t] & 8)) {
+          if (t > start) strip(paint, p.slice(start, t + 1), width, 0.035, offset, color, ground)
+          start = t + 1
+        }
+      }
+    }
     if (w > 8 || r.raised) {
-      for (const side of [-1, 1]) strip(paint, p, 0.14, 0.044, (w / 2 - 0.48) * side, 0xfff5db, ground)
+      for (const side of [-1, 1]) paintLine(side, 0.14, (w / 2 - 0.48) * side, 0xfff5eb)
     }
     if (r.lanes > 1) {
       const inv = w / Math.min(r.lanes, 6)
       for (let j = 1; j < Math.min(6, r.lanes); j++) {
         const h = -w / 2 + j * inv
-        if (!r.one && Math.abs(h) < 0.2) strip(paint, p, 0.2, 0.05, h, 0xf3bc52, ground)
+        if (!r.one && Math.abs(h) < 0.2) paintLine(0, 0.187, h, 0xf3bc52)
         else {
           let phase = 0
           for (let i = 1; i < p.length; i++) {
             const a = p[i - 1],
               b = p[i],
               len = length(a, b)
-            if (len < 0.05) continue
+            if (len < 0.05 || !((r.edge?.[i - 1] ?? 15) & 8)) continue
             for (let k = -phase; k < len; k += 9) {
               const left = Math.max(0, k),
                 right = Math.min(len, k + 4.6)
@@ -152,18 +215,8 @@ export function streets(parent: T.Object3D, city: City, height: Height) {
       }
     }
   }
-  road.add(
-    parent,
-    surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    'streets',
-    false,
-  )
-  paths.add(
-    parent,
-    surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
-    'paths',
-    false,
-  )
+  road.add(parent, asphalt(), 'streets', false)
+  paths.add(parent, pavers(), 'paths', false)
   paint.add(
     parent,
     surface({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }),
@@ -201,4 +254,81 @@ export function lots(parent: T.Object3D, city: City, height: Height) {
     line(0, -d / 2, 0, d / 2)
   }
   b.add(parent, surface(), 'courts', false)
+}
+
+function asphalt() {
+  const mat = surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec3 streetXYZ;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nstreetXYZ=position;')
+    s.fragmentShader =
+      'varying vec3 streetXYZ;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 point=streetXYZ.xz;
+      float depth=length(vViewPosition);
+      if(depth<230.){
+        vec2 f=point*42.;
+        vec3 p=fract(floor(f).xyx*vec3(.1031,.1030,.0973));
+        p+=dot(p,p.yzx+33.33);
+        float aggregate=fract((p.x+p.y)*p.z);
+        float fine=1.-smoothstep(.24,1.3,max(fwidth(f.x),fwidth(f.y)));
+        float stains=sin(.17*point.x+cos(.4*point.y))*sin(.35*point.y+.82*point.x);
+        diffuseColor.rgb*=1.+.31*(aggregate-.5)*fine+.035*stains*(1.-smoothstep(65.,200.,depth));
+      }
+    `,
+      )
+  }
+  return mat
+}
+
+export function pavers(sidewalk = false) {
+  const mat = surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
+  mat.defines = sidewalk ? { SIDEWALK: 1 } : {}
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec2 paving;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      #ifdef SIDEWALK
+        paving=position.xz;
+      #else
+        paving=uv;
+      #endif
+    `,
+      )
+    s.fragmentShader =
+      'varying vec2 paving;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      float d=length(vViewPosition);
+      if(d<105.){
+        #ifdef SIDEWALK
+          vec2 tiles=paving*vec2(2.,2.);
+        #else
+          vec2 tiles=paving*vec2(6.25,3.125);
+        #endif
+        vec2 aa=min(fwidth(tiles),vec2(.422))+.001;
+        tiles.y+=mod(floor(tiles.x),2.)*.5;
+        vec2 delta=abs(fract(tiles)-.5);
+        vec2 joint=smoothstep(vec2(.47,.482)-aa*.55,vec2(.47,.482)+aa*.55,delta);
+        vec3 p=fract(floor(tiles).xyx*vec3(.1031,.1030,.0973));
+        p+=dot(p,p.yzx+33.33);
+        float tint=fract((p.x+p.y)*p.z);
+        float grit=fract(sin(dot(floor(paving*144.),vec2(8.127,4.943)))*4131.);
+        float mortar=max(joint.x,joint.y);
+        float f=mix(.795+.32*tint,.42,mortar*.8);
+        diffuseColor.rgb*=mix(1.,f+(.086*grit-.043)*(1.-smoothstep(2.,14.,d)),1.-smoothstep(15.,83.,d));
+      }
+    `,
+      )
+  }
+  return mat
 }

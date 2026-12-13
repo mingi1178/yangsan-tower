@@ -3,8 +3,10 @@ import { Cameras, type Pose, reduced, radians } from './camera'
 import { clamp, lerp } from '../world/batch'
 import type { World } from '../world'
 import type { Follow } from '../sim/path'
+import { Walker } from './walk'
+import { Chase } from './drive'
 
-export type Mode = 'diorama' | 'rail' | 'deck'
+export type Mode = 'diorama' | 'rail' | 'deck' | 'drive' | 'walk'
 type External = Exclude<Mode, 'diorama'>
 type Remember = { pose: Pose; custom: boolean; preset: string; viewport: number }
 const copy = (s: Pose) => ({ ...s, center: s.center.clone() })
@@ -19,7 +21,13 @@ export class Explorer {
   pending: External | null = null
   private request = 0
   private memo?: Remember
-  private tracking = ''
+  tracking = ''
+  readonly walker: Walker
+  readonly chase: Chase
+  picked = ''
+  get car() {
+    return this.world.traffic.find(this.tracking)
+  }
   private elapsed = 0
   private idle = 0
   private rotation = 0
@@ -36,7 +44,10 @@ export class Explorer {
   constructor(
     public c: Cameras,
     public world: World,
-  ) {}
+  ) {
+    this.walker = new Walker(c.data, world.obstacles)
+    this.chase = new Chase(world.obstacles)
+  }
   get drag() {
     return this.c.drag
   }
@@ -64,11 +75,24 @@ export class Explorer {
     }
     c.tween = undefined
   }
-  async enter(mode: External) {
+  async enter(mode: External, choice = '') {
     const id = ++this.request
     const train = this.world.train
     if (mode === 'rail' && !train?.run.canFollow(this.world.sim.alpha)) return
-    const target = mode === 'rail' ? train!.run.id : ''
+    if (mode === 'walk' && !this.walker.start(choice)) return
+    const traffic = this.world.traffic
+    const target =
+      mode === 'rail'
+        ? train!.run.id
+        : mode === 'drive'
+          ? choice || this.picked || traffic.choices()[0]?.car?.id || ''
+          : ''
+    if (mode === 'drive' && !traffic.find(target)?.canFollow) {
+      this.picked = ''
+      this.notice('선택한 차량이 구간을 벗어났습니다.')
+      this.changed()
+      return
+    }
     this.pending = mode
     this.changed()
     try {
@@ -88,9 +112,18 @@ export class Explorer {
       this.changed()
       return
     }
+    if (mode === 'drive' && !traffic.find(target)?.canFollow) {
+      this.picked = ''
+      this.notice('선택한 차량이 구간을 벗어났습니다.')
+      this.changed()
+      return
+    }
     if (!this.inside) this.remember()
     this.reset()
     this.tracking = target
+    this.world.fleet.select(mode === 'drive' ? target : '')
+    this.picked = ''
+    if (mode === 'walk') this.walker.place(choice)
     this.mode = mode
     this.elapsed = 0
     this.snap = true
@@ -98,11 +131,11 @@ export class Explorer {
     this.phase = 'done'
     const c = this.c,
       p = c.perspective
-    p.fov = mode === 'rail' ? 50 : 60
-    p.near = mode === 'deck' ? 0.29 : 0.33
+    p.fov = mode === 'rail' ? 50 : mode === 'walk' ? (this.walker.lobby ? 54.1 : 65) : 60
+    p.near = mode === 'walk' || mode === 'drive' ? 0.14 : mode === 'deck' ? 0.29 : 0.33
     p.updateProjectionMatrix()
-    if (mode === 'rail' && !reduced() && c.active === c.ortho) {
-      const f = train!.run.follow(this.world.sim.alpha)
+    if ((mode === 'rail' || mode === 'drive') && !reduced() && c.active === c.ortho) {
+      const f = (mode === 'rail' ? train!.run : this.car!).follow(this.world.sim.alpha)
       // Keep the ortho and perspective views matched at the rear coupler.
       c.fly({
         center: new T.Vector3(...f.position).addScaledVector(U, 2.1),
@@ -130,6 +163,9 @@ export class Explorer {
     const m = this.memo,
       c = this.c
     this.mode = 'diorama'
+    this.tracking = ''
+    this.world.fleet.select('')
+    this.picked = ''
     this.phase = 'done'
     this.poseFrom = undefined
     if (m) {
@@ -154,6 +190,7 @@ export class Explorer {
     this.changed()
   }
   select(id: string) {
+    this.picked = ''
     if (this.inside || this.pending) this.exit()
     this.reset()
     this.c.go(id)
@@ -182,6 +219,7 @@ export class Explorer {
   zoom(k: number, x?: number, y?: number) {
     this.interrupt()
     if (!this.inside) this.c.zoom(k, x, y)
+    else if (this.mode === 'drive') this.distance = clamp(this.distance * k, 0.65, 2.6)
     else if (this.mode === 'rail') this.distance = clamp(this.distance * k, 0.36, 1.86)
   }
   pan(dx: number, dy: number) {
@@ -196,6 +234,24 @@ export class Explorer {
     this.rotation -= dx * 0.0049
     this.tilt = clamp(this.tilt + dy * 0.0045, -1.05, 1.08)
   }
+  move(forward: number, right: number, _up: number, dt: number) {
+    if (this.mode === 'walk') this.walker.move(forward, right, dt, this.walker.heading + this.rotation)
+  }
+  private walk() {
+    const p = this.c.perspective
+    const fov = this.walker.lobby ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99) : 65
+    if (p.fov !== fov) {
+      p.fov = fov
+      p.updateProjectionMatrix()
+    }
+    p.position.copy(this.walker.feet).y += 1.7
+    p.rotation.set(
+      (this.walker.lobby ? 0.126 : this.walker.footbridge ? 0.049 : -0.031) + this.tilt,
+      -this.walker.heading - this.rotation,
+      0,
+      'YXZ',
+    )
+  }
   private deck() {
     const p = this.c.perspective,
       a = this.c.views.anchors.deck
@@ -209,6 +265,43 @@ export class Explorer {
       const decay = Math.exp(-2.52 * dt)
       this.rotation = Math.atan2(Math.sin(this.rotation), Math.cos(this.rotation)) * decay
       this.tilt *= decay
+    }
+    if (this.mode === 'drive') {
+      const v = this.car!
+      const fov = reduced() ? 60 : 55 + 15 * clamp(f.speedMps / 25, 0, 1)
+      if (Math.abs(p.fov - fov) > 0.001) {
+        p.fov = fov
+        p.updateProjectionMatrix()
+      }
+      const chase = this.chase
+      const sideways = Math.abs(Math.sin(this.rotation))
+      const scale =
+        clamp(Math.sqrt(0.86 / p.aspect), 1, 1.49) *
+        (1 + (sideways * (v.half > 3 ? 0.31 : 0.12)) / Math.max(0.54, p.aspect))
+      if (!chase.update(v, f, this.rotation, this.tilt, this.distance * scale, this.snap, dt)) {
+        this.exit('가려진 구간을 지나 디오라마로 돌아왔습니다.')
+        return
+      }
+      if (this.phase === 'fly' && this.poseFrom) {
+        const from = this.poseFrom,
+          eye = from.eye
+            .clone()
+            .add(new T.Vector3(...f.position))
+            .sub(from.reference)
+        const a = step(this.elapsed / 0.82)
+        if (a < 1 && this.world.obstacles.sweep(eye, chase.eye, 0.25) === 1) {
+          p.position.lerpVectors(eye, chase.eye, a)
+          p.quaternion.copy(from.rotation).slerp(chase.rotation, a)
+          this.snap = false
+          return
+        }
+        this.phase = 'done'
+        this.poseFrom = undefined
+      }
+      p.position.copy(chase.eye)
+      p.quaternion.copy(chase.rotation)
+      this.snap = false
+      return
     }
     const anchor = new T.Vector3(...f.position)
     const heading = new T.Vector3(...f.tangent)
@@ -269,18 +362,23 @@ export class Explorer {
     if (!this.inside) return
     const { train, sim } = this.world
     this.elapsed += dt
-    if (this.mode === 'rail') {
-      if (!train || this.tracking !== train.run.id || !train.run.canFollow(sim.alpha)) {
-        this.exit('열차가 관람 구간을 벗어났습니다.')
+    if (this.mode === 'rail' || this.mode === 'drive') {
+      const rail = this.mode === 'rail'
+      if (
+        rail
+          ? !train || this.tracking !== train.run.id || !train.run.canFollow(sim.alpha)
+          : !this.car?.canFollow
+      ) {
+        this.exit(rail ? '열차가 관람 구간을 벗어났습니다.' : '차량이 관람 구간을 벗어났습니다.')
         return
       }
-      const f = train.run.follow(sim.alpha)
+      const f = (rail ? train!.run : this.car!).follow(sim.alpha)
       if (this.phase === 'approach') {
         if (c.tween) {
           c.tween.to.center.fromArray(f.position).y += 2.1
           return
         }
-        c.matchPerspective(50)
+        c.matchPerspective(rail ? 50 : 55 + 15 * clamp(f.speedMps / 25, 0, 1))
         this.poseFrom = {
           eye: c.perspective.position.clone(),
           rotation: c.perspective.quaternion.clone(),
@@ -290,13 +388,14 @@ export class Explorer {
         this.elapsed = 0
         this.activate()
         // Avoid flying through the roof of the station during entry.
-        if (f.position[2] > -80 && f.position[2] < 268) {
+        if (rail && f.position[2] > -80 && f.position[2] < 268) {
           this.phase = 'done'
           this.poseFrom = undefined
         }
       }
       this.follow(f, dt)
     } else if (this.mode === 'deck') this.deck()
+    else if (this.mode === 'walk') this.walk()
     c.perspective.updateMatrixWorld()
     this.world.beyond.sky.dome.position.copy(c.perspective.position)
   }

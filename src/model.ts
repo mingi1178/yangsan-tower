@@ -25,6 +25,8 @@ export interface Street {
   points: Point[]
   raised: boolean
   tunnel: boolean
+  drive?: boolean
+  edge?: number[]
 }
 export interface Lot {
   xz: XZ
@@ -45,6 +47,27 @@ export interface Route {
   mode: 'rail' | 'walk' | 'car'
   points: Point[]
   stops: { sM: number; dwellS: number }[]
+  name: string
+  speedMps: number
+  next: string[]
+  sM: number[]
+  width?: number
+  sourceWayIds: number[]
+}
+export interface Movement {
+  id: string
+  enter: string
+  exit: string[]
+  sM: number
+  clearM: number
+  group: string
+  conflicts: string[]
+}
+export interface Network {
+  paths: Route[]
+  junctions: { id: string; kind: 'merge' | 'signal'; movements: Movement[] }[]
+  signals: { id: string; phases: { seconds: number; allow: string[] }[] }[]
+  entries: { id: string; interval: number }[]
 }
 export interface Preset {
   id: string
@@ -84,7 +107,7 @@ export interface Data {
   city: City
   trees: Int16Array
   height: Height
-  mobility: { paths: Route[] }
+  mobility: Network
   views: Views
   credits: [string, string][]
   manifest: Manifest
@@ -140,7 +163,7 @@ export async function loadData(progress: (s: string) => void): Promise<Data> {
       read(manifest.credits).then((r) => r.json()),
       read(manifest.mobility)
         .then((r) => r.json())
-        .catch(() => ({ paths: [] })),
+        .catch(() => ({ paths: [], junctions: [], signals: [], entries: [] })),
     ])
   return {
     terrain: landscape.scene,

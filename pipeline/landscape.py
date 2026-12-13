@@ -186,6 +186,22 @@ def landscape(d, t, roads, buildings, dest):
             q = (q + 1000).astype(int)
             q = q[((q >= 4) & (q < n - 4)).all(axis=1)]
             trees.extend(q[foliage[q[:, 1], q[:, 0]]])
+    # Frame the accessible plaza without planting trunks in front of the stair.
+    forecourt = [
+        (u, v)
+        for u in (-14.9, 8.98)
+        for v in (13.7, 19.9, 25.4, 32.7, 39, 46.5, 54.1, 60.87)
+    ]
+    forecourt.extend(
+        [(-12, 21.7), (-12, 26.6), (11.32, 22.3), (12.5, 16.06), (-17.1, 32.4)]
+    )
+    for u, v in forecourt:
+        cx, cz = (
+            round(1000 + 0.791 * v - 0.611 * u),
+            round(1000 - 0.611 * v - 0.791 * u),
+        )
+        if street[cz, cx] == 0 and bdist[cz, cx] > 1.7:
+            trees.insert(0, [cx, cz])
     if trees:
         points = np.vstack([trees, points])
     # Keep closely spaced canopy groups but do not put trunks through one another.

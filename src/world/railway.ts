@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Height, Point, Route } from '../model'
 import { Batch, surface } from './batch'
 import { mix3, move, signedYaw, strip } from './transport'
+import type { Obstacles } from './collision'
 import { Path } from '../sim/path'
 import { label, litSurface } from './signs'
 
@@ -12,7 +13,13 @@ const concrete = 0xc2c5c1,
   teal = 0x267763,
   brass = 0x785f44,
   slate = 0x6b747a
-export function railway(parent: T.Scene, routes: Route[], height: Height, low: boolean) {
+export function railway(
+  parent: T.Scene,
+  routes: Route[],
+  height: Height,
+  low: boolean,
+  obstacles: Obstacles,
+) {
   const group = new T.Group()
   group.name = 'Line 2'
   const way = new Batch(),
@@ -29,6 +36,7 @@ export function railway(parent: T.Scene, routes: Route[], height: Height, low: b
   for (let i = 1; i < pair.length; i++) {
     const a = pair[i - 1],
       b = pair[i]
+    obstacles.add('metro', a, b, 10.2, -2.17, 1.32)
     if (Math.abs(a[2] - 119) < 88) continue
     for (const k of [-1, 1]) {
       way.line(a, b, 0.36, 1.23, light, 4.86 * k)
@@ -37,6 +45,9 @@ export function railway(parent: T.Scene, routes: Route[], height: Height, low: b
       way.line(move(a, 0, 0, 0.74, 0), move(b, 0, 0, 0.74, 0), 0.12, 0.08, 0x93a998, 5.062 * k)
     }
   }
+  const paths = routes
+    .filter((r) => r.mode === 'walk')
+    .map((r) => ({ path: new Path(r.points), radius: (r.width ?? 3) / 2 + 2.08 }))
   for (let u = 17; u < mid.length; u += 32) {
     const p = mid.at(u),
       a = signedYaw(mid.at(u - 0.6), mid.at(u + 0.6))
@@ -45,10 +56,15 @@ export function railway(parent: T.Scene, routes: Route[], height: Height, low: b
       Math.abs(p[2] + 298) < 22 ||
       Math.abs(p[2] - 676) < 14 ||
       Math.abs(p[2] - 594) < 10 ||
-      Math.abs(p[2] + 965) < 12
+      Math.abs(p[2] + 965) < 16 ||
+      paths.some(({ path, radius }) => {
+        const near = path.at(path.project(p[0], p[2]))
+        return Math.hypot(near[0] - p[0], near[2] - p[2]) < radius
+      })
     )
       continue
     const foot = height(p[0], p[2]) - 0.7
+    obstacles.add('metro-pier', move(p, a, -1.44, 0, 0), move(p, a, 1.44, 0, 0), 2.96, foot - p[1], -2)
     way.cylinder(p[0], foot, p[2], 1.28, p[1] - foot - 2.86, concrete, 10, 1.46)
     way.box(...move(p, a, 0, -2.67, 0), 2.31, 1.42, 8.69, concrete, a)
     for (const f of [-1, 1])

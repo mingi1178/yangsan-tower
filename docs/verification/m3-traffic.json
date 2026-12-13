@@ -1,0 +1,31 @@
+{
+  "seed": 42,
+  "seconds": 600,
+  "stepSeconds": 0.05,
+  "frames": 12000,
+  "peak": 296,
+  "bodyChecks": 1050413,
+  "crossings": 856,
+  "red": [],
+  "conflicts": [],
+  "lost": [],
+  "longWait": [],
+  "maxWait": 36.3,
+  "completed": 1071,
+  "hardBrakes": 0,
+  "perZone": {
+    "sapyang": 195,
+    "cheongun": 213,
+    "into-n": 81,
+    "into-s": 78,
+    "into-sw": 73,
+    "ramp-in": 56,
+    "ramp-out": 84,
+    "into-ne": 76
+  },
+  "offLane": [],
+  "ledgerErrors": [],
+  "contacts": {},
+  "hardBrakeLanes": {},
+  "remainingAfterDrain": 0
+}
