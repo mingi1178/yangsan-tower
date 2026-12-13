@@ -456,8 +456,8 @@ def landscape(d, t, roads, buildings, dest, walks):
         civic.courts()
         + downtown.courts()
         + fountain.courts()
-        + playfields.courts()
         + housing.courts()
+        + playfields.courts()
         + [(walks, 2)],
         n,
     )
@@ -618,9 +618,15 @@ def landscape(d, t, roads, buildings, dest, walks):
         cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
     # All passes, including hand-placed courtyard trees, keep a margin
-    # around marked stalls. Test the final cell centres, not jitter seeds.
-    bay_mask = sh.union_all([*housing.clearances(), walks.buffer(0.87, quad_segs=2)])
-    keep = ~sh.contains_xy(bay_mask, cx - 999.5, cz - 999.5)
+    # around marked stalls, school grounds and paths. Check final cell centres.
+    excluded = sh.union_all(
+        [
+            *housing.clearances(),
+            walks.buffer(0.87, quad_segs=2),
+            *(playfields.outline(f).buffer(1.7) for f in playfields.FIELDS),
+        ]
+    )
+    keep = ~sh.contains_xy(excluded, cx - 999.5, cz - 999.5)
     # For a tall tree the trunk alone is not enough clearance: the lower
     # sprays can reach eye level. Preserve smaller shrubs beside the kerb.
     edge = nd.distance_transform_edt(draw_grid([(walks, 1)], n) == 0)

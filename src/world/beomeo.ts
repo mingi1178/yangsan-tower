@@ -229,7 +229,13 @@ export function beomeoBays(
       : odd
         ? 'room'
         : 'kitchen'
-    const fill = reveal ? (bora ? flank : band) : odd ? (ever ? band : accent) : paint
+    let fill = reveal ? (bora ? flank : band) : odd ? (ever ? band : accent) : paint
+    if (theme === 'geumo' && !picture && i === 1) fill = b.name.endsWith('8동') ? 0x81a4c3 : 0xa6b746
+    if (theme === 'sienna' || theme === 'burnt') {
+      fill = !picture && i === 1 && !reveal ? flank : reveal ? band : paint
+    }
+    if (theme === 'kumho' && !odd && i > 0) fill = i % 4 === 2 ? 0x8a8076 : 0xb56b46
+    if (theme === 'royalII' && tall && odd) fill = 0xbca57d
     const u = (i + 0.5) * dx,
       grid = Math.min(0.71, dx * (tall ? 0.089 : 0.136)),
       r = dx * 0.5 - grid

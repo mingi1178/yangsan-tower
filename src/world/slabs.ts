@@ -2,6 +2,7 @@ import * as T from 'three'
 import human from '../../data/overrides/human-plans.json'
 import beomeo from '../../data/overrides/beomeo-plans.json'
 import sinju from '../../data/overrides/sinju-plans.json'
+import seoksan from '../../data/overrides/seoksan-plans.json'
 import jungbu from '../../data/overrides/jungbu-plans.json'
 import cheong from '../../data/overrides/cheong-plans.json'
 import yangju from '../../data/overrides/yangju-plans.json'
@@ -9,6 +10,7 @@ import type { Building, Point } from '../model'
 import { local, random } from './batch'
 import { patch, wallAt, type Kit, type Wall } from './buildingKit'
 import { beomeoBays, beomeoWall } from './beomeo'
+import { seoksanEnd, kumhoFrame } from './seoksan'
 import { sinjuWall, vivaEntry } from './sinju'
 import { lhParking } from './carPark'
 import { brickNursery } from './nursery'
@@ -18,7 +20,15 @@ import type { Dwellings } from './dwellingGlass'
 
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
-const shapes: Record<string, Form> = { ...human, ...beomeo, ...sinju, ...yangju, ...cheong, ...jungbu }
+const shapes: Record<string, Form> = {
+  ...human,
+  ...beomeo,
+  ...sinju,
+  ...seoksan,
+  ...yangju,
+  ...cheong,
+  ...jungbu,
+}
 const chalk = 0xf6f4ed,
   stone = 0xbab5ad,
   zinc = 0xa3aeb1,
@@ -36,6 +46,12 @@ const liveries: Record<string, number[]> = {
   baek: [0xf8f6ed, 0x91857d, 0xd9cabc, 0xd8dfde, 0xcbb29e, 0x8c8480],
   ubora: [0xf4f2e9, 0x857572, 0xc2a9a7, 0xe2d9da, 0x845253, 0xaa6047],
   vista: [0xdedfdc, 0x565e6b, 0x4e5764, 0x72829c, 0x34486e, 0x697282],
+  burnt: [0xf2f1eb, 0x9f8d80, 0xc69073, 0xd6d2cb, 0x8b6f61, 0x90959c],
+  sienna: [0xf8f4ea, 0x9c8b83, 0xbf7351, 0xe5dfd6, 0x8f806f, 0x9b9995],
+  geumo: [0xf7f5ef, 0x958576, 0xbcc4c9, 0xd3d6d7, 0x7e9568, 0x908d8f],
+  kumho: [0xf8f3e8, 0xa18f82, 0xa49586, 0xd5cdc0, 0xa5543b, 0x8a8885],
+  royalII: [0xf4f1e7, 0x82786b, 0xb7a893, 0xe0ddd4, 0xc7a15b, 0x83715c],
+  yangwoo: [0xf1efea, 0x82756a, 0xbbbfc7, 0xd8d9da, 0xbf8268, 0xa7a6a8],
   easy: [0xf4f3ee, 0xa28067, 0xb9aaa5, 0xe1dcdb, 0x715b4d, 0x838d8f],
   ssang: [0xf1efe6, 0xc29881, 0xddc2b1, 0xe3e6de, 0x967772, 0x835448],
   cheong: [0xfffaf3, 0xe8d9cb, 0xe3dfd6, 0xf0efec, 0x7a7775, 0xb16d54],
@@ -299,9 +315,23 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     origin: [x, z],
   } = b.home!
   const { theme, outline, runs } = shapes[key],
-    west = ['bora', 'first', 'ever', 'lynn', 'terrace', 'vista', 'ubora', 'viva', 'noble'].includes(
-      theme,
-    ),
+    west = [
+      'bora',
+      'first',
+      'ever',
+      'lynn',
+      'terrace',
+      'vista',
+      'ubora',
+      'viva',
+      'noble',
+      'burnt',
+      'sienna',
+      'geumo',
+      'kumho',
+      'royalII',
+      'yangwoo',
+    ].includes(theme),
     colors = liveries[theme]
   const [coat, base, flank, band, trim, ridge] = colors
   const at: At = (u, y, v) => local(x, y, z, axis, u, v)
@@ -309,7 +339,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
   const h = b.h,
     lo = t.map(([x, , z]) => k.height(x, z)).sort((a, b) => a - b)[Math.floor(t.length * 0.5)] + 0.049
   const floor = (h - lo) / b.levels
-  const num = b.name.match(/(\d+)동$/)?.[1] || ''
+  const num = b.name.match(/(\d+)동(?: |$)/)?.[1] || ''
   const rand = random((Number(num) || 0) * 647 + Math.round(x * 133 + z * 483))
   const lid = (i: number): Point => [t[i][0], h + 0.031, t[i][2]]
   for (const [a, q, r] of T.ShapeUtils.triangulateShape(
@@ -347,6 +377,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     if (role === 'stair') {
       landing(k, g, b, f, lo, num, colors, rand, !!runs)
     } else if (role === 'end') {
+      if (seoksanEnd(k, g, b, f, theme, num, lo, rand)) continue
       if (sinjuWall(k, g, b, f, theme, num, lo, rand)) continue
       if (west && beomeoWall(k, g, b, f, theme, num, lo, rand)) continue
       const span = Math.min(3.68, w * 0.305)
@@ -415,8 +446,10 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
       if (['easy', 'blue', 'ipark', 'jung'].includes(theme))
         patch(sign, f, mid - 1.33, mid + 1.33, lo + 2 * floor + 0.41, lo + 2 * floor + 1.62, 0.11)
     } else if (w > 1.65 && (role || w > 4.28)) {
-      if (west) beomeoBays(k, g, b, f, theme, role, lo, colors, rand)
-      else windows(k, g, b, f, lo, role || 'service', colors, rand)
+      if (west) {
+        beomeoBays(k, g, b, f, theme, role, lo, colors, rand)
+        if (theme === 'kumho' && (role === 'wide' || role === 'back')) kumhoFrame(k, f, h, lo, b.levels)
+      } else windows(k, g, b, f, lo, role || 'service', colors, rand)
     }
   }
 }

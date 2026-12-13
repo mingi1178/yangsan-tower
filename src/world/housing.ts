@@ -2,6 +2,7 @@ import * as T from 'three'
 import { modernBlock, southernFacilities } from './estate'
 import { smallCourts } from './smallCourts'
 import { districtBlock, neighbourhoodWing } from './slabs'
+import { ivyGate } from './seoksan'
 import { southGates } from './geumo'
 import { honorsGate } from './honors'
 import homes from '../../data/overrides/home-plans.json'
@@ -421,6 +422,7 @@ export function residences(
   smallCourts(k, data.city.courts)
   honorsGate(k)
   southGates(k)
+  ivyGate(k)
   g.finish(parent, materials, low)
   k.finish(parent, 'housing', materials)
 }

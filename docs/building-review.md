@@ -223,3 +223,17 @@
 
 - 주거동 53개와 부속 건물 8곳, 평면 28종을 연결했다. 수치지형도와 OSM의 윤곽을 단순화하고 사진으로 보이는 지붕과 계단실을 맞췄다. 연립된 단지 상가와 공용 시설의 표제부 매칭 일부, 정원과 조경 소품의 종류·수량은 추정이다.
 - 주거지 보행로는 현관 앞 평탄부에서 단지 길, 서비스 도로, 구획된 주차 진입로 쪽으로 잇는다. 현관 위치와 최단 연결은 추정이며 공공 통행권이나 무장애 접근성을 뜻하지 않는다. 각 경로에서 건물, 가구, 주차면, 차도를 잘라 내고 실제 지형 삼각형을 따라 19 cm 테두리를 분할했다. 세부 타일을 불러올 때 포장재를 표시한다.
+
+## 13사 금오로 주변
+
+- [x] [상세 모델](../data/overrides/13-seoksan.json) · [35개 평면형](../data/overrides/seoksan-plans.json). 동면 석산리 금오13·15·16길 주거동 55개, 608동의 낮은 지붕 한 곳, 상가·공동 시설 15개를 대조했다. 주거동은 동 배치, 국토지리정보원 수치지형도, 건축물대장 표제부로 확인했다. 동별 창 수, 측벽 도색 범위와 단지 안 시설 배치는 사진에 보이는 부분을 기준으로 추정했다. 촬영 시점에 따라 재도색 차이가 있을 수 있다.
+- [x] [타워에서 본 남쪽](verification/m4-seoksan-deck.webp) · [남쪽에서 본 수정 전](verification/m4-before-seoksan-s.webp) · [수정 후](verification/m4-seoksan-s.webp). Overture의 조그만 그림자성 윤곽 두 개는 제외했다. 단지 안 정원, 보행로, 금호 동쪽 주차 구획은 항공사진에서 폭을 추정했다. 학교 운동장과 겹치는 식재는 배치 마지막 단계에서 제외한다.
+
+| 사진과 위치 자료 | 반영한 차이 | 브라우저 검수 |
+| --- | --- | --- |
+| [남양산e편한세상1차](https://hogangnono.com/apt/9kc0e) · [동 배치](https://m.richgo.ai/realty/danji/a4yekMQ) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/31304a127e74149fa4c2) | 주거 14동, 상가 2곳, 복리·보육동. [단지 안에서 본 주황색 측벽과 회색 계단실](https://auctionmania.tistory.com/entry/경상남도-아파트-경매-양산시-동면-아파트-경매-경상남도-양산시-동면-석산리-1448-2-이편한세상남양산-2021타경111269-2차-1108)을 적용했다. | [수정 전](verification/m4-before-seoksan-e.webp) · [수정 후](verification/m4-seoksan-e.webp) |
+| [남양산역반도유보라아이비파크6차](https://hogangnono.com/apt/aJi6c) · [동 배치](https://m.richgo.ai/realty/danji/a5fRstr) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/5b6d1f3b0762ede73ce1) | 주거 11동과 저층 3곳. 608·609동은 10층, 607동 27층, 610·611동 29층이다. 611동은 두 윤곽을 한 동으로 묶었다. 608·609동 사이 도로를 향한 문주와 607·608동의 연두·청색 측벽을 구별했다. 학습관 남쪽 한 곳은 공용 공간으로 추정했다. | [문주](verification/m4-seoksan-ivy.webp) · [해 진 뒤](verification/m4-night-seoksan-ivy.webp) · [상공](verification/m4-seoksan-u.webp) · [야경](verification/m4-night-seoksan-u.webp) |
+| [남양산금호어울림](https://hogangnono.com/apt/aOr97) · [동 배치](https://m.richgo.ai/realty/danji/a9PYjgR) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/f82db8a2cc467a45f25c) | 주거 6동, 상가, 어린이집·경로당. 옥상의 빈 사각 틀, 밝은 수평 띠와 적갈색·황토색 부분을 모델링했다. | [근경](verification/m4-seoksan-k.webp) · [야경](verification/m4-night-seoksan-k.webp) |
+| [e편한세상남양산2차](https://hogangnono.com/apt/9kd47) · [동 배치](https://m.richgo.ai/realty/danji/a7DjTdz) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/A62682106) | 주거 17동, 상가, 복리동. 20·25층 동들의 측벽 윗부분과 세로 선, 층별 줄눈을 반영했다. 217동은 세 갈래의 배치를 바로잡았다. | [서쪽](verification/m4-seoksan-west.webp) |
+| [양산신도시동원로얄듀크2차](https://hogangnono.com/apt/9kj98) · [동 배치](https://m.richgo.ai/realty/danji/a6FVtwi) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/A62682109) | 구역 안의 101·107동, 상가와 경로당. 10층 101동은 도로를 피하도록 북쪽으로 0.5 m 조정했다. | [남쪽 전경](verification/m4-seoksan-s.webp) |
+| [양우내안애6차에코뷰](https://hogangnono.com/apt/aJxdc) · [동 배치](https://m.richgo.ai/realty/danji/a0HRlOD) · [건물 윤곽](https://land.wardenstone.com/단지/경상남도/양산시/157b95464f77428331f7) | 주거동 5개, 어린이집·경로당과 상가. 608동 표제부는 하나지만 수치지형도의 높이가 다른 두 부분으로 나눠 각각 28·15층으로 표현했다. 두 부분의 간섭을 피하도록 낮은 쪽을 약 1 m 옮겼다. 바깥 동들은 원경 처리 대상이다. | [608동과 남쪽 경계](verification/m4-seoksan-yi.webp) |
