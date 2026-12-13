@@ -99,7 +99,8 @@ export function people(network: Network) {
   return network.paths
     .filter(
       (p) =>
-        (p.mode === 'walk' || p.mode === 'cycle') && (p.id === 'walk-resident' || p.sM.at(-1)! > 42),
+        (p.mode === 'walk' || p.mode === 'cycle') &&
+        (p.id === 'walk-resident' || p.id === 'walk-yangju' || p.sM.at(-1)! > 42),
     )
     .flatMap((p) => {
       const way = new Promenade(p, rnd())

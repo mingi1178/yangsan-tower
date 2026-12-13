@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, ink, random } from './batch'
+import { sportsSpots } from './sportsSpots'
 import { entryFrame, towerSite } from './towerSite'
 import type { Data, Point } from '../model'
 
@@ -120,6 +121,15 @@ export function parkingFleet(
     m.setPosition(x, py, z)
     spots.push({ matrix: m, color: ink(paintCode), kind, x, z })
   }
+  for (const { x, z, angle, colour } of sportsSpots)
+    if (colour)
+      spots.push({
+        matrix: new T.Matrix4().makeRotationY(-angle).setPosition(x, 0.483, z),
+        color: ink(colour),
+        kind: 0,
+        x,
+        z,
+      })
   const group = new T.Group()
   group.name = 'parked-cars'
   const count = spots.length

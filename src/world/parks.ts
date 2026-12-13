@@ -1,120 +1,17 @@
 import type * as T from 'three'
-import type { Building, City, Height, Point } from '../model'
+import type { City, Height, Point } from '../model'
 import { Batch, local, surface } from './batch'
 import type { Obstacles } from './collision'
-import { label } from './signs'
+import { solar } from './solarPanel'
+import { yangju } from './yangju'
 
 const metal = 0xc6cbc9,
   white = 0xe7e5dd,
   glass = 0x285665,
   edge = 0x647278
-export function solar(
-  b: Batch,
-  at: (s: number, t: number, d: number) => Point,
-  angle: number,
-  w: number,
-  d: number,
-  h: number,
-) {
-  // South-facing strips, silver seams and exposed end frames.
-  const n = Math.max(1, Math.round(w / 2.6)),
-    m = Math.max(1, Math.round(d / 4))
-  const step = d / m
-  for (let j = 0; j < m; j++) {
-    const z = -d * 0.5 + step * j
-    const q = (s: number, v: number): Point => at(s, h + (0.98 - v) * 0.64, z + step * v)
-    b.quad(q(-w / 2, 0), q(-w / 2, 0.974), q(w / 2, 0.974), q(w / 2, 0), 0x243a51)
-    for (let i = 0; i <= n; i++) {
-      const x = (w * i) / n - w / 2
-      b.beam(q(x, 0), q(x, 0.974), 0.046, 0x94a0a5)
-    }
-    for (const v of [0, 0.493, 0.974]) b.beam(q(-w / 2, v), q(w / 2, v), 0.046, 0x8a9aa7)
-    b.box(...at(0, h + 0.14, z + 0.64), w, 0.45, 0.08, metal, angle)
-  }
-}
-
-function hall(parent: T.Object3D, b: Batch, hall: Building) {
-  const [a, p, q] = hall.rings[0],
-    ang = Math.atan2(p[1] - a[1], p[0] - a[0])
-  const w = Math.hypot(p[0] - a[0], p[1] - a[1]),
-    d = Math.hypot(p[0] - q[0], p[1] - q[1])
-  const at = (s: number, y: number, k: number) =>
-    local((q[0] + a[0]) / 2, y, (q[1] + a[1]) / 2, ang, s, k)
-  const box = (s: number, y: number, k: number, x: number, h: number, z: number, c: number) =>
-    b.box(...at(s, y, k), x, h, z, c, ang)
-  const gym = hall.id === 'yangju-gym',
-    z = d * 0.5,
-    h = hall.h
-  const face = (s: number, y: number, off: number, width: number, height: number, c: number) => {
-    const u = (x: number, y: number) => at(x, y, z + off)
-    b.quad(
-      u(s - width / 2, y - height / 2),
-      u(s - width / 2, y + height / 2),
-      u(s + width / 2, y + height / 2),
-      u(s + width / 2, y - height / 2),
-      c,
-    )
-  }
-  box(0, -0.49, 0, w, 3.2, d, 0xa3a39b)
-  box(0, (h + 1) / 2, 0, w, h - 1, d, white)
-  box(0, h + 0.03, 0, w + 0.55, 0.39, d + 0.57, metal)
-  box(0, h + 0.24, 0, w - 0.29, 0.12, d - 0.42, gym ? 0xd1d6d8 : 0x827d75)
-  for (const v of [-1, 1]) {
-    box(0, h + 0.49, z * v, w + 0.27, 0.59, 0.33, white)
-    box(w * 0.5 * v, h + 0.49, 0, 0.29, 0.59, d, white)
-    box(0, 1.32, z * v, w + 0.21, 0.39, 0.32, 0xc4cdcd)
-  }
-  if (gym) {
-    const panel = (s: number, y: number) => at(s, y, z + 0.055)
-    const l = -w / 2 + 0.54
-    b.tri(panel(l, 1.53), panel(l, h - 0.72), panel(l + 12.1, 1.53), glass)
-    for (let j = 1; j <= 7; j++) {
-      const f = j / 8,
-        k = l + 12.1 * f
-      b.beam(panel(k, 1.51), panel(k, 1.53 + (h - 2.25) * (1 - f)), 0.098, metal)
-      b.beam(panel(l, 1.53 + (h - 2.25) * f), panel(k, 1.53 + (h - 2.25) * f), 0.093, metal)
-    }
-    b.beam(panel(l, h - 0.62), panel(l + 12.29, 1.5), 0.23, metal)
-    label(parent, at(-8.4, 10.57, z + 0.14), 12.7, 1.62, ang, '양주문화체육센터', '', '', '#163b5a')
-    for (let i = 0; i < 3; i++)
-      b.cylinder(
-        ...at(-15.78 + i * 0.39, 9.98 + i * 0.12, z + 0.22),
-        0.26,
-        0.79,
-        [0x22859d, 0xbc4f46, 0x4ea56a][i],
-        7,
-      )
-    box(8.34, 3.56, z + 1.46, 18.92, 5.14, 2.97, glass)
-    box(8.34, 6.33, z + 1.56, 19.31, 0.76, 3.24, white)
-    for (let j = 0; j < 18; j++) box(-0.99 + j * 1.095, 3.64, z + 2.99, 0.104, 5.19, 0.17, metal)
-    for (const y of [2.83, 4.49, 5.06]) box(8.34, y, z + 2.99, 19.12, 0.082, 0.18, metal)
-    box(1.6, 4.52, z + 3.74, 5.85, 0.22, 2.19, edge)
-    box(0, 1.05, z + 3.93, 41.72, 0.42, 8.43, 0xadaea7)
-    solar(b, (s, y, k) => at(s - 7.81, y, k), ang, 31.8, 5.87, h + 0.46)
-    solar(b, (s, y, k) => at(16.8 + s, y, k), ang, 10.25, 17.87, h + 0.46)
-    for (let j = -15; j <= 15; j++) box(j * 1.54, h + 0.365, 0, 0.04, 0.062, 22.4, metal)
-    for (const side of [-1, 1]) {
-      box(side * (w / 2 + 0.03), h * 0.66, -0.65, 0.11, 3.37, 15.71, 0x809cab)
-      for (let i = -5; i <= 5; i++)
-        box(side * (w / 2 + 0.1), h * 0.66, i * 1.42 - 0.65, 0.14, 3.5, 0.115, metal)
-    }
-  } else {
-    face(0, 3.73, 0.073, w - 0.5, 4.42, glass)
-    for (let i = -16; i <= 16; i++) box(i * 1.257, 3.71, z + 0.127, 0.112, 4.59, 0.19, metal)
-    for (const y of [2.26, 4.97]) box(0, y, z + 0.09, w, 0.097, 0.27, metal)
-    for (let i = 0; i < 7; i++) box(-19 + i * 6.39, -0.11, z + 2.36, 0.44, 4.89, 0.46, white)
-    box(0, 2.16, z + 1.95, w + 0.15, 0.34, 4.08, white)
-    for (let j = 0; j < 9; j++) box(-15.2 + j * 2.7, h + 0.33, 0.1, 0.13, 0.111, 15.12, edge)
-    box(15.63, h + 0.54, 0, 8.35, 0.71, 17.79, white)
-    box(15.63, h + 0.98, 1.99, 8.01, 0.29, 11.21, metal)
-    box(-36, 2.1, z + 1.81, 30, 0.37, 3.61, white)
-    for (let j = 0; j < 6; j++) box(-22.5 - j * 5.38, 0.13, z + 1.8, 0.33, 3.64, 0.33, white)
-  }
-}
-
 export function parks(parent: T.Scene, city: City, height: Height, obs: Obstacles) {
   const b = new Batch()
-  for (const h of city.buildings) if (h.use === 'sports_centre') hall(parent, b, h)
+  const indoor = yangju(parent, b, city.buildings, obs)
   // The line of shade structures at the far edge has distinct solar bays.
   const a = 0.104
   for (let j = 0; j < 4; j++) {
@@ -148,7 +45,7 @@ export function parks(parent: T.Scene, city: City, height: Height, obs: Obstacle
   }
   const ground = (x: number, z: number): Point => [x, height(x, z), z]
   for (const [x, z] of [
-    [-91, -195],
+    [-98.6, -210.37],
     [7, -255],
     [104, -222],
     [-3, -171],
@@ -158,6 +55,8 @@ export function parks(parent: T.Scene, city: City, height: Height, obs: Obstacle
     b.cylinder(...p, 0.185, 12.4, 0x929798, 7, 0.112)
     b.box(x, p[1] + 12.21, z, 2.63, 0.137, 0.15, edge)
     for (let k = -1; k <= 1; k++) b.box(x + k * 0.89, p[1] + 12.51, z, 0.69, 0.49, 0.29, white)
+    indoor.lamps.push({ bulb: [x, p[1] + 12.39, z + 0.158], height: 12.39 })
+    obs.add('light-pole', p, [x + 0.05, p[1], z], 0.36, 0, 12.39)
   }
   const floor = height(-1, 348)
   const p = (x: number, y: number, z: number): Point => [x, y + floor, 348 + z]
@@ -203,4 +102,5 @@ export function parks(parent: T.Scene, city: City, height: Height, obs: Obstacle
       )
   }
   b.add(parent, surface(), 'sports-and-courtyards')
+  return indoor
 }

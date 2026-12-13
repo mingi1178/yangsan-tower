@@ -43,6 +43,10 @@ function accessible(b: Batch) {
     v = southeast.start + southeast.accessibleWidth / 2
   b.box(u, floor + 0.008, v, aisle.depth - 0.1, 0.01, southeast.accessibleWidth - 0.1, 0x3779ae)
   const pt = (x: number, z: number): Point => [u + z, floor + 0.017, v - x]
+  wheelchair(b, pt)
+}
+
+export function wheelchair(b: Batch, pt: (x: number, z: number) => Point) {
   const stroke = (x: number, z: number, endX: number, endZ: number, width = 0.11) =>
     b.line(pt(x, z), pt(endX, endZ), width, 0, white)
   for (let i = 0; i < 26; i++) {

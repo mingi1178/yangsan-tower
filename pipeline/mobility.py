@@ -409,6 +409,18 @@ def build_network(d, rows, rail):
     )
     court["sourceBuildingId"] = str(resident.FACILITY)
     court["width"] = 14.36
+    # The forecourt and glass lobby are raised above the southern reservoir.
+    plaza = add(
+        "walk-yangju",
+        [[-64.8, 0.48, -192.4], [-95.5, 0.48, -177.26]],
+        (),
+        1.5,
+        [],
+        "양주문화체육센터 광장",
+        "walk",
+    )
+    plaza["sourceBuildingId"] = "yangju-gym"
+    plaza["width"] = 8.42
     for r in rail:
         r.update(sM=chain(np.array(r["points"])[:, [0, 2]]).round(3).tolist(), next=[])
     for k, lane in lanes.items():

@@ -68,3 +68,7 @@
 
 - 6량씩 두 편성이 서로 다른 선로를 달린다. 진행 방향 오른쪽 24쌍이 [정차 중 열리고](verification/m4-rail-metro-apart.webp) [출발 전 닫힌다](verification/m4-rail-metro-shut.webp). [반대편 승강장](verification/m4-rail-metro-west.webp)도 같은 정차 시계를 따른다. 정차한 편성의 출입문과 승강장 문만 함께 움직인다.
 - 마우스와 터치로 [장산행](verification/m4-rail-pick-m-rail-b.webp)과 양산행을 번갈아 추적했다. 선택한 운행이 끝나면 편성을 바꾸지 않고 복귀한다. 교행할 때 회전 범위를 부드럽게 줄이고 기본 좌우 간격을 1.22 m로 남긴다. 얕은 시점과 전차선 사이의 여유를 확인하는 시험은 [양방향 시야 검사](../tests/rail-visibility.mjs)에 있다.
+
+### V01 공원
+
+- **남부유수지체육공원** [체육센터와 인라인장](building-review.md#05-양주문화체육센터와-남부유수지체육공원) 주변의 나무, 광장과 외부 조명을 확인했다. 다른 공원은 대장에서 계속 검수한다.

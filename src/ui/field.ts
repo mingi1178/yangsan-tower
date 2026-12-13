@@ -258,6 +258,9 @@ export function fieldUI(e: Explorer) {
       } else if (e.mode === 'walk' && (e.walker.parking || e.walker.ramp)) {
         fieldName.textContent = e.walker.parking ? '타워 주차장' : '정문 경사로'
         sub.textContent = e.walker.parking ? '다방천 쪽 통로' : '양산타워 입구'
+      } else if (e.mode === 'walk' && e.walker.yangju) {
+        fieldName.textContent = '양주문화체육센터'
+        sub.textContent = '남부유수지체육공원'
       } else if (e.mode === 'walk' && e.walker.resident) {
         fieldName.textContent = '양산주민편익시설'
         sub.textContent = '동면 강변로 264-1'
@@ -298,7 +301,13 @@ export function fieldUI(e: Explorer) {
       const str = way.name + '  ·  ' + (speed * 3.6).toFixed(1) + ' km/h'
       if (sub.textContent !== str) sub.textContent = str
     }
-    if (e.mode === 'walk' && !e.pedestrian && !e.walker.lobby && !e.walker.resident) {
+    if (
+      e.mode === 'walk' &&
+      !e.pedestrian &&
+      !e.walker.lobby &&
+      !e.walker.resident &&
+      !e.walker.yangju
+    ) {
       const place = e.walker.footbridge ? '양산천 보행교' : '강변 둑길'
       if (sub.textContent !== place) sub.textContent = place
     }

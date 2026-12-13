@@ -258,7 +258,6 @@ export function grounds(parent: T.Scene, data: Data, plant: T.Group, entry: T.Gr
     fixtures.box(x, y + 12, z, 3.32, 0.175, 0.27, 0x465358)
     for (let j = -1; j <= 1; j++) fixtures.box(x + j * 0.94, y + 12.38, z, 0.78, 0.57, 0.33, 0xdde3de)
   }
-  label(parent, [-103.7, 5.46, -121], 12.5, 2.51, 1.355, '남부유수지체육공원', '', '#26746b')
   fixtures.add(parent, surface(), 'sports-park')
   const lines = new Batch()
   for (const [x, z, a] of data.city.bays) {

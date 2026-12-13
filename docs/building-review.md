@@ -8,7 +8,7 @@
 - [x] **02 양산타워와 자원회수시설** · 정문, 소각동 곡면, 남쪽 저층 부속동과 연결통로
 - [x] **03 양산 열병합발전소** · 서면 사진과 사각 굴뚝, 원통형 굴뚝과 탱크, 증설동
 - [x] **04 남양산역과 역 뒤 주상복합** · 승강장 하부, 강변 출입구, 저층부 높이
-- [ ] **05 양주문화체육센터와 수질정화공원** · 실내체육관, 소공연장, 태양광, 인라인장
+- [x] **05 양주문화체육센터와 남부유수지체육공원** · 실내체육관, 소공연장, 태양광, 인라인장
 - [ ] **06 남양산IC와 요금소** · 지붕, 차로, 방음벽과 관리동
 - [ ] **07 동쪽 물류·자동차 시설** · 부산국제우체국, 벽산물류센터, 스카니아 양산센터, 푸른 공장 지붕
 - [ ] **08 장례식장과 관공서** · 양산장례식장, 근로복지공단, 고용노동부, 통합관제센터, 도로공사
@@ -64,3 +64,10 @@
 - [1번 육교](verification/m4s-station-west.webp) · [2번 강변](verification/m4s-station-door.webp) · [3번 북측](verification/m4s-station-north.webp). [OSM 1번](https://www.openstreetmap.org/node/8268752339), [2번](https://www.openstreetmap.org/node/8268752341), [3번](https://www.openstreetmap.org/node/8268752340)으로 방향과 순서를 바로잡았다. 문 위치는 제방과 보도에 맞춰 조정했다. [부산교통공사](https://data.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010802)의 각 34·96·170대 보관 규모를 적용했다. 보관대 간격과 이용 대수는 추정이다.
 - [상공](verification/m4s-station-above.webp) · [역 뒤 상가와 오피스텔](verification/m4s-station-podium.webp). [메기로 377 좌표](https://findby.co.kr/details/50611-483303338021-st-652bedbb4e0223ae18001c31)가 OSM 955220105에 들어간다. 18층 중 하부 약 20.43 m를 어두운 유리 외벽으로 구분했다. 분할 높이와 창 수는 사진 추정이다. 북쪽 9층 건물 955220104는 지도 중정과 꺾인 평면을 유지했고, 지붕 장비와 창 배치를 수정했다. 명칭은 확인하지 못했다.
 - [승강장](verification/m4s-station-platform.webp). 바닥 줄눈, 안전문, 노란 점자블록와 출구 안내판, 벤치와 내부 조명을 추가했다. 지붕 안쪽은 도시철도 추적용 표현이다. 역 내부를 자유롭게 걷는 기능은 없다.
+
+### 05 양주문화체육센터와 남부유수지체육공원
+
+- [시청 시설안내](https://www.yangsan.go.kr/booking/contents.do?mid=0602040000), [준공 항공사진](https://www.iusm.co.kr/news/articleView.html?idxno=1037727), [양산시 제공 정면](https://mobile.newsis.com/view/NISX20240821_0002857027), 제공받은 전망대 북쪽 사진과 Esri World Imagery에서 옥상과 지상 경계를 대조했다. 강변로 322의 두 동은 남부유수지에 있다. 목록 초안의 공원 이름을 바로잡았다.
+- [사선 전경](verification/m4-yangju-air.webp)에서 두 동 사이 광장, 체육관의 모서리 유리, 공연장 쪽 외부 계단과 옥상, 유리 연결부와 흰 차양을 확인했다. [모바일 광장](verification/m4-yangju-walk-390.webp) · [데스크톱 광장](verification/m4-yangju-walk-1440.webp) · [야간](verification/m4-night-yangju-air.webp). 파란 칸 2면과 일반 3면은 준공 사진, 도로 쪽 나머지 배치는 항공영상 추정이다. 외벽 높이와 광장 단차, 야간 광원과 방문객은 모형 설정이다.
+- [전망대](verification/m4-yangju-deck.webp)에서 짧은 인라인 트랙, 안쪽 배드민턴장 두 면, 옥상과 북쪽 태양광 줄을 대조했다. [지면](verification/m4-yangju-rink.webp)에서 나무가 트랙을 가리지 않도록 다방천 제방 쪽 식재를 물렸다.
+- [남부빗물펌프장](https://www.yangsan.go.kr/water/contents.do?mid=0106030000)은 강변로 320이다. 긴 [지도 평면](https://www.openstreetmap.org/way/659651672)의 위치와 지붕에서 [두 구역의 폭과 패널 방향](verification/m4-yangju-pump.webp)을 반영했다. 해당 동의 정확한 용도와 창 배치가 적힌 도면은 없어서 추정으로 표시했다.

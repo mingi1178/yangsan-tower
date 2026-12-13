@@ -155,6 +155,8 @@ def building_data(d, t, roads):
             if w.id in PHOTO_HEIGHTS:
                 floors, height = PHOTO_HEIGHTS[w.id]
                 source = "photo"
+            if w.id == 659651672:
+                usage = "pumping_station"
             if w.id in ENERGY_BUILDINGS:
                 usage = "industrial"
                 source = "photo"
@@ -180,6 +182,8 @@ def building_data(d, t, roads):
                     "method": source,
                     "name": "다인 로얄팰리스 물금3차"
                     if w.id == 955220105
+                    else "남부빗물펌프장 추정"
+                    if w.id == 659651672
                     else tgs.get("name", ""),
                     "rings": [r.tolist() for r in rings],
                     **(estate_parts(d, outline) if usage == "apartments" else {}),
@@ -274,7 +278,7 @@ def building_data(d, t, roads):
     # and Sports Center. The two halls share a plaza, not the same roof axis.
     for part, cx, cz, w, depth, angle, top in (
         ("gym", -61.9, -212.6, 50.4, 23.8, 0.101, 13.2),
-        ("stage", -46.2, -173.4, 42.5, 23.4, -0.521, 8.95),
+        ("stage", -46.95, -172.75, 41.1, 23.4, -0.521, 7.89),
     ):
         s, c = np.sin(angle), np.cos(angle)
         local = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (w / 2, depth / 2)

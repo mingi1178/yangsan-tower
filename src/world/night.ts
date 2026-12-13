@@ -89,6 +89,9 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
     'directions',
     'river-benches',
     'road-hardware',
+    'sports-and-courtyards',
+    'yangju-court',
+    'sports-park',
   ]) {
     const mesh = parent.getObjectByName(name)
     if (mesh instanceof T.Mesh) shade(mesh.material)

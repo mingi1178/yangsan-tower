@@ -942,6 +942,29 @@ body[data-mode='drone'] #keys small {
     font-size: 11px;
   }
 }
+@media (max-width: 374px) and (orientation: portrait) {
+  #voyages {
+    padding: 16px 13px;
+    max-height: 95dvh;
+  }
+  #voyage-list {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  #voyage-list button {
+    gap: 1px 6px;
+    padding: 9px 7px;
+    font-size: 13px;
+    letter-spacing: -0.045em;
+  }
+  #voyage-list svg {
+    width: 18px;
+    height: 18px;
+  }
+  #voyage-list small {
+    font-size: 10.5px;
+  }
+}
 @media (max-height: 540px) {
   #modes {
     bottom: 43px;

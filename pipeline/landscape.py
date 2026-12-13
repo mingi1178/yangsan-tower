@@ -178,13 +178,16 @@ def landscape(d, t, roads, buildings, dest):
         [(-411, 40), (-417, 91)],
         [(-424, 146), (-426, 168)],
         [(-429, 191), (-433, 229)],
-        [(-111, -99), (-66, -124), (6, -166), (68, -202), (146, -246)],
-        [(-107, -103), (-67, -126), (-6, -162), (56, -199), (148, -250)],
+        [(-111, -99), (-66, -122), (6, -157), (68, -192), (146, -235)],
+        [(-107, -103), (-67, -126), (-6, -156), (56, -190), (148, -242)],
         [(-83, -281), (5, -273), (154, -258)],
         [(38, 130), (39, 97), (47, 48), (43, 20), (40, 7)],
     ]
     verges = draw_grid([(sh.LineString(line).buffer(4.8), 1) for line in belts], n) > 0
     verges &= (land != 6) & (land != 7) & (shore > 1)
+    # Leave the full three laps and the two court ends clear of tree crowns.
+    ring_clear = draw_grid([(INLINE_CORE.buffer(21.45), 1)], n) > 0
+    verges[ring_clear] = False
     growth[verges | floodplain] = 0.95
     color[verges | floodplain] = grass[verges | floodplain] * [0.87, 0.94, 0.87]
     color[shore < 5] = [145, 155, 119]
@@ -232,7 +235,7 @@ def landscape(d, t, roads, buildings, dest):
     foliage[frontage] = False
     growth[frontage] = 0
     color[frontage] = [128, 127, 113]
-    foliage[(corridor > 0) | (plaza > 0)] = False
+    foliage[(corridor > 0) | (plaza > 0) | ring_clear] = False
     # Terrain construction yard and paths are not tree nurseries.
     foliage[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
     # Reserve the flared, paved toll approach on both sides of the

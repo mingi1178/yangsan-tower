@@ -267,7 +267,7 @@ def test_namyangsan_station():
             0, np.cumsum(np.linalg.norm(np.diff(line[:, [0, 2]], axis=0), axis=1))
         ]
 
-        def at_chain(t):
+        def at_chain(t, chain=chain, u=u, v=v):
             return np.column_stack([np.interp(t, chain, q) for q in (u, v)])
 
         centres = np.arange(-117, 117, 0.1) + p["stops"][0]["sM"]
@@ -311,3 +311,28 @@ def test_namyangsan_station():
         gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 5)
     assert not np.any(station_ground(trees[:, 0] / 10, trees[:, 2] / 10))
+
+
+def test_yangju_halls_and_inline_track():
+    from pipeline.landscape import INLINE_CORE
+
+    ids = {b["id"]: b for b in city["buildings"]}
+    assert ids["659651672"]["use"] == "pumping_station"
+    gym, stage = (sh.Polygon(ids["yangju-" + i]["rings"][0]) for i in ["gym", "stage"])
+    assert gym.distance(stage) > 3
+    walk = next(
+        r
+        for r in json.loads((root / "mobility.json").read_text())["paths"]
+        if r["id"] == "walk-yangju"
+    )
+    pts = np.array(walk["points"])
+    assert np.allclose(pts[:, 1], 0.48)
+    centre = sh.LineString(pts[:, [0, 2]])
+    assert 33 < centre.length < 35
+    assert centre.distance(gym) > 4 and centre.distance(stage) > 4
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    x, z = trees[:, 0] * 0.1, trees[:, 2] * 0.1
+    assert not sh.contains_xy(INLINE_CORE.buffer(20.5), x, z).any()
+    assert not sh.contains_xy(centre.buffer(3.72), x, z).any()

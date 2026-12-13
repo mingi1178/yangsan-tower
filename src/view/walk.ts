@@ -28,6 +28,9 @@ export class Walker {
   get ramp() {
     return this.on?.id === 'walk-ramp'
   }
+  get yangju() {
+    return this.on?.id === 'walk-yangju'
+  }
   get resident() {
     return this.on?.id === 'walk-resident'
   }
@@ -48,6 +51,7 @@ export class Walker {
   }
   start(choice: string) {
     if (choice === 'parking') return this.ways.get('walk-parking')
+    if (choice === 'yangju') return this.ways.get('walk-yangju')
     if (choice === 'resident') return this.ways.get('walk-resident')
     return this.ways.get(
       choice === 'lobby'
@@ -67,6 +71,11 @@ export class Walker {
     if (this.parking) {
       this.feet.fromArray(p.at(p.length - 1.65))
       this.heading = -2.104
+      return
+    }
+    if (this.yangju) {
+      this.feet.fromArray(p.at(p.length - 0.39))
+      this.heading = 1.009
       return
     }
     if (this.resident) {

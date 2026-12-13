@@ -27,7 +27,11 @@ try {
         return (
           e.mode === 'walk' &&
           !e.switching &&
-          (v === 'resident' ? e.walker.resident : e.pedestrian?.way.cycling)
+          (v === 'resident'
+            ? e.walker.resident
+            : v === 'yangju'
+              ? e.walker.yangju
+              : e.pedestrian?.way.cycling)
         )
       }, id)
     }
@@ -57,6 +61,33 @@ try {
     assert.ok(
       report.start[2] > 46 && report.end[2] > 25.9 && report.end[2] < 26.7 && report.back[2] > 47,
     )
+    await hit('#back')
+    await p.waitForFunction(() => !ys.explorer.inside)
+    await place('yangju')
+    await shot(p, 'yangju-walk-' + width)
+    const hall = await p.evaluate(() => {
+      const { world: w, explorer: e } = ys,
+        a = e.walker
+      const name = document.querySelector('#field-name')
+      const start = a.feet.toArray()
+      const yaw = Math.atan2(30.7, 15.14)
+      for (let i = 0; i < 250; i++) a.move(1, 0, 0.1, yaw)
+      const door = a.feet.toArray()
+      for (let i = 0; i < 250; i++) a.move(-1, 0, 0.1, yaw)
+      const walkers = w.crowd.walkers.filter((t) => t.way.id === 'walk-yangju').length
+      return {
+        start,
+        door,
+        back: a.feet.toArray(),
+        name: name.textContent,
+        fits: name.scrollWidth <= name.clientWidth + 2,
+        walkers,
+      }
+    })
+    console.log(width, hall)
+    assert.equal(hall.name, '양주문화체육센터')
+    assert.ok(hall.fits && hall.walkers === 2)
+    assert.ok(hall.start[0] < -95 && Math.abs(hall.door[0] + 64.8) < 0.09 && hall.back[0] < -95.4)
     await hit('#back')
     await p.waitForFunction(() => !ys.explorer.inside)
     await place('bicycle')

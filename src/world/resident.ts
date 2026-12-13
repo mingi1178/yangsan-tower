@@ -3,7 +3,7 @@ import type { Point } from '../model'
 import { Batch, local, pick, random, surface } from './batch'
 import type { Obstacles } from './collision'
 import { label, litSurface } from './signs'
-import { solar } from './parks'
+import { solar } from './solarPanel'
 import { forecourt } from './residentCourt'
 
 // Metres from the NW vertex of way 471840293. +Z looks towards Gangbyeon-ro.

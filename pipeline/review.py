@@ -17,6 +17,7 @@ TYPES = {
     "kindergarten": "유아시설",
     "commercial": "상업",
     "industrial": "공장",
+    "pumping_station": "펌프장",
     "plant": "자원회수",
     "church": "교회",
     "public": "공공",

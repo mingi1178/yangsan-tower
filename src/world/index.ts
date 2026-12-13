@@ -51,7 +51,7 @@ export function buildWorld(data: Data, low: boolean) {
   reservePlaza(data.city)
   const bikeLights = streets(scene, data.city, data.height, obstacles)
   lots(scene, data.city, data.height)
-  parks(scene, data.city, data.height, obstacles)
+  const sports = parks(scene, data.city, data.height, obstacles)
   overhead(scene, data.city.overhead, obstacles)
   const tracks = data.mobility.paths.filter((r) => r.mode === 'rail')
   const station = railway(scene, data.alignment, data.height, low, obstacles)
@@ -67,6 +67,7 @@ export function buildWorld(data: Data, low: boolean) {
   const crowd = pedestrians(scene, data.mobility, low, bikeLights)
   const fleet = cars(scene, traffic, data)
   const furniture = streetKit(scene, data, traffic, obstacles)
+  furniture.lamps.push(...sports.lamps)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
     for (const metro of trains) metro.run.tick(dt)
@@ -87,6 +88,7 @@ export function buildWorld(data: Data, low: boolean) {
   const trees = forest(scene, data.trees, low)
   const beyond = horizon(scene, data.height, low, trees.extend)
   return {
+    sports,
     resident: residentFacility(buildings, obstacles),
     meadow: meadow(scene, data, terrain.seasonMix, low),
     obstacles,
