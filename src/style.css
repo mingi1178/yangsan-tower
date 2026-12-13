@@ -1200,6 +1200,38 @@ body[data-mode='drone'] #keys small {
   font-size: 13px;
   font-weight: 600;
 }
+#tower-lights {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  padding-top: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+#tower-lights span {
+  padding-left: 6px;
+}
+#tower-lights button {
+  gap: 7px;
+  font: inherit;
+  background: #e7eeeb;
+}
+#tower-lights button::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #13353522;
+  background: #2bcdd8;
+}
+#tower-lights [data-lights='amber']::before {
+  background: #ffa84b;
+}
+#tower-lights [aria-pressed='true'] {
+  background: #174f52;
+  color: white;
+}
 #sky-extras {
   border-top: 1px solid #1634351b;
   margin-top: 9px;
@@ -1361,6 +1393,45 @@ body[data-mode='drone'] #keys small {
   }
   .source {
     right: 3px;
+  }
+}
+/* Keep the clock and both night presets visible in short landscape views. */
+@media (max-height: 396px) and (min-width: 557px) {
+  #sky-panel[open] {
+    display: grid;
+    width: min(calc(100vw - 2 * var(--pad)), 552px);
+    padding: 14px 18px 11px;
+    grid-template-columns: 1.04fr 1fr;
+    gap: 0 14px;
+  }
+  #sky-panel form {
+    grid-area: 1/2;
+    justify-self: end;
+    z-index: 1;
+  }
+  #sky-panel #sky-title {
+    grid-area: 1/1;
+    min-height: 25px;
+  }
+  #sky-panel > :is(#seasons, .readout, #hours, #sky-extras) {
+    grid-column: 1/-1;
+  }
+  #tower-lights {
+    padding-top: 0;
+  }
+  #hours-list {
+    gap: 0;
+  }
+  #seasons {
+    margin: 9px 0 6px;
+  }
+  #seasons button {
+    flex-direction: row;
+    min-height: 44px;
+    gap: 8px;
+  }
+  #sky-panel #hours {
+    margin: 0;
   }
 }
 body[data-failed][data-field] header,

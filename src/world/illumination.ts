@@ -3,7 +3,7 @@ import type { City, Point } from '../model'
 import { Path } from '../sim/path'
 import { Batch, ink, lerp, local } from './batch'
 import { squareFlue, returnOutline } from './plantLayout'
-import { atTower, towerSite, soffitLamps } from './towerSite'
+import { atTower, towerSite, soffitLamps, slotAngle, shaftWindows } from './towerSite'
 import { move, signedYaw } from './transport'
 
 /** Fixed white architectural LEDs, distinct from warm streetlight pools.
@@ -13,18 +13,21 @@ export function illumination(
   city: City,
   resolution: { value: number },
   night: { value: number },
+  amber: { value: number },
 ) {
   const g = new T.Group()
   g.name = 'architectural-light'
   const b = new Batch(),
     points: number[] = [],
     colour: number[] = [],
-    scale: number[] = []
-  const dot = (pt: Point, c: number, d: number, i: number) => {
+    scale: number[] = [],
+    variant: number[] = []
+  const dot = (pt: Point, c: number, d: number, i: number, mode = 0) => {
     points.push(...pt)
     const rgb = ink(c)
     colour.push(rgb.r * i, rgb.g * i, rgb.b * i)
     scale.push(d)
+    variant.push(mode)
   }
   const { x, z, top } = squareFlue
   const cool = 0xe6f2ff,
@@ -68,8 +71,30 @@ export function illumination(
       0x01caff,
       4.54,
       1.67,
+      -1,
     )
   }
+  const polar = (r: number, angle: number, h: number): Point => [
+    towerSite.x + r * Math.cos(angle),
+    h,
+    towerSite.z + r * Math.sin(angle),
+  ]
+  for (const a of [slotAngle, slotAngle + Math.PI]) {
+    for (const h of shaftWindows)
+      for (const dx of [-0.052, 0.052]) dot(polar(5.997, a + dx, h - 2.074), 0x214aff, 4.86, 2.06, 1)
+  }
+  for (let j = 0; j < 4; j++) {
+    const a = slotAngle + 0.572 + (Math.PI / 2) * j
+    dot(polar(6.36, a, 91.553), 0xff3320, 5.07, 2.14)
+    dot(polar(6.37, a, 34.56), 0xcdfaff, 11.2, 1.28, 1)
+  }
+  for (let j = 0; j < 24; j++) {
+    const a = (j * Math.PI) / 12
+    dot(polar(11.74, a, 130.44), 0xff8c1a, 6.85, 0.96, 1)
+    dot(polar(12.67, a, 119.1), 0xff6727, 6.28, 0.81, 1)
+    dot(polar(10.68, a, 114.49), 0x82e7ff, 6.91, 0.63, 1)
+  }
+  for (let j = 0; j < 7; j++) dot(polar(1.34, j * 2.39, 137.1 + j * 2.22), 0xff7213, 10.6, 1.77, 1)
   for (const u of [-4.21, -1.46, 1.39, 4.19]) dot(atTower(u, 29.51, 12.2), 0xbed9ff, 4.36, 0.57)
   for (let i = 0; i < 26; i++) {
     const t = i / 28
@@ -124,12 +149,13 @@ export function illumination(
   geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
   geometry.setAttribute('hue', new T.Float32BufferAttribute(colour, 3))
   geometry.setAttribute('diameter', new T.Float32BufferAttribute(scale, 1))
+  geometry.setAttribute('mode', new T.Float32BufferAttribute(variant, 1))
   const material = new T.ShaderMaterial({
-    uniforms: { night, resolution },
+    uniforms: { night, resolution, amber },
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    vertexShader: `uniform float resolution;
+    vertexShader: `uniform float resolution,amber;attribute float mode;
     attribute vec3 hue;
     attribute float diameter;
     varying vec3 tint;
@@ -137,7 +163,7 @@ export function illumination(
       vec4 q=projectionMatrix*modelViewMatrix*vec4(position,1.);
       float pixels=resolution*projectionMatrix[1][1]*diameter*.5/q.w;
       gl_PointSize=clamp(pixels,3.5,81.);
-      tint=hue*smoothstep(.17,3.35,pixels);
+      tint=hue*smoothstep(.17,3.35,pixels)*(1.-abs(mode)*abs(step(.5,mode)-amber));
       gl_Position=q;
       gl_Position.z-=.000004*q.w;
     }`,

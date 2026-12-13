@@ -79,10 +79,26 @@ export function climate(day: Environment, quality: (enabled: boolean) => void, s
     b.onclick = () =>
       setTime(b.dataset.hour === 'evening' ? sunset[day.season] : Number(b.dataset.hour) * 60)
   }
+  const lights = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-lights]'))
+  for (const button of lights) {
+    button.onclick = () => {
+      day.towerLights = button.dataset.lights === 'amber' ? 'amber' : 'cyan'
+      // When the tower is already lit, keep the selected sunset, time
+      // and clock playback. By day each option opens a night preview.
+      if (solar(day.season, day.minute).altitude > 2) setTime(21 * 60)
+      else sync()
+    }
+  }
+  let previousLights = ''
   let lastTime = -1,
     lastSeason = -1,
     lastRunning: boolean | undefined
   const sync = () => {
+    if (day.towerLights !== previousLights) {
+      previousLights = day.towerLights
+      for (const button of lights)
+        button.setAttribute('aria-pressed', String(button.dataset.lights === previousLights))
+    }
     const minute = Math.floor(day.minute)
     if (minute !== lastTime || lastSeason !== day.season) {
       const str = clockText(minute)

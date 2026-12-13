@@ -1,18 +1,20 @@
-import { towerSite, soffitLamps } from './towerSite'
+import { towerSite, soffitLamps, slotAngle, shaftWindows } from './towerSite'
 import * as T from 'three'
 import { Batch, TAU, surface } from './batch'
 import { label, litSurface, polar } from './signs'
 
 /** Long panels and the two rows of inspection windows run continuously up the stack. */
-function stackMaterial(night: { value: number }) {
+type Programme = { night: { value: number }; amber: { value: number } }
+
+function stackMaterial({ night, amber }: Programme) {
   const mat = new T.MeshPhongMaterial({ color: 0xfffef9, shininess: 16, specular: 0x282929 })
   mat.onBeforeCompile = (s) => {
-    s.uniforms.night = night
+    Object.assign(s.uniforms, { night, amber })
     s.vertexShader =
       'varying vec3 pShell;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npShell=position;')
     s.fragmentShader =
-      'varying vec3 pShell;uniform float night;\n' +
+      'varying vec3 pShell;uniform float night, amber;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -39,22 +41,27 @@ function stackMaterial(night: { value: number }) {
     float stripe=pow(max(0.,cos(5.*theta+1.65)),mix(2.9,.81,smoothstep(33.,84.,h)));
     float flood=(.086+.84*stripe)*(.145+1.26*exp(-max(0.,h-34.)*.052));
     float spill=(.11+.32*pow(max(0.,cos(10.*(theta+.65759948))),2.))*smoothstep(90.,112.,h);
-    totalEmissiveRadiance+=night*smoothstep(32.88,33.12,h)*(vec3(.72,1.,.55)*flood+vec3(.83,.93,.61)*spill);
+    float cone=pow(max(0.,cos(theta*6.-1.27)),2.)*(.16+3.*exp(-max(0.,h-33.)*.073));
+    float pool=exp(-abs(h-111.5)*.38)*(.28+1.1*pow(max(0.,cos(10.*(theta+.65759948))),1.6));
+    vec3 green=vec3(.72,1.,.55)*flood+vec3(.83,.93,.61)*spill;
+    vec3 white=vec3(.82,.97,1.)*(.049+cone+.42*flood+pool);
+    totalEmissiveRadiance+=night*smoothstep(32.88,33.12,h)*mix(green,white,amber);
+    totalEmissiveRadiance*=1.-.088*max(seam.x,seam.y)*(1.-smoothstep(.16,.44,length(pixel)));
    `,
       )
   }
   return mat
 }
 
-function curtainWall(night: { value: number }) {
+function curtainWall({ night, amber }: Programme) {
   const mat = new T.MeshPhongMaterial({ color: 0x314951, specular: 0x9eafbc, shininess: 66 })
   mat.onBeforeCompile = (s) => {
-    s.uniforms.night = night
+    Object.assign(s.uniforms, { night, amber })
     s.vertexShader =
       'varying vec3 pPane;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npPane=position;')
     s.fragmentShader =
-      'varying vec3 pPane;uniform float night;\n' +
+      'varying vec3 pPane;uniform float night, amber;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -77,9 +84,61 @@ function curtainWall(night: { value: number }) {
      float mullion=abs(fract(theta*24./PI-.42)-.5);
      outgoingLight*=1.-.23*smoothstep(.37,.50,mullion);
      outgoingLight+=vec3(.008,.018,.014)*(1.-night)*step(120.,pPane.y)*smoothstep(3.06,4.45,v);
-     outgoingLight+=night*mix(vec3(1.,.67,.31),vec3(.41,.77,1.),step(120.,pPane.y))*rooms;
+     float upper=step(120.,pPane.y);
+     vec3 blueScene=mix(vec3(.045,.076,.098),vec3(.082,.21,.318),upper);
+     vec3 orangeScene=mix(vec3(1.21,3.16,3.28),vec3(1.,.84,.57)*(.12+step(.54,rnd)*.71),upper);
+     outgoingLight+=night*mix(blueScene,orangeScene,amber)*rooms;
      #include <opaque_fragment>
    `,
+      )
+  }
+  return mat
+}
+
+// Match the two photographed colour combinations without a transparent
+// shell over the glass. Keep the actual louvres, spaces and railings visible.
+function addWash(mat: T.Material, programme: Programme) {
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, programme)
+    s.vertexShader =
+      'varying vec3 part;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npart=position;')
+    s.fragmentShader =
+      'varying vec3 part;uniform float night,amber;\n' +
+      s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+    float h=part.y;
+    float radial=length(part.xz);
+    float cap=exp(-abs(h-130.13)*1.16)*smoothstep(4.,7.,radial);
+    float mast=smoothstep(134.4,136.,h)*(1.-smoothstep(2.,3.6,radial))*(1.-smoothstep(143.,159.,h));
+    float rim=exp(-abs(h-119.03)*2.);
+    float steel=exp(-abs(h-111.74)*.55)*(.33+.17*cos(10.*(atan(part.z,part.x)+.65759948)));
+    vec3 warm=vec3(1.,.203,.016)*(cap*3.11+mast*(1.64+.52*cos(h*1.75))+rim*.38);
+    vec3 cool=vec3(.83,1.,.94)*steel+vec3(.61,.72,.44)*exp(-abs(h-107.)*.59)*.12;
+    totalEmissiveRadiance+=night*(cool+warm*amber+vec3(.01,.427,.67)*rim*(1.-amber));`,
+      )
+  }
+}
+function trimLighting(programme: Programme) {
+  const mat = litSurface()
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, programme)
+    s.vertexShader =
+      'varying float level;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlevel=position.y;')
+    s.fragmentShader =
+      'varying float level;uniform float amber;\n' +
+      s.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+   vec3 lamp=vColor.rgb;
+   if(level<104.)lamp=vec3(.021,.082,1.)*amber;
+   else if(level<107.)lamp=mix(lamp,vec3(.44,.61,.73),amber);
+   else if(level<113.)lamp=mix(vec3(1.8,.93,.35),vec3(.82,1.,1.2),amber);
+   else if(level>118.&&level<120.)lamp=mix(lamp,vec3(.89,.207,.045),amber);
+   else if(level>129.)lamp=mix(lamp*.46,vec3(1.,.305,.057),amber);
+   totalEmissiveRadiance*=lamp;`,
       )
   }
   return mat
@@ -190,8 +249,10 @@ function makeInterior(parent: T.Group) {
 
 export function tower(parent: T.Object3D, group: T.Group) {
   const night = { value: 0 }
-  const panes = curtainWall(night),
-    concrete = stackMaterial(night)
+  const amber = { value: 0 }
+  const programme = { night, amber }
+  const panes = curtainWall(programme),
+    concrete = stackMaterial(programme)
   const shell = new T.MeshPhongMaterial({ color: 0x959fa4, specular: 0x839399, shininess: 50 })
   const ledges = new Batch(),
     bars = new Batch(),
@@ -212,10 +273,10 @@ export function tower(parent: T.Object3D, group: T.Group) {
   // The two narrow, dark rows are staggered with the seams of the outer skin.
   // Both rows are just tangential to the portal view. Use the near face
   // of the south-east row in the two telephoto elevations to set its bearing.
-  const slot = 0.814
+  const slot = slotAngle
   for (const a of [slot, slot + Math.PI]) {
-    for (let i = 0; i < 12; i++) {
-      const y = 44.81 + i * 5.15
+    for (const y of shaftWindows) {
+      lights.box(...polar(5.924, a, y - 2.07), 0.066, 0.171, 1.06, 0x92a3de, a)
       ledges.box(...polar(5.794, a, y), 0.106, 4.64, 1.38, 0x73808a, a)
       ledges.box(...polar(5.847, a, y), 0.042, 4.43, 1.195, 0x132c38, a)
       for (const v of [-1, 1])
@@ -319,23 +380,24 @@ export function tower(parent: T.Object3D, group: T.Group) {
   ])
     lights.cylinder(0, y, 0, r, w, color, 96, r, false)
   lattice(bars, red)
-  const glow = litSurface(),
+  const glow = trimLighting(programme),
     beacons = litSurface(0.15)
   glow.color.set(0x858f91)
-  const trim = ledges.add(group, surface(), 'cladding')
-  bars.add(
-    group,
-    new T.MeshPhongMaterial({
-      vertexColors: true,
-      side: T.DoubleSide,
-      shininess: 48,
-      specular: 0x49515b,
-    }),
-    'radial-trusses',
-  )
+  addWash(shell, programme)
+  const edges = surface()
+  addWash(edges, programme)
+  const trim = ledges.add(group, edges, 'cladding')
+  const metal = new T.MeshPhongMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    shininess: 48,
+    specular: 0x49515b,
+  })
+  addWash(metal, programme)
+  bars.add(group, metal, 'radial-trusses')
   lights.add(group, glow, 'ring-lights', false)
   red.add(group, beacons, 'clearance-lights', false)
   const interior = makeInterior(group)
   parent.add(group)
-  return { group, trim, panes, interior, glow, beacons, night }
+  return { group, trim, panes, interior, glow, beacons, night, amber }
 }

@@ -5,6 +5,9 @@ export const towerSite = layout
 const { x, z, angle } = layout
 const c = Math.cos(angle),
   s = Math.sin(angle)
+export const slotAngle = 0.814
+export const shaftWindows = Array.from({ length: 12 }, (_, i) => 44.81 + i * 5.15)
+
 // Local to the shaft. The fixture count is inferred from the five
 // lamps visible on the near half of the underside in the night views.
 export const soffitLamps: Point[] = Array.from({ length: 10 }, (_, i) => {

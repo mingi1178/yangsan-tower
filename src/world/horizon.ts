@@ -37,10 +37,11 @@ function skyDome() {
       vec2 p=d.xz*2.5/(elev+.04);
       float n=noise(p)*.53+noise(p*2.4)*.254+noise(p*4.95)*.121+noise(p*11.)*.06+noise(p*22.)*.031;
       float cloud=smoothstep(.51,.77,n)*smoothstep(.024,.19,elev);
-      sky=mix(sky,sunColor*(.92+.18*mu),cloud*(.58-.54*darkness));
+      vec3 cloudLight=mix(sunColor*(.92+.18*mu),vec3(.075,.075,.113),darkness*darkness);
+      sky=mix(sky,cloudLight,cloud*(.58-.386*darkness));
       vec2 stars=d.xz*450./(.7+elev);
       float star=step(.9966,hash(floor(stars)))*(1.-smoothstep(.015,.33,length(fract(stars)-.5)));
-      sky+=darkness*smoothstep(.04,.45,elev)*star*.74;
+      sky+=darkness*smoothstep(.04,.45,elev)*star*.32*(1.-cloud);
       gl_FragColor=vec4(sky,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

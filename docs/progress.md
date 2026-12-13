@@ -199,3 +199,10 @@
 
 - `npm run test:geo` 20건 통과. 실제 Chrome에서 4개 화면 크기로 통로·광장 왕복, 경사로→유리문→계단 왕복을 검사했다. `node tests/footpaths.mjs` 28,059지점에 막힘과 경로 틈이 없다. 좁은 출입구는 경로의 허용 폭 안에서 가장자리까지 검사한다. 외피 아래 기둥과 차양은 별도로 충돌을 판정한다.
 - [원통과 개구부](verification/m4-landmark.json)에서 측면 광선 84개로 원통을 확인했고 정문 사선 시료 384개 중 109개는 하늘로 통한다. [사각 굴뚝](verification/m4-glazing.json)은 보정한 전망대 위치에서 유리 너머 하천을 확인했다. 다음은 두 번째 야간 배색과 건물 목록 03이다.
+
+### M4 · 타워 야경 두 가지
+
+최근의 낮은 시점 두 장과 북서쪽에서 본 전신 사진을 기준으로 조명을 나눴다. 사용자 제공 사진에 보이는 배색을 추정 재현했다. 점등 시기와 운영 일정은 확인되지 않았다. [청록 측면](verification/m4-light-blue-tower-amber.webp) · [주황 측면](verification/m4-light-tower-amber.webp) · [아래에서 본 등기구](verification/m4-light-blue-night-rim.webp) · [모바일 타워](verification/m4-light-tower-amber-390.webp)
+
+- 청록은 녹백색 원통 조명, 따뜻한 하부 등과 청록색 띠다. 주황은 철탑과 차양, 상하부 창의 다른 색온도, 흰색 원통 상향등과 세로 창의 파란 점등을 사용한다. 기존 야간 등기구와 같은 버퍼를 쓰고 유니폼으로 조절한다.
+- `node tests/lights.mjs`로 데스크톱과 터치 화면에서 선택, 낮과 밤의 전환, 일몰 시각 유지, 화면 넘침을 검사한다. `PALETTE=amber HOUR=21 SEASON=3 node tests/facility.mjs tower-amber`는 사용자 사진을 근사한 카메라로 측면을 다시 찍는다. `node tests/climate.mjs`로 PNG 저장과 시간 재생도 확인한다.
