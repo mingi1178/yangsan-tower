@@ -244,6 +244,22 @@ def landscape(d, t, roads, buildings, dest):
     along = 0.772 * dx + 0.636 * dz
     side = 0.772 * dz - 0.636 * dx
     fan = (abs(along) < 105) & (abs(side) < (27.6 - 13.5 * smooth(24, 100, abs(along))))
+    yard = ((along > -39) & (along < 5) & (side < -34) & (side > -59)) | (
+        (along > -15) & (along < -6) & (side < -22) & (side > -36)
+    )
+    toll_verge = (
+        (abs(along) < 85)
+        & (abs(side) < 46)
+        & (abs(side) > 25.6)
+        & (near > 1.61)
+        & (bdist > 2.6)
+        & (walkmask == 0)
+        & ~yard
+    )
+    growth[toll_verge] = 0.97
+    color[toll_verge] = grass[toll_verge] * [0.73, 0.84, 0.75]
+    growth[yard] = 0
+    color[yard] = [135, 134, 126]
     growth[fan] = 0
     color[fan] = [119, 122, 119]
     foliage[floodplain | banks | basin | fan | (court > 0)] = False
@@ -399,7 +415,7 @@ def landscape(d, t, roads, buildings, dest):
     pavement = square & (street[sx, sz] == 0) & (walkmask[sx, sz] == 0)
     color[sx[pavement], sz[pavement]] = [154, 156, 150]
     growth[sx[square], sz[square]] = 0
-    keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez)
+    keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     border_points = (
         [
@@ -458,6 +474,20 @@ def landscape(d, t, roads, buildings, dest):
     cz = np.r_[cz, np.floor(tz).astype(int) + 1000]
     sizes = np.r_[sizes, border[:, 2]]
     kind = np.r_[kind, border[:, 3]]
+    # Discontinuous tree screen around the outlying yard and slip roads.
+    plant = np.random.default_rng(305952938)
+    for v in (-30.2, 28.8, 34.5):
+        for u in np.arange(-75, 78, 4.41):
+            c = int(1346.92 + 0.772 * u - 0.636 * v + plant.uniform(-1.3, 1.3))
+            r = int(1333.19 + 0.636 * u + 0.772 * v + plant.uniform(-1.3, 1.3))
+            if not toll_verge[r, c] or near[r, c] < 3.12 or covered[r, c] or fan[r, c]:
+                continue
+            cx, cz = np.append(cx, c), np.append(cz, r)
+            sizes, kind = (
+                np.append(sizes, plant.uniform(6.8, 10.2)),
+                np.append(kind, plant.integers(3)),
+            )
+            covered[r - 2 : r + 3, c - 2 : c + 3] = True
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)

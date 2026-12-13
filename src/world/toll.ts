@@ -4,8 +4,9 @@ import { end, fan, islands, mid, Plaza, split, start } from '../sim/toll'
 import { Batch, lerp, surface } from './batch'
 import type { Obstacles } from './collision'
 import type { Lamp } from './night'
-import { label } from './signs'
-import { mix3 } from './transport'
+import { canopy, tollOffice } from './tollCanopy'
+import { hiPass, tollSigns } from './tollSigns'
+import { asphalt, mix3 } from './transport'
 
 const outward = [37377941, 468186413, 957203199],
   inward = [37377942, 468186415, 468186414]
@@ -94,7 +95,32 @@ export function tollGate(
       [l.lo, l.insideL, r.lo, r.insideL],
       [l.insideR, l.hi, r.insideR, r.hi],
     ]) {
-      deck.quad(l.at(v), l.at(w), r.at(z), r.at(x), Math.abs(u) < 46 ? 0x989387 : 0x747876)
+      // Subdivide the slab itself across the wheel tracks. Separate nearly
+      // coincident surfaces alias from the gallery, 470 m from the gate.
+      if (Math.abs(u + 1) < 44) {
+        const lo = v === l.lo ? 0 : split
+        const hi = lo === 0 ? split : 8
+        let A = l.at(v),
+          D = r.at(x),
+          shade = 1
+        const next = (B: typeof A, C: typeof D, f = 1) => {
+          deck.quad(A, B, C, D, 0x918a81, shade, f)
+          A = B
+          D = C
+          shade = f
+        }
+        const tone = 1 - 0.195 * Math.min(1, (44 - Math.abs(u + 1)) / 17)
+        for (let i = lo; i < hi; i++) {
+          const L = p.across(l.via(i)),
+            R = p.across(r.via(i))
+          for (const t of [-0.82, 0.82]) {
+            next(l.at(L + t - 0.51), r.at(R + t - 0.51))
+            next(l.at(L + t), r.at(R + t), tone)
+            next(l.at(L + t + 0.51), r.at(R + t + 0.51))
+          }
+        }
+        next(l.at(w), r.at(z))
+      } else deck.quad(l.at(v), l.at(w), r.at(z), r.at(x), Math.abs(u + 1) < 52 ? 0x877f79 : 0x767675)
       obs.add('plaza', l.at(v), l.at(w), 2.16, -0.81, 0.015)
     }
     for (const side of [-1, 1]) {
@@ -120,10 +146,18 @@ export function tollGate(
       }
       across(d + side * 0.59, e + side * 0.59, 0.04, 0.17, yellow)
     }
+    if (Math.abs(u) < 44 && u % 8 === 0)
+      mark.line(l.at(l.lo + 0.51, 0.022), l.at(l.hi - 0.51, 0.022), 0.043, 0, 0x756f69)
     if (Math.abs(u) < 66)
-      for (const k of [1, 5, 6, 7]) {
-        const w = k === 1 ? 0.27 : 0.389
+      for (let k = 0; k < 8; k++) {
+        if (!hiPass(k)) continue
+        const w = k === 1 ? 0.26 : 0.314
         mark.line(l.via(k, 0.026), r.via(k, 0.026), w, 0, blue)
+      }
+    if (Math.abs(u) < 26 && Math.abs(u) > 9)
+      for (const i of [1, 2, 4, 5, 6, 7]) {
+        const edge = islands[i]
+        for (const s of [-1, 1]) across(edge + s * 0.711, edge + s * 0.711, 0.047, 0.112, ice)
       }
     if (Math.abs(u) < 57 && Math.abs(u) > 14 && u % 6 !== 0)
       for (const k of [1, 2, 4, 5, 6, 7]) mark.line(l.edge(k, 0.049), r.edge(k, 0.049), 0.144, 0, ice)
@@ -139,55 +173,15 @@ export function tollGate(
     c: number,
     set = b,
   ) => set.box(...at(u, y, v), w, h, d, c, a)
-  // Travelling direction is local X. Clear headroom is measured below the
-  // signal gantry as well as below the covered walkway and the projecting sign.
-  block(0, 7.03, 0, roof.d, 1.68, roof.w, 0xd1d1ca)
-  block(0, 7.95, 0, roof.d + 0.24, 0.19, roof.w + 0.36, ice)
-  block(0, 8.09, 0, roof.d - 0.45, 0.12, roof.w - 0.37, 0xc9c8bd)
-  obs.add('toll-roof', at(0, 0, -23.64), at(0, 0, 23.64), roof.d + 0.26, 6.13, 8.27)
-  for (const s of [-1, 1]) block(0, 8.104, (roof.w / 2 - 0.13) * s, roof.d, 0.19, 0.247, grey)
-  block(0, 9.55, 0, 0.47, 1.92, 10.72, 0x91b3c2)
-  for (let i = -2; i <= 2; i++) block(0, 8.54, i * 2.17, 0.122, 0.85, 0.118, grey)
-  for (const sign of [-1, 1]) {
-    const x = (roof.d * 0.5 + 0.032) * sign
-    block(x, 6.97, 0, 0.154, 1.14, roof.w, 0x627278)
-    for (const y of [6.35, 6.77, 7.54, 7.89])
-      block(x + 0.105 * sign, y, 0, 0.124, 0.082, roof.w + 0.16, ice)
-    for (let j = -22; j <= 22; j++)
-      block(x + 0.102 * sign, 6.92, j, 0.155, 1.21, 0.058, j % 4 ? grey : ice)
-    const angle = a - (sign * Math.PI) / 2
-    for (const korean of [true, false]) {
-      const name = label(
-        host,
-        at(sign * 0.31, 9.55, (korean ? 2.91 : -2.39) * sign),
-        korean ? 4.74 : 5.77,
-        1.82,
-        angle,
-        korean ? '남양산' : 'Namyangsan',
-        '',
-        korean ? '#4595af' : '#558da4',
-        '#fffef1',
-        0.38,
-      )
-      name.material.polygonOffset = true
-      name.material.polygonOffsetFactor = -1
-      name.material.polygonOffsetUnits = -2
-    }
-    // The outer open stair and its two stringers.
-    const v = sign * (roof.w * 0.5 + 0.76)
-    for (let j = 0; j < 29; j++)
-      block(sign * (j * 0.282 - 4.6), 0.21 + j * 0.226, v, 0.302, 0.13, 1.24, grey)
-    for (const t of [-0.56, 0.56])
-      for (const h of [-0.03, 1.22])
-        b.beam(
-          at(-4.74 * sign, h, v + t),
-          at(3.63 * sign, h + 6.5, v + t),
-          0.099,
-          ice,
-          h > 0 ? 0.11 : 0.34,
-        )
-    obs.add('toll-stair', at(-4.71, 0, v), at(4.71, 0, v), 1.4, 0, 7.6)
-  }
+  canopy(host, p, roof.w, roof.d, b, obs)
+  tollOffice(
+    city.buildings.find((h) => h.id === 'toll-office')!,
+    p,
+    b,
+    lights,
+    obs,
+  )
+  tollSigns(host, p, b, (u, j) => section(u).via(j))
 
   for (const [i, d] of islands.entries()) {
     const width = i === split ? 1.44 : 1.19
@@ -211,7 +205,14 @@ export function tollGate(
       for (let j = 0; j < 4; j++)
         block((5.76 + j * 2.61) * s, 0.353, d, 1.14, 0.17, width + 0.035, yellow)
       block(10.81 * s, 1.58, d, 0.13, 2.61, 0.138, grey)
-      block(10.84 * s, 2.7, d, 0.126, 0.52, 0.79, 0x246aa7)
+      block(10.84 * s, 2.864, d, 0.143, 0.277, 0.892, 0x276ca2)
+      for (let j = 0; j < 2; j++) {
+        const u = (7.63 + 6.11 * j) * s
+        b.cylinder(...at(u, 0.38, d), 0.117, 0.934, yellow, 7)
+        b.cylinder(...at(u, 1.12, d), 0.123, 0.08, black, 7)
+      }
+      block(4.58 * s, 3.4, d, 0.63, 0.126, 0.58, 0xb4b7af)
+      block(4.58 * s, 5.94, d, 0.849, 0.42, 0.701, 0xbec2bf)
       obs.add('toll-marker', at(10.76 * s, 0, d), at(10.91 * s, 0, d), 0.76, 0, 2.97)
     }
     if (i === 0 || i === 8) continue
@@ -220,77 +221,51 @@ export function tollGate(
     block(0, 3.17, d, 3.73, 0.246, 1.59, ice)
     for (const k of [-1, 1])
       for (const s of [-1, 1]) block(k * 1.62, 2.18, d + s * 0.667, 0.114, 1.52, 0.114, ice)
+    for (const k of [-1, 1]) {
+      block(0.32, 2.21, d + k * 0.677, 0.095, 1.43, 0.078, ice)
+      block(0, 1.54, d + k * 0.679, 3.31, 0.124, 0.095, black)
+      block(0, 1.023, d + k * 0.661, 2.91, 0.582, 0.052, 0xd17c29)
+      block(2.89 * k, 1.327, d, 0.983, 1.89, 0.722, 0xe79d31)
+      block(2.89 * k, 1.567, d, 0.997, 0.563, 0.754, 0x31424b)
+      block(2.89 * k, 1.398, d, 1.021, 0.145, 0.788, ice)
+      block(2.89 * k, 2.287, d, 1.09, 0.169, 0.805, 0xad7732)
+      block(k * 3.747, 1.087, d, 0.123, 1.454, 0.114, grey)
+      block(k * 3.747, 1.874, d, 0.305, 0.389, 0.342, black)
+    }
     obs.add('toll-booth', at(-1.9, 0, d), at(1.9, 0, d), 1.62, 0, 3.41)
   }
-  const glyph = document.createElement('canvas')
-  glyph.width = 256
-  glyph.height = 512
-  const ctx = glyph.getContext('2d')!
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.strokeStyle = '#faf9ec'
-  ctx.fillStyle = ctx.strokeStyle
-  ctx.lineWidth = 9
-  ctx.beginPath()
-  ctx.arc(128, 98, 82, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.font = 'bold 92px sans-serif'
-  ctx.fillText('30', 128, 99)
-  ctx.font = 'bold 66px "Apple SD Gothic Neo",sans-serif'
-  ctx.fillText('천천히', 128, 257)
-  ctx.fillRect(118, 368, 20, 137)
-  ctx.beginPath()
-  ctx.moveTo(128, 302)
-  ctx.lineTo(61, 389)
-  ctx.lineTo(193, 389)
-  ctx.fill()
-  const map = new T.CanvasTexture(glyph)
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 8
-  const material = new T.MeshLambertMaterial({
-    map,
-    alphaTest: 0.31,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -4,
-  })
-  const decals = new T.InstancedMesh(new T.PlaneGeometry(2.64, 9.82), material, 8)
-  decals.name = 'lane-instructions'
   for (let j = 0; j < 8; j++) {
     const side = j < split ? -1 : 1
     const v = mid(j)
-    const y = 5.78
-    block(-6.58 * side, y, v, 0.3, 0.72, 2.87, black)
-    block(-6.58 * side, y + 0.448, v, 0.48, 0.165, 3.25, ice)
-    block(-6.77 * side, y + 0.028, v, 0.095, 0.464, 0.112, 0x56ee84)
-    block(-6.82 * side, y + 0.028, v, 0.095, 0.464, 0.112, 0x36ef75, lights)
-    const m = new T.Matrix4()
-      .makeRotationY(-a - (side * Math.PI) / 2)
-      .multiply(new T.Matrix4().makeRotationX(-Math.PI / 2))
-    decals.setMatrixAt(j, m.setPosition(...at(-21 * side, 0.144, v)))
-    for (const s of [-1, 1]) {
+    const head = v - 1.393 * side
+    block(-7.154 * side, 6.282, v, 0.654, 0.123, 3.868, ice)
+    for (const dir of [-1, 1]) {
+      block(-6.764 * side, 6.102, v + dir * 1.527, 1.04, 0.132, 0.124, grey)
       b.beam(
-        at(-6.77 * side, y - 0.21, v),
-        at(-6.77 * side, y + 0.13, v + s * 0.37),
-        0.107,
-        0x56ee84,
-        0.15,
+        at(-7.4 * side, 5.599, head),
+        at(-7.4 * side, 5.877, head + 0.269 * dir),
+        0.113,
+        0x68ef89,
+        0.095,
         true,
       )
       lights.beam(
-        at(-6.82 * side, y - 0.21, v),
-        at(-6.82 * side, y + 0.13, v + s * 0.37),
-        0.102,
-        0x36ef75,
-        0.12,
+        at(-7.407 * side, 5.599, head),
+        at(-7.407 * side, 5.877, head + 0.269 * dir),
+        0.114,
+        0x65ff86,
+        0.104,
         true,
       )
+    }
+    block(-7.41 * side, 5.842, head, 0.104, 0.463, 0.108, 0x6bfd87, lights)
+    for (const s of [-1, 1]) {
       block(3.3 * s, 6.09, v, 1.71, 0.16, 0.33, 0xf5f2d4, lights)
       lamps.push({ bulb: at(3.3 * s, 5.96, v), height: 5.96 })
     }
   }
-  obs.add('toll-signals', at(-6.66, 0, -3.31), at(-6.66, 0, 22.5), 0.44, 5.38, 6.41)
-  obs.add('toll-signals', at(6.66, 0, -22.5), at(6.66, 0, -3.31), 0.44, 5.38, 6.41)
+  obs.add('toll-signals', at(-7.22, 0, -3.31), at(-7.22, 0, 22.5), 0.57, 5.38, 6.41)
+  obs.add('toll-signals', at(7.22, 0, -22.5), at(7.22, 0, -3.31), 0.57, 5.38, 6.41)
   for (let j = 0; j < 21; j++) {
     const u = -16.51 - j * 2.636
     const q = section(u)
@@ -298,12 +273,6 @@ export function tollGate(
     b.cylinder(...q.at(v), 0.094, 0.792, 0xe6613e, 7, 0.087)
     b.cylinder(...q.at(v, 0.542), 0.099, 0.147, ice, 7)
   }
-  host.add(decals)
-  deck.add(
-    host,
-    surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }),
-    'toll-paving',
-    false,
-  )
+  deck.add(host, asphalt(), 'toll-paving', false)
   b.add(host, surface(), 'namyangsan-gate')
 }

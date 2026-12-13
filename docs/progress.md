@@ -240,3 +240,9 @@
 [양주문화체육센터와 남부유수지체육공원](building-review.md#05-양주문화체육센터와-남부유수지체육공원) 3동을 대조했다. 현장 탐색의 양주문화체육센터는 지상 보행 모드에서 광장 약 34 m를 왕복하는 진입점이다. 광장의 반복 줄무늬는 XZ 평면의 삼각형을 위로 향하게 고쳤다. 좁은 세로 화면은 목록 여백을 조정했다.
 
 - `npm run scene` 후 `node tests/resident.mjs`에서 1440·390·320·736 px 메뉴와 실제 왕복, `node tests/footpaths.mjs`에서 28,254개 보행 위치를 확인했다. `node tests/facility.mjs yangju-air yangju-yard yangju-deck yangju-pump yangju-rink`로 건물과 광장을 촬영한다. 공원 식재 검사와 펌프장 분류는 `tests/test_scene.py`에 있다. 다음은 06 남양산IC와 요금소다.
+
+### M4 · 건물 검수 06
+
+[남양산IC](building-review.md#06-남양산ic와-요금소)의 서로 다른 입면, 요금소 차로와 표지, 북동쪽 부속동, 방음벽을 대조했다. 650동 중 18동을 검수했다. 요금소 본체는 별도 모델이다.
+
+- `npm run scene`, `npm run test:geo` 24건, `npm run test:sim` 12건 통과. `node tests/facility.mjs toll-deck toll-near toll-city toll-air`, `node tests/road.mjs tollOut tollIn tollTruck below`로 재촬영한다. `tests/toll.mjs`의 8차로 15,728개 위치와 `tests/chase.mjs`의 38개 경로 406,244개 시점에서 충돌과 추적 실패는 없었다. 다음은 07 동쪽 물류·자동차 시설이다.

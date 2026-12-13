@@ -450,7 +450,7 @@ export function lots(parent: T.Object3D, city: City, height: Height) {
   b.add(parent, surface(), 'courts', false)
 }
 
-function asphalt() {
+export function asphalt() {
   const mat = surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
   mat.onBeforeCompile = (s) => {
     s.vertexShader =

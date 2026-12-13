@@ -297,4 +297,26 @@ def building_data(d, t, roads):
             }
         )
         existing.append(sh.Polygon(ring))
+    # The narrow pad across the planting strip contains a pale, level roof
+    # next to an open, two-bank canopy. Only the enclosed volume is a building.
+    a = 0.688924
+    s, c = np.sin(a), np.cos(a)
+    office = np.array(
+        [[-17.45, -56.45], [0.2, -56.45], [0.2, -42.05], [-17.45, -42.05]]
+    )
+    ring = np.round(office @ [[c, s], [-s, c]] + [346.92, 333.19], 2)
+    buildings.append(
+        {
+            "id": "toll-office",
+            "name": "남양산 요금소 북동쪽 부속동",
+            "use": "public",
+            "levels": 2,
+            "h": 7.53,
+            "base": -1.95,
+            "source": "photo",
+            "method": "photo",
+            "rings": [ring.tolist()],
+        }
+    )
+    existing.append(sh.Polygon(ring))
     return buildings, existing

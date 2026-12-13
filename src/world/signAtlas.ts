@@ -1,0 +1,66 @@
+import type * as T from 'three'
+import type { Point } from '../model'
+import { canvasMap } from './architecture'
+import { Batch, surface } from './batch'
+
+/** Bake small lettering into one sheet per district. Batches share the same
+ * texture even when the panels have different dimensions and orientations. */
+export function signAtlas(size = 1024) {
+  const b = new Batch()
+  const sheet = document.createElement('canvas')
+  sheet.width = sheet.height = size
+  const ctx = sheet.getContext('2d')!
+  let left = 0,
+    top = 0,
+    bottom = 0
+  function panel(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+    if (left + width + 8 > size) {
+      top = bottom
+      left = 0
+    }
+    if (top + height + 8 > size || width + 8 > size) throw new Error('안내판 크기 초과')
+    const x = left + 4,
+      y = top + 4
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.beginPath()
+    ctx.rect(0, 0, width, height)
+    ctx.clip()
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    paint(ctx)
+    ctx.restore()
+    left += width + 8
+    bottom = Math.max(bottom, top + height + 8)
+    return (a: Point, q: Point, r: Point, s: Point) =>
+      b.quad(
+        a,
+        q,
+        r,
+        s,
+        0xffffff,
+        1,
+        1,
+        (width - 1) / size,
+        (height - 1) / size,
+        (x + 0.5) / size,
+        1 - (y + height - 0.5) / size,
+      )
+  }
+  function finish(host: T.Object3D, name: string, brightness = 0.19) {
+    if (!b.idx.length) return
+    const map = canvasMap(sheet, false)
+    const material = surface({
+      map,
+      emissiveMap: map,
+      emissive: 0xffffff,
+      emissiveIntensity: brightness,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+      alphaTest: 0.26,
+    })
+    return b.add(host, material, name, false)
+  }
+  return { panel, finish }
+}

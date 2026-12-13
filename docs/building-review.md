@@ -9,7 +9,7 @@
 - [x] **03 양산 열병합발전소** · 서면 사진과 사각 굴뚝, 원통형 굴뚝과 탱크, 증설동
 - [x] **04 남양산역과 역 뒤 주상복합** · 승강장 하부, 강변 출입구, 저층부 높이
 - [x] **05 양주문화체육센터와 남부유수지체육공원** · 실내체육관, 소공연장, 태양광, 인라인장
-- [ ] **06 남양산IC와 요금소** · 지붕, 차로, 방음벽과 관리동
+- [x] **06 남양산IC와 요금소** · 지붕, 차로, 방음벽과 관리동
 - [ ] **07 동쪽 물류·자동차 시설** · 부산국제우체국, 벽산물류센터, 스카니아 양산센터, 푸른 공장 지붕
 - [ ] **08 장례식장과 관공서** · 양산장례식장, 근로복지공단, 고용노동부, 통합관제센터, 도로공사
 - [ ] **09 역세권 공공·상업 시설** · 한국전력, 건강보험공단, 나래타워, 푸드빌딩 등
@@ -71,3 +71,11 @@
 - [사선 전경](verification/m4-yangju-air.webp)에서 두 동 사이 광장, 체육관의 모서리 유리, 공연장 쪽 외부 계단과 옥상, 유리 연결부와 흰 차양을 확인했다. [모바일 광장](verification/m4-yangju-walk-390.webp) · [데스크톱 광장](verification/m4-yangju-walk-1440.webp) · [야간](verification/m4-night-yangju-air.webp). 파란 칸 2면과 일반 3면은 준공 사진, 도로 쪽 나머지 배치는 항공영상 추정이다. 외벽 높이와 광장 단차, 야간 광원과 방문객은 모형 설정이다.
 - [전망대](verification/m4-yangju-deck.webp)에서 짧은 인라인 트랙, 안쪽 배드민턴장 두 면, 옥상과 북쪽 태양광 줄을 대조했다. [지면](verification/m4-yangju-rink.webp)에서 나무가 트랙을 가리지 않도록 다방천 제방 쪽 식재를 물렸다.
 - [남부빗물펌프장](https://www.yangsan.go.kr/water/contents.do?mid=0106030000)은 강변로 320이다. 긴 [지도 평면](https://www.openstreetmap.org/way/659651672)의 위치와 지붕에서 [두 구역의 폭과 패널 방향](verification/m4-yangju-pump.webp)을 반영했다. 해당 동의 정확한 용도와 창 배치가 적힌 도면은 없어서 추정으로 표시했다.
+
+### 06 남양산IC와 요금소
+
+[지도상 지붕](https://www.openstreetmap.org/way/305952938), 사용자 제공 14시 29분 남동쪽 전경·확대 사진, [경남도민일보 진입 방향 사진](https://www.idomin.com/news/articleView.html?idxno=586130)과 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)을 대조했다.
+
+- [전망대 수정 전](verification/m4-before-toll-deck.webp) · [수정 후](verification/m4-toll-deck.webp) · [지상](verification/m4-toll-near.webp) · [시내에서 접근](verification/m4-toll-city.webp). 북서쪽은 가로로 긴 유리 통로와 지붕 줄눈, 남동쪽은 하늘색 곡선 처마를 모델링했다. 양쪽 지붕 간판에 남양산과 South Yangsan을 넣었다. 촬영 연도가 다른 사진을 함께 사용해 두 면이 같은 날의 모습인지는 확인되지 않았다.
+- [상공](verification/m4-toll-air.webp)에서 요금소 북동쪽 건물과 옆의 두 줄 차양, 가로수, 접근로를 확인했다. 사무실 용도, 2층 높이, 태양광 패널과 연결 경사로의 형태는 추정이다. [전망대 전경](verification/m4-final-window-southeast.webp)에서 고속도로 외곽과 중앙의 방음벽이 [램프 위](verification/m4-below.webp)에서 끊기지 않도록 연결했다.
+- [화물차 시점](verification/m4-tollTruck.webp) · [야간](verification/m4-night-toll-near.webp). 전광판, 노면 표시와 하이패스 차로의 색을 같은 차로 정보에서 생성한다. 방향별 3·5개 통로와 차로 용도는 사진을 토대로 추정했다. [차종별 통과 결과](verification/m4-toll.json)와 [추적 검사](verification/m4-chase.json)를 남겼다.

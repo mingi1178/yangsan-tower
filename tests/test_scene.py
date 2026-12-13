@@ -336,3 +336,28 @@ def test_yangju_halls_and_inline_track():
     x, z = trees[:, 0] * 0.1, trees[:, 2] * 0.1
     assert not sh.contains_xy(INLINE_CORE.buffer(20.5), x, z).any()
     assert not sh.contains_xy(centre.buffer(3.72), x, z).any()
+
+
+def test_toll_forecourt():
+    roof = city["toll"]
+    a = roof["angle"] - np.pi * 0.5
+    x, z = roof["xz"]
+    c, s = np.cos(a), np.sin(a)
+
+    def local(q):
+        dx, dz = q[:, 0] - x, q[:, 1] - z
+        return c * dx + s * dz, c * dz - s * dx
+
+    office = next(b for b in city["buildings"] if b["id"] == "toll-office")
+    u, v = local(np.array(office["rings"][0]))
+    assert np.allclose(
+        [min(u), max(u), min(v), max(v)], [-17.45, 0.2, -56.45, -42.05], atol=0.025
+    )
+    assert max(v) < -roof["w"] / 2 - 15
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    u, v = local(trees[:, [0, 2]] * 0.1)
+    assert not ((u > -38) & (u < 4) & (v > -58) & (v < -34)).any()
+    assert not ((abs(u) < 49) & (abs(v) < 25)).any()
+    assert ((abs(u) < 66) & (v < -27) & (v > -34)).sum() >= 10

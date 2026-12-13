@@ -44,18 +44,32 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
     if (tinted) for (let i = 1; i < 4; i++) edge(low + ((h - low) * i) / 4, 0.075, 0.21, steel)
     edge(low, 0.095, 0.29, steel)
     edge(h, 0.132, 0.24, 0xa2aeab)
+    if (h > 6) {
+      const foot = (q: Point) => move(q, angle, 0, h, 0)
+      const top = (q: Point) => move(q, angle, 0, h + 0.94, -1.018)
+      poles.quad(foot(a), top(a), top(b), foot(b), tinted ? 0x627876 : 0xd4d5c9, 0.59, 1)
+      poles.beam(top(a), top(b), 0.114, 0xc1c6c2, 0.144)
+      for (let i = 0; i < n; i++) {
+        const q = mix3(a, b, i / n)
+        poles.beam(foot(q), top(q), 0.097, steel, 0.18)
+      }
+    }
   }
 
+  // The aerial shows both rows continuing across the portal. It is an
+  // underpass, so a break in the projected road edges is not an opening here.
+  const outer = [305952988, 305952974, 305952991, 305952980]
   for (const r of city.roads) {
-    const express = r.id === 305952974 || r.id === 305952988,
+    const express = outer.includes(r.id),
       ramp = r.id === 37377948,
       avenue = r.id === 659444609
     if (!express && !ramp && !avenue) continue
     for (let j = 0; j < r.points.length - 1; j++) {
       const p = r.points[j],
         q = r.points[j + 1]
-      if ((express && p[0] < -253) || (avenue && p[0] < -112) || (ramp && p[0] > 71)) continue
-      if (!((r.edge?.[j] ?? 15) & 2)) continue
+      if ((express && (p[0] < -253 || p[0] >= 175)) || (avenue && p[0] < -112) || (ramp && p[0] > 71))
+        continue
+      if (!((r.edge?.[j] ?? 15) & 2) && !(express && p[0] > 88 && p[0] < 132)) continue
       const theta = signedYaw(p, q)
       const offset = (v: Point) => move(v, theta, 0, 0, r.width * 0.5 - 0.124)
       wall(offset(p), offset(q), avenue ? 4.49 : ramp ? 5.84 : 7.93, j, avenue, avenue)
@@ -97,7 +111,12 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
       prior = [l, r, c]
     }
   }
-  divide(byId(305952970), byId(305952974), true)
-  divide(byId(305952977), byId(305952988), true)
+  function joined(ids: number[]) {
+    const parts = ids.map(byId)
+    return { ...parts[0], points: parts.flatMap((q, i) => (i ? q.points.slice(1) : q.points)) }
+  }
+  const west = joined([275739729, 305952973, 305952970, 305952977])
+  west.points = west.points.filter(([x]) => x <= 173)
+  divide(west, joined(outer), true)
   divide(byId(659444609), byId(659444610), false)
 }
