@@ -17,12 +17,16 @@ export function inputs(
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }
   }
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0 && e.button !== 2) return
+    if (e.button < 0 || e.button > 2) return
+    const secondary = e.button === 1 || e.button === 2 || (e.pointerType === 'mouse' && e.ctrlKey)
+    // Prevent middle-button autoscroll before it can steal pointer capture.
+    if (secondary) e.preventDefault()
     canvas.focus({ preventScroll: true })
     canvas.setPointerCapture(e.pointerId)
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
     dist = touches.size === 1 ? 0 : 20
-    panning = e.button === 2 || e.shiftKey
+    panning = secondary || e.shiftKey
+    if (panning) prevTap = -1e6
   }
   canvas.onpointermove = (e) => {
     const t = touches.get(e.pointerId)
@@ -40,7 +44,7 @@ export function inputs(
       const after = pair()
       if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, after.x, after.y)
       if (touches.size === 2) c.pan(after.x - before.x, after.y - before.y)
-    } else if (panning) c.pan(dx, dy)
+    } else if (panning) c.dragMove(dx, dy)
     else c.orbit(dx, dy)
   }
   canvas.onpointerup = (e) => {
@@ -60,6 +64,9 @@ export function inputs(
     if (!touches.size) c.drag = false
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
+  canvas.addEventListener('auxclick', (e) => {
+    if (e.button === 1 || e.button === 2) e.preventDefault()
+  })
   canvas.addEventListener(
     'wheel',
     (e) => {

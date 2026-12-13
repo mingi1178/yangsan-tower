@@ -80,7 +80,7 @@ async function fly(touch) {
           if (
             Math.max(Math.abs(p.x), Math.abs(p.z)) > 980 ||
             drone.altitude < 9.9999 ||
-            drone.altitude > 500.0001 ||
+            drone.altitude > 5000.0001 ||
             ys.world.obstacles.sweep(v, p, 0.72) < 1
           )
             return [false, p.toArray()]
@@ -96,7 +96,7 @@ async function fly(touch) {
         if (drone.blocked) hit++
         if (ys.world.obstacles.sweep(v, p, 0.72) < 1) return [false, [...p.toArray(), i]]
       }
-      return [hit > 0 && min < 10.01 && max >= 499.99, { samples, min, max, hit }]
+      return [hit > 0 && min < 10.01 && max >= 4999.99, { samples, min, max, hit }]
     })
     assert.ok(passed, JSON.stringify(details))
     await enter('lobby')

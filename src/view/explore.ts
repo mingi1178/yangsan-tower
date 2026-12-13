@@ -36,6 +36,7 @@ export class Explorer {
   private idle = 0
   private rotation = 0
   private tilt = 0
+  private autoTilt = false
   distance = 1
   private chaseEye = new T.Vector3()
   private poseFrom?: { eye: T.Vector3; rotation: T.Quaternion; reference: T.Vector3 }
@@ -224,12 +225,22 @@ export class Explorer {
     }
   }
   recenter() {
-    if (this.mode === 'drone') this.heading = this.drone.heading
     this.rotation = 0
     this.tilt = 0
+    this.autoTilt = this.mode === 'drone'
+    if (this.autoTilt) {
+      this.heading = this.drone.heading
+      this.lookDown()
+    }
     this.distance = 1
     this.idle = 0
     this.snap = true
+  }
+  private lookDown() {
+    const { x, y, z } = this.drone.position
+    // While climbing from the initial position, keep the shaft and crown in frame.
+    // A manual pitch takes over until the viewer presses the align button again.
+    this.tilt = Math.atan2(67.4 - y, Math.max(1, Math.hypot(x, z)))
   }
   zoom(k: number, x?: number, y?: number) {
     if (this.mode === 'tour') return this.exit()
@@ -245,21 +256,35 @@ export class Explorer {
     this.interrupt()
     this.c.pan(dx, dy)
   }
+  /** Drag the scene under the cursor. Leave two-finger pinch behaviour unchanged. */
+  dragMove(dx: number, dy: number) {
+    if (!this.inside) return this.pan(dx, dy)
+    if (this.mode !== 'walk' && this.mode !== 'drone') return this.orbit(dx, dy)
+    this.interrupt()
+    // Subdivide long pointer jumps so the same obstacle and path checks as WASD
+    // apply at both high and low mouse polling rates.
+    const dt = (Math.hypot(dx, dy) / this.c.h) * (this.mode === 'walk' ? 2.4 : 3.2)
+    const n = Math.ceil(dt / 0.1)
+    for (let i = 0; i < n; i++) this.move(dy, -dx, 0, dt / n)
+  }
   orbit(dx: number, dy: number) {
     if (this.mode === 'tour') return this.exit()
     this.interrupt()
     if (!this.inside) return this.c.orbit(dx, dy)
     this.idle = 0
     this.rotation -= dx * 0.0049
+    if (dy !== 0) this.autoTilt = false
     this.tilt = clamp(
       this.tilt + dy * 0.0045,
-      this.mode === 'drone' ? -1.48 : -1.05,
-      this.mode === 'drone' ? 1.42 : 1.08,
+      this.mode === 'drone' ? -Math.PI / 2 : -1.05,
+      this.mode === 'drone' ? Math.PI / 2 : 1.08,
     )
   }
   move(forward: number, right: number, up: number, dt: number, fast = false) {
-    if (this.mode === 'drone')
+    if (this.mode === 'drone') {
       this.drone.step(forward, right, up, this.heading + this.rotation, dt, fast)
+      if (this.autoTilt && up) this.lookDown()
+    }
     if (this.mode === 'walk') this.walker.move(forward, right, dt, this.walker.heading + this.rotation)
   }
   private walk() {
@@ -423,12 +448,18 @@ export class Explorer {
     else if (this.mode === 'walk') this.walk()
     else if (this.mode === 'drone') {
       const fov = 55 + 10 * clamp((0.8 - c.perspective.aspect) * 3, 0, 1)
-      if (c.perspective.fov !== fov) {
+      const altitude = this.drone.altitude
+      // Bring the near plane out as the city recedes to preserve depth-buffer
+      // precision between road decks, markings and the ground at kilometre scale.
+      const near = clamp((altitude - 215) * 0.19, 0.33, 180)
+      this.world.beyond.fog.density = 0.000212 / Math.hypot(1, Math.max(0, altitude - 250) / 1960)
+      if (c.perspective.fov !== fov || c.perspective.near !== near) {
+        c.perspective.near = near
         c.perspective.fov = fov
         c.perspective.updateProjectionMatrix()
       }
       c.perspective.position.copy(this.drone.position)
-      c.perspective.rotation.set(this.tilt - 0.054, -this.heading - this.rotation, 0, 'YXZ')
+      c.perspective.rotation.set(this.tilt, -this.heading - this.rotation, 0, 'YXZ')
     } else if (this.mode === 'tour') {
       if (reduced() && !this.tour.manual) {
         this.tour.manual = true

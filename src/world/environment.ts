@@ -114,7 +114,7 @@ export class Environment extends Day {
         : e.mode === 'drive' || e.mode === 'rail'
           ? 285
           : e.mode === 'drone'
-            ? clamp(195 + Math.floor(e.drone.altitude / 70) * 135, 195, 1100)
+            ? clamp(195 + Math.floor(e.drone.altitude / 70) * 135, 195, 1490)
             : e.mode === 'tour'
               ? 545
               : 1050

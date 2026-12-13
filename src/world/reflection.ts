@@ -53,7 +53,7 @@ export function riverReflection(
       !lite &&
       e.c.active === c &&
       (e.mode === 'deck' ||
-        e.mode === 'drone' ||
+        (e.mode === 'drone' && e.drone.altitude < 550) ||
         e.mode === 'tour' ||
         (e.mode === 'walk' && !e.walker.lobby) ||
         e.mode === 'rail')

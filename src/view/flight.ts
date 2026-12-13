@@ -4,6 +4,8 @@ import type { Obstacles } from '../world/collision'
 import type { Height, Point } from '../model'
 
 export class Drone {
+  readonly ceiling = 5000
+  readonly floor = 10
   position = new T.Vector3()
   private next = new T.Vector3()
   private delta = new T.Vector3()
@@ -27,7 +29,7 @@ export class Drone {
     const last = this.position,
       next = this.next.set(clamp(last.x + x, -980, 980), last.y + y, clamp(last.z + z, -980, 980))
     const height = this.height(next.x, next.z)
-    next.y = clamp(next.y, height + 10, height + 500)
+    next.y = clamp(next.y, height + this.floor, height + this.ceiling)
     if (this.obstacles.sweep(last, next, 0.72) < 1) return false
     last.copy(next)
     return true
@@ -54,7 +56,7 @@ export class Drone {
     }
   }
   step(forward: number, right: number, up: number, yaw: number, dt: number, fast = false) {
-    const speed = clamp(9 + 0.225 * this.altitude, 10, 52) * (fast ? 1.9 : 1) * Math.min(0.1, dt)
+    const speed = clamp(9 + 0.225 * this.altitude, 10, 460) * (fast ? 1.9 : 1) * Math.min(0.1, dt)
     const sin = Math.sin(yaw),
       cos = Math.cos(yaw),
       f = speed / Math.max(1, Math.hypot(forward, right))
@@ -65,7 +67,8 @@ export class Drone {
     )
   }
   dolly(k: number, camera: T.PerspectiveCamera) {
-    const m = clamp(-Math.log(k) * Math.max(12, this.altitude * 0.38), -24, 24)
+    const limit = Math.max(24, this.altitude * 0.17)
+    const m = clamp(-Math.log(k) * Math.max(12, this.altitude * 0.38), -limit, limit)
     const v = camera.getWorldDirection(this.delta).multiplyScalar(m)
     this.travel(v.x, v.y, v.z)
   }
