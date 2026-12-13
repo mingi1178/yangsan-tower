@@ -33,4 +33,4 @@ export const coolers = '1448089985'
 export const campusBlock = (b: Building) =>
   b.method === 'photo' && b.use === 'industrial' && b.id !== '659270482'
 export const hasCustomShell = (b: Building) =>
-  b.use === 'plant' || b.use === 'sports_centre' || campusBlock(b)
+  b.id === '471840293' || b.use === 'plant' || b.use === 'sports_centre' || campusBlock(b)

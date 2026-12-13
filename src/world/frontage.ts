@@ -9,6 +9,15 @@ export function podium(b: Building): Building {
 /** The registered outline is the dark podium, not the pale upper tower.
  * Both share one map ID. Count the footprint once in the source inventory. */
 export function volumes(b: Building): Building[] {
+  if (b.id === '471840293') {
+    // The low pool hall shares the east wall of the three-storey block.
+    const [a, b0, c, d, e, f] = b.rings[0]
+    const joint: XZ = [b0[0] + f[0] - a[0], b0[1] + f[1] - a[1]]
+    return [
+      { ...b, rings: [[a, b0, joint, f]] },
+      { ...b, rings: [[joint, c, d, e]], h: 11.27, levels: 1 },
+    ]
+  }
   if (b.id !== stationLot) return [b]
   const lower = podium(b)
   const ring: XZ[] = [

@@ -4,6 +4,14 @@ import assert from 'node:assert/strict'
 // Reference cameras use the tower axis, gallery rim, roof corners and tank
 // centres. The poses are estimates. Focal lengths are in image pixels.
 const sites = {
+  'resident-aerial': [1404, 790, 221.218, 98.382, 2.618, 0.524441, -0.577853, 1123.65],
+  'resident-gate': [1560, 620, 299.694, 2.94, -110.891, -0.089, 0.128, 501],
+  'resident-side': [1490, 828, 252.959, 11, -98.48, 0.798, -0.063, 1040],
+  'resident-steps': [1320, 840, 282.279, 8, -112.71, -0.034, -0.39, 675],
+  'resident-close': [1200, 900, 296.62, 2.84, -120.58, 0.30284, 0.285, 815],
+  'resident-pylon': [1350, 897, 242.88, 2.49, -108.6, 0.945, 0.126, 1162],
+  'resident-rear': [1440, 900, 324.56, 26.3, -201.66, -2.631, -0.364, 763],
+  'resident-plan': [1440, 850, 309.55, 126.61, -126.61, -0.30716, -1.43, 761],
   'creek-crossing': [1344, 830, -142.71, 0.141, 38.69, -0.492, -0.123, 784],
   'creek-bank': [1280, 820, -104.11, 27.94, 3.77, -1.844, -0.457, 898],
   'cycle-east': [1350, 840, -265.88, -2.34, 227.41, 0.095, -0.172, 760],

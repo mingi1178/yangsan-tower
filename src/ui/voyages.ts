@@ -1,4 +1,6 @@
 import {
+  Bike,
+  Building2,
   Binoculars,
   Car,
   Camera,
@@ -28,11 +30,18 @@ const choices: Choice[] = [
   ['walk', Camera, '입구 광장', '하트 조형물', 'lobby'],
   ['walk', Footprints, '강변 산책', '둑길'],
   ['walk', Waves, '보행교', '양산천', 'footbridge'],
+  ['walk', Building2, '주민편익시설', '입구 광장', 'resident'],
+  ['walk', Bike, '자전거 추적', '양산천', 'bicycle'],
   ['rail', TrainFront, '열차 추적', '2호선'],
   ['drive', Car, '차량 추적', '차량 선택'],
 ]
 
-export function voyages(e: Explorer, onSelect: (trigger: HTMLElement) => void, showRides: () => void) {
+export function voyages(
+  e: Explorer,
+  onSelect: (trigger: HTMLElement) => void,
+  showRides: () => void,
+  followRider: () => void,
+) {
   const trigger = el('#modes'),
     panel = el<HTMLDialogElement>('#voyages'),
     list = el('#voyage-list')
@@ -56,13 +65,15 @@ export function voyages(e: Explorer, onSelect: (trigger: HTMLElement) => void, s
     b.onclick = () => {
       panel.close()
       onSelect(trigger)
-      if (mode === 'drive') showRides()
+      if (choice === 'bicycle') followRider()
+      else if (mode === 'drive') showRides()
       else void e.enter(mode, choice)
     }
     list.append(b)
     return () => {
       const missing =
-        (mode === 'walk' && !e.walker.start(choice ?? '')) ||
+        (mode === 'walk' &&
+          (choice === 'bicycle' ? !world.crowd.riders.length : !e.walker.start(choice ?? ''))) ||
         (mode === 'drive' && !world.traffic.lanes.size) ||
         (mode === 'rail' && !world.train)
       const wait = mode === 'rail' && !world.train?.run.canFollow(world.sim.alpha)

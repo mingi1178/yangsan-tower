@@ -8,7 +8,7 @@ const metal = 0xc6cbc9,
   white = 0xe7e5dd,
   glass = 0x285665,
   edge = 0x647278
-function solar(
+export function solar(
   b: Batch,
   at: (s: number, t: number, d: number) => Point,
   angle: number,

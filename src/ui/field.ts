@@ -95,7 +95,7 @@ export function fieldUI(e: Explorer) {
     zoom = el('#zooms')
   icon(bike, Bike)
   bike.append('자전거')
-  bike.onclick = () => {
+  const followRider = () => {
     // Start with a real northbound rider approaching the pedestrian bridge.
     let nearest = Infinity,
       id = ''
@@ -108,13 +108,15 @@ export function fieldUI(e: Explorer) {
         id = rider.id
       }
     }
-    if (id) {
-      returnTo = bike
-      void e.enter('walk', id)
-    }
+    if (id) void e.enter('walk', id)
+  }
+  bike.onclick = () => {
+    returnTo = bike
+    followRider()
   }
   icon(back, ArrowLeft)
   back.append('돌아가기')
+  back.setAttribute('aria-label', '돌아가기')
   icon(home, Layers)
   const optics = el('#optics')
   icon(optics, Binoculars)
@@ -127,7 +129,7 @@ export function fieldUI(e: Explorer) {
     key = '-',
     previous = 'diorama'
   let returnTo: HTMLElement | null = null
-  const flightUI = voyages(e, (trigger) => (returnTo = trigger), showRides)
+  const flightUI = voyages(e, (trigger) => (returnTo = trigger), showRides, followRider)
   e.notice = (msg) => {
     notice.hidden = false
     notice.textContent = msg
@@ -220,7 +222,7 @@ export function fieldUI(e: Explorer) {
     }
     const active =
       e.mode === 'walk'
-        ? e.mode + (e.tracking || e.walker.lobby)
+        ? e.mode + (e.tracking || e.walker.on.id)
         : e.mode === 'drive'
           ? e.mode + e.tracking
           : e.mode
@@ -250,6 +252,9 @@ export function fieldUI(e: Explorer) {
           '  ·  ' +
           (e.pedestrian.way.speed * 3.6).toFixed(1) +
           ' km/h'
+      } else if (e.mode === 'walk' && e.walker.resident) {
+        fieldName.textContent = '양산주민편익시설'
+        sub.textContent = '동면 강변로 264-1'
       } else if (e.mode === 'walk') {
         fieldName.textContent = e.walker.lobby ? '입구 광장' : '양산천 산책'
         sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
@@ -287,7 +292,7 @@ export function fieldUI(e: Explorer) {
       const str = way.name + '  ·  ' + (speed * 3.6).toFixed(1) + ' km/h'
       if (sub.textContent !== str) sub.textContent = str
     }
-    if (e.mode === 'walk' && !e.pedestrian && !e.walker.lobby) {
+    if (e.mode === 'walk' && !e.pedestrian && !e.walker.lobby && !e.walker.resident) {
       const place = e.walker.footbridge ? '양산천 보행교' : '강변 둑길'
       if (sub.textContent !== place) sub.textContent = place
     }

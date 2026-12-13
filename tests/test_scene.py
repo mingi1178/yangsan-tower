@@ -108,3 +108,34 @@ def test_track_clearance():
             return p[np.argmin(np.linalg.norm(p[:, [0, 2]] - [x, z], axis=1)), 1]
 
         assert y(a) - y(b) > 9.1
+
+
+def test_resident_forecourt():
+    from pipeline.resident import FACILITY, FLOOR, ROTATION, frame
+
+    center = next(b for b in city["buildings"] if b["id"] == str(FACILITY))
+    assert (center["levels"], center["h"]) == (3, 16.02)
+    local = np.array(frame(*np.asarray(center["rings"][0]).T)).T
+    expected = np.array(
+        [[0, 25.17], [0, 0], [82.85, 0], [82.97, 47.01], [58.21, 47.02], [58.15, 25.17]]
+    )
+    assert np.max(abs(local - expected)) < 0.1
+    routes = json.loads((root / "mobility.json").read_text())["paths"]
+    approach = next(r for r in routes if r["id"] == "walk-resident")
+    points = np.array(approach["points"])
+    assert np.allclose(points[:, 1], FLOOR)
+    assert np.allclose(
+        frame(points[:, 0], points[:, 2]), [[30.2, 30.2], [26.25, 47.1]], atol=0.002
+    )
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    positions = sh.points(*frame(trees[:, 0] * 0.1, trees[:, 2] * 0.1))
+    stairs = sh.Polygon([(3.25, 37.48), (10.19, 43.06), (21.26, 33.78), (14.32, 28.2)])
+    assert sh.distance(stairs, positions).min() > 2.5
+    assert not sh.contains(sh.box(23.5, 25.2, 37, 47.2), positions).any()
+    x, z, angles = np.array(city["bays"]).T
+    u, v = frame(x, z)
+    right = (u > 92) & (u < 183) & (v > -8) & (v < 41)
+    assert right.sum() >= 80 and abs(np.sin(angles[right] - ROTATION)).max() < 0.03
+    assert ((u > -33) & (u < 0) & (v > -5) & (v < 28)).sum() >= 20

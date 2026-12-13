@@ -4,7 +4,7 @@
 
 주민편익시설에서 출발해 양산타워 전망에서 크게 보이는 건물, 현장에서 구분하기 쉬운 공공시설, 주거 단지, 상가와 외곽 순으로 확인한다. 지도 이름은 촬영 당시 입주자나 지금의 영업 상태를 보증하지 않는다. 타워와 역, 요금소처럼 별도 형상으로 그리는 시설도 포함한다.
 
-- [ ] **01 양산주민편익시설** · 강변로 264-1, 광장과 주차장, 옥상 태양광
+- [x] **01 양산주민편익시설** · 강변로 264-1, 광장과 주차장, 옥상 태양광
 - [ ] **02 양산타워와 자원회수시설** · 정문, 소각동 곡면, 남쪽 저층 부속동과 연결통로
 - [ ] **03 양산 열병합발전소** · 서면 사진과 사각 굴뚝, 원통형 굴뚝과 탱크, 증설동
 - [ ] **04 남양산역과 역 뒤 주상복합** · 승강장 하부, 강변 출입구, 저층부 높이
@@ -33,3 +33,8 @@
 ### 01 양산주민편익시설
 
 사용자 제공 4장 중 지상 정면과 사선에서 창틀, 2층 테라스와 안내 기둥이 보인다. 겨울 항공사진과 [위성·항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)에서 지붕과 주차장을 확인했다. [양산시시설관리공단 시설 안내](https://www.yssisul.or.kr/stms/jm/info)는 지하 1층과 지상 3층, 주소를 확인하는 데 사용했다. [OSM 471840293](https://www.openstreetmap.org/way/471840293)의 평면에 맞춘 높이와 유리 분할, 동쪽 낮은 동의 구체적인 용도는 추정이다.
+
+- [기존 항공 화면](verification/m4-original-resident-aerial.webp)과 [수정 후 화면](verification/m4-resident-aerial.webp)에서 3층 본관과 낮은 동, 계단과 테라스, 태양광 어레이, 두 주차열의 차이를 볼 수 있다. 연녹색 옥상의 서쪽 패널도 보이는 항공영상 시점을 택했다. 동쪽 패널의 경사는 겨울 사진에 맞췄다.
+- [기존 정면](verification/m4-original-resident-gate.webp) · [수정 후 정면](verification/m4-resident-gate.webp) · [안내 기둥](verification/m4-resident-pylon.webp) · [계단](verification/m4-resident-steps.webp) · [입구 근경](verification/m4-resident-close.webp) · [야간](verification/m4-night-resident-close.webp). 전면 유리의 하늘과 수목 반사는 시선 방향에 맞춘 근사다. 태극기는 [행정안전부 설명](https://www.mois.go.kr/chd/sub/a07/qna/screen.do)의 가로세로 비율과 구성을 참고했다.
+- [평면](verification/m4-resident-plan.webp)에서 서쪽 28면, 동쪽 97면을 그렸다. 주차면 수, 실내 불빛과 후면 개구부, 안내판 도안은 추정이다. 실내를 개방하지 않는다.
+- ‘탐색 → 주민편익시설’에서 방문한다. [가로 화면](verification/m4-resident-walk-1440.webp) · [320px 화면](verification/m4-resident-walk-320.webp). 눈높이 1.7 m, 접근로 20.85 m다. 지면과 동선, 계단 식재 이격은 [공간 검사](../tests/test_scene.py), 접근과 이탈은 [브라우저 검사](../tests/resident.mjs)에서 재검증한다.

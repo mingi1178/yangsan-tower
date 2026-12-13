@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Data } from '../model'
 import { reservePlaza } from './toll'
+import { residentFacility } from './resident'
 import { parks } from './parks'
 import { overhead } from './overhead'
 import { illumination } from './illumination'
@@ -75,6 +76,7 @@ export function buildWorld(data: Data, low: boolean) {
   const trees = forest(scene, data.trees, low)
   const beyond = horizon(scene, data.height, low, trees.extend)
   return {
+    resident: residentFacility(buildings, obstacles),
     meadow: meadow(scene, data, terrain.seasonMix, low),
     obstacles,
     traffic,

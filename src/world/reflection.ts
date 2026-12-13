@@ -57,7 +57,8 @@ export function riverReflection(
       (e.mode === 'deck' ||
         (e.mode === 'drone' && e.drone.altitude < 550) ||
         e.mode === 'tour' ||
-        (e.mode === 'walk' && (e.pedestrian !== undefined || !e.walker.lobby)) ||
+        (e.mode === 'walk' &&
+          (e.pedestrian !== undefined || (!e.walker.lobby && !e.walker.resident))) ||
         e.mode === 'rail')
     mirror.reflectStrength.value = active ? 1 : 0
     metrics.calls = metrics.triangles = 0

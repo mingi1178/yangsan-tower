@@ -396,14 +396,24 @@ export class Explorer {
   }
   private walk() {
     const p = this.c.perspective
-    const fov = this.walker.lobby ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99) : 65
+    const fov = this.walker.resident
+      ? clamp((2 * Math.atan(0.828 / p.aspect)) / radians, 58, 95)
+      : this.walker.lobby
+        ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99)
+        : 65
     if (p.fov !== fov) {
       p.fov = fov
       p.updateProjectionMatrix()
     }
     p.position.copy(this.walker.feet).y += 1.7
     p.rotation.set(
-      (this.walker.lobby ? 0.126 : this.walker.footbridge ? 0.049 : -0.031) + this.tilt,
+      (this.walker.resident
+        ? 0.197
+        : this.walker.lobby
+          ? 0.126
+          : this.walker.footbridge
+            ? 0.049
+            : -0.031) + this.tilt,
       -this.walker.heading - this.rotation,
       0,
       'YXZ',

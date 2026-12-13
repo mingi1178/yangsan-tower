@@ -6,6 +6,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
+from . import resident
 from .geo import CREEK, RIVER, District, raster
 
 S = 2.5
@@ -100,6 +101,12 @@ class Terrain:
         crest *= smooth(-80, -25, z) * (1 - smooth(252, 331, z))
         levee = 0.26 - 3.95 * smooth(2.1, 17.5, offset)
         bank = mix(bank, levee, crest)
+        # Gangbyeon-ro 264-1 has a level entrance court and a short slope
+        # down to the car park. Leave the Dabangcheon embankment in place.
+        u, v = resident.frame(x, z)
+        apron = smooth(-52, -26, u) * (1 - smooth(82, 95, u))
+        apron *= smooth(-12, -4, v) * (1 - smooth(46, 60, v))
+        bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
         # A continuous shelf for the red asphalt. A longitudinal profile
         # from the centre line is blended across both shoulders. Without it
         # one edge follows the steep levee up to 1.2 m above the opposite edge.

@@ -7,6 +7,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
+from . import resident
 from .streets import WALK, road_line
 from .terrain import smooth
 
@@ -242,6 +243,20 @@ def landscape(d, t, roads, buildings, dest):
     growth[fan] = 0
     color[fan] = [119, 122, 119]
     foliage[floodplain | banks | basin | fan | (court > 0)] = False
+    # Reserve the two street frontages, west car park and the raised plaza.
+    ru, rv = resident.frame(x, z)
+    facility = (
+        (ru > -34) & (ru < 90) & (rv > -6.6) & (rv < np.minimum(50, 44 + 0.22 * ru))
+    )
+    foliage[facility] = False
+    growth[facility] = 0.0
+    car_park = facility & (ru < 0) & (rv < 26)
+    color[car_park] = [135, 146, 139]
+    color[facility & ~car_park] = [192, 167, 144]
+    verge = facility & (ru < -6) & (rv > 27.8) & (near > 1.6)
+    color[verge] = grass[verge] * [0.82, 0.91, 0.78]
+    growth[verge] = 0.98
+    del ru, rv
     # Jitter a lattice rather than clustering points around a common pivot.
     iz, ix = np.mgrid[4 : n - 4 : 5, 4 : n - 4 : 5]
     iz = (iz + rng.integers(-2, 3, iz.shape)).ravel()
@@ -370,6 +385,34 @@ def landscape(d, t, roads, buildings, dest):
     trimmed = (v > 73) & (v < 115) & (abs(u) < 5.15)
     sizes[trimmed] *= 0.48
     sizes[(v > 79) & (v < 90) & (u > 7) & (u < 15)] *= 1.38
+    # Explicit planting is inserted after the random sequence so pruning
+    # one bed does not change tree heights in unrelated neighbourhoods.
+    keep = ~facility[cz, cx]
+    cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
+    border = np.array(
+        [
+            (-30, 28, 4.7, 2),
+            (-24, 30, 4.5, 2),
+            (-14, 29, 5.3, 0),
+            (-7, 31, 4.1, 2),
+            (-5, 38, 5.6, 0),
+            (0, 34, 6.8, 1),
+            (1, 39.2, 5.4, 1),
+            (16.65, 41.88, 4.1, 2),
+            (19.74, 39.58, 6.33, 0),
+            (47.8, 41.68, 7.02, 0),
+            (53.5, 40.12, 4.65, 2),
+            (87, 39, 5.2, 2),
+            (87, 28, 4.7, 2),
+            (87, 19, 6, 0),
+            (87, 11, 4.5, 2),
+        ]
+    )
+    tx, tz = resident.site(*border[:, :2].T)
+    cx = np.r_[cx, np.floor(tx).astype(int) + 1000]
+    cz = np.r_[cz, np.floor(tz).astype(int) + 1000]
+    sizes = np.r_[sizes, border[:, 2]]
+    kind = np.r_[kind, border[:, 3]]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)

@@ -5,6 +5,7 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 import numpy as np
 import shapely as sh
 
+from . import resident
 from .profiles import (
     BIKE_ROUTES,
     EAST,
@@ -86,9 +87,11 @@ def build_network(d, rows, rail):
             "sourceWayIds": source,
             "speedMps": speed,
             "name": name,
-            "layer": max(int(d.ways[i].tags.get("layer", "0")) for i in source),
+            "layer": max(
+                (int(d.ways[i].tags.get("layer", "0")) for i in source), default=0
+            ),
             "structure": "bridge"
-            if all(elevated)
+            if elevated and all(elevated)
             else ("mixed" if any(elevated) else "ground"),
         }
         return lanes[k]
@@ -348,6 +351,18 @@ def build_network(d, rows, rail):
         "walk",
     )
     plaza["width"] = 10.52
+    approach = [resident.site(30.2, v) for v in (26.25, 47.1)]
+    court = add(
+        "walk-resident",
+        [[x, resident.FLOOR, z] for x, z in approach],
+        (),
+        1.5,
+        [],
+        "양산주민편익시설 광장",
+        "walk",
+    )
+    court["sourceBuildingId"] = str(resident.FACILITY)
+    court["width"] = 14.36
     for r in rail:
         r.update(sM=chain(np.array(r["points"])[:, [0, 2]]).round(3).tolist(), next=[])
     for k, lane in lanes.items():

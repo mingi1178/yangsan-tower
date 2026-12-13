@@ -87,6 +87,7 @@ export class Environment extends Day {
     furniture.light.emissiveIntensity = 0.04 + night * 2.28
     lamps.night.value = night
     this.w.illuminate(night)
+    this.w.resident(night)
     lamps.glow.visible = night > 0.01
     for (const f of facades) f.emissiveIntensity = night * 1.03
     const sheet = [
@@ -111,7 +112,7 @@ export class Environment extends Day {
     const span = c.state.width
     const radius = observer
       ? e.mode === 'walk'
-        ? !e.pedestrian && e.walker.lobby
+        ? !e.pedestrian && (e.walker.lobby || e.walker.resident)
           ? 95
           : 204
         : e.mode === 'drive' || e.mode === 'rail'

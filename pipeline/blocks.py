@@ -6,6 +6,7 @@ import numpy as np
 import shapely as sh
 
 from .geo import PLANT, REGION, TOWER, pieces
+from .resident import FACILITY
 from .streets import WALK, road_line
 
 # Nominal roof levels relative to the tower datum, inferred from oblique
@@ -24,6 +25,7 @@ ENERGY_BUILDINGS = {
 
 # Using area membership avoids deriving construction type from storey count.
 PHOTO_HEIGHTS = {
+    FACILITY: (3, 16.02),
     # Low western hall, the two estate service buildings and eastern warehouse.
     659651672: (2, 7.35),
     "56759a92-360f-44df-8503-9c7178532e7a": (2, 7.82),

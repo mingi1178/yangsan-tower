@@ -10,7 +10,12 @@ export class Walker {
   feet = new Vector3()
   heading = 0
   on!: Walkway
-  lobby = false
+  get lobby() {
+    return this.on?.id === 'walk-lobby'
+  }
+  get resident() {
+    return this.on?.id === 'walk-resident'
+  }
   constructor(
     public data: Data,
     private obstacles: Obstacles,
@@ -27,6 +32,7 @@ export class Walker {
     }
   }
   start(choice: string) {
+    if (choice === 'resident') return this.ways.get('walk-resident')
     return this.ways.get(
       choice === 'lobby'
         ? 'walk-lobby'
@@ -39,9 +45,14 @@ export class Walker {
     return this.on?.id === 'walk-1381404489'
   }
   place(choice: string) {
-    const lobby = (this.lobby = choice === 'lobby')
     this.on = this.start(choice)!
     const p = this.on.path
+    if (this.resident) {
+      this.feet.fromArray(p.at(p.length - 0.58))
+      this.heading = -0.199
+      return
+    }
+    const lobby = this.lobby
     const [x, , z] = this.data.views.anchors.walk
     this.feet.fromArray(p.at(lobby ? p.length - 2.75 : this.footbridge ? 51 : p.project(x, z)))
     this.heading = lobby

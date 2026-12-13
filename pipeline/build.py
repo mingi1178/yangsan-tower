@@ -16,6 +16,7 @@ from .ingest import ORIGIN, sha
 from .landscape import INLINE_CORE, landscape
 from .mobility import build_network
 from .profiles import exclusions
+from .resident import parking_areas
 from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .validate import verify
@@ -58,7 +59,7 @@ def rectangles(items):
 
 
 def parking(lots, roads, t, shapes):
-    """Fit bays only in actual mapped car parks, removing road and building conflicts."""
+    """Fit bays in mapped and photo-located car parks, removing road and building conflicts."""
     obstacles = sh.STRtree(
         shapes
         + [
@@ -69,11 +70,11 @@ def parking(lots, roads, t, shapes):
     )
     occupied = []
     cells = []
-    for lot in lots:
-        area = lot.shape.intersection(REGION)
+    for seed, polygon in parking_areas(lots):
+        area = polygon.intersection(REGION)
         if area.is_empty or area.area < 31:
             continue
-        rect = area.minimum_rotated_rectangle
+        rect = (seed if seed is not None else area).minimum_rotated_rectangle
         e = np.diff(np.array(rect.exterior.coords), axis=0)[:2]
         dim = np.linalg.norm(e, axis=1)
         width, depth = sorted(dim, reverse=True)
