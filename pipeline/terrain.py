@@ -1,0 +1,88 @@
+"""Conditioned terrain. Grid index (j, i) increases south and east respectively."""
+
+import numpy as np
+import shapely as sh
+from rasterio.features import rasterize
+from rasterio.transform import Affine
+from scipy import ndimage as nd
+
+from .geo import CREEK, RIVER, District, raster
+
+S = 2.5
+N = 801
+ORIGIN_Y = 7.0  # approximate orthometric height, m
+WATER_Y = -5.35
+
+
+def mask(g, step=S, n=N):
+    if g.is_empty:
+        return np.zeros((n, n), dtype=bool)
+    return rasterize(
+        [(g, 1)],
+        (n, n),
+        transform=Affine(step, 0, -n * step / 2, 0, step, -n * step / 2),
+    ).astype(bool)
+
+
+def smooth(a, b, val):
+    t = np.clip((val - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    return a * (1 - t) + b * t
+
+
+def water_outline(d):
+    # Slightly widen narrow necks for a continuous subpixel channel. Keep the island dry.
+    river = d.ways[RIVER].shape
+    bar = sh.LineString(
+        [(-296, -130), (-287, -90), (-290, -46), (-292, 20), (-301, 45)]
+    ).buffer(9)
+    creek = d.ways[CREEK].shape.union(d.ways[473814348].shape.buffer(5.5))
+    return sh.union_all(
+        [river.difference(bar), creek, d.ways[890956140].shape, d.ways[955220108].shape]
+    )
+
+
+class Terrain:
+    def __init__(self, d: District):
+        self.dsm = raster("dem", 801, 10)
+        self.ndvi = raster("vegetation", 221, 10000)
+        self.water = water_outline(d)
+        self.wet = mask(self.water)
+        distance = (
+            nd.distance_transform_edt(~self.wet) - nd.distance_transform_edt(self.wet)
+        ) * S
+        self.distance = distance
+        # Suppress high returns on roofs but preserve the eastern hillside.
+        raw = self.dsm[355:446, 355:446]
+        filtered = nd.gaussian_filter(nd.percentile_filter(raw, 32, size=3), 1)
+        z, x = (np.indices((N, N), dtype="float32") - N // 2) * S
+        high = nd.map_coordinates(filtered, [z / 30 + 45, x / 30 + 45], order=3)
+        urban = np.clip(high, 5.5, 10) - ORIGIN_Y
+        h = mix(urban, high - ORIGIN_Y, smooth(590, 870, x))
+        # Some DSM returns around the high-rises and on the dam crest are structures.
+        h *= smooth(98, 240, np.hypot(x + 19, z - 42))
+        # Shape narrow near-water benches, then return to the mapped urban level.
+        flood = WATER_Y + np.clip(distance, 0, 7) * 0.205
+        flood += 0.001 * np.clip(-z, -600, 900)
+        reach = np.where(x < -180, 42, 22)
+        bank = mix(flood, h, smooth(7, reach, distance))
+        self.h = nd.gaussian_filter(np.where(self.wet, WATER_Y - 1.45, bank), 0.65)
+        self.h = np.round(self.h, 2)
+        self.h[N // 2, N // 2] = 0
+
+    def height(self, x, z):
+        x, z = np.broadcast_arrays(x, z)
+        return nd.map_coordinates(
+            self.h,
+            [(z.ravel() + 1000) / S, (x.ravel() + 1000) / S],
+            order=1,
+            mode="nearest",
+        ).reshape(x.shape)
+
+    def greens(self, x, z):
+        return nd.map_coordinates(
+            self.ndvi, [z / 10 + 110, x / 10 + 110], order=1, mode="nearest"
+        )

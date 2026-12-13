@@ -1,0 +1,11 @@
+[project]
+name = "yangsan-pipeline"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pyproj", "shapely", "numpy", "rasterio", "scipy", "pillow", "mapbox-earcut", "requests", "networkx", "trimesh", "pygltflib"]
+[dependency-groups]
+dev = [
+    "duckdb>=2.0.1",
+    "pytest",
+    "ruff",
+]
