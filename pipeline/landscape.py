@@ -649,6 +649,21 @@ def landscape(d, t, roads, buildings, dest, walks):
     edge = nd.distance_transform_edt(draw_grid([(walks, 1)], n) == 0)
     keep &= edge[cz, cx] > np.clip(sizes * 0.355 + 0.41, 1.22, 3.92)
     del edge
+    # The floodplain at Nambu Park is an open playing field. The fixed
+    # map calls this a fitness station, but exercise frames belong to
+    # the narrow tree-lined park on the opposite side of the embankment.
+    field = draw_grid([(d.areas[488845748].shape, 1)], n).astype(bool)
+    keep &= ~field[cz, cx]
+    meadow = field & (shore > 1.5) & (walkmask == 0) & (street == 0)
+    color[meadow] = grass[meadow] * [1.04, 0.98, 0.95]
+    growth[meadow] = 0.95
+    sand = (
+        meadow
+        & (np.abs(x + 187 + (z + 608) * 0.109) < 26)
+        & (np.abs(z + 604 - (x + 187) * 0.109) < 35)
+    )
+    color[sand] = [191, 168, 139]
+    growth[sand] = 0.075
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes

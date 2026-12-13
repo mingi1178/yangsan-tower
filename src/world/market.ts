@@ -3,6 +3,7 @@ import type { Building, Data } from '../model'
 import type { Obstacles } from './collision'
 import { type Kit, buildingKit } from './buildingKit'
 import { neoLeaders, showroom, electricStore } from './cheongun'
+import { workshop } from './workshops'
 import { dealer, garage } from './autoShops'
 import { coffeeShop, restaurant, orderPoint } from './driveThrough'
 import { missionCentre } from './mission'
@@ -11,6 +12,7 @@ import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.use === 'warehouse') return workshop(k, b)
   if (b.finish!.style in geumoShops) return geumoFront(k, b)
   switch (b.finish!.style) {
     case 'wash-rear':

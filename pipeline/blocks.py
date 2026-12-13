@@ -28,8 +28,7 @@ ENERGY_BUILDINGS = {
 # Using area membership avoids deriving construction type from storey count.
 PHOTO_HEIGHTS = {
     FACILITY: (3, 16.02),
-    # Low western hall, the two estate service buildings and eastern warehouse.
-    659651672: (2, 7.35),
+    # Estate service buildings.
     "56759a92-360f-44df-8503-9c7178532e7a": (2, 7.82),
     "eb4b7abf-3869-48d0-afd3-a8ddfa95b86d": (2, 8.25),
 }
@@ -132,9 +131,14 @@ def building_data(d, t, roads):
                 if shape.distance(adj) < 0.085:
                     shape = shape.difference(adj.buffer(0.085, quad_segs=2))
         for g in pieces(shape.intersection(REGION)):
-            # Small registered detached structures such as the two DT booths
-            # must survive the coarse area threshold used to discard map slivers.
-            small = row and row.get("register") and row.get("add") and g.area >= 4
+            # Preserve registered annexes and surveyed shelters at their full
+            # footprint, while filtering small debris from polygon clipping.
+            small = (
+                row
+                and (row.get("register") or row.get("retain"))
+                and g.area >= 4
+                and g.area >= shape.area * 0.88
+            )
             if not small and (g.area < 13 or g.minimum_rotated_rectangle.area < 20):
                 continue
             usage = tgs["building"]
@@ -211,8 +215,6 @@ def building_data(d, t, roads):
                     "method": source,
                     "name": "다인 로얄팰리스 물금3차"
                     if w.id == 955220105
-                    else "남부빗물펌프장 추정"
-                    if w.id == 659651672
                     else tgs.get("name", ""),
                     "rings": [r.tolist() for r in rings],
                     **(estate_parts(d, outline) if usage == "apartments" else {}),

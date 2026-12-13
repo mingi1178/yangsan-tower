@@ -45,10 +45,15 @@ export function playSet(k: Kit, f: Wall, x: number, y: number, z: number) {
   for (let i = 0; i < 12; i++) {
     const a = (i * TAU) / 12,
       b = ((i + 1) * TAU) / 12
-    // Inset baffle behind the mouth, with the lip tangent to the curved run.
-    k.detail.tri(ring(0.84, a), ring(0.84, b), p(3.8356, 0.5345, 0.421), 0x195645)
-    k.detail.beam(ring(1, a), ring(1, b), 0.07, green, 0.07)
-    for (let j = 1; j <= 10; j++) {
+    // The last section opens above the rider. Follow the tube around
+    // the corner so the dark interior has actual depth from the end.
+    const upper = Math.cos((a + b) * 0.5) > 0.001
+    const end = upper ? 0.8 : 1
+    k.detail.beam(ring(end, a), ring(end, b), 0.07, green, 0.07)
+    if (i === 3 || i === 9)
+      for (const m of [0.8, 0.9]) k.detail.beam(ring(m, a), ring(m + 0.1, a), 0.075, green, 0.079)
+    if (!upper) k.solid.beam(ring(0.71, a), ring(0.71, b), 0.048, 0xdb5b26, 0.054)
+    for (let j = 1; j <= Math.round(10 * end); j++) {
       const m = (j - 1) * 0.1,
         n = j * 0.1
       k.detail.quad(
@@ -57,8 +62,8 @@ export function playSet(k: Kit, f: Wall, x: number, y: number, z: number) {
         ring(n, b),
         ring(n, a),
         [blue, green, tangerine, green][Math.floor(j / 3)],
-        0.82,
-        1.03,
+        0.73,
+        0.92,
       )
     }
   }

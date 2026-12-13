@@ -498,6 +498,8 @@ export function lots(parent: T.Object3D, city: City, height: Height) {
   const b = new Batch()
   for (const p of city.sports) {
     const [x, z] = p.xz
+    // Replaced by the common track and four badminton courts in nambu.ts.
+    if (x > -138 && x < -97 && z < -461 && z > -733) continue
     if (p.kind === 'yard' && schoolFields.some((f) => Math.hypot(x - f.x, z - f.z) < 4)) continue
     const field = p.kind === 'yard' || p.kind === 'soccer'
     if (p.kind === 'baseball' || p.kind === 'skateboard') continue

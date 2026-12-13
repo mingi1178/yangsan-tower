@@ -15,12 +15,12 @@ const metal = 0xc6cccc,
   base = 0.48
 type Block = ReturnType<typeof rectangle>
 
-function pumpHouse(b: Batch, g: Batch) {
+function pumpHouse(b: Batch, g: Batch, peak: number) {
   // Two different-width sections follow the offset in OSM 659651672.
   const angle = 0.22
   for (const [x, z, w, d, h] of [
-    [-112.15, -134.11, 14.02, 43.3, 6.34],
-    [-117.32, -98.37, 17.2, 28.55, 7.35],
+    [-112.15, -134.11, 14.02, 43.3, peak - 1.01],
+    [-117.32, -98.37, 17.2, 28.55, peak],
   ]) {
     const { at, box } = frame(b, x, z, angle)
     box(0, (h - 2.6) / 2, 0, w, h + 2.6, d, white)
@@ -32,9 +32,30 @@ function pumpHouse(b: Batch, g: Batch) {
       box((w / 2) * s, 0.19, 0, 0.14, 1.2, d, 0xb4b4aa)
       for (let i = 0; i < Math.round(d / 4); i++) {
         const v = -d / 2 + 2.2 + 4 * i
-        box((w / 2) * s, 3.77, v, 0.118, 1.89, 2.41, 0x8b999e)
-        g.box(...at((w / 2 + 0.083) * s, 3.77, v), 0.065, 1.663, 2.238, 0x38555e, angle)
-        box((w / 2 + 0.13) * s, 3.77, v, 0.09, 1.68, 0.078, metal)
+        // The register describes a single tall hall. Leave a solid lower
+        // wall and put the high windows under the parapet.
+        const x = (w * 0.5 + 0.088) * s
+        box(x, h - 3.068, v, 0.203, 2.745, 3.087, 0x8b999e)
+        g.box(...at(x + 0.114 * s, h - 3.068, v), 0.065, 2.564, 2.932, 0x38555e, angle)
+        for (const u of [-0.481, 0.481]) box(x + 0.16 * s, h - 3.068, v + u, 0.09, 2.631, 0.078, metal)
+        box(x + 0.172 * s, h - 2.58, v, 0.061, 0.074, 2.996, metal)
+        box(x, h * 0.5 - 2.1, v - 1.88, 0.316, h + 2.62, 0.426, 0xc5c8c5)
+        if (i % 3 === 0) {
+          box(x, 2.977, v, 0.138, 1.123, 1.911, 0x687b81)
+          for (let j = 0; j < 5; j++)
+            box(x + s * 0.109, 2.592 + j * 0.191, v, 0.117, 0.079, 1.803, metal)
+        }
+      }
+    }
+    for (const s of [-1, 1]) {
+      for (const y of [1.675, 5.261, h - 4.629, h - 1.399]) {
+        box((w / 2 + 0.014) * s, y, 0, 0.083, 0.092, d, stone)
+        box(0, y, (d / 2 + 0.018) * s, w, 0.092, 0.085, stone)
+      }
+      for (let j = -1; j <= 1; j++) {
+        box(j * 3.537, h - 3.018, (d * 0.5 + 0.08) * s, 3.032, 2.543, 0.183, stone)
+        g.box(...at(j * 3.537, h - 3.018, (d * 0.5 + 0.189) * s), 2.81, 2.31, 0.061, 0x396271, angle)
+        box(j * 3.537, h - 3.018, (d * 0.5 + 0.226) * s, 0.088, 2.44, 0.093, metal)
       }
     }
     const strips = d > 30 ? 3 : 1
@@ -272,7 +293,7 @@ export function yangju(parent: T.Scene, b: Batch, buildings: Building[], obs: Ob
   const gym = hall('yangju-gym'),
     stage = hall('yangju-stage')
   const g = new Batch()
-  pumpHouse(b, g)
+  pumpHouse(b, g, buildings.find((h) => h.id === '659651672')!.h)
   mainHall(parent, b, g, gym)
   auditorium(b, g, stage, obs)
   heartOfHalls(b, g, gym, stage, obs)

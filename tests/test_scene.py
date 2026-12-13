@@ -999,3 +999,31 @@ def test_drive_through_lots():
             for polygon in targets.values():
                 assert line.distance(polygon) - margin > 0.3
     assert len(set(layout["markings"]) & {str(r["id"]) for r in city["roads"]}) == 3
+
+
+def test_nambu_park():
+    from pipeline.geo import District
+    from pipeline.civic import site
+
+    index = {b["id"]: b for b in city["buildings"]}
+    hall = index["659651672"]
+    assert hall["method"] == "register" and hall["levels"] == 1
+    assert hall["h"] - hall["base"] > 16.1
+    assert "659651677" not in index
+    wc = index["659818702"]
+    assert wc["levels"] == 1 and wc["use"] == "public"
+    assert abs(sh.Polygon(wc["rings"][0]).area - 9.31) < 0.04
+    assert all(
+        index[i]["finish"]["style"] == "park-roof" for i in ("659818708", "659818706")
+    )
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    park = json.loads(Path("data/overrides/yard-nambu.json").read_text())
+    frame = site(*park["axis"])
+    flats = [frame(*r) for r in park["clear"]]
+    flats.append(District().areas[488845748].shape)
+    for ground in flats:
+        assert not sh.contains_xy(
+            ground.buffer(-0.07), trees[:, 0] * 0.1, trees[:, 2] * 0.1
+        ).any()

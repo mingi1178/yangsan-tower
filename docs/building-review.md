@@ -70,7 +70,7 @@
 - [시청 시설안내](https://www.yangsan.go.kr/booking/contents.do?mid=0602040000), [준공 항공사진](https://www.iusm.co.kr/news/articleView.html?idxno=1037727), [양산시 제공 정면](https://mobile.newsis.com/view/NISX20240821_0002857027), 제공받은 전망대 북쪽 사진과 Esri World Imagery에서 옥상과 지상 경계를 대조했다. 강변로 322의 두 동은 남부유수지에 있다. 목록 초안의 공원 이름을 바로잡았다.
 - [사선 전경](verification/m4-yangju-air.webp)에서 두 동 사이 광장, 체육관의 모서리 유리, 공연장 쪽 외부 계단과 옥상, 유리 연결부와 흰 차양을 확인했다. [모바일 광장](verification/m4-yangju-walk-390.webp) · [데스크톱 광장](verification/m4-yangju-walk-1440.webp) · [야간](verification/m4-night-yangju-air.webp). 파란 칸 2면과 일반 3면은 준공 사진, 도로 쪽 나머지 배치는 항공영상 추정이다. 외벽 높이와 광장 단차, 야간 광원과 방문객은 모형 설정이다.
 - [전망대](verification/m4-yangju-deck.webp)에서 짧은 인라인 트랙, 안쪽 배드민턴장 두 면, 옥상과 북쪽 태양광 줄을 대조했다. [지면](verification/m4-yangju-rink.webp)에서 나무가 트랙을 가리지 않도록 다방천 제방 쪽 식재를 물렸다.
-- [남부빗물펌프장](https://www.yangsan.go.kr/water/contents.do?mid=0106030000)은 강변로 320이다. 긴 [지도 평면](https://www.openstreetmap.org/way/659651672)의 위치와 지붕에서 [두 구역의 폭과 패널 방향](verification/m4-yangju-pump.webp)을 반영했다. 해당 동의 정확한 용도와 창 배치가 적힌 도면은 없어서 추정으로 표시했다.
+- [남부빗물펌프장](https://www.yangsan.go.kr/water/contents.do?mid=0106030000)은 강변로 320이다. 긴 [지도 평면](https://www.openstreetmap.org/way/659651672)의 위치와 지붕에서 [두 구역의 폭과 패널 방향](verification/m4-yangju-pump.webp)을 반영했다. [13차](#13차-강변로와-남부공원)에 표제부를 대조해 용도와 전체 높이를 확인했다. 창 배치는 추정이다.
 
 ### 06 남양산IC와 요금소
 
@@ -276,3 +276,16 @@
 
 - [5동과 제외 4건](../data/overrides/15-auto.json). 정비공장 B·C·D는 항공 지붕 면적에 가까운 동에 배정했고 남양산2길 8에 긴 정비동을 배치했다. 세차장 뒤채에는 관리 창구와 작은 창을 냈다. 각각의 표제부 높이와 동수에 근거했고 동별 상세 배정과 내부는 추정이다.
 - 엔제리너스 한쪽을 다시 세우던 `659461995`를 통합했다. 1420-11, 1421-1 차량·차양과 석산 극동 102~103동 사이에 겹치던 Overture 후보 3개는 독립 구조물로 확인하기 어려워 제외했다. 추가 근거가 생기면 원본 ID로 복원할 수 있다.
+
+## 13차 강변로와 남부공원
+
+[확인 전 전경](verification/m4-before-nb-park.webp) · [운동장과 둑](verification/m4-nb-park.webp) · [공원 종단](verification/m4-nb-south.webp) · [모델별 기록](../data/overrides/13-nambu.json) · [보행로](../data/overrides/yard-nambu.json)
+
+- [양산시 현황](https://www.yangsan.go.kr/water/contents.do?mid=0106030000), [강변로 320](https://house.zippoom.com/부동산/경남-양산시-남부동-양산제2배수펌프장/37ro1j/단지정보)과 건축물대장 양산제2배수펌프장(남부동 609-1, `126412366`) 일치. 지하 1층·지상 1층 16.1 m로 높이를 정정하고 태양광 아래의 고창 행을 올렸다. [센터 준공 전 사진](https://www.iusm.co.kr/news/articleView.html?idxno=1037727)과 전망대 조망, 항공 지붕을 비교했다. [펌프장](verification/m4-nb-pump.webp)의 두 구간 높이차는 추정이다. 서쪽의 길쭉한 `659651677`은 항공에서 수목·그늘로 보이고 별도 주택 근거가 없어 제외했다. 금오초중학교 남쪽 단지 모서리의 36㎡ Overture 조각도 길가 수목 아래라 제외했다. 지하 공간은 모델링하지 않는다.
+- [남부공원](https://www.openstreetmap.org/way/659818710) 강변로 355의 [공중화장실](https://statnorth.kr/toilets/경남/양산시/남부동/남부공원-4ed8646f200b)은 주소점이 지도 중심과 1 m 안에서 일치한다. [종전 4층 주택](verification/m4-before-nb-rest.webp)을 [9.31㎡ 단층](verification/m4-nb-wc.webp)으로 바꿨다. 2013년 등록분 기준이며 지도상 더 넓은 지붕과 현관은 추정이다. 북측 약 19㎡의 1층 지붕 두 개는 국토지리정보원 수치지형도 `B00100000009W0GQP`와 `B00100000009W0GRQ`이며 용도가 불명확해 개방형 쉼터로 표시했다.
+- [어린이 놀이터](https://platformdodam.com/children-play-facilities/77090)는 항공영상의 푸른 포장 중심에 놓았다. 등록 주소가 공원 한 지점을 정해 주지는 않는다. [놀이대](verification/m4-nb-slide.webp)의 관형 미끄럼틀 마지막 구간을 위로 열었다. [운동기구](verification/m4-nb-hand.webp) 2묶음과 벤치 12개는 그늘과 이동 공간을 고려한 예시다. [둔치의 운동장](https://www.openstreetmap.org/way/488845748)은 비워 두고 항공에서 드러나는 풀밭과 흙바닥을 구분했다.
+- 남쪽 두 개 [지도 농구장](https://www.openstreetmap.org/way/471831653)의 [일반 구획](verification/m4-before-nb-courts.webp)을 한 바닥에 둥글게 이어지는 [순환형 트랙](verification/m4-nb-courts.webp)으로 수정했다. 항공의 윤곽 및 [인라인 시설 기록](https://www.kkgin.com/find/gym/%28%EC%9D%B8%EB%9D%BC%EC%9D%B8%EC%8A%A4%EC%BC%80%EC%9D%B4%ED%8A%B8%EC%9E%A5-01%29-%EB%82%A8%EB%B6%80%EA%B3%B5%EC%9B%90_887b05ea48/)에 근거한다. 현재 종목 및 세부 선은 추정이다. [북쪽 운동장](https://www.openstreetmap.org/way/659818700)에는 [배드민턴 네 면](verification/m4-nb-net.webp)과 네트, 출입구가 열린 펜스를 적용했다.
+
+## 14다 남양산2길 60
+
+[장례식장 곁 창고](verification/m4-nb-depot.webp)의 파란색 남동측 지붕은 흰색 인접부와 마당을 공유한다. [남양산2길 60](https://www.openstreetmap.org/way/940706914) 창고시설의 지번 석산리 1439-6에 지상 2층 높이 8 m인 표제부 `1264117459`가 한 건이라 두 부분을 [동일한 시설](../data/overrides/14-nambu.json)로 해석했다. 종전 상업 5층을 제거했다. 항공의 지붕 경계와 색, 높이까지만 반영했고 창·주 출입구는 추정이다.

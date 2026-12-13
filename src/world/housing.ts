@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { modernBlock, southernFacilities } from './estate'
+import { nambuPark } from './nambu'
 import { smallCourts } from './smallCourts'
 import { districtBlock, neighbourhoodWing } from './slabs'
 import { wolriFence } from './wolri'
@@ -420,6 +421,7 @@ export function residences(
     else if (b.group === 12 && b.finish) southernFacilities(k, b)
     else if (b.group === 11 && b.finish) residentsHall(k, b)
   }
+  nambuPark(k)
   smallCourts(k, data.city.courts)
   honorsGate(k)
   southGates(k)
