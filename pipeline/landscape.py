@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, tower_site
-from .profiles import GEUMO_SITE, YANGJU_SITE
+from .profiles import GEUMO_SITE, TERMINAL, YANGJU_SITE
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -637,6 +637,18 @@ def landscape(d, t, roads, buildings, dest, walks):
             cz = np.r_[cz[clear], int(south + 1000)]
             sizes = np.r_[sizes[clear], (4.92 if flag == 3 else 6.75) + 0.53 * (j % 4)]
             kind = np.r_[kind[clear], flag]
+    x, z, degrees = TERMINAL["origin"]
+    a = np.radians(degrees)
+    u, v = TERMINAL["treeU"] - 20.7, np.asarray(TERMINAL["beds"]) - 50.05
+    wells[5] = np.column_stack(
+        (x + u * np.cos(a) - v * np.sin(a), z + v * np.cos(a) + u * np.sin(a))
+    )
+    for east, south in wells[5]:
+        clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
+        cx = np.r_[cx[clear], int(east + 1000)]
+        cz = np.r_[cz[clear], int(south + 1000)]
+        sizes = np.r_[sizes[clear], 6.53]
+        kind = np.r_[kind[clear], 5]
     # All passes, including hand-placed courtyard trees, keep a margin
     # around marked stalls, school grounds and paths. Check final cell centres.
     excluded = sh.union_all(
@@ -659,7 +671,12 @@ def landscape(d, t, roads, buildings, dest, walks):
     keep &= ~field[cz, cx]
     # The grates are set into the paving of the shopping street itself.
     # The courtyard mask removes random trees, not these surveyed wells.
-    keep |= kind == 4
+    keep |= kind >= 4
+    # Bus bays, pedestrian access and the roof ramp meet at the edge of
+    # the core tile. Suppress generic tree placements on the apron only.
+    keep &= ~sh.contains_xy(
+        d.areas[TERMINAL["westLot"]].shape.buffer(0.57), cx - 999.5, cz - 999.5
+    )
     meadow = field & (shore > 1.5) & (walkmask == 0) & (street == 0)
     color[meadow] = grass[meadow] * [1.04, 0.98, 0.95]
     growth[meadow] = 0.95

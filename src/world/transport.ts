@@ -1,6 +1,7 @@
 import * as T from 'three'
 import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
+import { busStreet, terminalStreet } from './terminalStreet'
 import { yangju, paintYangju } from './yangjuRoad'
 import { geumoStreet, paintGeumo } from './geumoRoad'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
@@ -303,6 +304,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
             : r.kind === 'motorway'
               ? 0x64696b
               : 0x747877
+    if (r.id === busStreet) {
+      terminalStreet(road, paint, works, height, obstacles)
+      continue
+    }
     strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
     if (driveMarkings[r.id]) paintDrive(paint, p, height, w, driveMarkings[r.id])
     if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)

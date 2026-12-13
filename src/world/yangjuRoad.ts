@@ -283,6 +283,17 @@ export function pharmacyBikes(
     return a
   }
   const base = Math.min(height(anchor[0], anchor[2]), anchor[1]) - anchor[1] - 0.148
+  bicycleBay(pt, yaw, base, rack, obs, slots)
+}
+
+export function bicycleBay(
+  pt: (u: number, t: number, h: number) => Point,
+  yaw: number,
+  base: number,
+  rack: Batch,
+  obs: Obstacles,
+  slots: T.Matrix4[],
+) {
   rack.box(...pt(0, 0, base * 0.5), 5.414, -base, 2.117, 0xb1ab9d, yaw)
   for (const t of [-0.916, 0.916]) {
     for (const u of [-2.524, 0, 2.524]) rack.box(...pt(u, t, 0.456), 0.079, 0.992, 0.074, 0x6f7a7d, yaw)

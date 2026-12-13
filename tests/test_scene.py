@@ -1002,8 +1002,8 @@ def test_drive_through_lots():
 
 
 def test_nambu_park():
-    from pipeline.geo import District
     from pipeline.civic import site
+    from pipeline.geo import District
 
     index = {b["id"]: b for b in city["buildings"]}
     hall = index["659651672"]
@@ -1045,3 +1045,69 @@ def test_mapped_playgrounds():
     for p, (shape, kind, _) in zip(PLAY, furniture(), strict=False):
         assert kind == p["kind"]
         assert shape.intersection(d.areas[p["way"]].shape).area > 0.985 * shape.area
+
+
+def test_terminal_deck_and_apron():
+    from itertools import combinations
+
+    from shapely.affinity import rotate, translate
+
+    from pipeline.geo import District
+    from pipeline.profiles import TERMINAL as site
+
+    x, z, angle = site["origin"]
+
+    def model(poly):
+        return translate(rotate(translate(poly, -20.7, -50.05), angle, (0, 0)), x, z)
+
+    b = next(b for b in city["buildings"] if b["id"] == str(site["terminal"]))
+    assert b["levels"] == 2 and b["method"] == "register"
+    full = sh.Polygon(b["outer"][0])
+    hull = sh.Polygon(b["rings"][0])
+    assert 4125 < full.area < 4170 and hull.area < full.area * 0.4
+    assert (
+        full.intersection(sh.box(-1000, -1000, 1000, 1000))
+        .symmetric_difference(hull)
+        .area
+        < 0.6
+    )
+    upper = sh.union_all([model(sh.Polygon(wing)) for wing in site["wings"]])
+    ground = sh.points(np.asarray(city["bays"])[:, :2])
+    yards = District().areas
+    for key in ("westLot", "roofLot"):
+        assert not sh.contains(yards[site[key]].shape, ground).any()
+    free = full.difference(upper)
+    stalls = []
+    for u, v, count, turn in site["lines"]:
+        for j in range(count):
+            center = j * site["step"]
+            car = rotate(sh.box(-2.38, -0.96, 2.38, 0.96), turn)
+            dx, dz = (center, 0) if abs(turn) == 90 else (0, center)
+            placed = model(translate(car, u + dx, v + dz))
+            assert free.contains(placed)
+            stalls.append(placed)
+    assert len(stalls) == 46
+    assert min(a.distance(b) for a, b in combinations(stalls, 2)) > 0.46
+    coaches = []
+    for u, v, turn, _ in site["coaches"]:
+        bus = model(translate(rotate(sh.box(-5.83, -1.29, 5.83, 1.29), turn), u, v))
+        assert yards[site["westLot"]].shape.contains(bus)
+        assert bus.distance(full) > 3.56
+        coaches.append(bus)
+    assert min(a.distance(b) for a, b in combinations(coaches, 2)) > 1.8
+    r = {r["id"]: r for r in city["roads"]}
+    assert site["ramp"] not in r
+    st = r[site["street"]]
+    assert st["width"] == site["streetWidth"] and st["lanes"] == 4
+    centerline = model(sh.LineString([(site["streetU"], 0), (site["streetU"], 125)]))
+    assert max(centerline.distance(sh.Point(x, z)) for x, _, z in st["points"]) < 0.13
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    grates = sh.points(trees[trees[:, 4] == 5][:, [0, 2]] * 0.1)
+    assert len(grates) == len(site["beds"])
+    for v in site["beds"]:
+        assert min(sh.distance(grates, model(sh.Point(site["treeU"], v)))) < 0.075
+    assert not sh.contains_xy(
+        yards[site["westLot"]].shape, trees[:, 0] * 0.1, trees[:, 2] * 0.1
+    ).any()

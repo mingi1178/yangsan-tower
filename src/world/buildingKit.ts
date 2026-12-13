@@ -133,9 +133,9 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     const [x, , z] = wall.at(u, 0)
     return height(x, z)
   }
-  const mass = (b: Building, color = chalk) => {
+  const mass = (b: Building, color = chalk, roof = solid) => {
     const plan = planFor(b)
-    const top = sheetRoof(b, plan, solid, solid, color)
+    const top = sheetRoof(b, plan, roof, solid, color)
     const walls = sides(b)
     const cladding = b.finish?.style === 'brick' ? brick : solid
     for (const wall of walls) patch(cladding, wall, 0, wall.w, b.base, top, 0, color, 0.66, 1.06)

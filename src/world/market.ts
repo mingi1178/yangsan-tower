@@ -9,6 +9,7 @@ import { coffeeShop, restaurant, orderPoint } from './driveThrough'
 import { missionCentre } from './mission'
 import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
+import { intercity } from './terminal'
 import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
@@ -17,6 +18,8 @@ function draw(k: Kit, b: Building) {
   if (b.finish!.style in yangjuShops) return yangjuFront(k, b)
   if (b.finish!.style in geumoShops) return geumoFront(k, b)
   switch (b.finish!.style) {
+    case 'terminal':
+      return intercity(k, b)
     case 'wash-rear':
     case 'truckmart':
     case 'haul':

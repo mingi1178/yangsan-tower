@@ -1,4 +1,5 @@
 import type { Building, XZ } from '../model'
+import { terminalVolumes } from './terminalSite'
 import { Batch, local } from './batch'
 
 const stationLot = '955220105'
@@ -9,6 +10,7 @@ export function podium(b: Building): Building {
 /** The registered outline is the dark podium, not the pale upper tower.
  * Both share one map ID. Count the footprint once in the source inventory. */
 export function volumes(b: Building): Building[] {
+  if (b.finish?.style === 'terminal') return terminalVolumes(b)
   if (b.parts?.length) return b.parts.map((part) => ({ ...b, ...part, parts: undefined }))
   if (b.id === '471840293') {
     // The low pool hall shares the east wall of the three-storey block.

@@ -169,7 +169,7 @@ export function roundPlay(k: Kit, x: number, z: number, angle: number, shade: bo
         const end = corner(i, j)
         const base = p(i * 3.36, -0.741, -5.78 + j * 1.144)
         k.solid.beam(base, end, 0.087, steel)
-        k.obstacles.add('post', base, end, 0.135, 0, 0.172)
+        k.obstacles.add('post', base, p(i * 3.36 + 0.025, -0.741, -5.78 + j * 1.144), 0.135, 0, 3.425)
       }
     for (const i of [-1, 0]) {
       const top = p((i + 0.5) * 3.36, 3.455, -5.78)

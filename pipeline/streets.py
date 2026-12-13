@@ -8,7 +8,7 @@ from scipy import ndimage as nd
 
 from . import tower_site
 from .geo import REGION, pieces
-from .profiles import CYCLEWAYS, dim, profile_links
+from .profiles import CYCLEWAYS, TERMINAL, dim, profile_links
 from .station import RAIL
 
 WIDTHS = {
@@ -55,6 +55,9 @@ def way_dimensions(way_id, t):
         width = 13.2
     if way_id in (170472153, 170472156, 170472136, 279969682):
         width = 11.4
+    if way_id == TERMINAL["street"]:
+        # Two directions and two lane bands each at the terminal crossing.
+        width, n = TERMINAL["streetWidth"], 4
     if way_id == 1381404489:
         width = 4.8
     if way_id in (892174888, 892174893, 490344069, 1381404493):
@@ -175,6 +178,10 @@ def street_data(d, t):
     for w in d.linear.values():
         kind = w.tags.get("highway")
         if kind not in WIDTHS or not REGION.intersects(w.shape):
+            continue
+        # This lane climbs to the roof of the intercity terminal.
+        # Its sloping surface and parapets are generated with the building.
+        if w.id == TERMINAL["ramp"]:
             continue
         width, lanes, one = dimensions(w)
         source = smoothway(w.shape) if kind.startswith("motorway") else w.shape

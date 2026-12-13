@@ -18,7 +18,7 @@
 - [x] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
 - [ ] **13 그 밖의 아파트와 주거지** · 동별 지붕과 단지 외곽, 층수 오분류
 - [ ] **14 도로변 상업 시설** · 동면 교차로, 휴게·차량 시설, 단독 매장
-- [ ] **15 나머지 외곽 및 무명 건물** · 항공사진 구역별 대조, 중복·누락과 유형별 재질
+- [x] **15 나머지 외곽 및 무명 건물** · 항공사진 구역별 대조, 중복·누락과 유형별 재질
 - [ ] **16 통합 검수** · 시점별 가림과 충돌, 낮·밤, 겨울, 모바일, 성능 재측정
 
 ## 기록 방법
@@ -296,3 +296,9 @@
 - 양주로 44 [롯데슈퍼](verification/m4-yj-super.webp) 2층 6.3 m. 처음에는 [상가 반대편](verification/m4-south-yj-line.webp)에 정면을 배치했다. 항공영상의 황색 횡단보도, 101동 옆 유치원과 배송차를 맞춰 보니 사진 방향은 [북쪽 양주로에서 서쪽으로](verification/m4-winter-yj-line.webp)였다. 정면을 돌리고 [남쪽 골목](https://www.openstreetmap.org/way/471714701)은 두 차로로 유지했다. [피닉스빌딩 동면](verification/m4-yj-bread.webp)은 [다원온누리약국 사진](https://bizno.net/article/7381101167)과 맞춰 빵집과 약국을 나란히 두고 양산역로 쪽에 자전거 보관대를 배치했다. [모서리 주간](verification/m4-yj-corner.webp) · [야간](verification/m4-night-yj-corner.webp).
 - [양주로](https://www.openstreetmap.org/way/471832255)의 왕복 네 차로와 보호구역은 거리 사진을 기준으로 모델링했다. [흰 울타리와 배송차](verification/m4-yj-line.webp), [반대편 적색 포장](verification/m4-yj-street.webp), [야간](verification/m4-night-yj-line.webp). 구간 외부로 이어지는 차로 수와 총폭 11.8 m, 가로수 21그루와 적색 포장 범위, 정차 위치와 신호 주기는 추정이다.
 - 차로 중심을 따라 강변로에서 우회전해 북쪽 경계로 이어지고 반대쪽도 우회전으로 합류한다. 직진 차로 2방향, 구간 신호 3곳, 합류 1곳을 연결했다. 청운로에서 출구 정체가 확정된 뒤 급제동하던 경우를 찾아 앞차가 느려질 때부터 제한 속도를 낮췄다. [10분 모의 주행](verification/m4-yangju-traffic.json)에서 신호·합류 2,405회, 차체 대조 1,932,053회, 접촉·급정지·신호 위반 0건이다. 최장 주행이 3.72 km로 늘어 유입 중단 후 대기열 해소까지 별도로 535초가 걸렸다.
+
+## 15나 양산시외버스터미널
+
+- [정문](https://www.walkview.co.kr/7005)과 [시외버스 승차장](https://chg8m1a.tistory.com/237)을 대조했다. [차양·유리문](verification/m4-term-gate.webp)의 두 원기둥과 아치, [서쪽 승차장](verification/m4-term-door.webp)의 낮고 긴 처마와 번호판, [모서리 농협](verification/m4-term-corner.webp)을 분리했다. [카페 앞 거치대](https://bizno.net/article/8710402524)와 [정문 건너편](https://bizno.net/article/8114800722)을 기준으로 [양산역1길](verification/m4-term-street.webp)에 점자 유도선과 횡단보도를 넣었다. 사진과 상가정보의 시점 차이가 있다. 소매점 순서, 서쪽 문 수, 승차장 번호, 북쪽 외벽과 옥상 설비는 추정이다.
+- [기존 화면](verification/m4-before-term-air.webp)에서 상세 구역이 끝나는 곳에 파란 공장 지붕만 보였다. [건물](https://www.openstreetmap.org/way/488854705)의 바닥 윤곽과 [표제부](../data/README.md#건축물대장) 양산역1길 7 주동의 2층·10.1 m를 반영했다. [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)과 [지도 경사로](https://www.openstreetmap.org/way/663674105)에 맞춰 [옥상 주차](verification/m4-term-cars.webp)와 [서쪽 버스 대기장](verification/m4-term-lot.webp)의 높이를 구분했다. [수정 후 전경](verification/m4-term-air.webp)에 보이는 승용차 46면, 버스 6대의 수량·위치와 왕복 네 차로 14.2 m는 근삿값이다. 전체 대지와 건물은 렌더링하되 보행 구역은 기존 2 km 정사각형으로 유지한다.
+- 야간 [정문](verification/m4-night-term-gate.webp) · [승차장](verification/m4-night-term-door.webp) · [거리](verification/m4-night-term-street.webp). 급경사 위에서 겹치는 지면 그림자를 주차장과 램프에서 제거했다. 인접 블록의 회색 원경 건물은 16에서 확인한다.

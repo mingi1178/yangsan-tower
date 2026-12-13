@@ -16,7 +16,7 @@ from .horizon import horizon_assets
 from .ingest import ORIGIN, sha
 from .landscape import INLINE_CORE, landscape
 from .mobility import build_network
-from .profiles import exclusions
+from .profiles import TERMINAL, exclusions
 from .resident import parking_areas
 from .station import RAIL
 from .streets import rail_data, road_line, street_data
@@ -84,6 +84,9 @@ def parking(lots, roads, t, shapes):
         w
         for w in lots
         if w.id != tower_site.LOT
+        # The bus apron and the passenger car deck use separate, raised
+        # geometry. Generic ground-level spaces would double-book the lot.
+        and w.id not in (TERMINAL["westLot"], TERMINAL["roofLot"])
         and w.id not in FREIGHT
         and w.id not in TRAINING
         and w.id not in civic.LOTS

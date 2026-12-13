@@ -85,6 +85,7 @@ WALKS = (
 RIVERSIDE = WALKS + CYCLEWAYS
 GEUMO_SITE = json.loads((SCHEDULES / "geumo-road.json").read_text())
 YANGJU_SITE = json.loads((SCHEDULES / "yangju-road.json").read_text())
+TERMINAL = json.loads((SCHEDULES / "terminal.json").read_text())
 YANGJU = (YANGJU_SITE["west"], YANGJU_SITE["way"])
 GEUMO = GEUMO_SITE["way"]
 OTHER = (

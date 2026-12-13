@@ -445,6 +445,7 @@
   "126412541": {"area": 759.0434, "height": 39.8, "levels": 15, "basements": 0, "roof": "(철근)콘크리트", "use": "공동주택"},
   "126412542": {"area": 541.024, "height": 39.8, "levels": 15, "basements": 0, "roof": "(철근)콘크리트", "use": "공동주택"},
   "126412543": {"area": 545.2894, "height": 37.2, "levels": 14, "basements": 0, "roof": "(철근)콘크리트", "use": "공동주택"},
+  "126413431": {"area": 4220.97, "height": 10.1, "levels": 2, "basements": 1, "roof": "기타지붕", "use": "운수시설"},
   "126413465": {"area": 398.064, "height": 9.35, "levels": 2, "basements": 1, "roof": "(철근)콘크리트", "use": "공동주택"},
   "126413470": {"area": 457.142, "height": 49.7, "levels": 15, "basements": 0, "roof": "(철근)콘크리트", "use": "공동주택"},
   "126413471": {"area": 457.142, "height": 49.7, "levels": 15, "basements": 0, "roof": "(철근)콘크리트", "use": "공동주택"},
