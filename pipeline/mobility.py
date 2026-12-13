@@ -344,6 +344,25 @@ def build_network(d, rows, rail):
                 }
             )
 
+    # The two pedestrian crossings flank the T at Yangsanyeok 1-gil.
+    # Reserve the side-street phase even with only the through lanes active.
+    zone(
+        "terminal",
+        [
+            (
+                key,
+                project(np.asarray(lanes[key]["points"]), d.nodes[node])
+                - lanes[key]["sM"][-1]
+                - 4.92,
+                39.2,
+                "sap",
+            )
+            for key, node in [("sapa", 6877736774), ("sapb", 6877736775)]
+        ],
+        [(38, "sap"), (22, "")],
+        2380204980,
+    )
+
     # Crosswalk way IDs meet the two roads on opposite sides of the centre.
     zone(
         "sapyang",
@@ -410,20 +429,34 @@ def build_network(d, rows, rail):
     # The school crossing reserves a phase for pedestrians and the
     # unmodelled side street. Other two nodes have through traffic on
     # both axes. Timing is illustrative, not a live traffic signal feed.
+    # The four arms meet the median at different distances. Each front
+    # bumper stops upstream of its own surveyed pedestrian crossing.
+    sap_bars = {
+        "sapa": 6877736770,
+        "sapb": 6877736771,
+        "yangju-w": 6877736772,
+        "yangju-e": 6877736769,
+    }
     for key, node, inset, cross, seconds in [
         ("yangju-school", 4658728030, 15.2, (), 39),
         ("yangju-station", 2379980583, 16.9, ("yangsan-s", "yangsan-n"), 26),
-        ("yangju-sap", 1435048752, 16.5, ("sapa", "sapb"), 26),
+        ("yangju-sap", 1435048752, None, ("sapa", "sapb"), 26),
     ]:
         moves = []
         for name in ("yangju-w", "yangju-e", *cross):
             lane = lanes[name]
-            stop = project(np.asarray(lane["points"]), d.nodes[node]) - inset
+            points = np.asarray(lane["points"])
+            centre = project(points, d.nodes[node])
+            stop = (
+                centre - inset
+                if inset is not None
+                else project(points, d.nodes[sap_bars[name]]) - 4.92
+            )
             moves.append(
                 (
                     name,
                     stop - lane["sM"][-1],
-                    2 * inset,
+                    2 * (centre - stop),
                     "local" if name.startswith("yangju-") else "cross",
                 )
             )

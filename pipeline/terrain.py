@@ -46,6 +46,67 @@ def water_outline(d):
     )
 
 
+def terminal_terrace(bank, x, z):
+    # Smooth the 30 m DSM across the 6-lane street and its two wide
+    # junctions. Preserve the existing grades at the outer buildings.
+    angle = np.radians(6.2)
+    east, south = x - 181.87, z + 947.29
+    s = east * np.cos(angle) + south * np.sin(angle)
+    t = south * np.cos(angle) - east * np.sin(angle)
+    within = (s > 5) & (np.abs(t) < 48)
+    u, v = s[within], t[within]
+    profile = np.interp(
+        u,
+        [
+            0,
+            32,
+            80,
+            134,
+            161,
+            188,
+            220,
+            291,
+            335,
+            382,
+            414,
+            471,
+            552,
+            604,
+            677,
+            702,
+            761,
+            822,
+        ],
+        [
+            -0.51,
+            -0.35,
+            0.62,
+            1.62,
+            1.72,
+            1.52,
+            1.07,
+            1.07,
+            0.31,
+            -0.05,
+            0.092,
+            1,
+            1,
+            0.61,
+            1.31,
+            1.28,
+            0.48,
+            0.16,
+        ],
+    )
+    factor = (1 - smooth(11.7, 21.2, np.abs(v))) * smooth(5, 29, u)
+    for crossing in (254.94, 510):
+        through = (1 - smooth(11.84, 23.91, np.abs(u - crossing))) * (
+            1 - smooth(28.62, 47.75, np.abs(v))
+        )
+        factor = np.maximum(factor, through)
+    bank[within] = mix(bank[within], profile, factor)
+
+
 def seoksan_terraces(bank, x, z):
     """Restore level yards lost in the east hillside's 30 m height samples.
 
@@ -168,6 +229,7 @@ class Terrain:
             inset = sh.distance(axis, pts)
             level = np.interp(sh.line_locate_point(axis, pts), stations, profile)
             bank[on_bank] = mix(bank[on_bank], level, 1 - smooth(3.6, 9.5, inset))
+        terminal_terrace(bank, x, z)
         self.h = nd.gaussian_filter(np.where(self.wet, WATER_Y - 1.45, bank), 0.65)
         self.h = np.round(self.h, 2)
         self.h[N // 2, N // 2] = 0

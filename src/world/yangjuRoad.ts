@@ -21,8 +21,8 @@ export function paintYangju(mark: Batch, asphalt: Batch, r: Street) {
     [141.1, 237.5],
     [241.7, 289.3],
     [319.4, 389.7],
-    [411.8, 858.2],
-    [887.2, path.length],
+    [411.8, site.crossings[5] - 2.26],
+    [site.crossings[6] + 2.26, path.length],
   ]) {
     for (let s = start; s < end; s += 3.2) {
       const b = Math.min(s + 3.2, end)
@@ -73,7 +73,8 @@ export function paintYangju(mark: Batch, asphalt: Batch, r: Street) {
   for (const s of site.corners)
     for (const side of [-1, 1]) {
       for (const t of [1.631, 4.397]) {
-        const dist = side === 1 && s === site.corners[1] ? 59.361 : 30.53
+        const dist =
+          s === site.corners[2] ? 36.73 : side === 1 && s === site.corners[1] ? 59.361 : 30.53
         const arrow = (u: number, v: number) => at(s + side * (u - dist), side * (t + v), 0.082)
         mark.line(arrow(-3.54, 0), arrow(0, 0), 0.317, 0, white)
         mark.tri(arrow(1.71, 0), arrow(0.018, 0.601), arrow(0.018, -0.601), white)

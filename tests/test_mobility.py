@@ -243,8 +243,97 @@ def test_yangju_school_frontage():
         center = sh.Point(d.nodes[j["node"]])
         assert abs(axis.project(center) - s) < 0.12
         for m in j["movements"]:
-            stop = lines[m["enter"]].interpolate(m["sM"])
             assert (
                 abs(m["clearM"] / 2 + m["sM"] - lines[m["enter"]].project(center))
                 < 0.03
             )
+
+
+def test_sapnyang_frontage():
+    from shapely.affinity import rotate
+
+    from pipeline.geo import District
+    from pipeline.profiles import SAP_SITE as site
+    from pipeline.streets import road_line
+
+    d = District()
+    way = next(r for r in city["roads"] if r["id"] == site["way"])
+    line = road_line(way)
+    assert (way["lanes"], way["width"]) == (6, 20.4)
+    assert 820 < line.length < 826
+    terrain = np.frombuffer(
+        gzip.decompress((scene / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((801, 801))
+    for x, y, z in way["points"]:
+        if 203 < x < 500:
+            assert (
+                abs(
+                    y - terrain[round((z + 1000) / 2.5), round((x + 1000) / 2.5)] * 0.01
+                )
+                < 0.34
+            )
+    crossings = {
+        "terminal": {"sapa": 6877736774, "sapb": 6877736775},
+        "sapyang": {
+            "sapa": 6877736773,
+            "sapb": 6877736776,
+            "yangsan-s": 6877736777,
+            "yangsan-n": 8292520154,
+        },
+        "yangju-sap": {
+            "sapa": 6877736770,
+            "sapb": 6877736771,
+            "yangju-w": 6877736772,
+            "yangju-e": 6877736769,
+        },
+    }
+    for name, targets in crossings.items():
+        j = next(q for q in routes["junctions"] if q["id"] == name)
+        assert len(j["movements"]) == len(targets) and j["kind"] == "signal"
+        for m in j["movements"]:
+            foot = sh.Point(d.nodes[targets[m["enter"]]])
+            assert 4.68 < lines[m["enter"]].project(foot) - m["sM"] < 4.94
+
+    def locate(s, t):
+        p = np.array(line.interpolate(s).coords[0])
+        a, b = np.subtract(
+            line.interpolate(s + 1.25).coords[0], line.interpolate(s - 1.25).coords[0]
+        )
+        return sh.Point(p + t * np.array([-b, a]) / np.hypot(a, b))
+
+    trees = np.frombuffer(
+        gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    grates = sh.points(trees[trees[:, 4] == 6][:, [0, 2]] * 0.1)
+    assert len(grates) == len(site["beds"])
+    for bed in site["beds"]:
+        assert min(sh.distance(grates, locate(bed, site["offset"]))) < 0.075
+        assert not site["pumpAccess"][0] - 2.5 < bed < site["pumpAccess"][1] + 2.5
+    ids = json.loads(Path("data/overrides/14-terminal.json").read_text())
+    stores = {
+        b["id"]: sh.Polygon(b["rings"][0])
+        for b in city["buildings"]
+        if b["id"] in ids and b["method"] == "register"
+    }
+    assert len(stores) == 12
+    built = sh.union_all(list(stores.values()))
+    for node, s, side, t in site["stops"]:
+        assert locate(s, side * t).distance(sh.Point(d.nodes[node])) < 0.085
+        platform = sh.LineString([locate(s + ds, side * t) for ds in [-2.95, 2.95]])
+        assert platform.distance(built) > 1.9
+        assert min(sh.distance(grates, platform)) > 5.3
+        assert platform.distance(line) > 14.6
+    # Check the entire rectangular stall, including car overhang, against
+    # the original parking polygon, instead of testing only the centre.
+    parking = d.areas[494788040].shape
+    stalls = []
+    for x, z, angle in city["bays"]:
+        if not parking.contains(sh.Point(x, z)):
+            continue
+        stall = rotate(
+            sh.box(x - 2.43, z - 1.212, x + 2.43, z + 1.212), angle, use_radians=True
+        )
+        assert parking.buffer(0.12).covers(stall) and stall.distance(built) > 0.41
+        assert all(stall.distance(other) > 0.09 for other in stalls)
+        stalls.append(stall)
+    assert len(stalls) == 16

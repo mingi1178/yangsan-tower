@@ -1105,7 +1105,8 @@ def test_terminal_deck_and_apron():
         gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
     ).reshape((-1, 5))
     grates = sh.points(trees[trees[:, 4] == 5][:, [0, 2]] * 0.1)
-    assert len(grates) == len(site["beds"])
+    assert len(grates) == len(site["beds"]) + 1
+    assert min(sh.distance(grates, model(sh.Point(site["eastBed"])))) < 0.075
     for v in site["beds"]:
         assert min(sh.distance(grates, model(sh.Point(site["treeU"], v)))) < 0.075
     assert not sh.contains_xy(

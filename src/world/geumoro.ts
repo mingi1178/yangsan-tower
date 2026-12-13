@@ -92,7 +92,7 @@ export function civilOffice(k: Kit, b: Building) {
     k.detail.box(...at(u, top + 0.376, 1.99), 1.43, 0.752, 1.23, 0xb0bdc0, angle)
 }
 
-type Banner = [string, string, string?]
+type Banner = [string, string, string?, import('./shopGlass').ShopRoom?]
 export type Shop = { base: number; ground: Banner[]; upper: Banner[] }
 export const geumoShops: Record<string, Shop> = {
   seoksan: {
@@ -287,7 +287,7 @@ export function streetFacade(
       y + 0.116,
       y + shop - 1.17,
       0.134,
-      1 + ((i + Math.round(w + 3 * f.angle + 37)) % 6),
+      signs[i][3] ?? 1 + ((i + Math.round(w + 3 * f.angle + 37)) % 6),
       n,
     )
     for (let j = 0; j <= n; j++)

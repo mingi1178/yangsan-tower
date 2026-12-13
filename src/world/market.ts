@@ -9,6 +9,9 @@ import { coffeeShop, restaurant, orderPoint } from './driveThrough'
 import { missionCentre } from './mission'
 import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
+import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
+import { terminalShelters, sapMain } from './sapRoad'
+import { fuel } from './fuel'
 import { intercity } from './terminal'
 import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
@@ -17,7 +20,14 @@ function draw(k: Kit, b: Building) {
   if (b.use === 'warehouse') return workshop(k, b)
   if (b.finish!.style in yangjuShops) return yangjuFront(k, b)
   if (b.finish!.style in geumoShops) return geumoFront(k, b)
+  if (b.finish!.style in sapnyang) return sapnyangShop(k, b)
   switch (b.finish!.style) {
+    case 'appliance':
+      return retailStore(k, b)
+    case 'oil':
+    case 'oil-office':
+    case 'oil-wash':
+      return fuel(k, b)
     case 'terminal':
       return intercity(k, b)
     case 'wash-rear':
@@ -65,5 +75,7 @@ export function stationDistrict(
     if (b.finish && (b.group === 9 || b.group === 14 || b.group === 15))
       draw(k, b.outer ? { ...b, rings: b.outer } : b)
   }
+  const road = data.city.roads.find((r) => r.id === sapMain)
+  if (road) terminalShelters(k, road)
   k.finish(parent, 'market', materials)
 }

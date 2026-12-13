@@ -1,6 +1,7 @@
 import * as T from 'three'
 import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
+import { sapMain, paintSap } from './sapRoad'
 import { busStreet, terminalStreet } from './terminalStreet'
 import { yangju, paintYangju } from './yangjuRoad'
 import { geumoStreet, paintGeumo } from './geumoRoad'
@@ -304,6 +305,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
             : r.kind === 'motorway'
               ? 0x64696b
               : 0x747877
+    if (r.id === sapMain) {
+      paintSap(paint, road, rails, r, obstacles)
+      continue
+    }
     if (r.id === busStreet) {
       terminalStreet(road, paint, works, height, obstacles)
       continue

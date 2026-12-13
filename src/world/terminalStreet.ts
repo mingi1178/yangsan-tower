@@ -25,10 +25,10 @@ export function terminalStreet(road: Batch, mark: Batch, stone: Batch, height: H
   const c = site.streetU,
     h = site.streetWidth * 0.5
   const p = (u: number, v: number, dy = 0) => grade(height, c + u, v, dy)
-  for (let v = -8; v < 124; v += 2) {
+  for (let v = -8; v < 114; v += 2) {
     const e = v + 2
     for (const u of [-h, 0]) road.quad(p(u, v), p(u, e), p(u + h, e), p(u + h, v), 0x737678)
-    if (v > 118) continue
+    if (v > 108) continue
     for (const s of [-1, 1]) {
       if (v < 58 || v > 62 || s === -1)
         mark.line(p(s * (h - 0.182), v, 0.031), p(s * (h - 0.182), e, 0.031), 0.124, 0, gold)
@@ -71,6 +71,43 @@ export function terminalStreet(road: Batch, mark: Batch, stone: Batch, height: H
     }
   const l = c - h
   const pad = (u: number, v: number, h = 0) => grade(height, u, v, 0.139 + h)
+  // East sidewalk follows 494396017. Keep the parking throat at v=61
+  // unobstructed and flare out along the chamfer of the shopfront.
+  const right = c + h
+  const width = (v: number) => (v < 83 ? 5.29 : Math.min(11.13, 3.192 + Math.max(0, v - 100.8) * 1.06))
+  for (let v = 65; v < 107; v++) {
+    const rise = (v: number) =>
+      -Math.max(0, Math.min(0.105, (3.55 - Math.abs(v - site.crossings[2])) * 0.088))
+    const kerb = (v: number, h = 0) => pad(right, v, h + rise(v))
+    const back = (v: number) => pad(right + width(v), v)
+    const guide = (v: number) =>
+      pad(
+        right +
+          1.064 +
+          Math.max(0, v - 101) * 0.51 +
+          Math.max(0, Math.min(1.216, (4.23 - Math.abs(v - site.eastBed[1])) * 0.57)),
+        v,
+        0.024 + rise(v) * 0.72,
+      )
+    stone.quad(kerb(v), kerb(v + 1), back(v + 1), back(v), v % 5 === 0 ? 0xa89b8c : 0xbdb1a0)
+    stone.beam(kerb(v, -0.089), kerb(v + 1, -0.089), 0.2, 0xb9b7b2, 0.215)
+    mark.line(guide(v), guide(v + 1), 0.296, 0, gold)
+    mark.line(kerb(v, 0.016), pad(right + width(v), v, 0.016), 0.035, 0, 0x968779)
+    if (v % 13 === 2)
+      stone.box(...grade(height, right - 0.237, v, 0.025), 0.259, 0.037, 0.576, 0x44484a, axis)
+    if (v === 102) {
+      mark.line(kerb(v, 0.031), guide(v), 0.324, 0, gold)
+      for (let i = 0; i < 3; i++)
+        for (let j = -2; j <= 2; j++)
+          mark.cylinder(
+            ...pad(right + 0.238 + i * 0.087, v + j * 0.081, 0.028 + rise(v) * 0.91),
+            0.023,
+            0.021,
+            0xf8d274,
+            6,
+          )
+    }
+  }
   const cuts = [0, 5.37, 39.05, 61.49, 96.1, 100.15]
   for (let i = 1; i < cuts.length; i++) {
     const a = cuts[i - 1],
@@ -98,10 +135,12 @@ export function terminalStreet(road: Batch, mark: Batch, stone: Batch, height: H
     }
   }
   mark.line(pad(39.87, 50.33, 0.026), pad(l - 0.816, 50.33, 0.026), 0.352, 0, 0xe4b959)
-  for (const v of site.beds) {
-    stone.box(...pad(site.treeU, v, 0.028), 1.45, 0.085, 1.45, 0x625f53, axis)
+  for (const [centre, v] of [...site.beds.map((v) => [site.treeU, v]), site.eastBed]) {
+    if (centre > c)
+      obs.add('trunk', pad(centre - 0.051, v), pad(centre + 0.051, v), 0.247, -0.305, 2.468)
+    stone.box(...pad(centre, v, 0.028), 1.45, 0.085, 1.45, 0x625f53, axis)
     for (let u = -0.629; u < 0.635; u += 0.112) {
-      const x = u + site.treeU
+      const x = u + centre
       stone.beam(pad(x, v - 0.675, 0.092), pad(x, v + 0.675, 0.092), 0.046, 0x3f4442)
     }
   }

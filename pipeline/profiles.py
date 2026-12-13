@@ -85,6 +85,7 @@ WALKS = (
 RIVERSIDE = WALKS + CYCLEWAYS
 GEUMO_SITE = json.loads((SCHEDULES / "geumo-road.json").read_text())
 YANGJU_SITE = json.loads((SCHEDULES / "yangju-road.json").read_text())
+SAP_SITE = json.loads((SCHEDULES / "sapnyang-road.json").read_text())
 TERMINAL = json.loads((SCHEDULES / "terminal.json").read_text())
 YANGJU = (YANGJU_SITE["west"], YANGJU_SITE["way"])
 GEUMO = GEUMO_SITE["way"]
@@ -112,6 +113,8 @@ def dim(i, width, n):
         return 10.45, 3
     if i in RAMPS:
         return (6.95, 1) if i in (957203199, 468186414, 37377941) else (5.65, 1)
+    if i == SAP_SITE["way"]:
+        return SAP_SITE["width"], 6
     if i in RIVER + SAPRYANG:
         return (10.3 if i in RIVER or i == 170472153 else 9.4), 2
     if i in CHEONGUN:

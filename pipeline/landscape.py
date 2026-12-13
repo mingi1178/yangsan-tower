@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, tower_site
-from .profiles import GEUMO_SITE, TERMINAL, YANGJU_SITE
+from .profiles import GEUMO_SITE, SAP_SITE, TERMINAL, YANGJU_SITE
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -620,8 +620,15 @@ def landscape(d, t, roads, buildings, dest, walks):
         cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
     # Match the tree wells and the rendered paving, in metres along the road.
+    # Sparse street trees leave the terminal stop and petrol forecourt open.
+    centre = road_line(next(q for q in roads if q["id"] == SAP_SITE["way"]))
+    apron = sh.LineString(
+        sh.get_coordinates(centre.interpolate(np.arange(30.0, 249.0, 2.0)))
+    )
+    clear = ~sh.contains_xy(apron.buffer(17.46), cx - 999.5, cz - 999.5)
+    cx, cz, sizes, kind = cx[clear], cz[clear], sizes[clear], kind[clear]
     wells = {}
-    for site, flag in [(GEUMO_SITE, 3), (YANGJU_SITE, 4)]:
+    for site, flag in [(GEUMO_SITE, 3), (YANGJU_SITE, 4), (SAP_SITE, 6)]:
         street_axis = road_line(next(q for q in roads if q["id"] == site["way"]))
         stations = np.asarray(site["beds"] + site.get("school", []))
         centres = sh.get_coordinates(street_axis.interpolate(stations))
@@ -639,7 +646,8 @@ def landscape(d, t, roads, buildings, dest, walks):
             kind = np.r_[kind[clear], flag]
     x, z, degrees = TERMINAL["origin"]
     a = np.radians(degrees)
-    u, v = TERMINAL["treeU"] - 20.7, np.asarray(TERMINAL["beds"]) - 50.05
+    line = [(TERMINAL["treeU"], v) for v in TERMINAL["beds"]]
+    u, v = (np.asarray([*line, TERMINAL["eastBed"]]) - [20.7, 50.05]).T
     wells[5] = np.column_stack(
         (x + u * np.cos(a) - v * np.sin(a), z + v * np.cos(a) + u * np.sin(a))
     )

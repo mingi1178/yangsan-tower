@@ -2,6 +2,9 @@ import * as T from 'three'
 import type { Wall } from './buildingKit'
 import { Batch, clamp } from './batch'
 
+const rooms = { lobby: -1, civil: -2, dining: -3, bakery: -4, studio: -5 } as const
+export type ShopRoom = keyof typeof rooms
+
 // One quad per glazed bay. Intersect the eye ray with an inset room instead
 // of baking the perspective of the interior into a front elevation.
 export function shopGlass() {
@@ -14,7 +17,7 @@ export function shopGlass() {
     y: number,
     h: number,
     out: number,
-    variant: number | 'lobby' | 'civil' | 'dining',
+    variant: number | ShopRoom,
     divisions = 4,
   ) {
     if (r - l <= 0.5 || h - y < 0.7) return
@@ -24,13 +27,7 @@ export function shopGlass() {
       room.push(
         r - l,
         h - y,
-        variant === 'lobby'
-          ? -1
-          : variant === 'civil'
-            ? -2
-            : variant === 'dining'
-              ? -3
-              : Math.abs(variant) % 7,
+        typeof variant === 'number' ? Math.abs(variant) % 7 : rooms[variant],
         clamp(divisions, 1, 30),
       )
   }
@@ -74,8 +71,10 @@ export function shopGlass() {
         float seed=vRoom.z;
         bool hall=seed<0. && seed>-1.5;
         bool office=seed<-1.5&&seed>-2.5;
-        bool dining=seed<-2.5;
-        float lamp=dining?.812:hall?.74:office?.3:seed<1.?0.08:1.;
+        bool dining=seed<-2.5&&seed>-3.5;
+        bool bakery=seed<-3.5&&seed>-4.5;
+        bool studio=seed<-4.5;
+        float lamp=bakery?.92:dining?.812:hall?.74:office?.3:studio?.524:seed<1.?0.08:1.;
         vec3 sky=mix(vec3(0.043,0.091,0.122),vec3(0.12,0.235,0.28),vBay.y);
         vec3 light=mix(vec3(0.92,0.67,0.41),vec3(0.76,0.895,0.981),step(2.6,seed));
         vec3 inside=light*0.109;
@@ -122,7 +121,7 @@ export function shopGlass() {
           float dt=(1.02+style*1.46)/max(0.01,ray.z);
           vec3 nearQ=start+dt*ray;
           float segment=fract(nearQ.x*(.35+style*.15)+style);
-          if(dt<hit && nearQ.y<1.217 && abs(segment-.5)<.327 && abs(nearQ.x-vRoom.x*.5)>.923){
+          if(seed>=0. && dt<hit && nearQ.y<1.217 && abs(segment-.5)<.327 && abs(nearQ.x-vRoom.x*.5)>.923){
             inside=mix(paint*light*.41,light*.62,step(.857,nearQ.y));
             if(nearQ.y>0.962)inside=mix(light*.186,bin*vec3(.813,.368,.216),step(.33,segment));
           }
@@ -147,6 +146,40 @@ export function shopGlass() {
                 else if(dx<.008)inside=vec3(.02);
               }
             }
+          }
+          if(bakery){
+            // Wood-framed bread shelves, an illuminated display case and a clear entry aisle.
+            if(hit!=t.y){
+              vec2 tray=fract(vec2(along*3.78,q.y*2.38));
+              float bun=length((tray-vec2(.5,.34))*vec2(1.,1.72));
+              inside=vec3(.094,.051,.027);
+              if(q.y<2.1&&q.y>.42){
+                inside=mix(inside,vec3(.744,.372,.116),1.-smoothstep(.355,.454,bun));
+                if(tray.y<.141)inside=vec3(.36,.163,.069);
+                if(tray.y>.94)inside=vec3(1.24,.79,.43);
+              }
+              if(fract(along*.91)<.049)inside=vec3(.25,.113,.039);
+            }
+            if(dt<hit && abs(nearQ.x-vRoom.x*.5)>1.06 && nearQ.y<1.386){
+              vec2 frameUV=fract(nearQ.xy*vec2(3.71,3.17));
+              inside=vec3(.061,.155,.118);
+              if(nearQ.y>.63){
+                inside=vec3(.343,.232,.159)+step(.211,frameUV.x)*step(frameUV.y,.62)*vec3(.53,.345,.158);
+                if(frameUV.y<.112)inside=vec3(1.338,.9,.423);
+              }
+            }
+          }
+          if(studio){
+            if(hit!=t.y){
+              inside=mix(vec3(.033,.084,.17),vec3(.376,.429,.461),step(1.37,q.y));
+              if(abs(q.y-1.37)<.078)inside=vec3(.774,.157,.074);
+              if(hit==t.z&&q.y>.41&&q.y<2.64&&fract(q.x*0.6)>.091)inside=sky*1.323;
+            }else if(ray.y<0.){
+              inside=vec3(.077,.231,.314);
+              if(fract(q.x*.715)<.044||abs(q.z-3.)<.044)inside=vec3(.732,.681,.594);
+            }
+            if(dt<hit&&nearQ.y<.411&&fract(nearQ.x*.353)<.47)
+              inside=mix(vec3(.341,.059,.037),vec3(.118,.235,.465),step(.207,nearQ.y));
           }
           if(hall && hit!=t.y){
             // Apartment vestibules, seen through a pair of glazed doors.

@@ -1,3 +1,4 @@
+import { volumes } from '../src/world/frontage'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
@@ -107,4 +108,18 @@ test('rooftop parking stays inside the memorial deck and clear of the two pedest
     assert.ok(Math.abs(u - 30.1) > 1.28 + 1.13)
     assert.ok(p.y > hall.base + 4 && p.y < hall.h - 4)
   }
+})
+
+test('terminal retail setbacks and fuel canopy retain their real open space', () => {
+  const retail = city.buildings.find((b) => b.id === '493371085')!
+  const [base, clinic, cap] = volumes(retail)
+  const footprint = area(base.rings[0]),
+    upstairs = area(clinic.rings[0])
+  assert.ok(Math.abs(footprint * base.levels + upstairs * clinic.levels - 2661.67) < 12)
+  assert.ok(upstairs < footprint * 0.51 && area(cap.rings[0]) < upstairs)
+  assert.ok(cap.h === retail.h && base.h > clinic.base && clinic.h > cap.base)
+  const pump = city.buildings.find((b) => b.id === '664588914')!
+  const roof = volumes(pump)
+  assert.equal(roof.length, 1)
+  assert.ok(roof[0].base > pump.base + 6 && Math.abs(pump.h - roof[0].base - 0.88) < 0.001)
 })

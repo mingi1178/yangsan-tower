@@ -1,4 +1,5 @@
 import { courtyard } from './courtyard'
+import { sapMain, sapFootway, sideStreet } from './sapRoad'
 import { yangju, yangjuWalk } from './yangjuRoad'
 import { geumoStreet, geumoWalk } from './geumoRoad'
 import { cheongun, cheongunWalk } from './boulevard'
@@ -134,6 +135,11 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (!r.drive || r.tunnel) continue
+    if (r.id === 229418558) sideStreet(curb, r, data.height)
+    if (r.id === sapMain) {
+      sapFootway(curb, poles, r, data.height, obs, lamp)
+      continue
+    }
     if (r.id === yangju) yangjuWalk(curb, poles, r, data.height, obs, lamp, signs)
     if (r.id === geumoStreet) geumoWalk(curb, poles, r, data.height, obs)
     if (r.id === cheongun) cheongunWalk(curb, poles, r, data.height)
@@ -216,19 +222,21 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const a = (i: number, h: number, k: number) => move(p, ang, i, h, k)
     const commercial = ['beomeo', 'beomgu', 'leaders'].includes(gate.zone)
     const local = lane.id.startsWith('yangju-')
-    const span = local ? 5.55 : commercial ? 9.74 : lane.id.startsWith('sap') ? 4.34 : 6.56
-    const centre = local ? 1.36 : commercial ? 0.12 : lane.id.startsWith('sap') ? 0 : -1.64
+    const sap = lane.id.startsWith('sap')
+    const span = local ? 5.55 : commercial ? 9.74 : sap ? 9.43 : 6.56
+    const centre = local ? 1.36 : commercial ? 0.12 : sap ? 3.112 : -1.64
     mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
-    if (gate.zone.startsWith('yangju-') && !local) {
+    if (gate.zone.startsWith('yangju-') && !local && !sap) {
       const st = gate.zone === 'yangju-station'
       const color = st ? 0xf3c64b : white
       const left = st ? -11.34 : -6.63
       for (let i = 0; i < (st ? 14 : 10); i++)
         mark.line(a(2.684, 0.08, left + i * 0.968), a(6.153, 0.08, left + i * 0.968), 0.464, 0, color)
     }
-    if (gate.zone === 'sapyang') {
-      const shift = lane.id.startsWith('sap') ? -2.24 : -4.92
-      for (let k = shift - span; k < shift + span - 0.2; k += 0.92)
+    if (gate.zone === 'sapyang' || sap) {
+      const shift = sap ? -2.24 : -4.92,
+        reach = sap ? 9.733 : span
+      for (let k = shift - reach; k < shift + reach - 0.2; k += 0.92)
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
     const shopping = gate.zone.startsWith('geumo-')
@@ -241,12 +249,17 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
           : commercial
             ? 6.086
             : centre + span / 2 + 0.65
-    const stand = commercial || shopping || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
+    const stand = commercial || shopping || sap || gate.zone.startsWith('yangju-') ? 1.774 : 5.29
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
-    poles.beam(a(stand, 6.31, u), a(stand, 6.31, commercial ? -4.72 : centre - 2.55), 0.144, steel)
-    for (const mid of commercial ? [-2.966, 2.86] : [centre]) {
+    poles.beam(
+      a(stand, 6.31, u),
+      a(stand, 6.31, commercial ? -4.72 : sap ? -1.856 : centre - 2.55),
+      0.144,
+      steel,
+    )
+    for (const mid of commercial ? [-2.966, 2.86] : sap ? [0.041, 6.25] : [centre]) {
       poles.box(...a(stand - 0.05, 5.91, mid), 0.36, 0.648, 2.14, 0x1b2324, ang)
       for (const k of [-0.86, 0.86])
         poles.beam(a(stand - 0.06, 6.34, mid + k), a(stand - 0.06, 6.12, mid + k), 0.072, ink)
