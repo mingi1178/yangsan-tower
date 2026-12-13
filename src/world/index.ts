@@ -55,16 +55,27 @@ export function buildWorld(data: Data, low: boolean) {
   overhead(scene, data.city.overhead, obstacles)
   const tracks = data.mobility.paths.filter((r) => r.mode === 'rail')
   const station = railway(scene, data.alignment, data.height, low, obstacles)
-  const train = station && tracks.length ? createTrain(scene, new TrainRun(tracks[0])) : null
+  const trains = station
+    ? tracks.map((t) => {
+        const northbound = t.id === 'track-A'
+        const run = new TrainRun(t, northbound ? undefined : t.stops[0].sM - 491)
+        return createTrain(scene, run, station.gates.get(northbound ? 1 : -1)!)
+      })
+    : []
+  const train = trains[0] ?? null
   const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low, bikeLights)
   const fleet = cars(scene, traffic, data)
   const furniture = streetKit(scene, data, traffic, obstacles)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
-    train?.run.tick(dt)
+    for (const metro of trains) metro.run.tick(dt)
     traffic.tick(dt)
   })
+  // Without an id the main control offers the first available service.
+  // A click must keep its run id, even while detail meshes are loading.
+  const findTrain = (id = '') =>
+    trains.find((t) => (!id || t.run.id === id) && t.run.canFollow(sim.alpha))
   const buildings = new T.Group()
   buildings.name = 'city'
   scene.add(buildings)
@@ -98,6 +109,8 @@ export function buildWorld(data: Data, low: boolean) {
     plant,
     station,
     train,
+    trains,
+    findTrain,
     sim,
   }
 }

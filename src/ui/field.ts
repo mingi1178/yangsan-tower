@@ -177,7 +177,7 @@ export function fieldUI(e: Explorer) {
       case 'tower':
         return 'deck'
       case 'station':
-        return !w.train ? 'retry' : w.train.run.canFollow(sim.alpha) ? 'rail' : 'wait'
+        return !w.train ? 'retry' : w.findTrain() ? 'rail' : 'wait'
       case 'river':
         return e.walker.ways.has('walk-892174888') ? 'walk' : 'retry'
       case 'ic':
@@ -284,7 +284,7 @@ export function fieldUI(e: Explorer) {
       lastWindow = e.deckWindow
       for (const b of spots) b.setAttribute('aria-pressed', String(b.dataset.window === lastWindow))
     }
-    const train = w.train
+    const train = e.mode === 'rail' ? w.findTrain(e.tracking) : undefined
     if (e.mode === 'drone' || e.mode === 'tour') {
       const str =
         e.mode === 'drone'
@@ -303,7 +303,7 @@ export function fieldUI(e: Explorer) {
       if (sub.textContent !== place) sub.textContent = place
     }
     if (e.mode === 'rail' && train) {
-      const str = `남양산역  ·  ${train.run.status}  ${Math.round(train.run.speed * 3.6)} km/h`
+      const str = `${train.run.destination}행  ·  ${train.run.status}  ${Math.round(train.run.speed * 3.6)} km/h`
       if (sub.textContent !== str) sub.textContent = str
     }
     if (e.mode === 'drive' && e.car) {

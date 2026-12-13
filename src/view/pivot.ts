@@ -16,7 +16,7 @@ export function orbitPivot(w: World, c: Cameras) {
     w.plant.utilities,
     w.buildings,
     w.station?.station,
-    w.train?.group,
+    ...w.trains.map((t) => t.group),
     w.fleet.group,
     ...['streets', 'paths', 'paired-viaduct', 'namyangsan-gate', 'sports-and-courtyards'].map((name) =>
       w.scene.getObjectByName(name),

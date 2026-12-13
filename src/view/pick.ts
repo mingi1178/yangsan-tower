@@ -83,10 +83,18 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
     caster.setFromCamera(mouse.set((x * 2) / c.w - 1, 1 - (y * 2) / c.h), c.active)
     candidates.length = 0
     w.fleet.visitBodies(car)
-    if (w.train)
-      for (const coach of w.train.group.children) {
+    for (const train of w.trains)
+      for (const coach of train.group.children) {
         if (coach.visible && Math.abs(coach.position.z) < 1000)
-          body('rail', w.train.run.id, '도시철도 2호선', coach.matrixWorld, 17.2, 4.08, 2.75)
+          body(
+            'rail',
+            train.run.id,
+            '도시철도 2호선 · ' + train.run.destination + '행',
+            coach.matrixWorld,
+            17.2,
+            4.08,
+            2.75,
+          )
       }
     if (w.crowd.group.visible)
       for (const { walker, position, shown, yaw } of w.crowd.visible) {
@@ -105,7 +113,7 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
     for (const h of candidates) {
       if (h.id === e.tracking) return
       if (h.mode === 'drive' && !w.traffic.find(h.id)?.canFollow) continue
-      if (h.mode === 'rail' && !w.train?.run.canFollow(w.sim.alpha)) continue
+      if (h.mode === 'rail' && !w.findTrain(h.id)) continue
       const a = h.point
       // An orthographic eye is several kilometres away. Stop the test above
       // the highest solid in the map. Preserve bridges and terrain in the test.

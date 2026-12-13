@@ -6,6 +6,7 @@ import type { Obstacles } from './collision'
 import { Path } from '../sim/path'
 import { CAR_SPAN, COACHES, DOORS } from '../sim/train'
 import { label, litSurface } from './signs'
+import { slidingLeaves } from './metroDoors'
 import { stationAccess, stationDatum } from './stationAccess'
 
 const concrete = 0xc2c5c1,
@@ -151,6 +152,15 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
   box(9, -3.93, 0, 190, 4.69, 18.67, 0xd5d9d7)
   box(9, -6.52, 0, 190.64, 0.48, 19.87, 0x9ca5a5)
   stationAccess(station, b, frame, glazing, lamp, height, obstacles, low)
+  const indoor = litSurface(0.19)
+  const platform = new Batch()
+  const destinations: T.Matrix4[][] = [[], []]
+  const gates = new Map<number, (open: number) => void>()
+  const psd = litSurface(0.14)
+  psd.transparent = true
+  psd.opacity = 0.42
+  psd.depthWrite = false
+  psd.forceSinglePass = true
   const nameplates: T.Matrix4[] = []
   const wayfinding: T.Matrix4[] = []
   const instance = (x: number, y: number, z: number, yaw: number) =>
@@ -169,7 +179,23 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
       nose(-85.5, 1.105, 3.85),
       0xabb3b5,
     )
-    box(9, 1.14, 4.46 * f, 188, 0.044, 0.51, 0xe4ba47)
+    // Narrow falloff of the platform light across the tile floor.
+    for (const [left, right, a, d] of [
+      [3.86, 6.39, 0.52, 1],
+      [6.39, 9, 0.99, 0.83],
+      [9, 10.08, 0.83, 0.47],
+    ]) {
+      platform.quad(
+        [-85, 1.11, left * f],
+        [-85, 1.11, right * f],
+        [103, 1.11, right * f],
+        [103, 1.11, left * f],
+        0xc2c7c3,
+        a,
+        d,
+      )
+    }
+    platform.box(9, 1.14, 4.46 * f, 188, 0.044, 0.51, 0xe4ba47)
     glazing.box(9, 3.58, f * 10.17, 188, 4.81, 0.15, 0x3a535a)
     glazing.box(9, -4.65, f * 9.43, 186, 2.27, 0.11, blue)
     for (let i = -84; i <= 103; i += 3.38) {
@@ -207,29 +233,57 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
     // The 24 pairs on either side share the four door centres of each coach.
     // Segmented glass, narrow silver rails and yellow tactile strips remain
     // readable looking lengthwise down the platform.
-    platformGlass.box(4, 2.47, f * 3.93, 164, 2.34, 0.059, 0x40606b)
-    box(4, 1.29, f * 3.932, 164, 0.31, 0.168, slate)
-    box(4, 3.82, f * 3.948, 164, 0.55, 0.229, 0xe9eae2)
+    const centres: number[] = []
+    let edge = -78
+    const fixedPane = (end: number) => {
+      const mid = (edge + end) / 2,
+        span = end - edge
+      platformGlass.box(mid, 2.47, f * 3.925, span, 2.32, 0.025, 0x456572)
+      box(mid, 1.29, f * 3.924, span, 0.31, 0.075, slate)
+      frame.box(mid, 3.32, f * 3.942, span, 0.24, 0.083, 0x506478)
+      frame.box(mid, 2.24, f * 3.943, span, 0.061, 0.075, 0x93b0b3)
+    }
+    platform.box(4, 3.82, f * 3.948, 164, 0.55, 0.229, 0xe9eae2)
     box(4, 3.61, f * 3.813, 164, 0.076, 0.058, 0x649450)
     box(4, 3.63, f * 4.09, 164, 0.088, 0.154, 0x5c994f)
     for (let c = 0; c < COACHES; c++) {
       const coach = stationDatum.stop + (c - (COACHES - 1) / 2) * CAR_SPAN
       for (const centre of DOORS) {
         const s = coach + centre
-        for (const k of [-1, 0, 1]) {
-          frame.box(s + k * 0.91, 2.46, 3.94 * f, k === 0 ? 0.083 : 0.15, 2.27, 0.203, 0xc5cfd0)
-          if (k !== 0) frame.box(s + k * 0.132, 2.48, f * 4.051, 0.031, 0.78, 0.061, 0x8f9e9e)
-        }
-        frame.box(s, 2.24, 4.011 * f, 1.72, 0.077, 0.105, 0xa6c6c1)
+        centres.push(s)
+        fixedPane(s - 0.87)
+        edge = s + 0.87
+        for (const k of [-1, 1]) frame.box(s + k * 0.903, 2.35, 3.928 * f, 0.117, 2.44, 0.101, 0xc5cfd0)
         for (const k of [-1, 1]) {
           const q = s + k * 0.9
           frame.box(q, 1.144, 5.13 * f, 0.16, 0.029, 0.37, 0x356b7d)
           frame.box(q, 3.63, 4.135 * f, 0.151, 0.108, 0.074, 0xf1b840)
         }
-        frame.box(s, 3.15, 4.064 * f, 0.082, 0.256, 0.04, 0xecce6a)
+        destinations[f === 1 ? 0 : 1].push(instance(s, 3.829, f * 4.15, f === 1 ? 0 : Math.PI))
         frame.box(s, 3.828, 4.11 * f, 1.46, 0.237, 0.06, 0x32785b)
       }
     }
+    fixedPane(86)
+    // The sliding plane is towards the platform, clear of the fixed posts.
+    const metal = new Batch(),
+      pane = new Batch()
+    pane.box(0, 2.374, 4.04 * f, 0.835, 2.256, 0.017, 0x425e70)
+    for (const k of [-1, 1]) {
+      metal.box(k * 0.402, 2.35, 4.039 * f, 0.056, 2.4, 0.065, 0xccd4d5)
+      metal.box(k * 0.427, 2.35, 4.039 * f, 0.015, 2.4, 0.069, 0x192c36)
+    }
+    metal.box(0, 1.243, 4.04 * f, 0.862, 0.196, 0.068, 0x65737e)
+    metal.box(0, 3.462, 4.04 * f, 0.862, 0.153, 0.068, 0xb2bcbf)
+    metal.box(0, 2.186, f * 4.045, 0.798, 0.062, 0.038, 0xb4c5bd)
+    metal.box(0, 3.246, f * 4.043, 0.075, 0.166, 0.024, 0xf5b044)
+    const bars = slidingLeaves(station, metal, indoor, 'platform-doors-' + f, centres, 0.87)
+    const glass = slidingLeaves(station, pane, psd, 'door-glass-' + f, centres, 0.87)
+    const slide = (open: number) => {
+      bars(open)
+      glass(open)
+    }
+    slide(0)
+    gates.set(f, slide)
     for (let i = -77.73; i < 86; i += 1.48)
       if (Math.abs(i) > 52.5) frame.box(i, 2.62, f * 3.924, 0.1, 2.46, 0.159, 0xe3e6e1)
     for (let i = -84; i < 103; i += 3.14) {
@@ -408,11 +462,23 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
     ),
     wayfinding,
   )
-  const psd = litSurface(0.14)
-  psd.transparent = true
-  psd.opacity = 0.468
-  psd.depthWrite = false
-  psd.forceSinglePass = true
+  for (const i of [0, 1])
+    signsAt(
+      label(
+        station,
+        [0, 0, 0],
+        1.46,
+        0.231,
+        0,
+        i === 0 ? '양산 방면  →' : '장산 방면  →',
+        '',
+        '#276849',
+        '#f1f7f4',
+        0.69,
+      ),
+      destinations[i],
+    )
+  platform.add(station, indoor, 'platform-floor', false)
   platformGlass.add(station, psd, 'platform-screen-glass', false)
   b.add(station, surface(), 'station-shell')
   frame.add(station, surface(), 'station-trusses')
@@ -421,5 +487,5 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
   const signs = litSurface(0.75)
   lamp.add(station, signs, 'platform-lights', false)
   parent.add(station)
-  return { station, windows, signs }
+  return { station, windows, signs, gates, indoor }
 }

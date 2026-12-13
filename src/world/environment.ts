@@ -52,7 +52,7 @@ export class Environment extends Day {
     this.when = this.shadowTime = NaN
   }
   private sceneLight() {
-    const { sky, sun, beyond, landmark, plant, fleet, facades, train, station, furniture, lamps } =
+    const { sky, sun, beyond, landmark, plant, fleet, facades, trains, station, furniture, lamps } =
       this.w
     const u = beyond.sky.u
     const a = (this.sun = solar(this.season, this.minute))
@@ -90,9 +90,10 @@ export class Environment extends Day {
     downlight.intensity = night * 89
     if (station) {
       station.signs.emissiveIntensity = 0.75 + night * 1.28
+      station.indoor.emissiveIntensity = 0.19 + night * 0.155
       station.windows.emissiveIntensity = 0.085 + night * 0.94
     }
-    if (train) train.lighting.emissiveIntensity = 0.27 + night * 2.16
+    for (const train of trains) train.lighting.emissiveIntensity = 0.27 + night * 2.16
     fleet.night.value = night
     this.w.crowd.lighting.emissiveIntensity = 0.075 + 3.35 * night
     this.w.crowd.lights.value = night

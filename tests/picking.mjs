@@ -43,8 +43,9 @@ async function trial(touch) {
               )
           })
         if (mode === 'rail')
-          for (const part of w.train.group.children)
-            add(part.position.clone().setY(part.position.y + 2), w.train.run.id, 'rail')
+          for (const train of w.trains)
+            for (const part of train.group.children)
+              add(part.position.clone().setY(part.position.y + 2), train.run.id, train.run.route.id)
         if (mode === 'walk')
           for (const item of w.crowd.visible)
             if (item.shown)
@@ -59,13 +60,21 @@ async function trial(touch) {
     )
   }
   try {
-    for (const [id, mode] of [
+    for (const [id, mode, line] of [
       ['ic', 'drive'],
-      ['station', 'rail'],
+      ['station', 'rail', 'track-A'],
+      ['station', 'rail', 'track-B'],
       ['river', 'walk'],
     ]) {
+      if (line)
+        await p.evaluate((line) => {
+          const { world: w } = ys
+          w.sim.paused = true
+          const t = w.trains.find((t) => t.run.route.id === line).run
+          t.previous = t.current = t.stop - 162
+        }, line)
       await show(id)
-      const candidates = await inspect(mode)
+      const candidates = (await inspect(mode)).filter((h) => !line || h.label === line)
       const hit =
         mode === 'walk'
           ? (candidates.find((x) => x.label === 'walk-1381404489') ?? candidates[0])
@@ -99,7 +108,7 @@ async function trial(touch) {
         assert.equal(await p.locator('#field-name').innerText(), '보행자 추적')
         assert.ok(!(await p.isVisible('#joystick')) && !(await p.isVisible('#keys')))
       }
-      await shot(p, mode, prefix)
+      await shot(p, line === 'track-B' ? 'rail-b' : mode, prefix)
       await click('#play')
       const a = await p.evaluate(() => ys.c.active.position.toArray())
       await p.waitForTimeout(310)
@@ -107,7 +116,21 @@ async function trial(touch) {
       const last = await p.evaluate(() => [ys.explorer.tracking, ys.c.active.position.toArray()])
       assert.equal(last[0], hit.id)
       assert.notDeepEqual(last[1], a)
-      if (touch) await p.tap('#back')
+      if (line === 'track-B') {
+        const snap = await p.evaluate(() => {
+          const { world: w, explorer: e } = ys
+          const run = w.findTrain(e.tracking).run
+          run.run++
+          e.tick(0.016)
+          const check = [e.mode, w.findTrain()?.run.id]
+          const a = w.train.run
+          a.current = a.previous = 0
+          check.push(w.findTrain()?.run.id)
+          a.current = a.previous = a.stop - 155
+          return check
+        })
+        assert.deepEqual(snap, ['diorama', 'track-A-1', 'track-B-2'])
+      } else if (touch) await p.tap('#back')
       else await p.keyboard.press('Escape')
       assert.deepEqual(await p.evaluate(() => [ys.explorer.mode, ys.c.preset]), ['diorama', id])
     }

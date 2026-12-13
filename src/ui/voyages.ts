@@ -78,7 +78,7 @@ export function voyages(
           (choice === 'bicycle' ? !world.crowd.riders.length : !e.walker.start(choice ?? ''))) ||
         (mode === 'drive' && !world.traffic.lanes.size) ||
         (mode === 'rail' && !world.train)
-      const wait = mode === 'rail' && !world.train?.run.canFollow(world.sim.alpha)
+      const wait = mode === 'rail' && !world.findTrain()
       const text = missing
         ? '경로 없음'
         : wait

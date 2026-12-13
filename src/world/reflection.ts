@@ -31,7 +31,7 @@ export function riverReflection(
   include(w.landmark.group)
   include(w.plant.group)
   include(w.plant.utilities)
-  include(w.train?.group)
+  for (const t of w.trains) include(t.group)
   include(w.station?.station)
   for (const n of [
     'paired-viaduct',

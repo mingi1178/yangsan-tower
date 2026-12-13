@@ -167,7 +167,7 @@ async function start() {
     last = now
     if (!document.hidden) {
       world.sim.tick(dt)
-      world.train?.update(world.sim.alpha)
+      for (const train of world.trains) train.update(world.sim.alpha)
       controls.tick(dt)
       explorer.tick(dt)
       day.update(dt)

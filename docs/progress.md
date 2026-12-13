@@ -227,3 +227,10 @@
 ### M4 · 상단 제목
 
 ‘양산타워’ 왼쪽의 로고를 제거하고 제목과 안내 버튼의 안쪽 여백을 조정했다. 브라우저 탭의 아이콘과 실물 건물의 외벽 표식은 유지했다. Chrome에서 [320 px 전경](verification/m4-title-compact-all.webp)과 [1440 px 타워 근경](verification/m4-title-heading-tower.webp)을 확인했다.
+
+### M4 · 이동수단 M04
+
+[도시철도 양방향 운행](street-review.md#m04-도시철도)을 반영했다. 양산행과 장산행을 클릭하거나 현장 탐색에서 운행 중인 편성을 추적할 수 있다. M2의 단일 편성은 시험 호환을 위해 `world.train`으로 참조하고 운행과 화면은 `world.trains`를 쓴다.
+
+- `npm run test:sim` 12건 통과. `node tests/metro.mjs`로 양쪽 문 간격과 주야간 9개 구도, `node tests/picking.mjs`로 마우스·터치 선택과 이탈, `node tests/metro-labels.mjs`로 4개 화면 크기를 확인했다. `node tests/journey.mjs` 및 `node tests/entry.mjs` 통과.
+- 교행 시 카메라를 중앙으로 옮기면 전차선이 31개 위치에서 시야에 들어왔다. 위치를 보정하고 `node tests/rail-visibility.mjs`로 두 방향 합계 1,632곳을 재검사했다. 기본 후미 구도에서 화면 이탈과 고정 구조물 가림은 0건이다. 다음은 건물 05다.

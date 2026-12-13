@@ -27,6 +27,17 @@ export class TrainRun {
   get id() {
     return this.route.id + '-' + this.run
   }
+  get destination() {
+    return this.route.id === 'track-A' ? '양산' : '장산'
+  }
+  // Both vehicles and platform gates obey the same dwell clock. The
+  // first and last instants are locked so movement never opens a door.
+  get openFraction() {
+    if (this.speed > 0 || this.dwell <= 0) return 0
+    const elapsed = this.route.stops[0].dwellS - this.dwell
+    const t = Math.max(0, Math.min(1, (elapsed - 0.52) / 1.21, (this.dwell - 0.83) / 1.53))
+    return t * t * (3 - 2 * t)
+  }
   get status() {
     return this.dwell > 0
       ? '정차'

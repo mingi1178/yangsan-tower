@@ -1,3 +1,4 @@
+import { HALF } from '../sim/train'
 import { towerSite } from '../world/towerSite'
 import * as T from 'three'
 import { Cameras, type Pose, reduced, radians } from './camera'
@@ -149,7 +150,7 @@ export class Explorer {
     c.tween = undefined
   }
   async enter(mode: External, choice = '') {
-    const train = this.world.train
+    const train = this.world.findTrain(choice)
     if (
       mode === 'rail' &&
       (!train?.run.canFollow(this.world.sim.alpha) || (choice && choice !== train.run.id))
@@ -564,7 +565,17 @@ export class Explorer {
     const station = step(Math.min((z + 34) / 43, (273 + offset - z) / 44))
     const overpass = step((54 - Math.abs(z - 635)) / 28)
     const clear = 1 - Math.max(station, overpass)
-    const orbitAngle = this.rotation * clear
+    // Keep a low camera out of the neighbouring consist while it passes.
+    // Use projected car centres so both directions and curved sections work.
+    let separation = Infinity
+    for (const t of this.world.trains) {
+      if (t.run.id === this.tracking) continue
+      const other = t.run.path.at(t.run.sample(this.world.sim.alpha))
+      separation = Math.min(separation, Math.hypot(other[0] - anchor.x, other[2] - anchor.z) - HALF)
+    }
+    const passing = step((separation - offset - 9) / 51)
+    const lateral = clear * passing
+    const orbitAngle = this.rotation * lateral
     const back = lerp(Math.min(12 * this.distance, 16), offset, clear)
     const lookHeight = lerp(2.23, 2.94, clear)
     const boomHeight = clamp(
@@ -572,10 +583,12 @@ export class Explorer {
       1.93,
       18,
     )
+    // Retain a small line-side offset or the contact wire crosses the cab.
+    const sideOffset = lerp(1.22, 2.64 - 0.64 * step((z - 580) / 115), passing)
     const boom = heading
       .clone()
       .multiplyScalar(-back)
-      .addScaledVector(right, -(2.64 - 0.64 * step((z - 580) / 115)) * clear)
+      .addScaledVector(right, -sideOffset * clear)
     boom.applyAxisAngle(U, -orbitAngle)
     const desired = anchor.clone().add(boom)
     desired.y = anchor.y + boomHeight
@@ -609,7 +622,8 @@ export class Explorer {
     const c = this.c
     c.tick(dt)
     if (!this.inside) return
-    const { train, sim } = this.world
+    const { sim } = this.world
+    const train = this.mode === 'rail' ? this.world.findTrain(this.tracking) : undefined
     this.elapsed += dt
     if (this.mode === 'rail' || this.mode === 'drive') {
       const rail = this.mode === 'rail'

@@ -75,3 +75,36 @@ test('Namyangsan · every coach door aligns on the correct platform at a stop', 
   }
   assert.equal(checked, 48)
 })
+
+test('paired doors stay locked on approach, pause with dwell, then close before motion', () => {
+  const rail = routes.filter((r: { mode: string }) => r.mode === 'rail')
+  const runs = [new TrainRun(rail[0]), new TrainRun(rail[1], rail[1].stops[0].sM - 491)]
+  const sim = new Simulation((dt) => runs.forEach((t) => t.tick(dt)))
+  const seen = new Set<string>()
+  for (let i = 0; i < 1800; i++) {
+    sim.tick(STEP)
+    for (const run of runs) {
+      const f = run.openFraction
+      assert.ok(f >= 0 && f <= 1)
+      if (run.speed > 0 || run.dwell < 0.83 || run.dwell > 11.48) assert.equal(f, 0)
+      if (run.dwell > 2.36 && run.dwell < 10.27) assert.equal(f, 1)
+      if (f > 0) {
+        assert.equal(run.current, run.stop)
+        assert.equal(run.speed, 0)
+        if (f < 1 && !seen.has(run.id)) {
+          seen.add(run.id)
+          sim.paused = true
+          sim.tick(0.5)
+          assert.equal(run.openFraction, f)
+          sim.paused = false
+        }
+      }
+    }
+  }
+  assert.deepEqual([...seen], ['track-A-1', 'track-B-1'])
+  assert.deepEqual(
+    runs.map((t) => t.destination),
+    ['양산', '장산'],
+  )
+  assert.ok(runs.every((t) => t.departing && t.speed > 0))
+})
