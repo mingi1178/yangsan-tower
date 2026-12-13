@@ -409,3 +409,48 @@ def test_east_yards():
     ids = {b["id"] for b in city["buildings"]}
     for key, row in read_survey().items():
         assert ("omit" in row) == (key not in ids), key
+
+
+def test_registry():
+    from pipeline.ledger import DATA, schedules
+    from pipeline.survey import read_survey
+
+    registry = json.loads(DATA.read_text())
+    assert {s["register"] for _, s, _ in schedules() if "register" in s} == set(
+        registry
+    )
+    survey = read_survey()
+    buildings = {b["id"]: b for b in city["buildings"]}
+    for key, row in survey.items():
+        if not row.get("measured"):
+            continue
+        b = buildings[key]
+        record = registry[row["register"]]
+        assert b["method"] == "register" and b["levels"] == row["levels"]
+        assert record["height"] == row["height"] > 0
+        assert b["h"] - b["base"] > record["height"]
+    assert buildings["659270465"]["levels"] == buildings["661085825"]["levels"] == 2
+    assert buildings["659461994"]["levels"] == 5
+    assert buildings["659270484"]["levels"] == 7
+    assert buildings["659270471"]["h"] < buildings["659270470"]["h"]
+
+
+def test_civic_grounds():
+    from pipeline.civic import agency, bays, hall
+
+    court = agency(77, -17.6, 30, 34)
+    ground = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((801, 801))
+    z, x = np.mgrid[350:394:2.5, 785:824:2.5]
+    mask = sh.contains_xy(court, x, z)
+    h = ground[(z[mask] / 2.5 + 400).astype(int), (x[mask] / 2.5 + 400).astype(int)]
+    assert np.max(np.abs(h - 1234)) < 5
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    zone = sh.union_all(
+        [court, hall(26, 8.97, 7.55, 5.46), hall(63.1, 4, 5.8, 26)]
+        + [poly for poly, _ in bays()]
+    )
+    assert not sh.contains_xy(zone, trees[:, 0] / 10, trees[:, 2] / 10).any()

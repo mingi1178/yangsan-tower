@@ -1,18 +1,28 @@
 """Photo review by stable source ID. Heights are relative to the local pavement."""
 
 import json
-from pathlib import Path
 
 import numpy as np
 
+from .ledger import DATA, schedules
+
 
 def read_survey():
+    facts = json.loads(DATA.read_text())
     rows = {}
-    for source in sorted(Path("data/overrides").glob("[0-9][0-9]-*.json")):
-        for key, row in json.loads(source.read_text()).items():
-            if key in rows:
-                raise ValueError(f"Repeated building {key} in {source}")
-            rows[key] = dict(row, group=int(source.name[:2]))
+    for key, row, source in schedules():
+        if key in rows:
+            raise ValueError(f"Repeated building {key} in {source}")
+        if "register" in row:
+            ref = facts[row["register"]]
+            # The cadastral record may combine several roof shapes. Keep a
+            # lower wing separate when the aerial shows a step in the roof.
+            for attr in ["levels", "height"]:
+                if ref[attr] > 0 and attr not in row:
+                    row[attr] = ref[attr]
+                    if attr == "height":
+                        row["measured"] = not row.get("shared")
+        rows[key] = dict(row, group=int(source.name[:2]))
     return rows
 
 
@@ -30,7 +40,13 @@ def apply_survey(building, row, samples):
         top = max(pavement + row["height"], float(max(samples)) + 2.45)
         b["h"] = round(top, 2)
         b["base"] = round(float(min(samples)) - 0.85, 2)
-        b["method"] = "photo" if row.get("photo") else "estimated"
+        b["method"] = (
+            "register"
+            if row.get("measured")
+            else "photo"
+            if row.get("photo")
+            else "estimated"
+        )
     if "style" in row:
         b["finish"] = {
             "style": row["style"],

@@ -9,6 +9,7 @@ from pathlib import Path
 from shapely.geometry import Polygon
 
 from .geo import REGION, District
+from .ledger import DATA, schedules
 
 TYPES = {
     "apartments": "공동주택",
@@ -21,6 +22,7 @@ TYPES = {
     "plant": "자원회수",
     "church": "교회",
     "public": "공공",
+    "funeral_hall": "장례시설",
     "sports_centre": "체육",
     "parking": "주차",
     "warehouse": "창고",
@@ -142,6 +144,8 @@ def write():
     notes = previous(dest)
     groups = defaultdict(list)
     ids = set()
+    facts = json.loads(DATA.read_text())
+    matched = {i: row for i, row, _ in schedules() if "register" in row}
     buildings = json.loads(
         gzip.decompress(Path("public/scene/city.json.gz").read_bytes())
     )["buildings"]
@@ -154,7 +158,15 @@ def write():
         checked, note = notes.get(i, (" ", "대기"))
         key = f"{group(b, x, z):02}"
         title = b["name"] or b.get("estate", "") or "이름 미기록"
-        line = f"- [{checked}] `{i}` {title} · {TYPES[b['use']]} · ({x}, {z}) · 검수 {note}"
+        record = ""
+        if i in matched:
+            ref = matched[i]
+            fact = facts[ref["register"]]
+            level = fact["levels"]
+            value = f" {fact['height']:g} m" if fact["height"] else ""
+            origin = "공동 표제부" if ref.get("shared") else "표제부"
+            record = f" · {origin} {level}층{value}"
+        line = f"- [{checked}] `{i}` {title} · {TYPES[b['use']]} · ({x}, {z}){record} · 검수 {note}"
         groups[key].append((x * x + z * z, line))
     done = sum(1 for i, (state, _) in notes.items() if state == "x" and i in ids)
     output = [
@@ -163,6 +175,8 @@ def write():
         f"[사진 대조 목록과 출처](../building-review.md) · {done} / {len(ids)}개 처리",
         "",
         "좌표는 [지도 원점](../02-geodata.md)에서 동쪽 X, 남쪽 Z로 잰 평면 중심이며 단위는 m다. 이름과 유형은 원자료와 분류 단계의 값이다. 현장 확인 내용은 각 행의 검수란을 우선한다. 별도 3D 모델인 타워 축, 역과 요금소는 해당 묶음의 본문에서 관리한다.",
+        "",
+        "[표제부](../../data/README.md#건축물대장) 수치는 해당 동의 지상 층수와 등록 높이다. 공동 표제부로 표시한 지붕은 한 동의 일부로 추정한 것으로 실제 모델의 층수나 처마 높이가 다를 수 있다.",
         "",
         "체크 상자와 `검수` 뒤의 메모는 `uv run python -m pipeline.review`로 대장을 갱신해도 건물 ID별로 유지된다.",
         "",

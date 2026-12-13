@@ -107,6 +107,18 @@ class Terrain:
         apron = smooth(-52, -26, u) * (1 - smooth(82, 95, u))
         apron *= smooth(-12, -4, v) * (1 - smooth(46, 60, v))
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
+        # Two flat surfaces inside the expressway maintenance campus.
+        # Taper the car park into the access road and keep the higher tennis
+        # terrace separate from the adjoining wooded slope.
+        a = np.deg2rad(5.5)
+        u = (x - 712.45) * np.cos(a) + (z - 363.17) * np.sin(a)
+        v = (z - 363.17) * np.cos(a) - (x - 712.45) * np.sin(a)
+        campus = smooth(-22, -5, u) * (1 - smooth(54, 69, u))
+        campus *= smooth(-14, 3, v) * (1 - smooth(69, 95, v))
+        bank = mix(bank, 7.465 - 0.009 * v, campus)
+        courts = smooth(66, 75, u) * (1 - smooth(112, 119, u))
+        courts *= smooth(-34, -22, v) * (1 - smooth(23, 31, v))
+        bank = mix(bank, 12.34, courts)
         # A continuous shelf for the red asphalt. A longitudinal profile
         # from the centre line is blended across both shoulders. Without it
         # one edge follows the steep levee up to 1.2 m above the opposite edge.

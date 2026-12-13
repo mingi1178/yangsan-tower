@@ -7,7 +7,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 
-from . import resident, tower_site
+from . import civic, resident, tower_site
 from .station import station_ground
 from .streets import WALK, road_line
 from .terrain import smooth
@@ -450,6 +450,15 @@ def landscape(d, t, roads, buildings, dest):
     growth[islands] = 0.86
     keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
     keep &= ~paving[cz, cx] & ~academy[cz, cx]
+    civic_lots = draw_grid(civic.courts(), n)
+    open_yard = (civic_lots > 0) & (street == 0) & (walkmask == 0)
+    grass_yard = open_yard & (civic_lots == 3)
+    color[open_yard & (civic_lots == 1)] = [141, 145, 143]
+    color[open_yard & (civic_lots == 2)] = [182, 173, 161]
+    color[grass_yard] = grass[grass_yard] * [0.81, 0.85, 0.88]
+    growth[open_yard] = 0
+    growth[grass_yard] = 0.93
+    keep &= civic_lots[cz, cx] == 0
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     border_points = (
         [
@@ -508,6 +517,14 @@ def landscape(d, t, roads, buildings, dest):
     cz = np.r_[cz, np.floor(tz).astype(int) + 1000]
     sizes = np.r_[sizes, border[:, 2]]
     kind = np.r_[kind, border[:, 3]]
+    covered[cz, cx] = True
+    for u, v, ht, k in civic.planting():
+        i, j = int(1000 + u), int(1000 + v)
+        if near[j, i] < 0.94 or bdist[j, i] < 1.59 or covered[j, i]:
+            continue
+        cx, cz = np.append(cx, i), np.append(cz, j)
+        sizes, kind = np.append(sizes, ht), np.append(kind, k)
+        covered[j, i] = True
     # Discontinuous tree screen around the outlying yard and slip roads.
     plant = np.random.default_rng(305952938)
     for v in (-30.2, 28.8, 34.5):
@@ -525,7 +542,12 @@ def landscape(d, t, roads, buildings, dest):
     # Cluster clipped evergreen mounds on the testing islands. Hold a
     # larger setback around the through streets and all parking outlines.
     covered[cz, cx] = True
-    margins = (planting | islands) & (near > 2.37) & (bdist > 3.7) & (clear_walk > 1.48)
+    margins = (
+        ((planting & (civic_lots == 0)) | islands)
+        & (near > 2.37)
+        & (bdist > 3.7)
+        & (clear_walk > 1.48)
+    )
     zz, xx = np.where(margins)
     plant = np.random.default_rng(663705779)
     extra = []

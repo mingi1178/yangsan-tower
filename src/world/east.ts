@@ -3,6 +3,7 @@ import type { Building, Data } from '../model'
 import type { Obstacles } from './collision'
 import { type Kit, buildingKit, patch, steel, shade, basalt, chalk, wallAt } from './buildingKit'
 import { rooftopPitches } from './futsal'
+import { civic } from './civic'
 import { yards } from './yards'
 import { workshop } from './workshops'
 
@@ -185,8 +186,8 @@ function lounge(k: Kit, b: Building) {
       )
       bar(f, f.mid, y + 4.19 * (i + 1), 0.174, f.w, 0.293, 0.419, 0x849398)
     }
-    const h = (end - y - 8.37) / 3
-    for (let j = 0; j < 3; j++) {
+    const h = (end - y - 8.37) / (b.levels - 3)
+    for (let j = 0; j < b.levels - 3; j++) {
       const fy = y + 8.37 + j * h
       for (let i = 0; i < 6; i++) {
         const x = (f.w * i) / 6 + 0.169
@@ -312,7 +313,12 @@ export function eastDistrict(
 ) {
   const k = buildingKit(data.height, obstacles)
   for (const b of data.city.buildings) {
-    if (b.group !== 7 || !b.finish) continue
+    if (!b.finish) continue
+    if (b.group === 8) {
+      civic(k, b)
+      continue
+    }
+    if (b.group !== 7) continue
     switch (b.finish.style) {
       case 'hub':
         hub(k, b)

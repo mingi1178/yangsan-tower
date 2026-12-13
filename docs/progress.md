@@ -253,3 +253,9 @@
 
 - `npm run scene`과 `uv run python -m pipeline.review`로 자료와 체크 상태를 갱신한다. `data/overrides/07-east.json`은 원본 ID를 키로 쓰고 각도는 평면 +X에서 +Z 방향으로 잰 도 단위, 높이는 건물 주변 지면 대비 m 단위다. `src/world/roofProfile.ts`에서 중정과 꺾인 처마, 설비 여유 폭을 처리한다.
 - `npm run test:geo` 25건과 `npm run test:sim` 15건을 통과했다. 원거리 화물차의 색상 버퍼가 비던 문제를 수정했다. `tests/browser.mjs`는 WebGL 오류도 수집한다. `node tests/facility.mjs east-area east-course east-roof east-post`로 확인한다. 야간은 `HOUR=21 PREFIX=night-`를 앞에 붙인다. `node tests/parking.mjs`에서 타워 주차장도 재확인했다. 다음은 08 장례식장과 관공서 5동이다.
+
+### M4 · 08 장례식장과 관공서 및 표제부
+
+- [5동의 자료와 화면](building-review.md#08-장례식장과-관공서)을 정리했다. 지상·옥상 주차, 2층 현관, 곡면 코너와 지붕 단차, 부지별 경사를 수정했다. `node tests/facility.mjs agency-walk agency-roof agency-court agency-labor agency-dispatch agency-ke`로 다시 본다. 야간은 `HOUR=21 PREFIX=night-`를 앞에 붙인다.
+- 국토교통부의 2026년 10월 표제부 26건을 [선별](../data/README.md#건축물대장)했다. 07과 08의 29개 윤곽이 연결됐다. 이 가운데 21개에 등록 높이를 직접 적용했다. 나머지는 지붕이 분리되어 있거나 일부인 경우다. 07 형지 옥상 코트와 7층 별동도 재확인했다.
+- `npm run test:geo` 27건과 `npm run test:sim` 16건이 통과했다. 옥상 주차면, 나무 간섭, 코트 수평, 대장 연결을 검사한다. 다음은 09 역세권과 10 학교이며 01~03의 대장과 사진 높이도 비교한다.

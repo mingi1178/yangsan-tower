@@ -158,7 +158,7 @@ export function sheetRoof(b: Building, plan: Plan, roof: Batch, trim: Batch, ton
           q = cuts[j]
         if (bays)
           trim.quad(point(p, false), point(p, true), point(q, true), point(q, false), tone, 0.84, 1)
-        if (Math.hypot(x - u, z - v) * (q - p) > 0.026)
+        if (style !== 'memorial' && Math.hypot(x - u, z - v) * (q - p) > 0.026)
           trim.beam(
             point(p, true, bays ? -0.021 : 0.18),
             point(q, true, bays ? -0.021 : 0.18),

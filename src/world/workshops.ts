@@ -126,8 +126,15 @@ export function workshop(k: Kit, b: Building) {
           const width = Math.min(part * 0.387, 2.62)
           windows(f, x - width, x + width, y + 1.31, y + Math.min(2.81, h - 0.95), 4, 0.108)
         }
-        if (b.levels > 1 && h > 6.45)
-          windows(f, x - part * 0.36, x + part * 0.36, top - 2.84, top - 1.51, 4, 0.098)
+        if (b.levels > 1 && h > 6.45) {
+          const pitch = (h - 4.44) / (b.levels - 1)
+          for (let floor = 0; floor < b.levels - 1; floor++) {
+            const upper = top - pitch * floor - 1.51
+            const lower = Math.max(upper - 1.33, bays ? y + 4.46 : y + 3.07)
+            if (upper - lower > 0.59)
+              windows(f, x - part * 0.36, x + part * 0.36, lower, upper, 4, 0.098)
+          }
+        }
         if (j > 0)
           bar(
             f,

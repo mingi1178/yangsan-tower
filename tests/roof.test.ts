@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { Batch } from '../src/world/batch'
+import { memorialSpots } from '../src/world/memorial'
 import { parkingFleet } from '../src/world/parked'
 import { planFor, roofProfile, sheetRoof } from '../src/world/roofProfile'
 import type { Building, City, Data, XZ } from '../src/model'
@@ -87,5 +88,23 @@ test('parked cars and trucks keep complete vertex and instance buffers when LOD 
     })
     if (total === 0) total = ct
     assert.ok(ct === total && ct > 100)
+  }
+})
+
+test('rooftop parking stays inside the memorial deck and clear of the two pedestrian crossings', () => {
+  const hall = city.buildings.find((b) => b.finish?.style === 'memorial')!
+  const plan = planFor(hall)
+  const cells = memorialSpots(hall)
+  assert.equal(cells.length, 36)
+  assert.equal(cells.filter((s) => s.colour).length, 3)
+  const [x, , z] = plan.at(0, 0, 0)
+  const c = Math.cos(plan.angle),
+    s = Math.sin(plan.angle)
+  for (const p of cells) {
+    const u = (p.x - x) * c + (p.z - z) * s,
+      v = (p.z - z) * c - (p.x - x) * s
+    assert.ok(plan.inside(v - 2.59, v + 2.59).some(([l, r]) => l < u - 1.28 && r > u + 1.28))
+    assert.ok(Math.abs(u - 30.1) > 1.28 + 1.13)
+    assert.ok(p.y > hall.base + 4 && p.y < hall.h - 4)
   }
 })

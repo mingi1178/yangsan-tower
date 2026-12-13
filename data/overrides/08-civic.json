@@ -1,0 +1,7 @@
+{
+  "659270465": {"style": "memorial", "roof": "lead", "degrees": -51.2, "photo": true, "use": "funeral_hall", "register": "1264117463"},
+  "659270488": {"style": "work", "roof": "mint", "degrees": -50.1, "levels": 4, "height": 15.79, "use": "public"},
+  "659270489": {"style": "labor", "roof": "pearl", "degrees": 38.1, "levels": 3, "height": 12.83, "use": "public"},
+  "659461994": {"style": "center", "roof": "mint", "degrees": 30.4, "use": "public", "register": "12641100192130"},
+  "661085825": {"style": "roads", "roof": "cream", "degrees": 5.5, "use": "public", "register": "1264117434", "shared": true}
+}

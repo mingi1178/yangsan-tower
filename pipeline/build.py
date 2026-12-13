@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
-from . import tower_site
+from . import civic, tower_site
 from .blocks import building_data
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -75,11 +75,15 @@ def parking(lots, roads, t, shapes):
     obstacles = sh.STRtree([*obstacles.geometries, *reserved])
     occupied = []
     cells = []
-    for seed, polygon in parking_areas(
+    default = parking_areas(
         w
         for w in lots
-        if w.id != tower_site.LOT and w.id not in FREIGHT and w.id not in TRAINING
-    ):
+        if w.id != tower_site.LOT
+        and w.id not in FREIGHT
+        and w.id not in TRAINING
+        and w.id not in civic.LOTS
+    )
+    for seed, polygon in (*default, *civic.bays()):
         area = polygon.intersection(REGION)
         if area.is_empty or area.area < 31:
             continue
@@ -118,7 +122,7 @@ def parking(lots, roads, t, shapes):
                 ):
                     continue
                 h = t.height(*pts.T)
-                if np.ptp(h) > 0.21:
+                if np.ptp(h) > (0.39 if seed is not None else 0.21):
                     continue
                 occupied.append(xz)
                 cells.append(

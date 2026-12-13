@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { rampId } from './memorial'
 import { cycleSurface, cycleRuns } from './cycleway'
 import type { City, Height, Point, Street } from '../model'
 import type { Obstacles } from './collision'
@@ -231,7 +232,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
   const roads = city.roads.filter((r) => r.kind !== 'cycleway' || r.raised)
   for (const r of [...roads, ...cycleRuns(city.roads)]) {
     const w = r.width,
-      p = r.points
+      p = r.id === rampId ? r.points.slice(0, 4) : r.points
     if (r.tunnel) continue
     const trail = isWalk(r)
     const cycle = r.kind === 'cycleway'
