@@ -248,6 +248,10 @@ def street_data(d, t):
             )
         if w.id in (666002785, 666002786, 666002788, 666002791, 661315100):
             source, width, lanes = village_alley(w.id, source, width, lanes)
+        if w.id == 661315101:
+            width, lanes = 4.71, 1
+        elif w.id in (666003231, 666003232, 666003233, 666003234, 666003235):
+            width, lanes = 3.256, 1
         if w.id == 672510332:
             # Follow the walk between the shop at Sinju-ro 35-1 and
             # the two access lanes behind the building.

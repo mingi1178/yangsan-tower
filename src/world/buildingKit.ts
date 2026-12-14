@@ -63,6 +63,8 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     display = shopGlass(),
     lights = new Batch()
   const net = new Batch(),
+    panes = new Batch(),
+    daylight = new Batch(),
     detail = new Batch()
   // Approximate the diffuse contribution of a pendant or a floodlight
   // without adding a shadow camera for every fixture. The same projection
@@ -245,6 +247,12 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
       materials.push(mat)
       push(glow, mat, 'pools')
     }
+    if (daylight.idx.length) {
+      push(daylight, new T.MeshBasicMaterial({ vertexColors: true }), 'interior-fixtures')
+    }
+    if (panes.idx.length) {
+      push(panes, surface({ transparent: true, opacity: 0.39, depthWrite: false }), 'clear-glass')
+    }
     if (net.idx.length) {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 128
@@ -269,6 +277,8 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
     glazing,
     occupied,
     net,
+    panes,
+    daylight,
     lights,
     obstacles,
     entranceGlow,

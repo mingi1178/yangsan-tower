@@ -1,0 +1,6 @@
+{
+  "gok-moa": {"name": "곡리3길 1-5 모아가구갤러리","pad": [547,918],"degrees": 6,"style": "gok-sofa","roof": "pearl","use": "commercial","register": "12641100245847","add": true,"plan": [[-17.54,-28.1],[-1.43,-28.1],[-1.43,6.372],[-5.68,6.372],[-5.68,9.49],[-17.54,9.49]]},
+  "gok-pit": {"name": "스피드메이트 남양산IC점","pad": [547,918],"degrees": 6,"style": "gok-service","roof": "lead","use": "commercial","register": "12641100347238","add": true,"plan": [[0.47,-28.4],[16.24,-28.4],[16.24,-20.43],[8.86,-20.43],[8.86,-3.74],[0.47,-3.74]]},
+  "gok4-22": {"name": "곡리4길 22 근린생활시설","pad": [669,985],"degrees": 99.3,"style": "lane-store","roof": "cream","use": "commercial","register": "12641100315514","add": true,"plan": [[-9.09,-5.96],[8.32,-6.05],[8.18,5.36],[-9.1,5.31]],"outer": false,"front": [0]},
+  "gok4-22a": {"name": "곡리4길 22 북동쪽 부속동","pad": [677,970],"degrees": -80.8,"style": "lane-shed","roof": "mint","use": "commercial","register": "12641100298472","add": true,"plan": [[5.89,1.39],[-4.8,1.39],[-4.77,-1.58],[4.67,-1.8],[4.71,-0.51],[5.92,-0.52]],"outer": false,"front": [4]}
+}

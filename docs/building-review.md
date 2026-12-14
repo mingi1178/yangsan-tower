@@ -368,3 +368,15 @@
 | 7~10 | [가음당 인근 사진](https://bizno.net/article/3032562932)의 [102동과 철판 담장](verification/m4-wol-apartment.webp), [배전주와 처진 전선](verification/m4-wol-plate.webp), [야간 길목](verification/m4-night-wol-plate.webp)을 대조했다. |
 
 주소가 있는 주택도 대문 위치, 벽 재료, 창호와 옥상 설비는 추정이다. 부속 지붕 다섯 개의 용도와 소속도 미확인이다. 도로 폭과 대지 고도, 전주 여섯 곳과 보안등 간격은 디오라마를 위한 근사다. `test_wolri_hillside_lanes`는 골목 여섯 구간의 연결, 경사, 건물·담장·배전주 여유와 지면 단차를 확인한다.
+
+## 13파 곡리3길과 곡리4길
+
+[빈 회전교차로 동쪽](verification/m4-before-gok-show.webp)과 [남쪽 골목](verification/m4-before-gok-roofs.webp)을 [가구점·정비소](verification/m4-gok-show.webp)와 [26개 지붕](verification/m4-gok-roofs.webp)으로 보완했다. 기존 3개에 23개를 추가했다. [주택 및 혼합 용도](../data/overrides/13-gok.json)와 [점포·부속동](../data/overrides/14-gok.json)을 분리했다.
+
+| 구역 | 사진·지도 대조와 반영 범위 |
+| --- | --- |
+| 곡리3길 1-13 | [해당 지점 정면·리프트·대기실 사진](https://www.tire-pick.com/repair-shop/detail/search/835)에서 1층 8.3 m 스피드메이트 남양산IC점의 [ㄱ자 입면](verification/m4-gok-auto.webp), [열린 작업장](verification/m4-gok-inside.webp), [대기실](verification/m4-gok-reception.webp)을 따로 확인했다. 흰 기둥과 붉은 벽 띠, 회색 발판 및 천장 조명을 표현했다. 리프트의 수와 세부 치수, [밤의 점등](verification/m4-night-gok-auto.webp)은 추정이다. |
+| 1-5, 1-8, 3, 5 | [모아가구갤러리 소재지](https://bizno.net/article/6171738016), 상가 정보와 표제부를 대조했다. 1-5는 [2층 10.3 m](verification/m4-gok-sofa.webp)로, 유리 전시장과 [야경](verification/m4-night-gok-sofa.webp)은 용도에 맞춘 추정이다. [5번](https://juso.app/b/lv0n3ydl2e6o9401)은 지형도 공백에 대장 339 ㎡, 3층, 12.15 m와 항공영상의 지붕을 이용했다. |
+| 9~21 및 곡리4길 17~22 | [곡리4길 22번](https://juso.zzxxccvv.com/a/경남/양산시/곡리4길/22)의 높이는 12.8·3.4 m다. 유치원 잔디가 [진입로](verification/m4-gok-four.webp)까지 올라온 점을 고쳤다. [골목](verification/m4-gok-alley.webp)에서 지형도와 표제부가 맞지 않는 지붕은 인근 지번으로 구분했다. 지붕별 용도와 마당·대문 위치, 20-1 부속동의 귀속은 확정할 수 없다. |
+
+[브라우저 경로 검사](../tests/gongni.mjs)는 휴대폰 크기와 데스크톱에서 정비소의 통로를 양방향으로 검사한다. 기둥, 리프트, 간판과 대기실에는 충돌해야 한다. `test_gongni_houses_and_service_bays`는 경계 세 동의 전체 외곽, 도로와의 이격, 바닥 단차, 겹침, 유치원 잔디를 검사한다.

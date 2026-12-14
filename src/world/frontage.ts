@@ -1,6 +1,7 @@
 import type { Building, XZ } from '../model'
 import { fuelRoof, retailVolumes } from './sapnyangSite'
 import { terminalVolumes } from './terminalSite'
+import { serviceVolumes } from './gokServiceSite'
 import { Batch, local } from './batch'
 
 const stationLot = '955220105'
@@ -13,6 +14,7 @@ export function podium(b: Building): Building {
 export function volumes(b: Building): Building[] {
   if (b.finish && ['oil', 'east-pumps', 'east-bays', 'ic-gas'].includes(b.finish.style))
     return [fuelRoof(b)]
+  if (b.finish?.style === 'gok-service') return serviceVolumes(b)
   if (b.finish?.style === 'appliance') return retailVolumes(b)
   if (b.finish?.style === 'terminal') return terminalVolumes(b)
   if (b.parts?.length) return b.parts.map((part) => ({ ...b, ...part, parts: undefined }))

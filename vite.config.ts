@@ -10,6 +10,7 @@ export default defineConfig({
           groups: [
             { name: 'three', test: /node_modules\/three\// },
             { name: 'plans', test: /\/data\/overrides\// },
+            { name: 'scene', test: /\/src\/(?:world\/|sim\/|model\.ts$)/ },
           ],
         },
       },

@@ -13,6 +13,8 @@ import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
 import { busStops } from './busStops'
 import { icAccess } from './icAccess'
 import { icShops } from './icShops'
+import { village } from './village'
+import { gongni } from './gongni'
 import { geumo16 } from './geumo16'
 import { onnuri } from './onnuri'
 import { daero, daeroWalk } from './daero'
@@ -23,6 +25,8 @@ import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('lane-')) return village(k, b)
+  if (b.finish!.style.startsWith('gok-')) return gongni(k, b)
   if (b.finish!.style.startsWith('ic-')) return icShops(k, b)
   if (b.finish!.style.startsWith('g16-')) return geumo16(k, b)
   if (b.finish!.style.startsWith('east-')) return daero(k, b)

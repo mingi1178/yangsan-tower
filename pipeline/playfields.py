@@ -43,7 +43,8 @@ def courts():
         (west(-23, 46, 89, 18), 2),
         (west(-7, -54, 66, 13), 2),
         (sinju(-88, 16, 44, 35), 2),
-        (site(656, 1009, 8.73)(-16, -35, 32, 33), 3),
+        # The kindergarten ends south of the driveway at Gongni 4-gil 22.
+        (site(656, 1009, 8.73)(-15, -15.6, 27, 13.6), 3),
         (site(257, -822, 6.53)(-22, -5.8, 19, 13.1), 2),
     ]
     return yards + [(outline(f).buffer(1.85), 4) for f in FIELDS]

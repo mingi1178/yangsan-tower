@@ -440,3 +440,7 @@
 ### M4 · 월리길 주택가
 
 [13타](building-review.md#13타-월리길-주택가)까지 598/656개를 확인했다. `HOUR=14.51 node tests/facility.mjs wol-hill wol-apartment wol-turn wol-bend`, `HOUR=20.8 node tests/facility.mjs wol-plate wol-bend`로 비교한다. 지리 검사 63건, 운행 검사 27건, 보행로·수목·추적·조명 화면을 확인했다. 다음은 곡리3길과 양산대로 542 부근이다. [양산시 야외운동기구 기록](https://www.data.go.kr/data/15085736/fileData.do)은 S05의 별도 위치 대조에 사용한다.
+
+### M4 · 곡리3길과 곡리4길
+
+[13파](building-review.md#13파-곡리3길과-곡리4길)에서 624/679개까지 대조했다. `HOUR=11.65 node tests/facility.mjs gok-auto gok-sofa gok-roofs gok-four`, `HOUR=20.71 node tests/facility.mjs gok-auto gok-sofa`로 재현한다. 지리 64건과 운행 27건, 보행·수목·정비소 충돌 검사를 통과했다. 초기 스크립트는 화면과 3D 장면으로 분리했고, Vite 경고 기준은 유지했다. 다음은 양산대로 542번지 주변의 공장과 골프연습장, 서쪽 주거·상업 구역이다.

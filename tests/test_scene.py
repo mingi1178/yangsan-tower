@@ -1242,3 +1242,53 @@ def test_wolri_hillside_lanes():
     blocks = sh.union_all([sh.Polygon(b["rings"][0]) for b in city["buildings"]])
     assert blocks.distance(walls) > 0.85
     assert blocks.distance(poles) > 1.1
+
+
+def test_gongni_houses_and_service_bays():
+    from pipeline.streets import road_line
+    from scipy.ndimage import map_coordinates
+
+    ids = {}
+    for number in [13, 14]:
+        ids.update(json.loads(Path(f"data/overrides/{number}-gok.json").read_text()))
+    pieces = {v["id"]: v for v in city["buildings"] if v["id"] in ids}
+    assert set(pieces) == set(ids)
+    streets = sh.union_all(
+        [
+            road_line(r).buffer(r["width"] / 2)
+            for r in city["roads"]
+            if not r["tunnel"] and not r["raised"]
+        ]
+    )
+    anchors = []
+    elevations = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((801, 801))
+    for key, v in pieces.items():
+        q = sh.Polygon(v["rings"][0])
+        assert q.distance(streets) > 0.31, key
+        anchors.append(q)
+        points = np.array(v["rings"][0])
+        y = map_coordinates(elevations, points[:, ::-1].T / 2.5 + 400, order=1)
+        assert np.ptp(y) < (36 if key in ("gok-pit", "gok-moa") else 102), key
+        if v["finish"]["style"].startswith("lane-"):
+            edge = v["finish"]["front"][0]
+            ring = (v.get("outer") or v["rings"])[0]
+            assert (
+                np.linalg.norm(np.subtract(ring[edge], ring[(edge + 1) % len(ring)]))
+                > 3.58
+            ), key
+    assert sum(p.area for p in anchors) - sh.union_all(anchors).area < 0.01
+    from PIL import Image
+
+    mask = np.asarray(Image.open(root / "land.png"))
+    # Keep the driveway to no. 22 free of the kindergarten lawn.
+    x = np.arange(646, 662, 2)
+    col = ((x + 1000) / 2).astype(int)
+    row = ((1984 + 0.16 * (x - 654)) / 2).astype(int)
+    assert np.max(mask[row, col][:, [0, 2]]) == 0
+    assert pieces["gok-moa"]["levels"] == 2
+    assert pieces["gok-pit"]["method"] == "register"
+    bay = sh.Polygon(pieces["gok-pit"]["rings"][0])
+    assert len(bay.exterior.coords) == 7 and 264 < bay.area < 268
+    assert all(pieces[i].get("outer") for i in ["gok4-17", "gok3-11", "gok3-16"])

@@ -137,6 +137,42 @@ def interchange_shops(bank, x, z):
     bank[zone] = raw
 
 
+def gongni_yards(bank, x, z):
+    """Short approach slopes from the circle to two adjacent shop floors."""
+    panel = (x > 500) & (x < 698) & (z > 865)
+    px, pz = x[panel], z[panel]
+    a = np.radians(6)
+    u = (px - 547) * np.cos(a) + (pz - 918) * np.sin(a)
+    v = (pz - 918) * np.cos(a) - (px - 547) * np.sin(a)
+    land = bank[panel]
+    # The furniture shop and repair bays share one landing. Keep the
+    # roundabout clear and the existing uphill connection at the east.
+    apron = 0.081 + 0.009 * u + 0.0036 * (v + 9)
+    dist = np.hypot(u - np.clip(u, -19, 17), v - np.clip(v, -29.5, 10))
+    land = mix(land, apron, 1 - smooth(0, 30, dist))
+    for x0, z0, w, d, grade, edge in [
+        (526, 947, 7, 8, 0.48, 10),
+        (542, 963, 11, 10, 1.37, 9),
+        (561, 949, 6, 6, 2.32, 7),
+        (576, 940, 5, 5, 2.32, 10),
+        (587, 909, 7, 7, 2.55, 12),
+        (563, 972, 5, 7, 2.5, 9),
+        (555, 989, 7, 6, 2.41, 8),
+        (630, 974, 7, 7, 3.88, 11),
+        (622, 987, 7, 6, 3.5, 12),
+        (636, 958, 6, 5, 3.87, 8),
+        (622, 949, 6, 6, 3.38, 7),
+        (614, 966, 6, 6, 3.26, 9),
+        (669, 985, 6, 9, 8.51, 13),
+        (677, 970, 3, 5, 8.83, 10),
+    ]:
+        dx, dz = px - x0, pz - z0
+        dist = np.hypot(np.maximum(abs(dx) - w, 0), np.maximum(abs(dz) - d, 0))
+        landing = grade + 0.007 * dx + 0.006 * dz
+        land = mix(land, landing, 1 - smooth(0, edge, dist))
+    bank[panel] = land
+
+
 def wolri_lanes(bank, x, z):
     """Fit short benches to east Wolri-gil's slope between the two lanes.
 
@@ -314,6 +350,7 @@ class Terrain:
         interchange_shops(bank, x, z)
         wolri_lanes(bank, x, z)
         seoksan_terraces(bank, x, z)
+        gongni_yards(bank, x, z)
         okgok_frontage(bank, x, z)
         # Two flat surfaces inside the expressway maintenance campus.
         # Taper the car park into the access road and keep the higher tennis

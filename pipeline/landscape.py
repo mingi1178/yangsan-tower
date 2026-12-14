@@ -680,6 +680,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             *(sh.LineString(line).buffer(0.85) for line in WOLRI_SITE["walls"]),
             sh.LineString(WOLRI_SITE["poles"]).buffer(2.31),
             sh.Point(GOK["center"][::2]).buffer(19.52),
+            sh.LineString([(511, 899), (529, 906)]).buffer(3.8),
             sh.LineString([(509.4, 857.2), (494.2, 844.0)]).buffer(4.77),
             # Keep both waiting areas and the view of the crossing signals
             # clear at Namyangsan Station, including crowns above the kerb.
