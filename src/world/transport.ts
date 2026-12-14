@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { residentialLane } from './beomguStreet'
 import wolri from '../../data/overrides/wolri-street.json'
 import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
@@ -420,6 +421,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
       continue
     }
     if (trail || w < 5) continue
+    // No centre stripe between the house forecourts. Keep the yellow
+    // centre and edge markings at the south gateway on Beomgu 3-gil.
+    if (residentialLane(r.id)) continue
+    if (r.id === 229543613) for (const s of [-1, 1]) paintLine(s, 0.112, s * (w / 2 - 0.139), 0xf1c55b)
     function paintLine(side: number, width: number, offset: number, color: number) {
       const bit = side === 0 ? 8 : side < 0 ? 1 : 2
       if (!r.edge) {

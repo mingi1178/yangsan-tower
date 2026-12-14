@@ -1456,3 +1456,43 @@ def test_beomgu_shopfronts_and_parking():
         )
         > 2.32
     )
+
+
+def test_beomgu_lanes_and_recessed_entries():
+    from pipeline.streets import road_line
+
+    group = [
+        b
+        for b in city["buildings"]
+        if b.get("finish", {}).get("style", "").startswith("bg-")
+    ]
+    assert len(group) == 91
+    assert next(b for b in group if b["id"] == "beom-3-23")["levels"] == 3
+    buildings = sh.union_all([sh.Polygon(b["rings"][0]) for b in group])
+    assert sum(sh.Polygon(b["rings"][0]).area for b in group) - buildings.area < 0.008
+    gap = min(road_line(r).distance(buildings) - r["width"] / 2 for r in city["roads"])
+    assert gap > 0.87
+    roads = {t["id"]: road_line(t) for t in city["roads"]}
+    assert roads[916892470].coords[0] == roads[229543614].coords[-1]
+    assert roads[229543613].distance(sh.Point(roads[916892470].coords[0])) < 0.016
+    homes = [b for b in group if "pilotis" in b["finish"]]
+    assert len(homes) == 59
+    assert sum(b["finish"]["pilotis"][2] for b in homes) == 112
+    # A parked body and a walking strip must fit entirely within the surveyed footprint.
+    for b in homes + [next(b for b in group if b["id"] == "beom-3-24")]:
+        ring = sh.Polygon(b["rings"][0]).exterior
+        x, z, n = b["finish"].get("pilotis", [*b["finish"]["front"], 5])
+        t = ring.project(sh.Point(x, z))
+        assert ring.distance(sh.Point(x, z)) < 0.02 and ring.is_ccw
+        a = ring.interpolate(t - 0.15)
+        c = ring.interpolate(t + 0.15)
+        u = np.subtract(c.coords[0], a.coords[0]) / 0.3
+        v = u[::-1] * [-1, 1]
+        edge = 0.5 * (n * 2.825 + 1.65)
+        opening = sh.Polygon(
+            [
+                [x, z] + u * p + v * q
+                for p, q in [(-edge, 0.07), (edge, 0.07), (edge, 5.62), (-edge, 5.62)]
+            ]
+        )
+        assert sh.Polygon(ring).contains(opening), b["id"]

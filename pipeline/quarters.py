@@ -11,7 +11,7 @@ import numpy as np
 import shapely as sh
 
 from .civic import site
-from .profiles import BEOMGU_SITE
+from .profiles import BEOMGU3_SITE, BEOMGU_SITE
 
 
 def street_trees(roads, record):
@@ -19,7 +19,9 @@ def street_trees(roads, record):
     from .streets import road_line
 
     line = road_line(next(q for q in roads if q["id"] == record["way"]))
-    stations = np.asarray(record["beds"] + record.get("school", []))
+    stations = np.asarray(
+        record["beds"] + record.get("school", record.get("opposite", []))
+    )
     centres = sh.get_coordinates(line.interpolate(stations))
     tangent = sh.get_coordinates(
         line.interpolate(stations + 1.25)
@@ -31,11 +33,12 @@ def street_trees(roads, record):
 
 
 def tree_pits(roads):
-    positions, vectors = street_trees(roads, BEOMGU_SITE)
-    for p, v in zip(positions, vectors, strict=True):
-        yield sh.LineString([p - v * 0.561, p + v * 0.561]).buffer(
-            0.562, cap_style="flat"
-        )
+    for record in (BEOMGU_SITE, BEOMGU3_SITE):
+        positions, vectors = street_trees(roads, record)
+        for p, v in zip(positions, vectors, strict=True):
+            yield sh.LineString([p - v * 0.561, p + v * 0.561]).buffer(
+                0.562, cap_style="flat"
+            )
 
 
 @cache

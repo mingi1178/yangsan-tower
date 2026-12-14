@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, ink, random } from './batch'
 import spur from '../../data/overrides/yard-daero-spur.json'
 import { deliveries, yangju } from './yangjuRoad'
+import { hasRecess, villaSite } from './villaSite'
 import { terminalSpots } from './terminalSite'
 import { memorialSpots } from './memorial'
 import { sportsSpots } from './sportsSpots'
@@ -152,6 +153,11 @@ export function parkingFleet(
       : Number(randomise() > 0.7)
     park(x, z, angle, kind, paintCode, plaza)
   }
+  for (const b of data.city.buildings)
+    if (hasRecess(b)) {
+      for (const { x, z, yaw, kind, paint, occupied } of villaSite(b).stalls)
+        if (occupied) park(x, z, yaw, kind, palette[paint])
+    }
   const cabins = [0x304569, 0xf3f5f9, 0xd8dad5, 0x7390a1, 0x454b59, 0xfafcf7, 0x993f37]
   for (const [x, z, yaw, kind, occupied] of data.city.yard) {
     if (!occupied || kind === 1) continue

@@ -93,5 +93,5 @@ def apply_survey(building, row, samples):
             "style": row["style"],
             "axis": round(np.deg2rad(row["degrees"]), 6),
             "roof": row["roof"],
-            **{k: row[k] for k in ("front", "accent", "rise") if k in row},
+            **{k: row[k] for k in ("front", "accent", "rise", "pilotis") if k in row},
         }

@@ -14,6 +14,7 @@ export interface Building {
     axis: number
     roof: string
     front?: number[]
+    pilotis?: [number, number, number]
     accent?: number
     rise?: number
   }

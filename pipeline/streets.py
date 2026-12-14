@@ -232,6 +232,31 @@ def street_data(d, t):
         if w.id == 663708119:
             # End at the south parking apron, before the angled tee deck.
             source = sh.LineString(list(source.coords)[:-1])
+        if w.id in (229543613, 916892470, 229543614):
+            # One shared intersection, aligned between the shopfronts at
+            # 23-24. A separate correction at each facade produced a sharp
+            # bend in the centre stripe directly before the crossroad.
+            cross = (-865.04, 275.16)
+            if w.id == 229543613:
+                source = sh.LineString(
+                    [*source.coords[:-2], cross, (-882.00, 290.91), source.coords[-1]]
+                )
+            elif w.id == 916892470:
+                source = sh.LineString([cross, *source.coords[1:]])
+            else:
+                source = sh.LineString([*source.coords[:-1], cross])
+        if w.id == 229543617:
+            # Keep the junctions but centre Beomgu 5-gil between the two
+            # rows at 23-6 to 23-19. The old line clipped five entrances.
+            source = sh.LineString(
+                [
+                    source.coords[0],
+                    (-894.80, 165.10),
+                    (-860.45, 201.64),
+                    (-836.10, 226.50),
+                    source.coords[-1],
+                ]
+            )
         if w.id == 666002776:
             # The original route goes straight through no. 530. Turn
             # between 530 and 532, retaining both Wolri-gil junctions.

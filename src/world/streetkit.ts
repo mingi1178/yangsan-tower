@@ -3,6 +3,8 @@ import { wolriLights } from './wolriLane'
 import { crossings } from './crosswalk'
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
+import { beomguStreet } from './beomguStreet'
+import gateway from '../../data/overrides/beomgu3-road.json'
 import beomgu from '../../data/overrides/beomgu-road.json'
 import { shopRoad, shopWalk, shopPassage, streetWells } from './geumo16Walk'
 import { sinjuWalk, sinjuRoad } from './sinjuRoad'
@@ -142,6 +144,11 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (r.id === 1323085243) shopPassage(curb, r, data.height)
+    beomguStreet(r, data.height, curb, mark, lamp)
+    if (r.id === gateway.way) {
+      streetWells(curb, poles, r, obs, gateway, 0.14)
+      streetWells(curb, poles, r, obs, { beds: gateway.opposite, offset: -gateway.offset }, 0.14)
+    }
     if (!r.drive || r.tunnel) continue
     gokStripes(mark, r)
     if (r.id === gokCircle) {

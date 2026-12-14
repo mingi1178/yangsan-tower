@@ -458,3 +458,7 @@
 ### M4 · 범구로 첫 줄
 
 [14파](building-review.md#14파-범구로와-범구6길) 17동 반영 후 664/690개 검토. `HOUR=14.51 node tests/facility.mjs beom-air beom-meal beom-cake beom-west beom-seom beom-row`, `HOUR=21.1 node tests/facility.mjs beom-meal beom-cake beom-seom`으로 재검수한다. 길가 보호판과 나무는 같은 도로 거리표에서 만들고 보행로 포장은 보호판만큼 오려냈다. 12곳 모두 줄기와 보행로가 겹치지 않는다. 주차 5면을 확인했고 지리 68건, 운행 27건, 수목과 보행 검사를 통과했다. 다음은 범구3·4·5·7길 주택가와 물금읍 남서부 5동이다.
+
+### M4 · 범구3길과 주택가
+
+[13하](building-review.md#13하-범구3길과-주변-주택가) 74동과 가로등, 가로수 보호판, 주차장 및 전시장. 738/743동 검토. `node --import tsx tests/villas.mjs`에서 모바일과 데스크톱 각 401개 경로를 확인했다. 지리 69건, 운행 27건, 나무·보행·버스 검사 통과. `HOUR=14.51 node tests/facility.mjs villa-air villa-car villa-corner villa-lane villa-dining villa-gate`와 `HOUR=21.25`로 비교한다. 다음은 메기로 319 부지의 두 동, 제방로 345 일대 세 동과 상세 구역 바깥의 원경이다.

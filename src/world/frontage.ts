@@ -1,6 +1,7 @@
 import type { Building, XZ } from '../model'
 import { fuelRoof, retailVolumes } from './sapnyangSite'
 import { terminalVolumes } from './terminalSite'
+import { hasRecess, villaSite } from './villaSite'
 import { rangeVolumes } from './graceSite'
 import { worksVolumes } from './spurSite'
 import { serviceVolumes } from './gokServiceSite'
@@ -24,6 +25,10 @@ function suspended([canopy, ...walls]: Building[]): Volume[] {
 export function volumes(b: Building): Volume[] {
   if (b.finish && ['oil', 'east-pumps', 'east-bays', 'ic-gas', 'spur-lpg'].includes(b.finish.style))
     return suspended([fuelRoof(b)])
+  if (hasRecess(b)) {
+    const { upper, lower } = villaSite(b)
+    return suspended([upper, lower])
+  }
   if (b.finish?.style === 'range') return suspended(rangeVolumes(b))
   if (b.finish?.style === 'spur-works') return suspended(worksVolumes(b))
   if (b.finish?.style === 'gok-service') return suspended(serviceVolumes(b))

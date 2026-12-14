@@ -9,6 +9,7 @@ from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, stops, tower_site
 from .profiles import (
+    BEOMGU3_SITE,
     BEOMGU_SITE,
     GEUMO16_SITE,
     GEUMO_SITE,
@@ -660,6 +661,7 @@ def landscape(d, t, roads, buildings, dest, walks):
         (SINJU_SITE, 7),
         (GEUMO16_SITE, 8),
         (BEOMGU_SITE, 9),
+        (BEOMGU3_SITE, 10),
     ]:
         wells[flag], _ = quarters.street_trees(roads, site)
         for j, (east, south) in enumerate(wells[flag]):
@@ -667,7 +669,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             cx = np.r_[cx[clear], int(east + 1000)]
             cz = np.r_[cz[clear], int(south + 1000)]
             sizes = np.r_[
-                sizes[clear], (4.92 if flag in (3, 8, 9) else 6.75) + 0.53 * (j % 4)
+                sizes[clear], (4.92 if flag in (3, 8, 9, 10) else 6.75) + 0.53 * (j % 4)
             ]
             kind = np.r_[kind[clear], flag]
     x, z, degrees = TERMINAL["origin"]

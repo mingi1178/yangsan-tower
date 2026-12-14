@@ -1,3 +1,5 @@
+import { hasRecess } from './villaSite'
+import { pilotiStorey } from './pilotiStorey'
 import type { Building } from '../model'
 import { type Kit, type Wall, patch, wallAt } from './buildingKit'
 import { awning, doorPair } from './commerce'
@@ -201,6 +203,100 @@ const names: Record<string, string> = {
   '이마트24 R양산범구점': '이마트24',
   '도미노피자 양산물금점': '도미노피자',
 }
+function laneShops(k: Kit, b: Building, f: Wall, y: number, top: number) {
+  const { w, mid } = f
+  const { bar, detail, windows } = k
+  const style = b.finish!.style
+  if (style === 'bg-work') {
+    k.shutter(f, w * 0.361, y + 0.081, w * 0.526, 3.05, true)
+    const x = w * 0.823
+    k.bay(f, x - w * 0.13, x + w * 0.13, y + 0.114, y + 2.86, 0.106, 'civil', 3)
+    doorPair(k, f, x, y + 0.148, 0.16, 1.76)
+    bar(f, mid, y + 3.533, 0.177, w - 0.21, 0.691, 0.466, 0x284968)
+    patch(
+      k.name(b.name, '', '#f1ece3', 193, 38),
+      f,
+      mid - 2.09,
+      mid + 2.09,
+      y + 3.226,
+      y + 3.841,
+      0.425,
+    )
+    return false
+  }
+  const dining = style === 'bg-dining'
+  const cut = dining ? w : Math.min(w * 0.448, 8.3)
+  const l = 0.22,
+    r = cut - 0.22
+  k.bay(f, l, r, y + 0.14, y + 2.92, 0.111, dining ? 'dining' : 3, Math.round((r - l) / 1.55))
+  const x = dining ? mid * 0.931 : w * 0.186
+  doorPair(k, f, x, y + 0.09, 0.188, 1.806)
+  if (dining) {
+    const lower = y + 3.636
+    const unit = (top - lower) / 2
+    patch(detail, f, 0, w, y + 2.914, lower + unit, 0.06, 0x766a63)
+    patch(k.brick, f, 0, w, lower + unit, top, 0.063, 0xc3ab94)
+    for (const a of [0.38, w - 0.38]) bar(f, a, y + 1.669, 0.165, 0.664, 3.34, 0.37, 0x594f49)
+    bar(f, mid, y + 3.264, 0.309, w + 0.132, 0.83, 0.634, 0x5d5046)
+    patch(
+      k.name('통 영 다 찌', '#241f1c', '#fdd478', 265, 52),
+      f,
+      mid - 2.72,
+      mid + 2.72,
+      y + 2.872,
+      y + 3.685,
+      0.638,
+    )
+    for (const [i, u] of [0.204, 0.5, 0.796].entries()) {
+      const x = w * u
+      for (let j = 0; j < 2; j++) {
+        const s = lower + unit * j
+        const r = j === 0 && i === 1 ? 1.496 : j === 1 && i === 0 ? 0.634 : 1.08
+        const a = i === 1 && j === 1 ? 1.073 : 0.564
+        windows(f, x - r, x + r, s + a, s + unit - 0.672, 2, 0.127, iron, 0x3a515a)
+        if (i !== 1 || !j) rail(k, f, x, 2 * r + 0.112, s + a, 0.279)
+        bar(f, x, s + unit - 0.575, 0.181, 2 * r + 0.26, 0.126, 0.354, iron)
+      }
+    }
+    windows(f, mid - 0.658, mid + 0.658, top + 0.122, top + 1.072, 2, 0.131, iron, 0x385367)
+    for (const off of [-1, 1])
+      k.solid.beam(
+        f.at(mid, top + 1.894, 0.072),
+        f.at(mid + off * mid, top + 0.116, 0.072),
+        0.181,
+        0x453933,
+      )
+    // Short painted apron at the narrow lane and a kerb-side blade sign.
+    for (let i = 0; i <= 4; i++) {
+      const u = mid + (i - 2) * 2.496
+      const p = (v: number) => {
+        const q = f.at(u, 0, v)
+        q[1] = k.height(q[0], q[2]) + 0.077
+        return q
+      }
+      detail.line(p(0.684), p(3.752), 0.098, 0, 0xf2ecdd)
+    }
+  } else {
+    const cover = 0x494350
+    bar(f, cut / 2, y + 3.29, 0.228, cut, 0.847, 0.503, cover)
+    patch(
+      k.name('CU   범어원룸점', '', '#edffe1', 292, 57),
+      f,
+      cut / 2 - 2.291,
+      cut / 2 + 2.291,
+      y + 2.917,
+      y + 3.713,
+      0.493,
+    )
+    bar(f, cut / 2, y + 2.952, 0.439, cut, 0.128, 0.108, 0x88b82d)
+    k.bay(f, cut + 0.233, w - 0.236, y + 0.078, y + 2.868, 0.124, 'civil', 6)
+    bar(f, (w + cut) / 2, y + 3.205, 0.134, w - cut, 0.746, 0.342, 0x59514f)
+    doorPair(k, f, cut + 1.96, y + 0.083, 0.182, 2.251)
+  }
+  k.entranceGlow(f, x)
+  return dining
+}
+
 function retail(k: Kit, b: Building, f: Wall, y: number, seed: number) {
   const { bar, detail } = k,
     { w, mid } = f
@@ -276,20 +372,32 @@ export function beomgu(k: Kit, b: Building) {
         : pizza
           ? 0xd4bea8
           : stone[seed % stone.length]
-  const p = k.mass(b, color)
+  const garage = hasRecess(b) ? pilotiStorey(k, b, seed) : null
+  const p = k.mass(garage?.upper ?? b, color)
   const { top, walls } = p
-  const gate = frontage(walls, front!)
+  const gate = garage ? walls[garage.edge] : frontage(walls, front!)
   for (const f of walls) {
     const { w, mid } = f,
       main = gate === f
     const y = k.base(f)
-    patch(k.detail, f, 0, w, b.base, y + 0.336, 0.034, 0x9b958e)
+    if (!garage) patch(k.detail, f, 0, w, b.base, y + 0.336, 0.034, 0x9b958e)
+    if (garage && w >= 4.82) {
+      const a = f.at(0.242, 0, 0.121)
+      const v = k.height(a[0], a[2])
+      k.detail.cylinder(a[0], garage.soffit, a[2], 0.056, top - garage.soffit, 0x8a8d88, 6)
+      if (main || w > 9) {
+        const m = main ? 0.782 : w - 0.883
+        k.bar(f, m, v + 1.27, 0.134, 0.399, 0.61, 0.221, 0x7a807f)
+        patch(k.detail, f, m - 0.163, m + 0.163, v + 1.276, v + 1.476, 0.249, 0x3d4849)
+        for (const i of [0.363, 0.612]) k.bar(f, m, v + i, 0.133, 0.066, 0.502, 0.063, 0x848480)
+      }
+    }
     if (!rise) {
       k.bar(f, mid, top + 0.083, 0.001, w + 0.04, 0.237, 0.18, 0xc9c8bf)
       patch(k.detail, f, 0, w, top - 0.223, top - 0.104, 0.06, seal)
     }
     if (w < 2.43) continue
-    if (main) {
+    if (main && !garage) {
       if (style === 'bg-jacques') {
         bakery(k, f, y, top)
         continue
@@ -298,7 +406,9 @@ export function beomgu(k: Kit, b: Building) {
         restaurants(k, f, y, top, style)
         continue
       }
-      if (!villa) retail(k, b, f, y, seed)
+      if (['bg-work', 'bg-cu', 'bg-dining'].includes(style)) {
+        if (laneShops(k, b, f, y, top)) continue
+      } else if (!villa) retail(k, b, f, y, seed)
       if (pizza) continue
       if (villa) {
         k.bay(f, mid - 1.788, mid + 1.788, y + 0.1, y + 2.891, 0.095, 'lobby', 3)
@@ -323,7 +433,7 @@ export function beomgu(k: Kit, b: Building) {
             [0x937165, 0x9c978b, 0x788381, 0xb99d7c][seed % 4],
           )
     }
-    for (let i = main ? 1 : 0; i < b.levels; i++) {
+    for (let i = main || garage ? 1 : 0; i < b.levels; i++) {
       const at = i === 0 ? y : y + 3.61 + step * (i - 1),
         h = i === 0 ? 3.61 : step
       for (let j = 0; j < count; j++) {
