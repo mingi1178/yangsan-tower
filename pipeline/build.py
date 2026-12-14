@@ -24,6 +24,7 @@ from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .transit import regional_tracks
 from .validate import verify
+from .valley import river_profiles
 from .yangsan_line import guideway
 from .yard import FREIGHT, TRAINING, yard_slots
 
@@ -223,7 +224,9 @@ def build():
     terrain = terrain_glb(t, DEST / "overview.glb")
     triangles = len(terrain[1])
     tower_glb(DEST / "tower.glb")
-    horizon_assets(DEST, t.water)
+    profiles = river_profiles(t.water)
+    horizon_assets(DEST, t.water, profiles)
+    emit("riverbeds.json.gz", profiles)
     roads = street_data(d, t)
     extended = outer_links(roads)
     emit("edgeways.json.gz", extended)

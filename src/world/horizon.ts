@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { unpack, type City, type Height, type Point } from '../model'
-import { projectedHeight, rings } from './valleyGrid'
-import { Batch, TAU, clamp, lerp, pick, random } from './batch'
+import type { makeLand } from './land'
+import type { riverbeds } from './riverbeds'
+import { rings } from './valleyGrid'
+import { TAU, clamp, lerp, pick, random } from './batch'
 
 function skyDome() {
   const u = {
@@ -76,6 +78,8 @@ function slopes(data: Int16Array, inner: Height) {
 }
 function backdrop(
   height: Height,
+  rivers: ReturnType<typeof riverbeds>,
+  fibres: { value: T.Texture },
   ctx: T.Texture,
   roads: T.DataTexture,
   contact: T.DataTexture,
@@ -86,7 +90,7 @@ function backdrop(
 ) {
   const mesh = new T.Group()
   const rnd = random(901)
-  const land = new Batch()
+  const land = rivers.land
   const { count: n, distances } = rings(low)
   for (let side = 0; side < 4; side++) {
     const pt = (i: number, r: number): Point => {
@@ -105,6 +109,7 @@ function backdrop(
     for (const r of distances.slice(1)) {
       const next = Array.from({ length: n + 1 }, (_, i) => pt(i, r))
       for (let i = 0; i < n; i++) {
+        if (rivers.cut(side, i, r)) continue
         const h = next[i][1]
         const c = r < 6040 ? 0xffffff : h > 32 ? pick([0x557868, 0x597d68, 0x4c7664], rnd()) : 0x8d9b8e
         land.quad(row[i], row[i + 1], next[i + 1], next[i], c)
@@ -133,17 +138,20 @@ function backdrop(
   const mat = new T.MeshPhongMaterial({
     map: ctx,
     vertexColors: true,
-    side: T.DoubleSide,
+    // The reflection camera sits under the bed. Cull its underside or it
+    // hides the actual bridges and illuminated structures in the mirror.
+    side: T.FrontSide,
     specular: 0x596767,
     shininess: 60,
   })
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.grassFibres = fibres
     shader.uniforms.valleyLinks = { value: roads }
     shader.uniforms.contactShade = { value: contact }
     shader.uniforms.dry = season
     shader.uniforms.afterDark = night
     shader.fragmentShader =
-      'uniform sampler2D valleyLinks, contactShade;uniform float dry;uniform float afterDark;\n' +
+      'uniform sampler2D grassFibres,valleyLinks, contactShade;uniform float dry;uniform float afterDark;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -153,11 +161,19 @@ function backdrop(
       vec4 t=texture2D(map,vMapUv);
       diffuseColor.rgb*=mix(t.rgb,mix(vec3(.14,.27,.19),vec3(1.),smoothstep(.496,.504,edge)),smoothstep(.46,.49,edge));
       float channel=smoothstep(.08,.39,1.-t.a)*(1.-smoothstep(.46,.49,edge));
+      channel*=smoothstep(2780.,3035.,edge*12000.);
       float waterDepth=clamp((.5-t.a)*2.5,.04,.96);
       vec3 waterColor=mix(vec3(.17,.391,.359),vec3(.024,.145,.18),waterDepth);
       diffuseColor.rgb=mix(diffuseColor.rgb,waterColor,channel);
       float green=smoothstep(.006,.09,diffuseColor.g-diffuseColor.r)*(1.-channel);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.04,.86,.57),green*dry);
+      float reach=1.-smoothstep(.14,.212,edge);
+      vec2 metres=vMapUv*12000.;
+      float fibres=texture2D(grassFibres,metres/6.369).r;
+      float variation=texture2D(grassFibres,metres/28.74).r;
+      float tufts=texture2D(grassFibres,metres/104.61).r;
+      float lush=reach*smoothstep(.006,.053,diffuseColor.g-diffuseColor.r+.083*dry)*(1.-channel);
+      diffuseColor.rgb*=1.+lush*((fibres-.57)*.82+(variation-.57)*.69+(tufts-.57)*.42);
       float streets=smoothstep(.22,.42,t.r)*(1.-green)*(1.-channel);
       vec2 district=(vMapUv-.5)*vec2(1.,-1.)*1.5625+.5;
       float shade=texture2D(contactShade,2.*district-.5).r*(1.-smoothstep(.145,.16,edge));
@@ -190,6 +206,7 @@ function backdrop(
 export function horizon(
   scene: T.Scene,
   height: Height,
+  terrain: Pick<ReturnType<typeof makeLand>, 'water' | 'waves' | 'fibres'>,
   low: boolean,
   guide: City['yangsanLine'],
   extend: (host: T.Group, points: Int16Array, level: Height) => void,
@@ -205,12 +222,21 @@ export function horizon(
   group.add(sky.dome)
   scene.add(group)
   let pending: Promise<void> | undefined
+  let show: ((season: number, minute: number) => void) | undefined
+  let currentSeason = 1,
+    currentMinute = 720
+  function setTime(season: number, minute: number) {
+    currentSeason = season
+    currentMinute = minute
+    show?.(season, minute)
+  }
   function prepare() {
     if (!pending) {
       pending = Promise.all([
         import('./district'),
         unpack('outlines.json.gz'),
         unpack('ridge.bin.gz'),
+        unpack('riverbeds.json.gz'),
         unpack('skyline.bin.gz'),
         unpack('edgeways.json.gz'),
         unpack('regional-rail.json.gz'),
@@ -219,9 +245,10 @@ export function horizon(
       ])
         .then(
           ([
-            { district, edgeways, regionalRail, municipalApproach, passage },
+            { district, edgeways, regionalRail, riverbeds, riverside, municipalApproach, passage },
             footprints,
             raw,
+            beds,
             blocks,
             links,
             rail,
@@ -260,10 +287,25 @@ export function horizon(
             contact.generateMipmaps = true
             contact.needsUpdate = true
             const level = slopes(new Int16Array(raw), height)
-            const valley = backdrop(level, tex, roads, contact, passage, low, night, dry)
-            const ground = projectedHeight(level, low)
+            const rivers = riverbeds(beds, level, low)
+            const valley = backdrop(
+              level,
+              rivers,
+              terrain.fibres,
+              tex,
+              roads,
+              contact,
+              passage,
+              low,
+              night,
+              dry,
+            )
+            rivers.add(valley, terrain.water)
+            show = riverside(valley, low, terrain.waves, night, dry)
+            show(currentSeason, currentMinute)
+            const { ground } = rivers
             municipalApproach(valley, ground, guide, night)
-            district(valley, level, new Int16Array(blocks), footprints, low, night)
+            district(valley, ground, new Int16Array(blocks), footprints, low, night)
             edgeways(valley, ground, links, night)
             regionalRail(valley, ground, rail, low, night)
             extend(valley, new Int16Array(surrounding, offset), ground)
@@ -282,5 +324,5 @@ export function horizon(
     group.visible = active
     fog.density = active ? 0.000212 : 0
   }
-  return { prepare, toggle, sky, fog, group, night, dry }
+  return { prepare, setTime, toggle, sky, fog, group, night, dry }
 }

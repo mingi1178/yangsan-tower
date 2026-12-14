@@ -218,7 +218,22 @@ def canopy(rgb, material, roads, occupied):
     return np.rint(trees * 10).astype("<i2")
 
 
-def surroundings(dest: Path, rgb, material, plans):
+def river_exclusion(profiles, xz_points):
+    x, z = np.asarray(xz_points).T
+    inside = np.zeros(len(x), bool)
+    for (r, q), profile in zip([(-z, x), (x, z), (z, -x)], profiles, strict=True):
+        marks = 1000 + np.arange(len(profile)) * 5
+        a, b = np.asarray(profile).T * 0.1
+        inside |= (
+            (r >= 1000)
+            & (r <= marks[-1])
+            & (q > np.interp(r, marks, a) - 2.25)
+            & (q < np.interp(r, marks, b) + 2.25)
+        )
+    return inside
+
+
+def surroundings(dest: Path, rgb, material, plans, profiles):
     image = links()
     footprints = coverage(plans)
     trees = canopy(rgb, material, image, footprints)
@@ -227,6 +242,7 @@ def surroundings(dest: Path, rgb, material, plans):
     occupied = sh.STRtree(sh.points(trees))
     close = occupied.query(sh.points(beds), predicate="dwithin", distance=35)[0]
     trees = np.concatenate([trees, np.delete(beds, np.unique(close), axis=0)])
+    trees = trees[~river_exclusion(profiles, trees * 0.1)]
     # Ground-level occlusion decays within a few metres of the walls.
     # Eight-bit red is stored separately from the arterial road raster.
     margin = SIZE // 4
@@ -260,3 +276,29 @@ if __name__ == "__main__":
     meta["files"] = {p.name: sha(p) for p in sorted(SNAP.glob("*.gz"))}
     (SNAP / "sources.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(meta["regional"]["transport"])
+
+
+def river_profiles(water):
+    """Bank stations in decimetres, ordered along each side of a square ring.
+
+    The north, east and south channels are continuous across the detailed
+    boundary. The west side has no outlet. Where a bend folds back across
+    one cut, envelope all branches and preserve the full floodplain width.
+    """
+    edges = [[], [], []]
+    for r in range(1000, 3041, 5):
+        for side, points in enumerate(
+            [
+                [(-r, -r), (r, -r)],
+                [(r, -r), (r, r)],
+                [(r, r), (-r, r)],
+            ]
+        ):
+            section = water.intersection(sh.LineString(points))
+            q = sh.get_coordinates(section)[:, side % 2]
+            if side == 2:
+                q = -q
+            if not len(q) or np.ptp(q) < 5:
+                raise ValueError(f"Missing channel {side=} {r=}")
+            edges[side].append([round(q.min() * 10), round(q.max() * 10)])
+    return edges

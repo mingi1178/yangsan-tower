@@ -77,6 +77,7 @@ export class Environment extends Day {
     u.sunDirection.value.set(a.x, a.y, a.z)
     u.darkness.value = dusk
     beyond.night.value = night
+    beyond.setTime(this.season, this.minute)
     gradient(u.skyTop.value, 0x091224, 0x345997, 0x4386c4, dawn, day)
     gradient(u.haze.value, 0x2f3548, 0xf6ae86, 0xd7e7f2, dawn, day)
     gradient(u.sunColor.value, 0x62789f, 0xffbc79, 0xfff9ea, dawn, day)

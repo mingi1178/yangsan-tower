@@ -132,10 +132,10 @@ export function makeLand(parent: T.Scene, data: Data) {
     sh.uniforms.waveTime = waves
     Object.assign(sh.uniforms, mirror)
     sh.vertexShader =
-      'varying vec2 waterUv;varying vec4 mirrorUV;uniform mat4 reflectTransform;\n' +
+      'varying vec2 waterUv;varying float riverDepth;varying vec4 mirrorUV;uniform mat4 reflectTransform;\n' +
       sh.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n waterUv=uv;mirrorUV=reflectTransform*modelMatrix*vec4(transformed,1.);',
+        '#include <begin_vertex>\n vec4 worldWater=modelMatrix*vec4(transformed,1.);waterUv=worldWater.xz*vec2(.0005,-.0005)+.5;riverDepth=uv.y<0.?uv.x:-1.;mirrorUV=reflectTransform*worldWater;',
       )
     sh.fragmentShader =
       `
@@ -145,6 +145,7 @@ export function makeLand(parent: T.Scene, data: Data) {
       uniform sampler2D reflectMap;
       uniform float reflectStrength,reflectNight;
       varying vec2 waterUv;
+      varying float riverDepth;
       float hash(vec2 p){
         vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
       }
@@ -160,7 +161,7 @@ export function makeLand(parent: T.Scene, data: Data) {
           '#include <color_fragment>',
           `
       #include <color_fragment>
-      float depth=texture2D(landMask,waterUv).g;
+      float depth=riverDepth<0.?texture2D(landMask,waterUv).g:riverDepth;
       vec2 p=waterUv*2000.;
       float n=noise(p*vec2(.57,.18)+vec2(waveTime*.22,waveTime*.55));
       float n2=noise(p*vec2(2.2,.65)-waveTime*.48);
@@ -222,5 +223,5 @@ export function makeLand(parent: T.Scene, data: Data) {
       }
     }
   slice.add(base, surface(), 'river-cutaway', false, false)
-  return { base, waves, water, ground, seasonMix, mirror, plane }
+  return { base, waves, fibres, water, ground, seasonMix, mirror, plane }
 }

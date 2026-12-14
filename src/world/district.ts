@@ -1,6 +1,8 @@
 import * as T from 'three'
 import type { Height, Point } from '../model'
 import { Batch, TAU, ink, pick, random, surface } from './batch'
+export { riverside } from './riverside'
+export { riverbeds } from './riverbeds'
 export { regionalRail } from './regionalRail'
 export { edgeways } from './edgeways'
 export { municipalApproach, passage } from './municipalApproach'

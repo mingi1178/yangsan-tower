@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (17247 + scale - 1) // scale
+        assert len(trees) == (17233 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -206,3 +206,22 @@ def test_three_bridges_are_not_roads_on_the_riverbed():
                 [[x + u * np.cos(a), z + u * np.sin(a)] for u in [left, right]]
             )
             assert centre.distance(trees) > margin
+
+
+def test_channel_profiles_reach_the_rendered_limits():
+    from pipeline.geo import District
+    from pipeline.terrain import water_outline
+    from pipeline.valley import river_profiles, river_exclusion
+
+    profiles = json.loads(
+        gzip.decompress(Path("public/scene/riverbeds.json.gz").read_bytes())
+    )
+    assert profiles == river_profiles(water_outline(District()))
+    banks = np.asarray(profiles) * 0.1
+    assert banks.shape == (3, 409, 2)
+    assert (banks[:, :, 1] - banks[:, :, 0]).min() > 9
+    for scale, suffix in [(1, ""), (2, "-low")]:
+        n = SIZE // scale
+        buf = gzip.decompress(Path(f"public/scene/valley{suffix}.bin.gz").read_bytes())
+        plants = np.frombuffer(buf, "<i2", offset=n * n * 5 // 4).reshape(-1, 2) * 0.1
+        assert not river_exclusion(profiles, plants).any()

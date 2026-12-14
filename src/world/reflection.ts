@@ -23,7 +23,10 @@ export function riverReflection(
   camera.layers.set(2)
   camera.matrixAutoUpdate = false
   const target = new T.WebGLRenderTarget(1, 1, { depthBuffer: true })
-  const include = (item?: T.Object3D) => item?.traverse((o) => o.layers.enable(2))
+  const include = (item?: T.Object3D) =>
+    item?.traverse((o) => {
+      if (!o.userData.skipMirror) o.layers.enable(2)
+    })
   include(w.sky)
   include(w.sun)
   include(w.plant.lobby.downlight)

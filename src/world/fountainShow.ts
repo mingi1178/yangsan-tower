@@ -69,7 +69,7 @@ vec3 jet(vec3 source,vec4 aim,float phase,float drag){
 }
 `
 
-function curtains(
+export function curtains(
   jets: number[][],
   common: { showTime: { value: number }; darkness: { value: number } },
 ) {

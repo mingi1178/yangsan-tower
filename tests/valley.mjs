@@ -13,11 +13,24 @@ try {
   const apron = await page.evaluate(() => {
     const w = ys.world,
       outer = w.beyond.group.getObjectByName('outer-homes-glazing')
+    const sheet = w.beyond.group.getObjectByName('outer-rivers')
+    const floating = w.beyond.group.getObjectByName('양산천 · 수상 음악분수')
+    w.beyond.setTime(1, 1240)
+    const flowing = floating?.visible
+    w.beyond.setTime(3, 1240)
+    const paused = !floating?.visible
+    w.beyond.setTime(ys.day.season, ys.day.minute)
     const inner = w.scene.getObjectByName('apartment-glazing')
     const at = (x, z) => ys.c.active.position.clone().set(x, 15, z)
     const t = w.obstacles.sweep(at(991, -124), at(999.9, -124))
     const kind = w.obstacles.last
     return {
+      river:
+        !!sheet &&
+        sheet.material === w.terrain.water &&
+        !sheet.layers.isEnabled(2) &&
+        flowing &&
+        paused,
       stadium: w.beyond.group.getObjectByName('양산종합운동장 · 경기장과 트랙')?.isMesh,
       signage: ['양산역', '양산중앙역', '부산대양산캠퍼스역'].map(
         (name) => !!w.beyond.group.getObjectByName(name),
@@ -30,6 +43,7 @@ try {
   })
   assert.ok(apron.shared && apron.lit > 1800, JSON.stringify(apron))
   assert.ok(apron.kind === 'wall' && apron.t > 0 && apron.t < 0.82, JSON.stringify(apron))
+  assert.ok(apron.river, JSON.stringify(apron))
   assert.ok(apron.stadium && apron.signage.every(Boolean), JSON.stringify(apron))
   console.log('outer homes', apron)
   const rows = {}

@@ -191,12 +191,12 @@ def valley_material(rgb, water):
     return np.clip(np.dstack([base, 255 * (1 - channel)]), 0, 255).astype("uint8")
 
 
-def horizon_assets(dest, water):
+def horizon_assets(dest, water, profiles):
     # A separate 10 m/pixel landscape is only visible after entering a perspective view.
     source = gzip.decompress((SNAP / "region.rgb.gz").read_bytes())
     image = np.frombuffer(source, dtype="uint8").reshape(3, 1200, 1200)
     material = valley_material(image, water)
-    surroundings(dest, image, material, buildings(dest))
+    surroundings(dest, image, material, buildings(dest), profiles)
     Image.fromarray(material).save(dest / "region.webp", quality=85, method=5)
 
 
