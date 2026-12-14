@@ -15,6 +15,7 @@ from .profiles import (
     SAP_SITE,
     SINJU_SITE,
     TERMINAL,
+    WOLRI_SITE,
     YANGJU_SITE,
 )
 from .station import station_ground
@@ -676,6 +677,8 @@ def landscape(d, t, roads, buildings, dest, walks):
     excluded = sh.union_all(
         [
             *housing.clearances(),
+            *(sh.LineString(line).buffer(0.85) for line in WOLRI_SITE["walls"]),
+            sh.LineString(WOLRI_SITE["poles"]).buffer(2.31),
             sh.Point(GOK["center"][::2]).buffer(19.52),
             sh.LineString([(509.4, 857.2), (494.2, 844.0)]).buffer(4.77),
             # Keep both waiting areas and the view of the crossing signals

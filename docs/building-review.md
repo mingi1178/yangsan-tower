@@ -356,3 +356,15 @@
 | 524·536-1·542-4, 석금산로 | [524 음식점](https://www.tabling.co.kr/place/67eb74c403740c14d3991e63), [공장과 창고](verification/m4-ic-factory.webp), 196·196-1 단층 상가와 198번의 이어진 두 지붕을 반영했다. [공공 표제부](https://www.data.go.kr/data/15044720/fileData.do) 12641100305533은 2층, 8.5 m, 718.98 ㎡다. | 출입구와 입면은 주변 사진·업종에 근거한 추정이다. 536-1은 대장 높이가 비어 있다. |
 
 [기존 도로선](https://www.openstreetmap.org/way/666002776)은 530번을 가로질렀다. 532번과 530번 사이의 통로로 옮기고 두 월리길 연결점은 유지했다. 측량 고도가 없는 대지는 인근 도로 높이를 기준으로 완만하게 다듬었다. `test_interchange_drive_and_steps`가 13개 건물 간 겹침, 주차 차량과의 여유, 바닥 단차와 연결을 확인한다.
+
+## 13타 월리길 주택가
+
+[수정 전](verification/m4-before-wol-hill.webp)에는 월리길 11번지 주변이 다세대주택으로 표시됐다. [건축물대장](https://www.data.go.kr/data/15044720/fileData.do) 18건과 [일동미라주 주변 수치지형도](https://land.wardenstone.com/단지/경상남도/양산시/6631c55771de8a9b138d), [지도](https://www.openstreetmap.org/way/661315100)와 항공영상을 대조했다. 기존 13개 중 북서쪽 창고 둘은 한 동으로 묶고 공장 앞 마당의 작은 윤곽 둘은 제외했다. 누락된 13개를 더해 [23개 지붕](../data/overrides/13-wolri-lanes.json)을 그렸다.
+
+| 구간 | 반영 내용과 검수 |
+| --- | --- |
+| 11-10~11-72 | [신우석산 앞 골목](verification/m4-before-wol-turn.webp)에서 보이는 [단층 주택·2층 점포](verification/m4-wol-turn.webp), 푸른 박공지붕과 셔터. 월리길 11-60, 11-24의 슬레이트 기록과 현재의 지붕색은 분리했다. 11-64의 높이는 미등록이라 7.21 m로 잡았다. |
+| 11·12-7·14~25 | [주소 단서](https://juso.zzxxccvv.com/a/경남/양산시/월리길/11-26), [남쪽에서 본 옥상](verification/m4-wol-roof.webp). 14·17·18은 각각 2층 8.2·7.7·7.9 m다. [굴곡부](verification/m4-wol-bend.webp)와 [현관등](verification/m4-night-wol-bend.webp)도 확인했다. |
+| 7~10 | [가음당 인근 사진](https://bizno.net/article/3032562932)의 [102동과 철판 담장](verification/m4-wol-apartment.webp), [배전주와 처진 전선](verification/m4-wol-plate.webp), [야간 길목](verification/m4-night-wol-plate.webp)을 대조했다. |
+
+주소가 있는 주택도 대문 위치, 벽 재료, 창호와 옥상 설비는 추정이다. 부속 지붕 다섯 개의 용도와 소속도 미확인이다. 도로 폭과 대지 고도, 전주 여섯 곳과 보안등 간격은 디오라마를 위한 근사다. `test_wolri_hillside_lanes`는 골목 여섯 구간의 연결, 경사, 건물·담장·배전주 여유와 지면 단차를 확인한다.

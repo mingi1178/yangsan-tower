@@ -177,6 +177,40 @@ def profile(w, points, base):
     return base, False
 
 
+def village_alley(i, source, width, lanes):
+    """Fit the back lanes to the narrow gaps between roofs on Wolri-gil."""
+    pts = list(source.coords)
+    if i in (666002785, 666002786, 661315100):
+        width, lanes = 4.73, 1
+    # The two short dead ends share this corner in the hillside.
+    corner = (639.15, 738.63)
+    if i == 666002788:
+        pts = [
+            pts[0],
+            (640.27, 749.14),
+            (638.93, 744.78),
+            corner,
+            (642.17, 736.92),
+            *pts[5:],
+        ]
+        width = 3.48
+    elif i == 666002791:
+        pts = [corner, (646.74, 738.33), (654.27, 737.39), *pts[3:]]
+        width = 3.22
+    elif i == 661315100:
+        pts = [
+            *pts[:5],
+            (680.19, 790.01),
+            (694.81, 775.56),
+            (703.61, 772.62),
+            (708.14, 770.08),
+            (710.29, 766.43),
+            (721.28, 748.93),
+            *pts[10:],
+        ]
+    return sh.LineString(pts), width, lanes
+
+
 def street_data(d, t):
     roads = []
     for w in d.linear.values():
@@ -212,6 +246,8 @@ def street_data(d, t):
                     *source.coords[5:],
                 ]
             )
+        if w.id in (666002785, 666002786, 666002788, 666002791, 661315100):
+            source, width, lanes = village_alley(w.id, source, width, lanes)
         if w.id == 672510332:
             # Follow the walk between the shop at Sinju-ro 35-1 and
             # the two access lanes behind the building.

@@ -137,6 +137,63 @@ def interchange_shops(bank, x, z):
     bank[zone] = raw
 
 
+def wolri_lanes(bank, x, z):
+    """Fit short benches to east Wolri-gil's slope between the two lanes.
+
+    Heights are inferred from the approaches, not house measurements.
+    The DEM combines the narrow upper street with the wooded slope behind it.
+    """
+    inside = (x > 580) & (x < 880) & (z > 638) & (z < 910)
+    u, v = x[inside], z[inside]
+    along = np.interp(
+        u, [671, 705, 744, 784, 811, 880], [3.6, 4.99, 7.31, 10.52, 14.4, 31.6]
+    )
+    west = smooth(669, 710, u)
+    along += 0.0063 * (790 - v) + 0.022 * np.maximum(v - 836, 0)
+    t = (
+        west
+        * (1 - smooth(789, 880, u))
+        * smooth(638, 713, v)
+        * (1 - smooth(866, 910, v))
+    )
+    raw = mix(bank[inside], along, t)
+    for x0, z0, w, d, ground, falloff in [
+        (590, 775, 5, 10, 1.5, 8),
+        (602, 773, 7, 7, 2.03, 8),
+        (617, 775, 7, 6, 2.78, 6),
+        (698, 753, 9, 8, 5.05, 9),
+        (675, 788, 6, 6, 3.64, 7),
+        (689, 795, 8.4, 9, 4.11, 8),
+        (688, 770, 6.25, 4.4, 4.49, 8),
+        (702, 722, 8, 8, 5.73, 11),
+        (706, 803, 6, 7, 4.97, 9),
+        (713, 787, 6, 7, 5.42, 8),
+        (712, 738, 8, 6, 5.79, 10),
+        (722, 765, 6, 7, 6.39, 8),
+        (740, 751, 6, 9, 7.58, 10),
+        (753, 719, 5, 7, 8.58, 11),
+        (770, 731, 6, 6, 9.64, 10),
+    ]:
+        side, end = u - x0, v - z0
+        gap = np.hypot(np.maximum(abs(side) - w, 0), np.maximum(abs(end) - d, 0))
+        level = ground + 0.009 * side - 0.005 * end
+        raw = mix(raw, level, 1 - smooth(0, falloff, gap))
+    # A narrow continuous grade under the northeast branch keeps adjacent
+    # level yards from producing a dip in the middle of the bend.
+    east = np.interp(
+        v,
+        [720, 729, 739, 746, 758, 768, 776, 785],
+        [763, 749, 731, 724, 716, 709, 695, 685],
+    )
+    alley = 5.32 + 0.051 * (u - 708) + 0.019 * (770 - v)
+    blend = (
+        smooth(716, 729, v)
+        * (1 - smooth(770, 781, v))
+        * (1 - smooth(2, 9, abs(u - east)))
+    )
+    bank[inside] = mix(raw, alley, blend)
+
+
 def seoksan_terraces(bank, x, z):
     """Restore level yards lost in the east hillside's 30 m height samples.
 
@@ -255,6 +312,7 @@ class Terrain:
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
         bank = fountain.fit(bank, x, z, smooth)
         interchange_shops(bank, x, z)
+        wolri_lanes(bank, x, z)
         seoksan_terraces(bank, x, z)
         okgok_frontage(bank, x, z)
         # Two flat surfaces inside the expressway maintenance campus.

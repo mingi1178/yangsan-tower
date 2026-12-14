@@ -1,4 +1,5 @@
 import { circulatingIsland, gokCircle, gokStripes, leftPocket } from './gokCircle'
+import { wolriLights } from './wolriLane'
 import { crossings } from './crosswalk'
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
@@ -31,6 +32,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   const rnd = random(6403),
     light = litSurface(0.04)
   const lamps: Lamp[] = []
+  wolriLights(data.height, poles, lights, lamps)
   const bulbs: { gate: Gate; pose: T.Matrix4; phase: string; tint?: number }[] = []
   const signs = new T.Group()
   signs.name = 'wayfinding'

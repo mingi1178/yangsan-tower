@@ -3,6 +3,7 @@ import { modernBlock, southernFacilities } from './estate'
 import { nambuPark } from './nambu'
 import { smallCourts } from './smallCourts'
 import { districtBlock, neighbourhoodWing } from './slabs'
+import { wolriLane } from './wolriLane'
 import { wolriFence } from './wolri'
 import { ivyGate } from './seoksan'
 import { southGates } from './geumo'
@@ -427,6 +428,7 @@ export function residences(
   southGates(k)
   ivyGate(k)
   wolriFence(k)
+  wolriLane(k, data.city.roads)
   g.finish(parent, materials, low)
   k.finish(parent, 'housing', materials)
 }

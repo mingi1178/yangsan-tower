@@ -1186,3 +1186,59 @@ def test_interchange_drive_and_steps():
     assert sum(p.area for p in blocks) - sh.union_all(blocks).area < 0.014
     assert cut.distance(sh.Polygon(shops["ic530"]["rings"][0])) > 5.7
     assert shops["1309007283"]["levels"] == 2
+
+
+def test_wolri_hillside_lanes():
+    from scipy.ndimage import map_coordinates
+    from pipeline.profiles import WOLRI_SITE
+    from pipeline.streets import road_line
+
+    survey = json.loads(Path("data/overrides/13-wolri-lanes.json").read_text())
+    addresses = {i for i, v in survey.items() if not v.get("omit")}
+    buildings = {b["id"]: b for b in city["buildings"] if b["id"] in survey}
+    assert set(buildings) == addresses
+    terrain = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(801, 801)
+
+    def elevation(p):
+        return map_coordinates(terrain, p[:, ::-1].T / 2.5 + 400, order=1) / 100
+
+    roads = {r["id"]: r for r in city["roads"]}
+    local = {i: road_line(roads[i]) for i in WOLRI_SITE["roads"]}
+    for i, p in local.items():
+        assert roads[i]["lanes"] == 1
+        pts = np.array(p.coords)
+        run = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        assert np.min(run) > 0.2
+        assert np.max(abs(np.diff(elevation(pts))) / run) < 0.115, i
+    assert local[666002788].distance(local[666002791]) < 0.02
+    assert local[661315100].distance(local[666002786]) < 0.02
+    paved = sh.union_all(
+        [
+            road_line(r).buffer(r["width"] / 2)
+            for r in roads.values()
+            if not r["raised"] and not r["tunnel"]
+        ]
+    )
+    homes = []
+    for i, b in buildings.items():
+        ring = b["rings"][0]
+        block = sh.Polygon(ring)
+        assert block.distance(paved) > 0.31, i
+        assert np.ptp(elevation(np.array(ring))) < 0.93, i
+        assert b["levels"] in [1, 2]
+        start = b["finish"]["front"][0]
+        assert (
+            np.linalg.norm(np.subtract(ring[start], ring[(start + 1) % len(ring)]))
+            > 3.61
+        )
+        homes.append(block)
+    assert abs(sum(p.area for p in homes) - sh.union_all(homes).area) < 0.01
+    walls = sh.MultiLineString(WOLRI_SITE["walls"])
+    poles = sh.MultiPoint(WOLRI_SITE["poles"])
+    assert paved.distance(walls) > 0.14
+    assert paved.distance(poles) > 0.6
+    blocks = sh.union_all([sh.Polygon(b["rings"][0]) for b in city["buildings"]])
+    assert blocks.distance(walls) > 0.85
+    assert blocks.distance(poles) > 1.1

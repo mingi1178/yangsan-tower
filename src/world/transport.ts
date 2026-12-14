@@ -1,4 +1,5 @@
 import * as T from 'three'
+import wolri from '../../data/overrides/wolri-street.json'
 import drives from '../../data/overrides/drive-through.json'
 import schoolFields from '../../data/overrides/playfields.json'
 import { sapMain, paintSap } from './sapRoad'
@@ -297,7 +298,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
           : r.id === 490344070 || r.id === 659474501
             ? 0x508984
             : 0xc6b599
-      : driveMarkings[r.id]
+      : driveMarkings[r.id] || wolri.roads.includes(r.id)
         ? 0x63686b
         : r.course
           ? 0x737879

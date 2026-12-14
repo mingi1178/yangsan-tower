@@ -436,3 +436,7 @@
 ### M4 · 남양산IC 동쪽 매장과 주유소
 
 [14차](building-review.md#14차-남양산ic-옆-양산대로와-석금산로)에서 13개를 대조하고 7개를 복원했다. 건물 575/646개, 지리 62건, 운행 27건, 정류장 51곳을 검사했다. `node tests/facility.mjs ic-stores ic-shop ic-gas ic-coffee ic-desk` 및 `HOUR=21 node tests/facility.mjs ic-coffee ic-gas-fore`로 비교한다. 다음 검수는 월리길·곡리3길과 양산대로 542번지 뒷골목이다.
+
+### M4 · 월리길 주택가
+
+[13타](building-review.md#13타-월리길-주택가)까지 598/656개를 확인했다. `HOUR=14.51 node tests/facility.mjs wol-hill wol-apartment wol-turn wol-bend`, `HOUR=20.8 node tests/facility.mjs wol-plate wol-bend`로 비교한다. 지리 검사 63건, 운행 검사 27건, 보행로·수목·추적·조명 화면을 확인했다. 다음은 곡리3길과 양산대로 542 부근이다. [양산시 야외운동기구 기록](https://www.data.go.kr/data/15085736/fileData.do)은 S05의 별도 위치 대조에 사용한다.
