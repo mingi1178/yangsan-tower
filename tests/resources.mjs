@@ -28,7 +28,7 @@ try {
             throw Error('failed to enter ' + mode)
           e.exit()
           await frame()
-          if (c.active !== c.ortho || e.mode !== 'diorama') throw Error('failed to return')
+          if (c.active !== c.board || e.mode !== 'diorama') throw Error('failed to return')
         }
         await frame()
       }, modes)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { playing as fountainPlaying } from './world/musicSite'
 import { status } from './ui/status'
+import { boardClearance } from './view/board'
 import { orbitPivot } from './view/pivot'
 import { followPicker } from './view/pick'
 import { Repaint } from './view/repaint'
@@ -73,6 +74,7 @@ async function start() {
   const c = new Cameras(data)
   const sceneDetail = streetscape(world.scene, c)
   c.findPivot = orbitPivot(world, c)
+  c.clearance = boardClearance(world.obstacles)
   let invalid = false
   renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
     if (gl.isContextLost() || invalid) return
@@ -177,7 +179,7 @@ async function start() {
       syncUI()
       syncDay()
       syncStatus()
-      world.tiles.update(c.active, c.state.center, c.state.width)
+      world.tiles.update(c.detailCamera, c.state.center, c.state.width)
       if (sceneDetail(lite)) renderer.shadowMap.needsUpdate = true
       const moving =
         (!world.sim.paused && !!world.traffic.lanes.size) ||
@@ -194,10 +196,10 @@ async function start() {
         return
       if (!reduced() && moving) world.terrain.waves.value += dt
       world.meadow(c.active, lite)
-      world.trees.update(c.active, c.state.center, c.state.width, lite)
+      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite)
       world.furniture.update()
       world.fountain.update(
-        c.active,
+        c.detailCamera,
         c.state.center,
         c.state.width,
         lite,
@@ -207,11 +209,11 @@ async function start() {
       )
       world.crowd.update(
         world.sim.elapsed + world.sim.remainder,
-        c.active,
+        c.detailCamera,
         c.state.center,
         c.state.width,
       )
-      world.fleet.update(world.sim.alpha, c.active, c.state.center, c.state.width)
+      world.fleet.update(world.sim.alpha, c.detailCamera, c.state.center, c.state.width)
       reflections.update(now, lite)
       renderer.render(world.scene, c.active)
       if (!renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = false

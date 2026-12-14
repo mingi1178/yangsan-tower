@@ -116,7 +116,7 @@ try {
       if (e.tracking !== target.id) return false
       target.previous = target.d = target.total - 1
       e.tick(1 / 30)
-      return e.tracking === '' && e.mode === 'diorama' && c.active === c.ortho
+      return e.tracking === '' && e.mode === 'diorama' && c.active === c.board
     })
     assert.ok(departed)
     data.motion = await p.evaluate(

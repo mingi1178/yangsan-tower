@@ -8,6 +8,11 @@ try {
     [390, 844],
     [844, 390],
     [360, 740],
+    [320, 568],
+    [568, 320],
+    [1280, 540],
+    [1920, 1080],
+    [2560, 1080],
   ]) {
     await page.setViewportSize({ width: w, height: h })
     await page.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [w, h])
@@ -25,7 +30,7 @@ try {
         const points = []
         for (const x of [-1002, 1002])
           for (const z of [-1002, 1002]) {
-            for (const y of [-55, data.height(x, z)]) points.push(screen(xyz(x, y, z), c.ortho))
+            for (const y of [-55, data.height(x, z)]) points.push(screen(xyz(x, y, z), c.active))
           }
         edge[id] = Math.min(...points.flatMap(([x, y]) => [x, y, c.w - x, nav.y - y]))
       }
@@ -38,7 +43,7 @@ try {
       for (const dx of [-12, 0, 12])
         for (const dy of [-15, 0, 15]) {
           const pt = xyz(dx, dy, 0).applyQuaternion(c.ortho.quaternion).add(c.state.center)
-          const [x, y] = screen(pt, c.ortho),
+          const [x, y] = screen(pt, c.active),
             [u, v] = screen(pt, c.perspective)
           samples.push(Math.hypot(x - u, y - v))
         }

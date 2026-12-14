@@ -82,7 +82,7 @@ export const windows = {
 } as const
 export type DeckWindow = keyof typeof windows
 type External = Exclude<Mode, 'diorama'>
-type Remember = { pose: Pose; custom: boolean; preset: string; viewport: number }
+type Remember = { pose: Pose; custom: boolean; preset: string; viewport: number; height: number }
 const copy = (s: Pose) => ({ ...s, center: s.center.clone() })
 const step = (x: number) => {
   const t = clamp(x, 0, 1)
@@ -146,7 +146,7 @@ export class Explorer {
     return this.mode !== 'diorama'
   }
   get angle() {
-    if (this.c.active === this.c.ortho) return this.c.state.yaw
+    if (this.c.onBoard) return this.c.state.yaw
     const f = this.c.perspective.getWorldDirection(this.forward)
     return Math.atan2(-f.x, f.z)
   }
@@ -160,6 +160,7 @@ export class Explorer {
       custom: c.custom,
       preset: c.preset,
       viewport: c.w,
+      height: c.h,
     }
     c.tween = undefined
   }
@@ -232,16 +233,19 @@ export class Explorer {
     if (mode === 'drone') p.fov = 55
     p.near = mode === 'walk' || mode === 'drive' ? 0.14 : mode === 'deck' ? 0.29 : 0.33
     p.updateProjectionMatrix()
-    if ((mode === 'rail' || mode === 'drive') && !reduced() && c.active === c.ortho) {
+    if ((mode === 'rail' || mode === 'drive') && !reduced() && c.onBoard) {
       const f = (mode === 'rail' ? train!.run : this.car!).follow(this.world.sim.alpha)
-      // Keep the ortho and perspective views matched at the rear coupler.
+      // Align the chase view with the diorama at the rear coupler.
       c.fly({
         center: new T.Vector3(...f.position).addScaledVector(U, 2.1),
         width: Math.min(204, (122 * c.w) / c.h),
         yaw: Math.atan2(-f.tangent[0], f.tangent[2]) - 0.16,
         pitch: 32 * radians,
       })
-      if (c.tween) c.tween.duration = 0.39
+      if (c.tween) {
+        c.tween.duration = 0.39
+        c.tween.entryFov = mode === 'rail' ? 50 : 55 + 15 * clamp(f.speedMps / 25, 0, 1)
+      }
       this.phase = 'approach'
     } else this.activate()
     this.changed()
@@ -271,7 +275,7 @@ export class Explorer {
       c.preset = m.preset
       c.custom = m.custom
       c.tween = undefined
-      if (m.viewport !== c.w) {
+      if (m.viewport !== c.w || m.height !== c.h) {
         if (m.custom) m.pose.width *= c.w / m.viewport
         else m.pose = c.makePose(c.getPreset(m.preset))
       }
@@ -658,6 +662,7 @@ export class Explorer {
       if (this.phase === 'approach') {
         if (c.tween) {
           c.tween.to.center.fromArray(f.position).y += 2.1
+          if (!rail) c.tween.entryFov = 55 + 15 * clamp(f.speedMps / 25, 0, 1)
           return
         }
         c.matchPerspective(rail ? 50 : 55 + 15 * clamp(f.speedMps / 25, 0, 1))

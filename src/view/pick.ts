@@ -47,8 +47,8 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
     const scale =
       c.active === c.ortho
         ? c.w / c.state.width
-        : (c.h * 0.5 * c.perspective.projectionMatrix.elements[5]) /
-          Math.max(0.01, mid.distanceTo(c.active.position))
+        : (c.h * 0.5 * c.active.projectionMatrix.elements[5]) /
+          Math.max(0.01, -limit.copy(mid).applyMatrix4(c.active.matrixWorldInverse).z)
     const radius = Math.hypot(length, width, h) * 0.6 * scale
     const dist = Math.hypot(u - x, v - y)
     if (dist > radius * 1.8 + padding) return
@@ -60,7 +60,7 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
     if (!exact && (dist > padding || radius > padding * 2.3)) return
     const point = exact ? hit.clone().applyMatrix4(m) : mid.clone()
     const depth = caster.ray.origin.distanceTo(point)
-    if (depth < c.perspective.near && c.active === c.perspective) return
+    if (depth < c.active.near) return
     candidates.push({
       mode,
       id,
@@ -117,16 +117,18 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
       if (h.mode === 'drive' && !w.traffic.find(h.id)?.canFollow) continue
       if (h.mode === 'rail' && !w.findTrain(h.id)) continue
       const a = h.point
-      // An orthographic eye is several kilometres away. Stop the test above
-      // the highest solid in the map. Preserve bridges and terrain in the test.
-      if (c.active === c.ortho) {
+      // Cut the segment off above the highest solid. Near a plan view
+      // the perspective eye can be kilometres outside the scene as well.
+      if (c.active === c.ortho)
         limit
           .copy(a)
           .addScaledVector(
             caster.ray.direction,
             -Math.max(0, 210 - a.y) / Math.max(0.05, -caster.ray.direction.y),
           )
-      } else limit.copy(c.active.position)
+      else if (c.active.position.y > 210 && a.y < 210)
+        limit.lerpVectors(a, c.active.position, (210 - a.y) / (c.active.position.y - a.y))
+      else limit.copy(c.active.position)
       if (w.obstacles.sweep(a, limit, 0.01, true) < 0.9999) continue
       return h
     }

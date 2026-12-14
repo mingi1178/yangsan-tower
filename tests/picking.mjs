@@ -149,7 +149,9 @@ async function trial(touch) {
       ({ x, y, id, touch }) => {
         const { picker, world: w, c } = ys
         const h = picker.pick(x, y, touch)
-        const pt = h.point.clone().addScaledVector(c.ortho.getWorldDirection(h.point.clone()), -24)
+        const pt = h.point
+          .clone()
+          .addScaledVector(c.active.position.clone().sub(h.point).normalize(), 24)
         w.obstacles.add('test-building', [pt.x - 8, pt.y, pt.z], [pt.x + 8, pt.y, pt.z], 12, -5, 5)
         return picker.pick(x, y, touch)?.id !== id
       },

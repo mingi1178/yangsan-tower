@@ -23,6 +23,7 @@ export function inputs(
     }
     return () => (toggle.checked ? -1 : 1)
   }
+  const board = c.c
   const orbitX = direction('orbit')
   const panX = direction('pan')
   const touches = new Map<number, { x: number; y: number }>()
@@ -47,6 +48,10 @@ export function inputs(
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
     dist = touches.size === 1 ? 0 : 20
     panning = secondary || e.shiftKey
+    if (!c.inside && (panning || touches.size === 2)) {
+      const point = touches.size === 2 ? pair() : { x: e.clientX, y: e.clientY }
+      board.grab(point.x, point.y)
+    }
     follow = touches.size === 1 && !panning ? target(e) : undefined
     if (panning || follow) prevTap = -1e6
   }
@@ -64,7 +69,7 @@ export function inputs(
     c.drag = true
     if (before) {
       const after = pair()
-      if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, after.x, after.y)
+      if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, before.x, before.y)
       if (touches.size === 2) c.pan((after.x - before.x) * panX(), after.y - before.y)
     } else if (panning && (!c.inside || c.mode === 'drone' || (c.mode === 'walk' && !c.pedestrian)))
       c.dragMove(dx * panX(), dy)
@@ -72,6 +77,7 @@ export function inputs(
   }
   canvas.onpointerup = (e) => {
     if (!touches.delete(e.pointerId)) return
+    board.release()
     const run = follow
     follow = undefined
     if (!c.drag && dist < 3 && !panning) {
@@ -87,6 +93,7 @@ export function inputs(
   }
   canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
     touches.delete(e.pointerId)
+    board.release()
     if (!touches.size) c.drag = false
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
@@ -159,6 +166,7 @@ export function inputs(
     release()
     prevTap = -1e6
     held.clear()
+    board.release()
     touches.clear()
     c.drag = false
   }

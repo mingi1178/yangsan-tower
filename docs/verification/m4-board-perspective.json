@@ -1,0 +1,88 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "initial": true,
+    "rows": [
+      {
+        "id": "all",
+        "ratio": 1.3333,
+        "averagePickMs": 2.25
+      },
+      {
+        "id": "tower",
+        "ratio": 1.3333,
+        "averagePickMs": 5.49
+      },
+      {
+        "id": "river",
+        "ratio": 1.3333,
+        "averagePickMs": 7.12
+      },
+      {
+        "id": "station",
+        "ratio": 1.3333,
+        "averagePickMs": 6.58
+      },
+      {
+        "id": "ic",
+        "ratio": 1.3333,
+        "averagePickMs": 7.09
+      },
+      {
+        "id": "plan",
+        "ratio": 1,
+        "averagePickMs": 3.93
+      }
+    ],
+    "anchors": 74,
+    "zoomError": 1.2330829960678689e-11,
+    "maxReturn": 0,
+    "samples": 11520,
+    "collisions": 0,
+    "centreError": 1.115884235741507e-11
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "initial": true,
+    "rows": [
+      {
+        "id": "all",
+        "ratio": 1.3333,
+        "averagePickMs": 1.35
+      },
+      {
+        "id": "tower",
+        "ratio": 1.3333,
+        "averagePickMs": 4.34
+      },
+      {
+        "id": "river",
+        "ratio": 1.3333,
+        "averagePickMs": 7.23
+      },
+      {
+        "id": "station",
+        "ratio": 1.3333,
+        "averagePickMs": 5.49
+      },
+      {
+        "id": "ic",
+        "ratio": 1.3333,
+        "averagePickMs": 7.45
+      },
+      {
+        "id": "plan",
+        "ratio": 1,
+        "averagePickMs": 2.75
+      }
+    ],
+    "anchors": 62,
+    "zoomError": 7.828104495249636e-12,
+    "maxReturn": 0,
+    "samples": 11520,
+    "collisions": 0,
+    "centreError": 2.822205621511423e-12
+  }
+]

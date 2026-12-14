@@ -23,7 +23,13 @@ try {
   )
   const list = process.argv.slice(2)
   for (const id of list.length ? list : ['all', 'plan', 'tower', 'river', 'station', 'ic']) {
-    await page.evaluate((id) => window.ys.c.go(id, true), id)
+    await page.evaluate(
+      ([id, hour]) => {
+        if (hour !== null) window.ys.day.minute = hour * 60
+        window.ys.c.go(id, true)
+      },
+      [id, process.env.HOUR ? Number(process.env.HOUR) : null],
+    )
     if (process.env.CLEAN)
       await page.addStyleTag({ content: '.hud,header,.source{display:none!important}' })
     await page.waitForTimeout(230)

@@ -60,7 +60,7 @@ manifest.json + GLB + 경로 JSON + 출처 + 미리보기
 - 모든 경로는 manifest 기준 상대 경로다. 좌표는 오른손계, Y축 위, 1단위 1 m다. 타일은 `id, boundsXZ, url, byteLength, sha256`을 갖는다. `boundsXZ` 순서는 최소 X, 최소 Z, 최대 X, 최대 Z다.
 - `overview.glb`는 전경용 도시와 지형을 담는다. 타워는 `tower.glb` 한 곳에서만 생성한다. `credits.json`은 [출처 기록](02-geodata.md)의 공개용 필드와 추정 범위를 담는다.
 - manifest v2에 [이동 표면과 충돌 형상](02-geodata.md)을 추가한다. `surfaces.glb`와 `colliders.glb`의 노드 메타데이터에 각 ID를 저장한다. 두 파일은 원근 모드 진입 전에 준비하고, 눈에 보이는 메시가 교체돼도 물리 경계는 유지한다. v1은 직교 관람만 허용한다. `mobility.json`의 형식 버전은 별도로 관리한다.
-- `views.json`의 `presets`는 6개 직교 구도, `anchors`는 표면과 연결된 진입 지점, `modes`는 [관람 설정](07-camera-system.md)을 담는다. 이동체의 운행 ID와 현재 좌표는 시뮬레이션에서 읽는다.
+- `views.json`의 `presets`는 원근 구도 5개와 직교 지도 1개, `anchors`는 표면과 연결된 진입 지점, `modes`는 [관람 설정](07-camera-system.md)을 담는다. 이동체의 운행 ID와 현재 좌표는 시뮬레이션에서 읽는다.
 - 높이를 적용한 정식 빌드에서는 `verticalMode=dem`과 숫자형 `baseElevationM`을 사용한다. 모델마다 `featureId, sourceId, heightMethod, confidence`를 유지한다. 추정 높이 목록은 빌드 보고서로 남긴다.
 - 큰 좌표는 Python에서 원점을 뺀 뒤 float32로 변환한다. 정적 배경은 500 m × 500 m 타일 16개로 나눈다. 경계를 가로지르는 건물은 중심점 기준 한 타일이 소유하고, 타일 가시성 경계는 실제 메시 범위까지 확장한다. 도로와 지형은 동일한 경계 정점을 공유한다. 교통 경로는 전체 장면에 하나만 둔다.
 
@@ -86,7 +86,9 @@ manifest.json + GLB + 경로 JSON + 출처 + 미리보기
 
 캔버스가 바뀌면 직교 폭과 원근 종횡비를 각각 계산하고 양쪽의 `updateProjectionMatrix()`를 호출한다. 터치 좌표는 캔버스 CSS 영역에서 정규화한다. 전환 중에는 중복 선택을 막되 취소와 전경 복귀는 계속 받는다.
 
-### 직교 시점
+### 디오라마와 직교 지도
+
+전경과 주요 장소에는 [원근 카메라](07-camera-system.md#디오라마의-원근과-지도)를 사용한다. 카메라의 광학 중심이 모형 바깥에 있을 때도 상세 타일, 자동차, 나무와 보행자를 회전 중심과 그 지점의 가시 폭으로 고른다. 디오라마에서는 받침대와 2 km 경계가 유지된다. 수직 지도와 관람 폭 기준은 아래와 같다.
 
 [OrthographicCamera](https://threejs.org/docs/pages/OrthographicCamera.html)에서 줌은 **실제로 보이는 월드 폭** 하나로 관리한다. 프러스텀을 갱신한 뒤 `updateProjectionMatrix()`를 호출한다. 모형이 잘리지 않도록 받침대와 철탑을 포함한 3D 경계 상자의 여덟 꼭짓점을 카메라의 오른쪽·위쪽 축에 투영한다. 각 범위가 W, H이고 조작부를 제외한 가용 영역이 w, h CSS px일 때 다음 값을 쓴다.
 
@@ -100,7 +102,7 @@ mPerPixel = 1.08 × max(W / w, H / h)
 
 직교 투영에서는 카메라 거리만으로 디테일을 고르면 줌에 반응하지 않을 수 있다. 각 물체의 대표 길이를 `mPerPixel`로 나눈 화면 크기를 쓴다. 초기 기준은 12 px 미만이면 단순 형상, 12~80 px는 중간 형상, 80 px 이상은 세부 모델이다. 경계에 15% 여유를 두고 타워의 실루엣과 선로 연결은 항상 유지한다. 실제 임계값은 [기기별 측정](06-delivery.md) 후 조정한다.
 
-### 원근 시점
+### 현장 탐색의 원근 시점
 
 [PerspectiveCamera](https://threejs.org/docs/pages/PerspectiveCamera.html)의 줌은 1로 유지한다. 수직 시야각은 모드별로 적용하고, 추적 거리 조절은 실제 카메라 위치를 움직인다. 지상에서는 near 0.1 m, 공중에서는 0.5 m, far는 우선 4,000 m로 둔다. 가까운 창틀이 잘리거나 멀리 있는 노면이 깜박이면 클리핑 범위와 겹친 면을 먼저 점검한다.
 

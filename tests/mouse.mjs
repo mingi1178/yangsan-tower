@@ -4,10 +4,11 @@ import { launch, open } from './browser.mjs'
 const browser = await launch()
 try {
   const { page, errors } = await open(browser, 1440, 900, false, { reducedMotion: 'reduce' })
-  const pose = () =>
-    page.evaluate(() => {
+  const pose = (grab = false) =>
+    page.evaluate((grab) => {
       const { c, explorer: e } = ys
-      const p = c.state.center.clone().set(0, 0, 0).project(c.ortho)
+      if (grab) window.dragSpot = c.findPivot(620, 380)?.clone()
+      const p = (window.dragSpot ?? c.state.center).clone().project(c.active)
       return {
         center: c.state.center.toArray(),
         yaw: c.state.yaw,
@@ -18,7 +19,7 @@ try {
         projected: [((p.x + 1) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2],
         drag: e.drag,
       }
-    })
+    }, grab)
   const drag = async (button, dx, dy, steps = 6) => {
     await page.mouse.move(620, 380)
     await page.mouse.down({ button })
@@ -36,7 +37,7 @@ try {
   for (const button of ['right', 'middle']) {
     for (const id of ['all', 'plan', 'tower']) {
       await page.click('[data-place="' + id + '"]')
-      const a = await pose()
+      const a = await pose(true)
       await drag(button, 102, -66)
       const b = await pose()
       assert.ok(
@@ -78,7 +79,7 @@ try {
       })
       const projected = () =>
         page.evaluate(
-          (pt) => (ys.c.state.center.clone().fromArray(pt).project(ys.c.ortho).x * innerWidth) / 2,
+          (pt) => (ys.c.state.center.clone().fromArray(pt).project(ys.c.active).x * innerWidth) / 2,
           pt,
         )
       const before = await projected()
@@ -98,7 +99,7 @@ try {
   await page.check('#flip-orbit')
   await page.check('#flip-pan')
   await page.keyboard.press('Escape')
-  const first = await pose()
+  const first = await pose(true)
   await drag('middle', 60, 24)
   const second = await pose()
   assert.ok(Math.abs(second.projected[0] - first.projected[0] + 60) < 0.01)
@@ -110,7 +111,7 @@ try {
   assert.ok((await page.isChecked('#flip-orbit')) && (await page.isChecked('#flip-pan')))
   assert.deepEqual(errors, [])
   console.log(
-    'Mouse drag moved the point by (+102, −66) px in 6 orthographic tests. Both orbit directions passed in all six presets. Free flight, walking, defaults, orbit and zoom passed.',
+    'Mouse drag moved the point by (+102, −66) px in 6 perspective and plan-view tests. Both orbit directions passed in all six presets. Free flight, walking, defaults, orbit and zoom passed.',
   )
 } finally {
   await browser.close()

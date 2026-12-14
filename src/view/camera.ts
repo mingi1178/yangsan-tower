@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { clamp, lerp } from '../world/batch'
+import { convergence, fitBoard, type boardClearance } from './board'
 import type { Views, Preset, Data } from '../model'
 
 export const radians = Math.PI / 180
@@ -13,7 +14,8 @@ const copy = (v: Pose): Pose => ({ ...v, center: v.center.clone() })
 export class Cameras {
   ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 6400)
   perspective = new T.PerspectiveCamera(60, 1, 0.18, 18500)
-  active: T.Camera = this.ortho
+  board = new T.PerspectiveCamera()
+  active: T.PerspectiveCamera | T.OrthographicCamera = this.board
   state: Pose = { center: new T.Vector3(), yaw: 0, pitch: 0, width: 1 }
   preset = 'all'
   w = 1
@@ -22,22 +24,31 @@ export class Cameras {
   ray = new T.Raycaster()
   drag = false
   custom = false
+  clearance?: ReturnType<typeof boardClearance>
   findPivot?: (x: number, y: number) => T.Vector3 | undefined
   private pendingDepth = -1
   private settleDepth() {
-    if (this.pendingDepth < 0 || this.active !== this.ortho) return
+    if (this.pendingDepth < 0 || !this.onBoard) return
     this.pendingDepth = -1
     const p = this.findPivot?.(this.w / 2, this.h / 2)
     if (!p || Math.max(Math.abs(p.x), Math.abs(p.z)) > 1000) return
+    if (this.active === this.board) {
+      // Refocusing changes the pivot, not the viewpoint or magnification.
+      const eye = this.board.position
+      const width = (this.state.width * eye.distanceTo(p)) / eye.distanceTo(this.state.center)
+      if (width < 24 || width > 1800 || p.y > 168 || p.y < -8) return
+      this.state.width = width
+    }
     this.state.center.copy(p)
     this.apply()
   }
-  tween?: { from: Pose; to: Pose; elapsed: number; duration: number }
+  tween?: { from: Pose; to: Pose; elapsed: number; duration: number; entryFov?: number }
   constructor(public data: Data) {
     this.views = data.views
     this.resize(innerWidth, innerHeight)
   }
   resize(w: number, h: number) {
+    this.zoomAnchor = undefined
     const m = this.state.width / this.w
     this.w = w
     this.h = h
@@ -46,7 +57,7 @@ export class Cameras {
     if (!this.custom) {
       this.state = this.makePose(this.getPreset(this.preset))
       this.tween = undefined
-    } else this.state.width = clamp(m * w, 30, 5400)
+    } else this.state.width = clamp(m * w, 24, Math.max(5100, (w / h) * 3600))
     this.apply()
   }
   /** Preserve angular scale on the plane through the orbit pivot. */
@@ -76,21 +87,9 @@ export class Cameras {
     const usable = Math.max(0.42, 1 - (header + footer) / this.h)
     let width = p.width
     if (!width) {
-      const l = 2000 * (Math.abs(Math.sin(yaw)) + Math.abs(Math.cos(yaw)))
-      const H = l * Math.sin(pitch) + Math.cos(pitch) * 201
-      width = Math.max(l * (narrow ? 1.07 : 1.08), (H * m) / usable)
-      const offset = ((footer - header) * 0.5 * width) / this.w
-      if (p.id === 'plan') center.z = offset
-      else
-        center.addScaledVector(
-          new T.Vector3(
-            -Math.sin(yaw) * Math.sin(pitch),
-            Math.cos(pitch),
-            Math.cos(yaw) * Math.sin(pitch),
-          ),
-          -offset + 35,
-        )
-      if (narrow && m < 0.7) center.set(0, 10, 0)
+      const fit = fitBoard(this.w, this.h, yaw, pitch, header, footer)
+      width = fit.width
+      center.copy(fit.center)
     } else {
       const minH = p.id === 'tower' ? 115 : p.width * 0.47
       width = Math.max(width, (minH * m) / usable)
@@ -105,6 +104,8 @@ export class Cameras {
     this.fly(this.makePose(this.getPreset(id)), instant)
   }
   fly(to: Pose, instant = false) {
+    this.release()
+    this.zoomAnchor = undefined
     if (instant || reduced()) {
       this.tween = undefined
       this.state = copy(to)
@@ -125,10 +126,10 @@ export class Cameras {
       this.state.pitch = lerp(t.from.pitch, t.to.pitch, u)
       this.state.width = Math.exp(lerp(Math.log(t.from.width), Math.log(t.to.width), u))
       if (u === 1) this.tween = undefined
-      this.apply()
+      this.apply(t.entryFov, u)
     }
   }
-  apply() {
+  apply(entryFov?: number, progress = 0) {
     const { yaw, pitch, center, width } = this.state
     const cam = this.ortho
     const v = (width * 0.5 * this.h) / this.w
@@ -148,12 +149,65 @@ export class Cameras {
     cam.lookAt(center)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
+    this.applyBoard(entryFov, progress)
   }
+  private zoomAnchor?: { x: number; y: number; time: number; point: T.Vector3 }
+  private zoomTarget(x: number, y: number) {
+    const { center, width } = this.state
+    const anchor = this.zoomAnchor,
+      now = performance.now()
+    // Wheel streams and pinches often deliver well over 60 events/s. Keep
+    // one ray hit per gesture, including the depth of a roof under the cursor.
+    if (anchor && now - anchor.time < 220 && Math.hypot(anchor.x - x, anchor.y - y) < 0.5) {
+      anchor.time = now
+      return anchor.point
+    }
+    const p = this.findPivot?.(x, y)
+    const point =
+      p?.clone() ??
+      new T.Vector3(((x - this.w / 2) * width) / this.w, ((this.h / 2 - y) * width) / this.w, 0)
+        .applyQuaternion(this.ortho.quaternion)
+        .add(center)
+    this.zoomAnchor = { x, y, time: now, point }
+    return point
+  }
+  /** The board has a finite, floating base. Visibility and terrain tile
+   * budgets follow its pivot even when its optical centre is far outside. */
+  get onBoard() {
+    return this.active !== this.perspective
+  }
+  get detailCamera() {
+    return this.onBoard ? this.ortho : this.perspective
+  }
+  private applyBoard(entryFov: number | undefined, progress: number) {
+    const { pitch, center, width } = this.state
+    const b = this.board,
+      aspect = this.w / this.h
+    let k = convergence(pitch, aspect)
+    if (entryFov !== undefined) k = lerp(k, 2 * aspect * Math.tan((entryFov * radians) / 2), progress)
+    if (k < 0.002) {
+      if (this.onBoard) this.active = this.ortho
+      return
+    }
+    b.quaternion.copy(this.ortho.quaternion)
+    const out = b.position.set(0, 0, 1).applyQuaternion(b.quaternion)
+    const distance = this.clearance?.(center, out, width / k, width, aspect) ?? width / k
+    b.aspect = aspect
+    b.fov = (2 * Math.atan(width / (2 * distance * aspect))) / radians
+    b.position.multiplyScalar(distance).add(center)
+    b.near = Math.max(0.14, distance / 480, distance - 3240)
+    b.far = distance + 3250
+    b.updateProjectionMatrix()
+    b.updateMatrixWorld()
+    if (this.onBoard) this.active = b
+  }
+
   cancel() {
     this.custom = true
     this.tween = undefined
   }
   orbit(dx: number, dy: number) {
+    this.zoomAnchor = undefined
     this.cancel()
     // Bearing increases clockwise from north. Drag the near face with the cursor.
     this.settleDepth()
@@ -163,31 +217,72 @@ export class Cameras {
     this.state.pitch = clamp(this.state.pitch + dy * 0.005 * speed, 7 * radians, 90 * radians)
     this.apply()
   }
+  private grip?: T.Vector3
+  grab(x: number, y: number) {
+    this.zoomAnchor = undefined
+    this.grip = this.zoomTarget(x, y).clone()
+  }
+  release() {
+    this.grip = undefined
+  }
   pan(dx: number, dy: number) {
+    this.zoomAnchor = undefined
     this.cancel()
-    const { center, yaw, pitch, width } = this.state,
-      scale = width / this.w
-    const x = dx * scale
-    const cs = Math.cos(pitch)
-    const rise =
-      clamp(center.y + dy * scale * cs * (1 - T.MathUtils.smoothstep(width, 330, 900)), -7, 168) -
+    const { center, pitch, width } = this.state
+    const s = Math.sin(pitch),
+      c = Math.cos(pitch)
+    const { position, quaternion } = this.active
+    const anchor = (this.grip ?? center)
+      .clone()
+      .sub(position)
+      .applyQuaternion(quaternion.clone().invert())
+    const depth = -anchor.z
+    const f =
+      this.active === this.board ? this.h * 0.5 * this.board.projectionMatrix.elements[5] : Infinity
+    const scale = Number.isFinite(f) ? depth / f : width / this.w
+    const u = anchor.x / scale + dx,
+      v = anchor.y / scale - dy
+    // At city scale, slide along the ground. Up close, slide parallel to
+    // the image so a roof or window can be brought into the centre too.
+    // The change in depth also affects the horizontal and vertical scale.
+    const lift =
+      clamp(center.y + dy * scale * c * (1 - T.MathUtils.smoothstep(width, 330, 900)), -7, 168) -
       center.y
-    const y = (dy * scale - rise * cs) / Math.sin(pitch)
-    center.y += rise
+    const slope = s - (v * c) / f
+    const shift = slope < 0.09 ? 0 : clamp((lift - dy * scale * c) / slope, -0.84 * depth, 0.84 * depth)
+    const delta = new T.Vector3(
+      -dx * scale - (u * shift) / f,
+      dy * scale - (v * shift) / f,
+      shift,
+    ).applyQuaternion(quaternion)
+    center.add(delta)
+    center.y = clamp(center.y, -7, 168)
+    center.x = clamp(center.x, -1000, 1000)
+    center.z = clamp(center.z, -1000, 1000)
     this.pendingDepth = width < 900 ? 0.09 : -1
-    center.x = clamp(center.x + Math.cos(yaw) * x - Math.sin(yaw) * y, -1000, 1000)
-    center.z = clamp(center.z + Math.sin(yaw) * x + Math.cos(yaw) * y, -1000, 1000)
     this.apply()
   }
   zoom(scale: number, x = this.w / 2, y = this.h / 2) {
     this.cancel()
     const width = this.state.width
-    this.state.width = clamp(width * scale, 24, Math.max(5100, (this.w / this.h) * 3600))
-    const k = 1 - width / this.state.width
-    this.pan((x - this.w / 2) * k, (y - this.h / 2) * k)
+    const next = clamp(width * scale, 24, Math.max(5100, (this.w / this.h) * 3600))
+    const { center } = this.state
+    const ratio = next / width
+    if (ratio === 1) return
+    const anchor = this.grip ?? this.zoomTarget(x, y)
+    this.state.width = next
+    center.lerp(anchor, 1 - ratio)
+    center.x = clamp(center.x, -1000, 1000)
+    center.y = clamp(center.y, -7, 168)
+    center.z = clamp(center.z, -1000, 1000)
+    this.pendingDepth = this.state.width < 900 ? 0.09 : -1
+    this.apply()
+  }
+  aim(x: number, y: number) {
+    this.ray.setFromCamera(new T.Vector2((2 * x) / this.w - 1, 1 - (2 * y) / this.h), this.active)
   }
   pick(x: number, y: number, targets: T.Object3D[]) {
-    this.ray.setFromCamera(new T.Vector2((2 * x) / this.w - 1, 1 - (2 * y) / this.h), this.active)
+    this.aim(x, y)
     return this.ray.intersectObjects(targets, true)[0]
   }
   focus(target: T.Vector3) {

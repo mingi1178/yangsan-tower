@@ -1,12 +1,11 @@
+import { boardPicker } from './boardPicker'
 import { Box3, InstancedMesh, Matrix4, Vector3 } from 'three'
 import { towerSite } from '../world/towerSite'
 import { flue, squareFlue, tanks, tankRadius } from '../world/plantLayout'
 import type { World } from '../world'
 import type { Cameras } from './camera'
 
-/** Depth of the solid under the reticle. An orthographic camera may shift the
- * pivot along a view ray without moving any pixel. Never keep chasing the hit
- * as the user rotates, or the object would slide out from under the pivot. */
+/** Depth of the solid under the reticle. Keep this fixed during rotation. */
 export function orbitPivot(w: World, c: Cameras) {
   const layers = [
     c.data.terrain,
@@ -39,8 +38,10 @@ export function orbitPivot(w: World, c: Cameras) {
   ]
   const instance = new Matrix4(),
     p = new Vector3()
+  const pick = boardPicker(layers)
   const closest = (x: number, y: number) => {
-    const hit = c.pick(x, y, layers)
+    c.aim(x, y)
+    const hit = pick(c.ray)
     if (!hit) return
     const ray = c.ray.ray
     const { point, object } = hit
