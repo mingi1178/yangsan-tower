@@ -1,7 +1,6 @@
 import * as T from 'three'
-import { edgeways } from './edgeways'
 import { unpack, type Height, type Point } from '../model'
-import { Batch, TAU, clamp, lerp, pick, random, surface } from './batch'
+import { Batch, TAU, clamp, lerp, pick, random } from './batch'
 
 function skyDome() {
   const u = {
@@ -77,15 +76,14 @@ function backdrop(
   height: Height,
   ctx: T.Texture,
   roads: T.DataTexture,
-  skyline: Int16Array,
+  contact: T.DataTexture,
   low: boolean,
   night: { value: number },
   season: { value: number },
 ) {
   const mesh = new T.Group()
   const rnd = random(901)
-  const land = new Batch(),
-    buildings = new Batch()
+  const land = new Batch()
   const n = low ? 98 : 148
   for (let side = 0; side < 4; side++) {
     const pt = (i: number, r: number): Point => {
@@ -140,10 +138,11 @@ function backdrop(
   })
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.valleyLinks = { value: roads }
+    shader.uniforms.contactShade = { value: contact }
     shader.uniforms.dry = season
     shader.uniforms.afterDark = night
     shader.fragmentShader =
-      'uniform sampler2D valleyLinks;uniform float dry;uniform float afterDark;\n' +
+      'uniform sampler2D valleyLinks, contactShade;uniform float dry;uniform float afterDark;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -159,6 +158,8 @@ function backdrop(
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.04,.86,.57),green*dry);
       float streets=smoothstep(.22,.42,t.r)*(1.-green)*(1.-channel);
       vec2 district=(vMapUv-.5)*vec2(1.,-1.)*1.5625+.5;
+      float shade=texture2D(contactShade,2.*district-.5).r*(1.-smoothstep(.145,.16,edge));
+      diffuseColor.rgb*=1.-.749*shade*(1.-channel);
       float link=texture2D(valleyLinks,district).r;
       float coverage=smoothstep(.04,.385,link)*(1.-smoothstep(.232,.316,edge));
       float lane=smoothstep(.56,.88,link);
@@ -181,51 +182,6 @@ function backdrop(
   const floor = new T.Mesh(geo, mat)
   floor.name = 'GLO-30 · outer valley'
   mesh.add(floor)
-  for (let i = 0; i < skyline.length; i += 7) {
-    const x = skyline[i] * 0.25,
-      z = skyline[i + 1] * 0.25,
-      w = skyline[i + 2] * 0.1,
-      d = skyline[i + 3] * 0.1,
-      h = skyline[i + 4] * 0.1,
-      a = skyline[i + 5] * 0.001
-    if (low && h < 15 && x * x + z * z > 6e6) continue
-    const y = height(x, z),
-      tall = h > 31
-    const color = pick(
-      tall
-        ? [0xc9cac1, 0xbebeb7, 0xd5d4cb, 0xbcc2bf]
-        : [0x87999e, 0xbabdb8, 0xacaeaa, 0x98a4a0, 0xb6babc],
-      rnd(),
-    )
-    buildings.box(x, y + (h - 7) * 0.5, z, w, h + 7, d, color, a, 0.45, false)
-    if (tall) buildings.box(x, y + h + 0.82, z, w * 0.72, 2.04, d * 0.46, 0xb4bcbf, a, 0.71, false)
-  }
-  const mats = surface()
-  mats.onBeforeCompile = (s) => {
-    s.uniforms.afterDark = night
-    s.vertexShader =
-      'varying vec3 pDistrict;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n pDistrict=position;')
-    s.fragmentShader =
-      'uniform float afterDark;varying vec3 pDistrict;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    float windows=smoothstep(.27,.43,fract(pDistrict.y*.323));
-    float pattern=step(.25,fract((pDistrict.x+pDistrict.z)*.283));
-    diffuseColor.rgb*=.91-.285*windows*pattern;
-    vec2 cells=vec2((pDistrict.x+pDistrict.z)*.283,pDistrict.y*.323);
-    vec3 h=fract(vec3(floor(cells),floor(pDistrict.y*.323))*.1031);
-    h+=dot(h,h.yzx+33.33);
-    float n=fract((h.x+h.y)*h.z);
-    float resolved=1.-smoothstep(.37,1.6,max(fwidth(cells).x,fwidth(cells).y));
-    float light=step(.68,n)*windows*pattern;
-    totalEmissiveRadiance+=mix(vec3(.36,.62,.97),vec3(1.,.625,.3),smoothstep(.68,.79,n))*afterDark*mix(.047,light*.34,resolved);
-   `,
-      )
-  }
-  buildings.add(mesh, mats, 'regional-silhouettes', false, false)
   return mesh
 }
 
@@ -248,20 +204,23 @@ export function horizon(
   function prepare() {
     if (!pending) {
       pending = Promise.all([
+        import('./district'),
+        unpack('outlines.json.gz'),
         unpack('ridge.bin.gz'),
         unpack('skyline.bin.gz'),
         unpack('edgeways.json.gz'),
         unpack(low ? 'valley-low.bin.gz' : 'valley.bin.gz'),
         new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'scene/region.webp'),
       ])
-        .then(([raw, blocks, links, surrounding, tex]) => {
+        .then(([{ district, edgeways }, footprints, raw, blocks, links, surrounding, tex]) => {
           const size = low ? 1536 : 3072,
-            bytes = size * size
+            bytes = size * size,
+            offset = bytes + bytes / 4
           if (
             raw.byteLength !== 401 * 401 * 2 ||
             blocks.byteLength % 14 ||
-            surrounding.byteLength < bytes ||
-            (surrounding.byteLength - bytes) % 4
+            surrounding.byteLength < offset ||
+            (surrounding.byteLength - offset) % 4
           )
             throw new Error('잘못된 원경 자료')
           const roads = new T.DataTexture(
@@ -275,10 +234,21 @@ export function horizon(
           roads.generateMipmaps = true
           roads.anisotropy = 2
           roads.needsUpdate = true
+          const contact = new T.DataTexture(
+            new Uint8Array(surrounding, bytes, bytes / 4),
+            size / 2,
+            size / 2,
+            T.RedFormat,
+          )
+          contact.magFilter = T.LinearFilter
+          contact.minFilter = T.LinearMipmapLinearFilter
+          contact.generateMipmaps = true
+          contact.needsUpdate = true
           const level = slopes(new Int16Array(raw), height)
-          const valley = backdrop(level, tex, roads, new Int16Array(blocks), low, night, dry)
+          const valley = backdrop(level, tex, roads, contact, low, night, dry)
+          district(valley, level, new Int16Array(blocks), footprints, low, night)
           edgeways(valley, level, links, night)
-          extend(valley, new Int16Array(surrounding, bytes), level)
+          extend(valley, new Int16Array(surrounding, offset), level)
           group.add(valley)
         })
         .catch((err) => {

@@ -12,8 +12,9 @@ from PIL import Image
 from rasterio.warp import Resampling, reproject, transform_bounds
 from scipy import ndimage as nd
 
-from .geo import xz
-from .ingest import RAW, SENTINEL, SNAP, grid, sha
+from .district import buildings
+from .geo import REGION, xz
+from .ingest import RAW, SENTINEL, SNAP, grid, pack, sha
 from .terrain import mask, smooth
 from .valley import collect_roads, surroundings
 
@@ -38,6 +39,7 @@ def regional_asset(href):
                        where source in ('OpenStreetMap','doi:10.5281/zenodo.8174931')
                        order by id""").fetchall()
     silhouettes = []
+    plans = []
     measured = 0
     originals = sh.from_wkb([r[1] for r in rows])
     polygons = sh.transform(originals, xz, interleaved=False)
@@ -46,7 +48,7 @@ def regional_asset(href):
     for idx, (id, _, source, height, floors, kind) in enumerate(rows):
         x, z = mid[idx]
         extent = max(abs(x), abs(z))
-        if extent > 5900 or extent < 1010:
+        if extent > 5900 or extent < 1000:
             continue
         p = rects[idx]
         if p.geom_type != "Polygon":
@@ -56,7 +58,13 @@ def regional_asset(href):
         w, d = max(lengths), min(lengths)
         if w * d < 67 or w > 207 or d < 3:
             continue
-        if extent < 1002 + np.hypot(w, d) / 2:
+        original = polygons[idx]
+        # Do not discard a building on the strength of its bounding
+        # circle alone. Keep nearly exterior plans and clip at build time.
+        if (
+            extent < 1002 + np.hypot(w, d) / 2
+            and original.intersection(REGION).area > 2.1
+        ):
             continue
         vec = side[lengths.argmax()]
         angle = np.arctan2(vec[1], vec[0])
@@ -68,6 +76,14 @@ def regional_asset(href):
         if h < 3 or h > 280 or (extent > 4200 and h < 14):
             continue
         measured += int(bool(floors or height))
+        parts = []
+        for part in sh.get_parts(original):
+            rings = [
+                np.rint(np.array(r.coords[:-1]) * 10).astype(int).tolist()
+                for r in sh.get_rings(part)
+            ]
+            parts.append(rings)
+        plans.append([kind, parts])
         x, z = p.centroid.coords[0]
         silhouettes.append(
             [
@@ -81,6 +97,7 @@ def regional_asset(href):
             ]
         )
     out = np.rint(np.array(silhouettes) * [4, 4, 10, 10, 10, 1000, 1]).astype("<i2")
+    pack("regional-plans.json.gz", plans)
     (SNAP / "skyline.bin.gz").write_bytes(gzip.compress(out.tobytes(), mtime=0))
     return {
         "querySha256": sha(target),
@@ -153,7 +170,15 @@ def valley_material(rgb, water):
     h = average(smooth(0, 30, depth)) * 0.92 / np.maximum(cover, 0.001) + 0.038
     # Retain ridges and clearings but match the foliage and lightly weathered
     # concrete of the closer model. Avoid pure white industrial roofs.
-    base = a * [0.79, 0.77, 0.8] + [41, 42, 38]
+    # The brightest pixels in the survey were roofs. Where there is now
+    # actual architecture, expose the pavement between and below the roofs.
+    # Keep the local chroma of fields but roll off near-white metal cladding.
+    grey = r * 0.28 + g * 0.59 + b * 0.13
+    neutral = (81 + 86 * (1 - np.exp(-grey / 116)))[:, :, None]
+    base = neutral + (a - grey[:, :, None]) * [0.43, 0.47, 0.38] + [2, 2, -1]
+    base += (a * [0.79, 0.77, 0.8] + [41, 42, 38] - base) * (
+        (1 - smooth(52, 116, grey)) * 0.64
+    )[:, :, None]
     forest = smooth(3, 19, g - r) * (1 - smooth(65, 135, r))
     woodland = a * [0.87, 1.06, 0.75] + [45, 51, 34]
     base += (woodland - base) * forest[:, :, None]
@@ -171,21 +196,8 @@ def horizon_assets(dest, water):
     source = gzip.decompress((SNAP / "region.rgb.gz").read_bytes())
     image = np.frombuffer(source, dtype="uint8").reshape(3, 1200, 1200)
     material = valley_material(image, water)
-    surroundings(dest, image, material)
-    Image.fromarray(material).save(dest / "region.webp", quality=81, method=5)
-    # The first curved station beyond the east cut has its own shell.
-    skyline = np.frombuffer(
-        gzip.decompress((SNAP / "skyline.bin.gz").read_bytes()), dtype="<i2"
-    ).reshape(-1, 7)
-    # At the fork the rectangle around the tapered western corner of a
-    # workshop extends into the ramp. Match the straight part of its roof.
-    skyline = skyline.copy()
-    shop = (skyline[:, 0] == 5021) & (skyline[:, 1] == -2530)
-    skyline[shop, :5] = [5028, -2530, 320, 215, 123]
-    station = np.hypot(skyline[:, 0] * 0.25 - 1035.49, skyline[:, 1] * 0.25 + 948.99)
-    (dest / "skyline.bin.gz").write_bytes(
-        gzip.compress(skyline[station > 1.5].tobytes(), mtime=0)
-    )
+    surroundings(dest, image, material, buildings(dest))
+    Image.fromarray(material).save(dest / "region.webp", quality=85, method=5)
 
 
 def collect(meta):

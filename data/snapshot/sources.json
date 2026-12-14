@@ -40,13 +40,14 @@
     "map.json.gz": "f85fc9be909ed48ac3cbb0545a83e062d4e23ca728127919252b0f4a7017dad3",
     "region.rgb.gz": "f131bd3b824ed798318dcb49bd783b50de163c7f9f89159d5b880f3309b43beb",
     "regional-links.json.gz": "bde776f55cfbbb9b8c3f3dcb0c7116587cbe5ff27cd872088f2cf7369b69ed9a",
-    "skyline.bin.gz": "96148e20b5d1d31325081960628877859d9c2f024fdd1566329e55a7e4655f9f",
+    "regional-plans.json.gz": "ad5dc64cd5501214947967ec0a136b9fb6adb999b85d33663c2d9ae3c282d8b5",
+    "skyline.bin.gz": "302031603b5ba608c303de0c4dd590e23d5757ffc47a33dbd990fcf3ae62bdf3",
     "vegetation.i16.gz": "ebbd7ba56144346bca925e91868e40dafd91406496f4b37c9cc84100af45857e"
   },
   "regional": {
     "querySha256": "161520023bec6f5d3ed18e985c7effbfa71fb12aa20ceb531303030eb23233b4",
-    "features": 6430,
-    "heightOrFloors": 1414,
+    "features": 6450,
+    "heightOrFloors": 1422,
     "surface": {
       "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/DE/2025/8/S2B_52SDE_20250801_0_L2A/TCI.tif",
       "windowSha256": "50269a004f549c60a94f0c583681478544e0ffc54daa16da48f7bcaf98c9d8e4"

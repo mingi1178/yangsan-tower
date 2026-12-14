@@ -140,33 +140,28 @@ def links():
     return image.resize((SIZE, SIZE), Image.Resampling.BOX)
 
 
-def canopy(rgb, material, roads):
-    # Scatter on the first 650 m of the true-colour context, thinning with
-    # distance. Omit water, mapped roads and bounding rectangles of buildings.
-    sky = np.frombuffer(
-        gzip.decompress((SNAP / "skyline.bin.gz").read_bytes()), dtype="<i2"
-    ).reshape(-1, 7)
-    width = 1440
-    busy = Image.new("L", (width, width))
-    draw = ImageDraw.Draw(busy)
-    for x, z, w, d, _, a, _ in sky.astype(float):
-        if max(abs(x), abs(z)) > 7100:
+def coverage(plans):
+    # Same projected walls as the mesh. This mask is used by the tree sampler
+    # and a separate texture holding soft contact shade in the near valley.
+    image = Image.new("L", (SIZE, SIZE))
+    draw = ImageDraw.Draw(image)
+    for plan in plans:
+        if not plan.intersects(EXTENT):
             continue
-        c, s = np.cos(a / 1000), np.sin(a / 1000)
-        pts = []
-        for i, j in [(1, 1), (-1, 1), (-1, -1), (1, -1)]:
-            u = i * (w / 20 + 3.5)
-            v = j * (d / 20 + 3.5)
-            pts.append(
-                (
-                    (x / 4 + u * c - v * s) / M + width / 2,
-                    (z / 4 + u * s + v * c) / M + width / 2,
-                )
-            )
-        draw.polygon(pts, 1)
+        for j, ring in enumerate(sh.get_rings(plan)):
+            coords = list(map(tuple, np.asarray(ring.coords) / M + SIZE / 2))
+            draw.polygon(coords, 0 if j else 1)
+    return np.asarray(image)
+
+
+def canopy(rgb, material, roads, occupied):
+    # Scatter on the first 650 m of the true-colour context, thinning with
+    # distance. Omit water, mapped roads and a margin around actual footprints.
+    width = 1440
     side = (SIZE - width) // 2
     road = nd.maximum_filter(np.asarray(roads)[side:-side, side:-side], 3)
-    cover = (road == 0) & (np.asarray(busy) == 0)
+    busy = nd.maximum_filter(occupied[side:-side, side:-side], 5)
+    cover = (road == 0) & (busy == 0)
     rng = np.random.default_rng(472063100)
     z, x = np.mgrid[-1670:1670:6, -1670:1670:6].astype(float)
     x += rng.uniform(-2.65, 2.65, x.shape)
@@ -181,9 +176,18 @@ def canopy(rgb, material, roads):
     return np.rint(np.column_stack([x[sample], z[sample]]) * 10).astype("<i2")
 
 
-def surroundings(dest: Path, rgb, material):
+def surroundings(dest: Path, rgb, material, plans):
     image = links()
-    trees = canopy(rgb, material, image)
+    footprints = coverage(plans)
+    trees = canopy(rgb, material, image, footprints)
+    # Ground-level occlusion decays within a few metres of the walls.
+    # Eight-bit red is stored separately from the arterial road raster.
+    margin = SIZE // 4
+    contact = footprints[margin:-margin, margin:-margin].astype(np.float32)
+    contact = (
+        nd.gaussian_filter(contact, 1.08) * 0.71
+        + nd.gaussian_filter(contact, 3.09) * 0.29
+    )
     print("Outer vegetation", len(trees))
     for scale, suffix in [(1, ""), (2, "-low")]:
         raster = (
@@ -191,7 +195,13 @@ def surroundings(dest: Path, rgb, material):
             if scale == 1
             else image.resize((SIZE // scale, SIZE // scale), Image.Resampling.BOX)
         )
-        payload = raster.tobytes() + trees[::scale].tobytes()
+        shade = (
+            contact
+            if scale == 1
+            else contact.reshape(SIZE // 4, 2, SIZE // 4, 2).mean(axis=(1, 3))
+        )
+        packed = (np.rint(shade * 31) * 8).astype("uint8")
+        payload = raster.tobytes() + packed.tobytes() + trees[::scale].tobytes()
         (dest / ("valley" + suffix + ".bin.gz")).write_bytes(
             gzip.compress(payload, mtime=0)
         )

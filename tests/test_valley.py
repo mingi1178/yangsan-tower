@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 from shapely import LineString
 
 from pipeline.valley import SIZE, M, sections
@@ -26,8 +27,12 @@ def test_valley_at_boundary():
         n = SIZE // scale
         buf = gzip.decompress(Path(f"public/scene/valley{suffix}.bin.gz").read_bytes())
         links = np.frombuffer(buf, dtype="uint8", count=n * n).reshape(n, n)
-        trees = np.frombuffer(buf, dtype="<i2", offset=n * n).reshape(-1, 2)
-        assert len(trees) == 16990 // scale
+        contact = np.frombuffer(
+            buf, dtype="uint8", count=n * n // 4, offset=n * n
+        ).reshape(n // 2, n // 2)
+        assert contact.max() > 200 and not contact[n // 4, n // 4]
+        trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
+        assert len(trees) == 16818 // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -47,3 +52,54 @@ def test_surface_sections():
     ]
     flags.append({"values": ["is_disused"], "between": None})
     assert list(sections(line, flags)) == []
+
+
+def test_exterior_plans_and_roofs():
+    root = Path("public/scene")
+    table = np.frombuffer(
+        gzip.decompress((root / "skyline.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 7) * [0.25, 0.25, 0.1, 0.1, 0.1, 0.001, 1]
+    plans = json.loads(gzip.decompress((root / "outlines.json.gz").read_bytes()))
+    assert len(plans) == len(table) == 6448
+    assert set((table[:, 6].astype(int) >> 2) & 7) == set(range(5))
+    shapes = []
+    areas = []
+    for row, outline in zip(table, plans, strict=True):
+        pts = np.reshape(outline[0], (-1, 2)) * 0.05 + row[:2]
+        tri = outline[1] if len(outline) > 1 else []
+        rings = outline[2] if len(outline) > 2 else []
+        outside, *courts = np.split(pts, rings)
+        plan = sh.Polygon(outside, courts)
+        shapes.append(plan)
+        faces = pts[np.reshape(tri or [0, 1, 2, 2, 3, 0], (-1, 3))]
+        a, b, c = faces.transpose(1, 0, 2)
+        twice_area = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (
+            c[:, 0] - a[:, 0]
+        )
+        assert np.all(twice_area >= -1e-6)
+        areas.append(twice_area.sum() * 0.5)
+        if len(outline) > 3:
+            x, z, r = outline[3]
+            centre = sh.Point(row[:2] + np.array([x, z]) * 0.05)
+            assert plan.contains(centre) and plan.boundary.distance(centre) > r * 0.094
+    assert np.all(sh.is_valid(shapes))
+    assert np.allclose(sh.area(shapes), areas)
+    index = sh.STRtree(shapes)
+    a, b = index.query(shapes, predicate="intersects")
+    assert np.all(a == b)
+    assert not len(
+        index.query(sh.box(-1000, -1000, 1000, 1000), predicate="intersects")
+    )
+    for building in city["buildings"]:
+        if "outer" in building:
+            plan = sh.Polygon(building["outer"][0])
+            assert not len(index.query(plan, predicate="intersects")), building["id"]
+    for seg in json.loads(gzip.decompress((root / "edgeways.json.gz").read_bytes())):
+        route = LineString(np.array(seg["points"])[:, ::2])
+        assert not len(index.query(route, predicate="dwithin", distance=seg["w"] * 0.5))
+    data = gzip.decompress((root / "valley.bin.gz").read_bytes())
+    trees = (
+        np.frombuffer(data, dtype="<i2", offset=SIZE * SIZE * 5 // 4).reshape(-1, 2)
+        * 0.1
+    )
+    assert not index.query(sh.points(trees), predicate="dwithin", distance=2.0).size
