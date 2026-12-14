@@ -46,6 +46,9 @@ def test_lobby_garden():
         116,
         Z,
     ]
+    x, y, z = views["anchors"]["deck"]
+    assert y == 120
+    assert np.isclose(np.degrees(np.arctan2(x - X, Z - z)) % 360, 269.4, atol=0.005)
     assert np.isclose(
         np.linalg.norm(np.subtract(views["anchors"]["deck"][::2], (X, Z))),
         12.09,

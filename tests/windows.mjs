@@ -2,6 +2,7 @@ import { launch, open, shot } from './browser.mjs'
 import assert from 'node:assert/strict'
 const b = await launch()
 const env = process.env
+const clockwise = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest']
 try {
   for (const touch of env.DESKTOP ? [false] : [false, true]) {
     const { page: p, errors } = await open(b, touch ? 390 : 1440, touch ? 844 : 960, touch, {
@@ -20,6 +21,12 @@ try {
       },
       [Number(env.SEASON ?? 1), Number(env.HOUR || 13)],
     )
+    assert.deepEqual(
+      await p
+        .locator('#deck-windows button')
+        .evaluateAll((items) => items.map((i) => i.dataset.window)),
+      clockwise,
+    )
     const cases = touch
       ? [
           [390, 844, 'north'],
@@ -29,6 +36,8 @@ try {
           [844, 390, 'east'],
           [390, 844, 'west'],
           [412, 830, 'southwest'],
+          [568, 320, 'northwest'],
+          [320, 694, 'northwest'],
         ]
       : [
           [1440, 1080, 'north'],
@@ -38,6 +47,7 @@ try {
           [1440, 1080, 'east'],
           [1440, 1080, 'west'],
           [1440, 960, 'southwest'],
+          [1440, 960, 'northwest'],
         ]
     for (const [width, height, id] of cases) {
       if (process.argv.length > 2 && !process.argv.includes(id)) continue
@@ -58,7 +68,38 @@ try {
             Math.min(frame.bottom, r.bottom) > Math.max(frame.top, r.top)
           )
         })
-        return { overlaps, eye: c.active.position.toArray(), angle: c.active.fov, id: e.deckWindow }
+        const ray = c.active.getWorldDirection(c.active.position.clone())
+        const bearing = (Math.atan2(ray.x, -ray.z) * 180) / Math.PI
+        const hidden = [
+          ...document.querySelectorAll('#deck-windows button, .tools button:not([hidden])'),
+        ]
+          .filter((button) => {
+            const r = button.getBoundingClientRect()
+            return (
+              r.width &&
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') !==
+                button
+            )
+          })
+          .map((button) => button.title)
+        const inside = frame.left >= 0 && frame.right <= innerWidth && frame.bottom <= innerHeight
+        return {
+          overlaps,
+          hidden,
+          toolsClear: ['#transport', '#modes'].every((s) => {
+            const r = rect(s),
+              t = rect('.tools')
+            return (
+              Math.min(t.right, r.right) <= Math.max(t.left, r.left) ||
+              Math.min(t.bottom, r.bottom) <= Math.max(t.top, r.top)
+            )
+          }),
+          inside,
+          bearing,
+          eye: c.active.position.toArray(),
+          angle: c.active.fov,
+          id: e.deckWindow,
+        }
       })
       console.log(prefix + id, result)
       if (env.CLEAN)
@@ -66,8 +107,16 @@ try {
       await shot(p, id, prefix)
       if (env.CLEAN) await p.evaluate(() => (document.querySelector('.hud').style.visibility = ''))
       assert.equal(result.id, id)
+      assert.equal(result.inside, true)
+      assert.equal(result.toolsClear, true)
+      const target = 45 * clockwise.indexOf(id)
+      assert.ok(Math.abs(((result.bearing - target + 540) % 360) - 180) < 1e-6, id + ' bearing')
+      const [x, , z] = result.eye
+      const radial = (Math.atan2(x - 18.2, 6.95 - z) * 180) / Math.PI
+      assert.ok(Math.abs(((radial - target + 540) % 360) - 180) < 1, id + ' pane')
       assert.equal(result.eye[1], 121.6)
       assert.deepEqual(result.overlaps, [])
+      assert.deepEqual(result.hidden, [])
       if (!touch) {
         const x = Math.round(width * 0.63),
           y = Math.round(height * 0.42)

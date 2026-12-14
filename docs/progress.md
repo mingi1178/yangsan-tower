@@ -513,3 +513,10 @@
 - [하천 단면·보·갈대섬·분수](building-review.md#16사-원경-하천-단면과-양산천-음악분수)를 확인했다. 기존 지면과 수면 재질을 공유하고 갈대는 7,767개 군집, 저사양 3,386개를 한 번에 그린다. 수목 14그루를 수면에서 제외해 원경은 17,233그루, 저사양 8,617그루다.
 - [단면 및 식재 검사](../tests/test_valley.py)와 [지형 높이·계절별 분수 검사](../tests/riverbeds.test.ts)를 포함해 지리 77개, 시뮬레이션과 지형 34개를 통과했다. `MIRROR=1`을 지정해 [고정 카메라](../tests/facility.mjs)에서도 드론 반사를 확인할 수 있다.
 - 다음은 시가지와 강변 자전거도로가 정밀 구역 경계를 넘는 지점, 양산역과 부산대양산캠퍼스역 주변의 도로·보도와 교차로다.
+
+### M4 · 전망대 8방위
+
+- 기존 사진 구도 기준의 북 3.8°와 북동 26.2°를 [북 0°](verification/m4-compass-window-north.webp)와 [북동 45°](verification/m4-compass-window-northeast.webp)로 벌렸다. [북서 315°](verification/m4-compass-window-northwest.webp)를 추가했다. 서쪽 기본 창도 정서 270°로 맞췄다. 일곱 관람 모드 안의 전망대에만 적용된다.
+- 48칸 중 여섯 칸마다 눈 위치를 놓고 카메라 방위와 망원경 목표를 분리했다. 다방천 수면과 북동 광선이 만나는 (232, −207) 부근, [양산천 교량](verification/m4-compass-window-northwest-close.webp) (−286, −297) 부근을 겨냥한다. [북서 야간](verification/m4-night-oct-window-northwest.webp)도 확인했다.
+- `node tests/windows.mjs`에서 실제 중심 광선 8개와 창 위치·방향 순서·화면 안 버튼·쌍안경·시선 복귀·마우스 확대를 검사했다. [320px 세로](verification/m4-compass-mobile-window-northwest.webp), [568px 가로](verification/m4-compass-landscape-northwest.webp)도 통과했다. 짧은 가로 화면에서는 확대 도구를 재생과 탐색 사이에 배치했다. `tests/test_scene.py` 48개 통과.
+- 다음은 16아 양산역·부산대양산캠퍼스역 바깥 도로와 양산천 자전거길의 연결부를 확인한다.

@@ -319,10 +319,12 @@ def build():
             ],
             "anchors": {
                 **checks["anchors"],
+                # Centre of the western pane, 0.6 degrees south of due west.
+                # One step on the compass advances six of the 48 window bays.
                 "deck": [
-                    round(tower_site.X - 11.121, 3),
+                    round(tower_site.X - 12.089, 3),
                     120,
-                    round(tower_site.Z + 4.743, 3),
+                    round(tower_site.Z + 0.127, 3),
                 ],
             },
         },

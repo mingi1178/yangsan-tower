@@ -17,7 +17,7 @@ export const windows = {
   north: {
     name: '체육공원',
     direction: '북',
-    yaw: 0.0663,
+    yaw: 0,
     tilt: -0.44905,
     fov: 57.83,
     aim: [-6, 5, -213, 94],
@@ -25,15 +25,15 @@ export const windows = {
   northeast: {
     name: '다방천',
     direction: '북동',
-    yaw: 0.458,
-    tilt: -0.096,
-    fov: 61.67,
-    aim: [157, 24, -348, 142],
+    yaw: 45 * radians,
+    tilt: -0.236,
+    fov: 54.5,
+    aim: [232, -3.5, -207, 106],
   },
   east: {
     name: '물류센터',
     direction: '동',
-    yaw: 1.787,
+    yaw: 90 * radians,
     tilt: -0.283,
     fov: 43.48,
     aim: [521, 22, 78, 111],
@@ -41,7 +41,7 @@ export const windows = {
   southeast: {
     name: '남양산IC',
     direction: '남동',
-    yaw: 2.399,
+    yaw: 135 * radians,
     tilt: -0.349,
     fov: 46.2,
     aim: [346.92, 4.4, 333.19, 48],
@@ -49,7 +49,7 @@ export const windows = {
   south: {
     name: '석산리',
     direction: '남',
-    yaw: 2.997,
+    yaw: 180 * radians,
     tilt: -0.212,
     fov: 56.32,
     aim: [103, 32, 337, 106],
@@ -57,7 +57,7 @@ export const windows = {
   southwest: {
     name: '고속도로',
     direction: '남서',
-    yaw: 3.623,
+    yaw: 225 * radians,
     tilt: -0.10922,
     fov: 60.39,
     aim: [-135, 53, 170, 117],
@@ -65,10 +65,18 @@ export const windows = {
   west: {
     name: '남양산역',
     direction: '서',
-    yaw: 4.236,
+    yaw: 270 * radians,
     tilt: -0.151,
     fov: 56.47,
     aim: [-432, 12, 120, 96],
+  },
+  northwest: {
+    name: '양산천',
+    direction: '북서',
+    yaw: 315 * radians,
+    tilt: -0.261,
+    fov: 54,
+    aim: [-286, 6.95, -297, 135],
   },
 } as const
 export type DeckWindow = keyof typeof windows
@@ -490,16 +498,14 @@ export class Explorer {
     const p = this.c.perspective,
       a = this.c.views.anchors.deck
     const { yaw, tilt } = windows[this.deckWindow]
-    if (this.deckWindow === 'west') p.position.set(a[0], a[1] + 1.6, a[2])
-    else {
-      const step = Math.PI / 24
-      const center = (Math.round(yaw / step - 0.92) + 0.92) * step
-      p.position.set(
-        towerSite.x + 12.09 * Math.sin(center),
-        a[1] + 1.6,
-        towerSite.z - 12.09 * Math.cos(center),
-      )
-    }
+    // Rotate the reference eye around the shaft by six window bays per
+    // compass step. A pane's centre is slightly offset from its bearing.
+    const offset = yaw - windows.west.yaw
+    const x = a[0] - towerSite.x,
+      z = a[2] - towerSite.z
+    const cos = Math.cos(offset),
+      sin = Math.sin(offset)
+    p.position.set(towerSite.x + x * cos - z * sin, a[1] + 1.6, towerSite.z + x * sin + z * cos)
     const view = (2 * Math.atan(this.windowScale() * this.distance)) / radians
     // Zoomed views face through the clear part of the window. Shift the
     // near plane outward only there, resolving centimetre-scale road signs

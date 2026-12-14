@@ -1537,14 +1537,14 @@ body[data-stroll] :is(#keys, #joystick) {
 #deck-windows button[aria-pressed='true'] span {
   color: #b8efdc;
 }
-@media (max-width: 1070px) {
+@media (max-width: 1190px) {
   #deck-windows button {
     font-size: 13px;
     padding: 0 7px;
     gap: 3px;
   }
 }
-@media (max-width: 904px) {
+@media (max-width: 1000px), (max-height: 430px) {
   #deck-windows {
     bottom: calc(var(--bottom) + 56px);
   }
@@ -1554,18 +1554,54 @@ body[data-stroll] :is(#keys, #joystick) {
     gap: 4px;
   }
 }
-@media (max-width: 665px), (max-height: 486px) and (max-width: 960px) {
+@media (max-width: 782px), (max-height: 486px) and (max-width: 1000px) {
   #deck-windows {
     gap: 1px;
   }
   #deck-windows button {
     padding: 0 4px;
-    min-width: clamp(38px, 12.7vw, 58px);
+    min-width: clamp(35px, calc((100vw - 36px) / 8), 58px);
     font-size: 0;
     gap: 0;
   }
   #deck-windows button span {
     font-size: 14px;
     color: inherit;
+  }
+}
+
+/* Leave the last compass button and the time control clear of the zoom bar. */
+@media (orientation: landscape) and (max-height: 430px),
+  (orientation: landscape) and (max-width: 630px) {
+  body[data-mode='deck'] .tools {
+    top: auto;
+    bottom: max(18px, var(--bottom));
+    left: 50%;
+    right: auto;
+    width: max-content;
+    transform: translateX(-50%);
+    flex-direction: row;
+    gap: 5px;
+  }
+  body[data-mode='deck'] :is(#transport, #modes) {
+    bottom: max(18px, var(--bottom));
+  }
+  body[data-mode='deck'] .stack {
+    flex-direction: row;
+    padding: 0 1px;
+  }
+  body[data-mode='deck'] .stack:after {
+    inset: 12px auto 12px 50%;
+    width: 1px;
+    height: auto;
+  }
+}
+@media (orientation: landscape) and (max-width: 465px) {
+  body[data-mode='deck'] .tools {
+    gap: 1px;
+  }
+  body[data-mode='deck'] .tools button {
+    min-width: 0;
+    width: clamp(29px, calc((100vw - 224px) / 5), 44px);
   }
 }
