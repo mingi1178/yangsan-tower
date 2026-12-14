@@ -23,7 +23,7 @@
 
 ## 3. 녹지와 식생
 
-- [ ] **V01 공원** — 상세 구역에 걸치는 공원 경계 20개. [지면 분류](../pipeline/landscape.py), 산책로, 운동장과 놀이시설을 함께 본다. 석산근린공원, 남부유수지체육공원, 양산음악분수공원부터 보행 동선과 조경을 확인한다.
+- [x] **V01 공원** — [공원 경계 20개](review/street-sites.md#v01-공원--20개)를 항공사진과 대조했다. 같은 공원에서 경계가 여러 개로 나뉜 곳을 포함한다. [공원별 자료](../data/overrides/public-parks.json)에 포장과 산책로, 체육·휴게 공간의 위치를 기록했다. 개별 기구의 모델과 작은 지붕의 단면은 추정이다.
 - [ ] **V02 숲** — [수목](../src/world/trees.ts)과 [원경](../src/world/horizon.ts). 침엽·활엽, 계절 색과 낙엽 표현이 있다. 인스턴싱과 거리별 단계 전환, 산자락에서 나무가 한 줄로 끊기는 현상과 모바일 비용을 확인한다.
 - [ ] **V03 가로수** — [도로변 식재](../pipeline/landscape.py). 지도에 수목 점 134개가 있다. 금오13길 앞 9그루는 [사진을 참고한 간격](../data/overrides/geumo-road.json)으로 만들어 보도 보호판 중심과 9 cm 안에서 맞는지 검사한다. 지도 점과 절차적 식재의 중복, 정류장·표지·간판을 가리는 수관, 교량 위 식재와 뿌리 들뜸을 검사한다. 수목과 같은 인스턴싱을 사용한다.
 - [ ] **V04 잔디밭** — [근접 풀잎](../src/world/meadow.ts)과 [하안](../src/world/shore.ts). 식생 지수와 지면 마스크를 이용한다. 근접 풀잎을 인스턴싱하며 원경은 지면 색으로 표현한다. 붉은 자전거도로·보도·광장을 침범하지 않는지 본다.
@@ -71,7 +71,7 @@
 
 ### V01 공원
 
-- **남부유수지체육공원** [체육센터와 인라인장](building-review.md#05-양주문화체육센터와-남부유수지체육공원) 주변의 나무, 광장과 외부 조명을 확인했다. 다른 공원은 대장에서 계속 검수한다.
+- **남부유수지체육공원** [체육센터와 인라인장](building-review.md#05-양주문화체육센터와-남부유수지체육공원) 주변의 나무, 광장과 외부 조명을 확인했다. [범구길과 경계 녹지](#범구길과-경계-녹지)까지 개별 대조를 마쳤다.
 
 - **S06 · M01 · M02** [동쪽 작업장과 운전학원](building-review.md#07-동쪽-물류자동차-시설)에서 연습차 11칸, 긴 적재함 10칸, 화물차 149칸을 추정 배치했다. 실제 표시된 총 주차면 수는 확인되지 않았다. 구획선은 지면 높이를 따라가며 건물·차로·나무와 실제 차체의 겹침을 검사한다. 좁은 코스 두 곳은 연습에 쓰이는 빈 공간으로 남겼다.
 
@@ -183,3 +183,10 @@
 - [x] 남양산 48330-00098. [이전](verification/m4-before-mul-nam.webp)에는 [기존 놀이터](verification/m4-yj-play4.webp) 테두리에 흰 막과 좌석을 올렸다. [재배치](verification/m4-mul-nam.webp) 후에는 산책로 건너에 [두 지붕과 벤치](verification/m4-mul-canopy.webp)가 있다. 자료에 있는 [돌담](verification/m4-mul-walls.webp) 2개와 운동기구 3기를 놓았다. 돌담의 방향과 관목, 기구의 세부 위치는 추정이다.
 - [x] 새싹 48330-00078. [이전](verification/m4-before-mul-sprout.webp)과 [현재](verification/m4-mul-sprout.webp). 서쪽 [낙수대와 스탠드](verification/m4-mul-tier.webp), 북쪽 [흰 그늘막](verification/m4-mul-shade.webp), 동쪽 [완충 포장](verification/m4-mul-terrace.webp)을 나눴다. 기둥과 놀이대는 경사를 따라 기울어지지 않게 했다. 낙수대는 가동 여부를 확인하지 못해 물을 끈 상태로 뒀다. 놀이기구 형태와 스탠드 단수는 추정이다.
 - [x] 성산 48330-00080. [이전](verification/m4-before-mul-seong.webp)과 [현재](verification/m4-mul-seong.webp). [2021년 종목별 시설](https://www.data.go.kr/data/15074122/fileData.do)은 720㎡의 X게임장을 기록한다. [2022년 공개판](https://www.arcgis.com/home/item.html?id=dec36821b2a6470cb5359babf5be2755)과 다른 붉은 포장이 최근 영상에서 보이고 [2023년 시 발주 공사](https://joyjodal.kr/bid/domestic/1601655/)에는 어린이조합놀이대 정비가 있다. [곡선 놀이 구역](verification/m4-mul-crimson.webp)에 놀이대와 등반 그물을 배치했다. 기구 모양과 색을 추정했으며 X게임장 전체 철거 여부는 확인하지 못했다.
+
+### 범구길과 경계 녹지
+
+- [2025년 10월 23일판 항공영상](https://www.arcgis.com/home/item.html?id=34ec36c37b23498582355e9ab33b3930)의 원형 포장 지름과 흰 지붕, 도로의 횡단 위치를 기준으로 삼았다. 이 날짜는 영상 목록의 공개일이다. 기둥 개수, 의자와 등의 위치, 광장 바닥 문양의 세부는 재구성했다.
+- [범구1길 변경 전](verification/m4-before-beomgu-west.webp)과 [변경 후](verification/m4-beomgu-west.webp). [가운데 원형 화단](verification/m4-beomgu-round.webp) 양옆에 [곡면 파고라](verification/m4-beomgu-pergola.webp)를 놓았다. [범구2길 변경 전](verification/m4-before-beomgu-east.webp)과 [변경 후](verification/m4-beomgu-east.webp). 이쪽 광장에는 [가운데 원형 문양](verification/m4-beomgu-seal.webp)과 [북쪽 두 쌍의 천막](verification/m4-beomgu-plaza.webp)이 보인다.
+- [범구1길](verification/m4-beomgu-westlip.webp), [범어1길](verification/m4-beomgu-lane.webp), [범구2길](verification/m4-beomgu-cross.webp), [범어3길](verification/m4-beomgu-eastlip.webp)은 현재 지도에 횡단 노드가 없는 곳이다. 각 6.2 m 도로에 흰 줄 8개와 양방향 정지선, 낮은 보도 진입부와 유도 포장을 그렸다. [검사](../tests/roadSurface.test.ts)는 실제 아스팔트에 수직으로 광선을 내려 기울기와 중앙선 여백, 흰색 도색 면적을 확인한다. 신호 제어 지점은 늘리지 않았다.
+- [음악분수공원 남동쪽](verification/m4-beomgu-tail.webp)과 [메기로 서편](verification/m4-beomgu-campus.webp)의 굽은 산책로를 잇고, [신주로 북단](verification/m4-beomgu-sinju.webp)은 상세 영역의 약 345 ㎡만 반영했다. 나머지 농구장 대부분은 경계 밖에 있다.

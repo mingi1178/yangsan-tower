@@ -285,3 +285,95 @@ export function redCourt(k: Kit, x: number, z: number, deg: number) {
   k.solid.box(...flat(center, 0.446, y + 3.169), 0.253, 0.196, 0.253, 0xe9a340, a)
   k.obstacles.add('climber', p(center - 0.139, 0.446), p(center + 0.139, 0.446), 4.465, -0.16, 3.163)
 }
+
+/** Two shallow faceted roofs face the central tree on Beomgu 1-gil. */
+export function shadedArc(k: Kit, x: number, z: number, deg: number) {
+  const { p, a, flat } = parkFrame(k, x, z, deg)
+  const y = p(0, 0)[1]
+  const curve = (u: number) => 0.026 * u * u
+  for (const j of [-1, 0, 1]) {
+    const u = j * 4.41
+    for (const v of [-1.32, 0.92]) {
+      const r = curve(u) + v
+      const base = p(u, r, -0.143)
+      const top = flat(u, r, y + 2.558)
+      k.solid.beam(base, top, 0.179, 0x605952)
+      k.detail.cylinder(...base, 0.21, 0.473, 0x9e9f94, 9, 0.17)
+      k.obstacles.add('shelter-post', p(u - 0.04, r), p(u + 0.04, r), 0.215, -0.2, 2.584)
+    }
+    k.solid.beam(
+      flat(u, curve(u) - 1.72, y + 2.434),
+      flat(u, curve(u) + 1.244, y + 2.434),
+      0.164,
+      0x7e776a,
+    )
+  }
+  for (const i of [-1, 1]) {
+    const at = (u: number, v: number, h: number) => flat(u, curve(u) + v, y + h)
+    const s = i * 2.38
+    const [bx, , bz] = p(s, -0.809)
+    parkSeat(k, bx, bz, deg + i * 7.1)
+    for (let j = 0; j < 10; j++) {
+      const l = i * j * 0.492,
+        b = l + i * 0.492
+      for (const v of [-1.317, 0.935]) k.solid.beam(at(l, v, 2.565), at(b, v, 2.565), 0.114, 0x797264)
+      k.solid.quad(
+        at(l, -1.74, 2.651),
+        at(l, 1.19, 2.651),
+        at(b, 1.19, 2.651),
+        at(b, -1.74, 2.651),
+        0xaca999,
+      )
+      k.detail.box(...at((l + b) / 2, -0.274, 2.739), 0.214, 0.121, 2.949, 0xc9c6b7, a + 0.052 * l)
+      for (const v of [-1.724, 1.2]) k.solid.beam(at(l, v, 2.66), at(b, v, 2.66), 0.174, 0xa9a492)
+    }
+    k.obstacles.add('canopy', p(s - 1.91, 0), p(s + 1.91, 0), 2.724, 2.34, 2.843)
+  }
+}
+
+/** Concentric rows of flush granite flags. Both squares follow a crossfall.
+ * Keep the planting well or central inlay separate from the path surface. */
+export function roundStone(k: Kit, x: number, z: number, r: number, inner: number) {
+  const { p } = parkFrame(k, x, z, 0)
+  const rnd = random(21038)
+  const n = 64,
+    rows = Math.ceil((r - inner) / 1.1)
+  const at = (i: number, w: number) =>
+    p(Math.cos((i * TAU) / n) * w, Math.sin((i * TAU) / n) * w, 0.091)
+  const band = (i: number, l: number, d: number, c: number) =>
+    k.detail.quad(at(i, l), at(i, d), at(i + 1, d), at(i + 1, l), c)
+  for (let i = 0; i < n; i++) {
+    const width = (r - inner - 0.35) / rows
+    for (let j = 0; j < rows; j++) {
+      const l = inner + j * width
+      const tint = [0x9a968d, 0x9c9891, 0xa09c97, 0xa3a099][Math.floor(rnd() * 4)]
+      band(i, l, l + width - 0.021, tint)
+      band(i, l + width - 0.021, l + width, 0x807b73)
+    }
+    band(i, r - 0.35, r - 0.25, 0x736c5e)
+    band(i, r - 0.25, r + 0.024, 0xcabba1)
+  }
+}
+
+/** The aerial shows a pale field and a dark round edging. The offset
+ * arcs inside it are a decorative reconstruction, not text or a seal. */
+export function stoneInlay(k: Kit, x: number, z: number, r: number) {
+  const { p } = parkFrame(k, x, z, 27.5)
+  const at = (j: number, w: number, off = 0, h = 0.096) =>
+    p(off + w * Math.cos((TAU * j) / 48), w * Math.sin((TAU * j) / 48), h)
+  for (let j = 0; j < 48; j++) {
+    k.detail.tri(p(0, 0, 0.096), at(j, r * 0.49), at(j + 1, r * 0.49), 0xd4c9b7)
+    for (const [a, b, col] of [
+      [0.49, 0.834, 0xccc1aa],
+      [0.834, 0.928, 0x5e594e],
+      [0.928, 1, 0xcabc98],
+    ])
+      k.detail.quad(at(j, a * r), at(j, b * r), at(j + 1, b * r), at(j + 1, a * r), col)
+  }
+  for (const s of [-1, 1])
+    for (let j = -14; j < 14; j++) {
+      const a = j + (s > 0 ? 22 : -2)
+      const mark = (i: number, w: number) => at(i, w, s * 0.816, 0.119)
+      k.detail.quad(mark(a, 0.521), mark(a, 0.705), mark(a + 1, 0.705), mark(a + 1, 0.521), 0x635e54)
+    }
+}

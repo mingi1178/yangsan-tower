@@ -13,7 +13,11 @@ import { rampId } from './memorial'
 import { cycleSurface, cycleRuns } from './cycleway'
 import type { City, Height, Point, Street } from '../model'
 import type { Obstacles } from './collision'
-import { Batch, clamp, lerp, local, surface } from './batch'
+import { Batch, clamp, local, surface } from './batch'
+import { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
+import { parkCrossings, paintParkCrossing } from './roadMarkings'
+
+export { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
 
 // Chainages follow the surveyed centre lines. Keep the lane arrows on
 // the actual gradient, including the turn into the ordering lane.
@@ -56,65 +60,6 @@ function paintDrive(batch: Batch, p: Point[], ground: Height, w: number, [arrows
 
 export const isWalk = (r: Street) =>
   ['footway', 'path', 'steps', 'pedestrian', 'cycleway'].includes(r.kind)
-export const signedYaw = (a: Point, b: Point) => Math.atan2(b[2] - a[2], b[0] - a[0])
-export const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[2] - a[2])
-export function move(p: Point, angle: number, dx: number, dy: number, dz: number): Point {
-  return local(p[0], p[1] + dy, p[2], angle, dx, dz)
-}
-export function mix3(a: Point, b: Point, t: number): Point {
-  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
-}
-export function sections(points: Point[]) {
-  return points.map((p, i) => {
-    const a = i ? signedYaw(points[i - 1], p) : signedYaw(p, points[1])
-    const b = i < points.length - 1 ? signedYaw(p, points[i + 1]) : a
-    const da = Math.atan2(Math.sin(b - a), Math.cos(b - a)) * 0.5
-    return [a + da, 1 / Math.max(0.65, Math.cos(da))]
-  })
-}
-export function strip(
-  batch: Batch,
-  points: Point[],
-  width: number,
-  dy: number,
-  side: number,
-  color: number,
-  ground?: Height,
-  shoulder?: Batch,
-) {
-  const offsets = sections(points)
-  let l: Point | undefined,
-    r: Point | undefined,
-    along = 0
-  points.forEach((p, i) => {
-    const [ang, k] = offsets[i]
-    const left = move(p, ang, 0, dy, (side - width * 0.5) * k),
-      right = move(p, ang, 0, dy, (side + width * 0.5) * k)
-    if (ground) {
-      left[1] = Math.max(left[1], ground(left[0], left[2]) + 0.113 + dy)
-      right[1] = Math.max(right[1], ground(right[0], right[2]) + 0.113 + dy)
-    }
-    if (l && r) {
-      const step = length(points[i - 1], p)
-      const span = shoulder ? 2 : width
-      batch.quad(l, r, right, left, color, 1, 1, step, span, along, -span / 2)
-      if (shoulder && ground) {
-        // Tie the slightly raised asphalt back into the floodplain.
-        const toe = (p: Point, q: Point): Point => {
-          const gap = Math.max(0.16, p[1] - ground(p[0], p[2]))
-          const x = p[0] + (p[0] - q[0]) * gap * 0.36
-          const z = p[2] + (p[2] - q[2]) * gap * 0.36
-          return [x, Math.min(p[1] - 0.12, ground(x, z) - 0.19), z]
-        }
-        shoulder.quad(toe(l, r), l, left, toe(left, right), 0x878157, 0.68)
-        shoulder.quad(toe(right, left), right, r, toe(r, l), 0x878157, 0.68)
-      }
-      along += step
-    }
-    l = left
-    r = right
-  })
-}
 function bridge(batch: Batch, road: Street, depth: number, ground: Height, obstacles: Obstacles) {
   const p = road.points,
     w = road.width
@@ -424,6 +369,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     // No centre stripe between the house forecourts. Keep the yellow
     // centre and edge markings at the south gateway on Beomgu 3-gil.
     if (residentialLane(r.id)) continue
+    if (parkCrossings.has(r.id)) {
+      paintParkCrossing(r, height, paths, paint)
+      continue
+    }
     if (r.id === 229543613) for (const s of [-1, 1]) paintLine(s, 0.112, s * (w / 2 - 0.139), 0xf1c55b)
     function paintLine(side: number, width: number, offset: number, color: number) {
       const bit = side === 0 ? 8 : side < 0 ? 1 : 2

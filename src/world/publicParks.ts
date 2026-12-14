@@ -1,7 +1,16 @@
 import parks from '../../data/overrides/public-parks.json'
 import { TAU, wallAt } from './batch'
 import type { Kit } from './buildingKit'
-import { twinShade, stoneWall, cascade, playTerrace, redCourt } from './beomeoParks'
+import {
+  shadedArc,
+  roundStone,
+  stoneInlay,
+  twinShade,
+  stoneWall,
+  cascade,
+  playTerrace,
+  redCourt,
+} from './beomeoParks'
 import { exerciseRow } from './fitness'
 import { parkCourt, parkFrame } from './parkCourt'
 import { parkSeat, pergola, bikeRack } from './parkSeats'
@@ -99,7 +108,12 @@ export function publicParks(k: Kit) {
     for (const row of site.equipment) exerciseRow(k, row)
     for (const item of site.circles) {
       const [kind, x, z, r] = item as [string, number, number, number]
-      if (kind === 'rose') compassPaving(k, x, z, r)
+      if (kind === 'roundStone') {
+        const center = site.circles.find((v) => v[0] !== 'roundStone' && v[1] === x && v[2] === z)
+        if (!center) throw Error('Missing circular plaza centre in ' + site.name)
+        roundStone(k, x, z, r, Number(center[3]))
+      } else if (kind === 'seal') stoneInlay(k, x, z, r)
+      else if (kind === 'rose') compassPaving(k, x, z, r)
       else plaza(k, x, z, r, kind)
     }
     for (const item of site.furniture) {
@@ -112,6 +126,7 @@ export function publicParks(k: Kit) {
       else if (kind === 'stoneWall') stoneWall(k, x, z, deg)
       else if (kind === 'playTerrace') playTerrace(k, x, z, deg)
       else if (kind === 'redCourt') redCourt(k, x, z, deg)
+      else if (kind === 'pergolaArc') shadedArc(k, x, z, deg)
       else if (kind === 'seat') parkSeat(k, x, z, deg)
       else if (kind === 'pergola') pergola(k, x, z, deg)
       else if (kind === 'bike') bikeRack(k, x, z, deg)

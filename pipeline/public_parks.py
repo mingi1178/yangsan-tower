@@ -29,6 +29,8 @@ FLOORS = {
     "stoneWall": (149, 142, 125),
     "playTerrace": (169, 131, 93),
     "redCourt": (190, 119, 84),
+    "seal": (157, 149, 132),
+    "pergolaArc": (141, 132, 113),
     "gym": (171, 145, 113),
     "pergola": (183, 167, 142),
     "bike": (153, 151, 143),
@@ -51,6 +53,7 @@ FURNITURE = {
     "stoneWall": (7.4, 0.89),
     "playTerrace": (16.6, 14.8),
     "redCourt": (34.37, 13.63),
+    "pergolaArc": (10.14, 3.69),
 }
 
 
@@ -73,6 +76,9 @@ def plots(park):
     for w, *path in park["paths"]:
         yield "walk", sh.LineString(np.reshape(path, (-1, 2))).buffer(w / 2)
     for kind, x, z, radius in park["circles"]:
+        if kind == "roundStone":
+            yield "walk", sh.Point(x, z).buffer(radius, quad_segs=24)
+            continue
         if kind == "garden":
             # Keep the route continuous around the planted islands.
             yield (
@@ -182,6 +188,7 @@ def paving():
                     "pavilion",
                     "rest",
                     "twin",
+                    "pergolaArc",
                     "redCourt",
                 )
             ]
@@ -200,6 +207,7 @@ def paving():
                     "pavilion",
                     "rest",
                     "twin",
+                    "pergolaArc",
                     "redCourt",
                     "gym",
                 )
