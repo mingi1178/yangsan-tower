@@ -18,7 +18,7 @@
 - [ ] **S02 전봇대** — [송전철탑](../src/world/overhead.ts) 8지점과 [철도 전차선](../src/world/railway.ts)은 별도 모델이다. [양산대로 690 앞](building-review.md#14사-양산대로와-옥곡8길)의 거리 사진에 보이는 배전주를 기준으로 [6지점과 처진 케이블](../src/world/distribution.ts)을 연결했다. 다른 거리도 지상 전선이 보이는 구간을 구별한다. 전선 늘어짐, 절연체와 건물·나무 간섭을 점검한다.
 - [x] **S03 소화전** — 고정 지도에 개별 위치가 없어 [금오13길 54 앞 사진](https://bizno.net/article/7763801093)의 붉은 지상식 1곳을 대조했다. [거리 화면](verification/m4-geu-hydrant.webp)에서도 배전함의 남동쪽, 붉은 연석과 유도선 사이에 뒀다. 사진 추정 배치이며 관내 전수 자료로 쓸 수 없다.
 - [x] **S04 공원 놀이기구** — [남쪽 단지 놀이터](../src/world/parks.ts)에 미끄럼틀, 연결 데크와 그네가 있다. [지도상 놀이터 5곳](review/street-sites.md#s04-놀이터--5개)을 항공영상과 비교했다. 검수 중 운동장 선을 제거했다. [그네](verification/m4-yj-play1.webp), [오르기 그물](verification/m4-yj-play2.webp), [두 번째 그네](verification/m4-yj-play3.webp), [그늘막과 벤치가 있는 원형 포장](verification/m4-yj-play4.webp), [두 번째 원형 놀이터](verification/m4-yj-play5.webp)를 각각 확인했다. 두 원은 항공영상에 나타난 모양이고, 다섯 곳 모두 기구의 종류·색상과 벤치는 추정이다.
-- [ ] **S05 공원 운동기구** — [남부공원](building-review.md#13차-강변로와-남부공원)은 둔치의 빈 운동장과 제방 위 공원을 구분했다. [기구](verification/m4-nb-hand.webp) 배치는 추정이다. 남부3근린공원은 별도로 대조한다. 야외 기구와 개방된 운동장을 분리하고 실제 사진에서 보이는 몸통·손잡이·발판과 바닥 재질을 점검한다.
+- [ ] **S05 공원 운동기구** — [남부공원](building-review.md#13차-강변로와-남부공원)은 둔치의 빈 운동장과 제방 위 공원을 구분했다. [기구](verification/m4-nb-hand.webp) 배치는 추정이다. [삽량과 남부](#삽량근린공원과-남부어린이공원)를 대조했다. 야외 기구와 개방된 운동장을 분리하고 실제 사진에서 보이는 몸통·손잡이·발판과 바닥 재질을 점검한다.
 - [ ] **S06 주차장 구획선** — [지도 및 사진 기반 구획](../pipeline/build.py)과 [주차 차량](../src/world/parked.ts). 경사, 통로, 진출입구, 차로 겹침을 검사한다. 주민편익시설 양쪽, 역세권과 타워를 우선하고 주차면 수는 현장 실측값과 구분한다.
 
 ## 3. 녹지와 식생
@@ -147,3 +147,12 @@
 
 - **T02 · T04 · V03** [보도](verification/m4-geum-walk.webp)의 활엽수 13그루는 금오16길 도로 중심선에서 7.32 m 떨어진 보호덮개에 놓고, 수관은 기존 계절별 인스턴스를 쓴다. 위치와 수량은 [거리 사진](https://bizno.net/article/2731100486)을 바탕으로 추정했다. 나무와 상가 사이 거리는 4 m 이상이다.
 - **S06 · 승하차 공간** [반도유보라6차 5170](verification/m4-geum-stop.webp)에서 점자블록과 가로등이 정차선 안으로 들어가지 않게 했다. [야간](verification/m4-night-geum-stop.webp)과 맞은편 5168 승강장도 확인했다. `test_geumo16_shopfronts_and_bus_clearance`가 기준점·가로수·거치대·상가의 거리를 검사한다.
+
+## 삽량근린공원과 남부어린이공원
+
+- [x] 삽량근린공원(남부동 601-2). 지도에 남부3근린공원으로 표시된 영역과 옆 공원, 운동 공간은 한 곳으로 묶어 확인했다. [양산시의 사진](https://yangsan.go.kr/tour/contents.do?mid=0503180000)에서 보이는 흰 천막 지붕, 녹색 코트와 낮은 노란 단을 반영했다. [이전](verification/m4-before-garden-sap.webp)과 [전경](verification/m4-garden-sap.webp), [광장](verification/m4-garden-tent.webp), [배드민턴장](verification/m4-garden-net.webp), [기구](verification/m4-garden-fit.webp), [화단 사이](verification/m4-garden-isles.webp)를 비교했다.
+- [x] 남부어린이공원(남부동 608-2). 학교 옆의 [이전](verification/m4-before-garden-nam.webp)과 [전경](verification/m4-garden-nam.webp), [놀이대](verification/m4-garden-play.webp), [농구대](verification/m4-garden-hoop.webp), [운동 공간](verification/m4-garden-bars.webp), [밤 산책로](verification/m4-night-garden-bars.webp)를 확인했다. 기구의 지지대, 손잡이, 발판, 두 색의 안전 바닥과 자전거 거치대를 구분했다.
+
+[전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do) 중 양산시 기준일 2026-11-20의 48330-00054, 48330-00056에서 공원 이름과 시설 종류를 대조했다. [양산시 종목별 체육시설 자료](https://www.data.go.kr/data/15074122/fileData.do)의 삽량 배드민턴장 22 × 11.25 m와 인조잔디장 22 × 16.3 m, [체력단련시설](https://www.data.go.kr/data/15085736/fileData.do)의 9기와 8기를 사용했다. 2021년 8월의 시설 자료로 현재 잔존 여부나 정확한 기구별 위치를 확정할 수 없다. 복합형은 한 기구의 대표 동작으로 표현했다. Esri 항공영상과 OSM을 대조해 윤곽을 잡았다. 차양 12개, 산책로 폭, 조명과 수목 위치, 남부의 놀이대 색과 농구장 크기는 추정이다. 공원대장의 편의시설 중 화장실·전통정자 등은 개별 위치 근거가 더 필요하다.
+
+[배치](../data/overrides/public-parks.json)에서 포장, 수목 여유 공간과 지상 모형을 함께 만든다. [검사](../tests/test_public_parks.py)는 저장된 포장 삼각형 방향과 원본 일치, 수목 중심, 차도, 도보 경로, 건물과 시설 간섭을 검사한다.

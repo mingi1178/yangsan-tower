@@ -1,3 +1,4 @@
+import parks from '../../data/overrides/public-parks.json'
 import { circulatingIsland, gokCircle, gokStripes, leftPocket } from './gokCircle'
 import { wolriLights } from './wolriLane'
 import { crossings } from './crosswalk'
@@ -86,6 +87,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
   }
   courtyard(parent, data, obs, curb, park, bench, lamp, low)
+  for (const { lamps } of parks)
+    for (const [x, z, yaw] of lamps)
+      lamp([x, data.height(x, z), z], (yaw * Math.PI) / 180, 1, 1.03, 4.09)
   for (const r of data.city.roads) {
     const p = r.points,
       w = r.width

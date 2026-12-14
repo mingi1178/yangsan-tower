@@ -8,7 +8,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely.affinity import affine_transform
 
-from . import civic, fountain, playfields, resident, stops, tower_site
+from . import civic, fountain, playfields, public_parks, resident, stops, tower_site
 from .profiles import (
     BEOMEO_FIELDS,
     BEOMGU3_SITE,
@@ -793,7 +793,19 @@ def landscape(d, t, roads, buildings, dest, walks):
         d, x, z, color, growth, (street == 0) & (walkmask == 0) & (bdist > 0.7)
     )
     keep &= ~sh.contains_xy(grounds, cx - 999.5, cz - 999.5)
+    keep &= public_parks.paint(
+        draw_grid, color, growth, (street == 0) & (walkmask == 0) & (bdist > 0.7), cx, cz
+    )
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
+    occupied = np.zeros_like(green, dtype=bool)
+    occupied[cz, cx] = True
+    room = (near > 2.5) & (clear_walk > 2.02) & (bdist > 3.1)
+    room &= (land != 7) & (land != 6) & (shore > 2.32) & (walkmask == 0)
+    additions = list(public_parks.plant(d, room, occupied))
+    if additions:
+        ix, iz, size, flag = np.array(additions).T
+        cx, cz = np.r_[cx, ix.astype(int)], np.r_[cz, iz.astype(int)]
+        sizes, kind = np.r_[sizes, size], np.r_[kind, flag.astype(int)]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)

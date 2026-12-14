@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { modernBlock, southernFacilities } from './estate'
+import { parkPaving } from './parkPaving'
+import { publicParks } from './publicParks'
 import { nambuPark } from './nambu'
 import { smallCourts } from './smallCourts'
 import { districtBlock, neighbourhoodWing, homeOutline } from './slabs'
@@ -424,6 +426,8 @@ export function residences(
     else if (b.group === 11 && b.finish) residentsHall(k, b)
   }
   nambuPark(k)
+  publicParks(k)
+  parkPaving(parent, data.height, data.city.parkPaving)
   smallCourts(k, data.city.courts)
   honorsGate(k)
   southGates(k)
