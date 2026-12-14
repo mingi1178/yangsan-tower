@@ -454,3 +454,7 @@
 [14타](building-review.md#14타-그레이스골프클럽과-도로공사-동측)까지 647/685개 대조. `HOUR=14.22 node tests/facility.mjs grace-side grace-parking grace-tees grace-net`과 `HOUR=21.11 node tests/facility.mjs grace-side grace-range grace-tees`로 본다. 약 7,786㎡ 그물 안의 나무 0그루, 테니스장 163개 지점 12.33~12.34m. 지리 67건, 운행 27건과 양산대로·곡리 충돌, 수목, 보행, 버스 경로 검사를 통과했다.
 
 13파에서 추가한 경사로가 곡리 북행 차로에 번진 문제도 찾아 차도 윤곽에서 보간을 끝냈다. [수정 전](verification/m4-before-gok-northbound.webp) · [수정 후](verification/m4-gok-northbound.webp). `node tests/bus-routes.mjs`에서 차체 843,957회, 승하차 459회, 추적 카메라 126,610회 접촉 0건. 다음은 범구4·6길과 범구3·5·7길 주택가, 물금읍 남서부 다섯 동이다.
+
+### M4 · 범구로 첫 줄
+
+[14파](building-review.md#14파-범구로와-범구6길) 17동 반영 후 664/690개 검토. `HOUR=14.51 node tests/facility.mjs beom-air beom-meal beom-cake beom-west beom-seom beom-row`, `HOUR=21.1 node tests/facility.mjs beom-meal beom-cake beom-seom`으로 재검수한다. 길가 보호판과 나무는 같은 도로 거리표에서 만들고 보행로 포장은 보호판만큼 오려냈다. 12곳 모두 줄기와 보행로가 겹치지 않는다. 주차 5면을 확인했고 지리 68건, 운행 27건, 수목과 보행 검사를 통과했다. 다음은 범구3·4·5·7길 주택가와 물금읍 남서부 5동이다.

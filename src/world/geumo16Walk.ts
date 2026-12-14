@@ -85,9 +85,21 @@ export function shopWalk(
       lamp(stone(s, 6.79, -0.071), yaw(s), -side, 1.84, 7.66)
     }
   }
-  for (const s of site.beds) {
+  streetWells(curb, poles, r, obs, site)
+}
+
+export function streetWells(
+  curb: Batch,
+  poles: Batch,
+  r: Street,
+  obs: Obstacles,
+  wells: { beds: number[]; offset: number },
+) {
+  const { path, at } = axis(r)
+  const yaw = (s: number) => Math.atan2(path.tangent(s)[2], path.tangent(s)[0])
+  for (const s of wells.beds) {
     const a = yaw(s)
-    const [x, y, z] = at(s, site.offset, 0)
+    const [x, y, z] = at(s, wells.offset, 0)
     const pit = (u: number, v: number, h: number) => local(x, y + h, z, a, u, v)
     curb.box(...pit(0, 0, 0.121), 1.142, 0.133, 1.149, 0x514c44, a)
     for (let j = -3; j <= 3; j++)

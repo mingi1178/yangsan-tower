@@ -11,6 +11,31 @@ import numpy as np
 import shapely as sh
 
 from .civic import site
+from .profiles import BEOMGU_SITE
+
+
+def street_trees(roads, record):
+    """Chainage on the graded road shared with boulevard.axis in the viewer."""
+    from .streets import road_line
+
+    line = road_line(next(q for q in roads if q["id"] == record["way"]))
+    stations = np.asarray(record["beds"] + record.get("school", []))
+    centres = sh.get_coordinates(line.interpolate(stations))
+    tangent = sh.get_coordinates(
+        line.interpolate(stations + 1.25)
+    ) - sh.get_coordinates(line.interpolate(stations - 1.25))
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    normal = tangent[:, ::-1] * [-1, 1]
+    normal[len(record["beds"]) :] *= -1
+    return centres + record["offset"] * normal, tangent
+
+
+def tree_pits(roads):
+    positions, vectors = street_trees(roads, BEOMGU_SITE)
+    for p, v in zip(positions, vectors, strict=True):
+        yield sh.LineString([p - v * 0.561, p + v * 0.561]).buffer(
+            0.562, cap_style="flat"
+        )
 
 
 @cache

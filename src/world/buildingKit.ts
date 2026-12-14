@@ -273,6 +273,7 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
   }
   return {
     solid,
+    brick,
     detail,
     glazing,
     occupied,

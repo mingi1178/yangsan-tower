@@ -81,6 +81,7 @@ def links(roads, buildings):
         *buildings,
         *(v for v, _ in housing.bays()),
         *(p for p, _, _ in quarters.furniture()),
+        *quarters.tree_pits(roads),
     ]
     barriers = sh.STRtree(avoid)
     stops = []

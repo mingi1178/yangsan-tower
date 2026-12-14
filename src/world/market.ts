@@ -11,6 +11,7 @@ import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
 import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
 import { busStops } from './busStops'
+import { beomgu } from './beomgu'
 import { graceClub } from './graceClub'
 import { spurFront, spurYards } from './daeroSpur'
 import { icAccess } from './icAccess'
@@ -27,6 +28,7 @@ import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('bg-')) return beomgu(k, b)
   if (b.finish!.style.startsWith('lane-')) return village(k, b)
   if (b.finish!.style.startsWith('gok-')) return gongni(k, b)
   if (b.finish!.style.startsWith('spur-')) return spurFront(k, b)

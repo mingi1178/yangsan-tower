@@ -150,13 +150,16 @@ export function shopGlass() {
           if(bakery){
             // Wood-framed bread shelves, an illuminated display case and a clear entry aisle.
             if(hit!=t.y){
-              vec2 tray=fract(vec2(along*3.78,q.y*2.38));
+              float shelf=floor(q.y*2.38);
+              float block=floor(along*.91);
+              vec2 tray=fract(vec2(along*(3.24+.54*fract(.369*shelf))+shelf*.28,q.y*2.38));
               float bun=length((tray-vec2(.5,.34))*vec2(1.,1.72));
               inside=vec3(.094,.051,.027);
               if(q.y<2.1&&q.y>.42){
-                inside=mix(inside,vec3(.744,.372,.116),1.-smoothstep(.355,.454,bun));
+                float batch=fract(shelf*.648+block*.346);
+                if(batch>.116)inside=mix(inside,mix(vec3(.446,.216,.067),vec3(.873,.586,.247),batch),1.-smoothstep(.225+.094*batch,.392+.04*batch,bun));
                 if(tray.y<.141)inside=vec3(.36,.163,.069);
-                if(tray.y>.94)inside=vec3(1.24,.79,.43);
+                if(tray.y>.94)inside=vec3(.70,.435,.251);
               }
               if(fract(along*.91)<.049)inside=vec3(.25,.113,.039);
             }

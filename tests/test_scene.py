@@ -1160,6 +1160,7 @@ def test_yangsan_daero_edge():
 
 def test_interchange_drive_and_steps():
     from scipy.ndimage import map_coordinates
+
     from pipeline.streets import road_line
 
     ids = json.loads(Path("data/overrides/14-yangsan-ic.json").read_text())
@@ -1190,6 +1191,7 @@ def test_interchange_drive_and_steps():
 
 def test_wolri_hillside_lanes():
     from scipy.ndimage import map_coordinates
+
     from pipeline.profiles import WOLRI_SITE
     from pipeline.streets import road_line
 
@@ -1245,8 +1247,9 @@ def test_wolri_hillside_lanes():
 
 
 def test_gongni_houses_and_service_bays():
-    from pipeline.streets import road_line
     from scipy.ndimage import map_coordinates
+
+    from pipeline.streets import road_line
 
     ids = {}
     for number in [13, 14]:
@@ -1333,8 +1336,9 @@ def test_daero_spur():
 
 
 def test_eastern_range_and_depots():
-    from pipeline.streets import road_line
     from scipy.ndimage import map_coordinates
+
+    from pipeline.streets import road_line
 
     trace = json.loads(Path("data/overrides/yard-grace.json").read_text())
     x, z, a = trace["axis"]
@@ -1385,9 +1389,10 @@ def test_eastern_range_and_depots():
 def test_gongni_roundabout_clearance():
     # Yard grading must not project through the east half of the apron or
     # the approaching lane, even where terrain samples fall between nodes.
+    from scipy.ndimage import map_coordinates
+
     from pipeline.profiles import GOK
     from pipeline.streets import road_line
-    from scipy.ndimage import map_coordinates
 
     surface = np.frombuffer(
         gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
@@ -1407,3 +1412,47 @@ def test_gongni_roundabout_clearance():
     )
     assert len(values) > 600
     assert values.max() * 0.01 <= y - 0.08
+
+
+def test_beomgu_shopfronts_and_parking():
+    from pipeline.civic import site
+    from pipeline.profiles import BEOMGU_SITE
+    from pipeline.streets import road_line
+
+    rows = {
+        b["name"]: b
+        for b in city["buildings"]
+        if b.get("group") == 14
+        and b.get("finish", {}).get("style", "").startswith("bg-")
+    }
+    assert len(rows) == 17
+    assert all(b["levels"] == (2 if k == "범구로 44" else 3) for k, b in rows.items())
+    assert rows["범구6길 6"]["finish"]["style"] == "bg-villa"
+    assert rows["해정일식"]["finish"]["rise"] > 0
+    front = site(-837.81, 75.31, -44.03)(-11, 5.44, 22, 7.5)
+    stalls = [
+        sh.Point(x, z) for x, z, _ in city["bays"] if front.contains(sh.Point(x, z))
+    ]
+    assert len(stalls) == 5
+    assert (
+        min(
+            p.distance(sh.Point(rows["작크 남양산점"]["finish"]["front"]))
+            for p in stalls
+        )
+        > 4
+    )
+    street = road_line(next(r for r in city["roads"] if r["id"] == BEOMGU_SITE["way"]))
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), "<i2"
+    ).reshape(-1, 5)
+    pits = sh.points(trees[trees[:, 4] == 9][:, [0, 2]] * 0.1)
+    assert len(pits) == len(BEOMGU_SITE["beds"]) == 12
+    assert max(abs(sh.distance(street, pits) - abs(BEOMGU_SITE["offset"]))) < 0.09
+    assert (
+        min(
+            sh.distance(
+                sh.union_all([sh.Polygon(v["rings"][0]) for v in rows.values()]), pits
+            )
+        )
+        > 2.32
+    )

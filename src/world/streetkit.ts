@@ -3,7 +3,8 @@ import { wolriLights } from './wolriLane'
 import { crossings } from './crosswalk'
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
-import { shopRoad, shopWalk, shopPassage } from './geumo16Walk'
+import beomgu from '../../data/overrides/beomgu-road.json'
+import { shopRoad, shopWalk, shopPassage, streetWells } from './geumo16Walk'
 import { sinjuWalk, sinjuRoad } from './sinjuRoad'
 import { yangju, yangjuWalk } from './yangjuRoad'
 import { geumoStreet, geumoWalk } from './geumoRoad'
@@ -148,6 +149,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (r.id === 229418558) sideStreet(curb, r, data.height)
+    if (r.id === beomgu.way) streetWells(curb, poles, r, obs, beomgu)
     if (r.id === shopRoad) {
       shopWalk(curb, poles, r, data.height, obs, lamp)
       continue

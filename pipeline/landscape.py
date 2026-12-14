@@ -9,6 +9,7 @@ from scipy import ndimage as nd
 
 from . import civic, fountain, playfields, resident, stops, tower_site
 from .profiles import (
+    BEOMGU_SITE,
     GEUMO16_SITE,
     GEUMO_SITE,
     GOK,
@@ -658,22 +659,15 @@ def landscape(d, t, roads, buildings, dest, walks):
         (SAP_SITE, 6),
         (SINJU_SITE, 7),
         (GEUMO16_SITE, 8),
+        (BEOMGU_SITE, 9),
     ]:
-        street_axis = road_line(next(q for q in roads if q["id"] == site["way"]))
-        stations = np.asarray(site["beds"] + site.get("school", []))
-        centres = sh.get_coordinates(street_axis.interpolate(stations))
-        tangent = sh.get_coordinates(
-            street_axis.interpolate(stations + 1.25)
-        ) - sh.get_coordinates(street_axis.interpolate(stations - 1.25))
-        normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
-        normal[len(site["beds"]) :] *= -1
-        wells[flag] = centres + site["offset"] * normal
+        wells[flag], _ = quarters.street_trees(roads, site)
         for j, (east, south) in enumerate(wells[flag]):
             clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
             cx = np.r_[cx[clear], int(east + 1000)]
             cz = np.r_[cz[clear], int(south + 1000)]
             sizes = np.r_[
-                sizes[clear], (4.92 if flag in (3, 8) else 6.75) + 0.53 * (j % 4)
+                sizes[clear], (4.92 if flag in (3, 8, 9) else 6.75) + 0.53 * (j % 4)
             ]
             kind = np.r_[kind[clear], flag]
     x, z, degrees = TERMINAL["origin"]
