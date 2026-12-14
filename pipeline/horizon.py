@@ -173,7 +173,14 @@ def horizon_assets(dest, water):
     material = valley_material(image, water)
     surroundings(dest, image, material)
     Image.fromarray(material).save(dest / "region.webp", quality=81, method=5)
-    (dest / "skyline.bin.gz").write_bytes((SNAP / "skyline.bin.gz").read_bytes())
+    # The first curved station beyond the east cut has its own shell.
+    skyline = np.frombuffer(
+        gzip.decompress((SNAP / "skyline.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 7)
+    station = np.hypot(skyline[:, 0] * 0.25 - 1035.49, skyline[:, 1] * 0.25 + 948.99)
+    (dest / "skyline.bin.gz").write_bytes(
+        gzip.compress(skyline[station > 1.5].tobytes(), mtime=0)
+    )
 
 
 def collect(meta):

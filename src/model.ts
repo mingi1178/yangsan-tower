@@ -70,6 +70,15 @@ export interface City {
   parking: Lot[]
   sports: Lot[]
   overhead: Point[]
+  yangsanLine: {
+    way: number
+    points: Point[]
+    supports: [number, number, number, number][]
+    inside: [number, number]
+    station: Point
+    siding: Point[]
+    origin: number
+  }
   toll: Lot
   inlineLoop: XZ[]
 }

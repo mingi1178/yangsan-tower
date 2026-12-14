@@ -83,19 +83,21 @@ export function followPicker(canvas: HTMLCanvasElement, e: Explorer) {
     caster.setFromCamera(mouse.set((x * 2) / c.w - 1, 1 - (y * 2) / c.h), c.active)
     candidates.length = 0
     w.fleet.visitBodies(car)
-    for (const train of w.trains)
+    for (const train of w.railVehicles) {
+      const trial = train === w.trial
       for (const coach of train.group.children) {
         if (coach.visible && Math.abs(coach.position.z) < 1000)
           body(
             'rail',
             train.run.id,
-            '도시철도 2호선 · ' + train.run.destination + '행',
+            trial ? '도시철도 양산선 · 시운전' : '도시철도 2호선 · ' + train.run.destination + '행',
             coach.matrixWorld,
-            17.2,
-            4.08,
-            2.75,
+            trial ? 9.18 : 17.2,
+            trial ? 3.49 : 4.08,
+            trial ? 2.42 : 2.75,
           )
       }
+    }
     if (w.crowd.group.visible)
       for (const { walker, position, shown, yaw } of w.crowd.visible) {
         if (shown)

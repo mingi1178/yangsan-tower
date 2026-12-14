@@ -593,3 +593,49 @@ def test_city_hall_stop():
         # Even the fastest permitted entry needs its full braking distance.
         d = bus["calls"][0]["sM"]
         assert 10 + (approach["speedMps"] * 1.07) ** 2 / (2 * 1.81) < d < bar - 6
+
+
+def test_single_guideway():
+    from pipeline.geo import District
+    from pipeline.streets import road_line
+
+    site = city["yangsanLine"]
+    d = District()
+    a, b = site["inside"]
+    q = np.asarray(site["points"])
+    path = sh.LineString(q[a : b + 1][:, [0, 2]])
+    assert site["way"] == 659862294
+    assert abs(path.length - 176) < 0.2
+    assert q[a, 0] == q[b, 0] == 1000 and np.all(q[a + 1 : b, 0] < 1000)
+    assert (
+        max(sh.distance(sh.points(q[a : b + 1][:, [0, 2]]), d.ways[site["way"]].shape))
+        < 0.53
+    )
+    assert min(q[a : b + 1, 1]) > 8.95
+    assert (
+        np.max(
+            np.abs(np.diff(q[:, 1]))
+            / np.linalg.norm(np.diff(q[:, [0, 2]], axis=0), axis=1)
+        )
+        < 0.046
+    )
+    roads = sh.union_all(
+        [
+            road_line(r).buffer(r["width"] / 2)
+            for r in city["roads"]
+            if not r["tunnel"] and not r["raised"] and r["lanes"] > 0
+        ]
+    )
+    buildings = sh.union_all(
+        [sh.Polygon(t.get("outer", t["rings"])[0]) for t in city["buildings"]]
+    )
+    assert path.distance(buildings) > 3.51
+    for x, _, z, _ in site["supports"]:
+        p = sh.Point(x, z)
+        assert min(roads.distance(p), buildings.distance(p)) > 1.17
+    station = sh.Point(site["station"][:2])
+    assert station.distance(d.ways[1089038345].shape.centroid) < 0.02
+    skyline = np.frombuffer(
+        gzip.decompress((scene / "skyline.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 7)
+    assert min(sh.distance(station, sh.points(skyline[:, :2] * 0.25))) > 5.0

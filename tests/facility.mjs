@@ -21,6 +21,16 @@ const relative = new Set([
   'aerial',
 ])
 const sites = {
+  'yangsan-104': [1440,900,960.3,40.2,-941,1.516575,-0.376724,1209],
+  'yangsan-end': [1440,900,980.1,83,-571,1.031717,-0.704385,1064],
+  'yangsan-lip': [1440,900,985.2,17.7,-702,-0.172167,-0.138676,1667],
+  'yangsan-cab': [1440,900,968.17,15.47,-727.33,0.649631,-0.085818,1386],
+  'yangsan-trial': [1440,900,957,17.03,-733,1.34732,-0.143504,1154],
+  'yangsan-way': [1440,900,974.5,19.7,-733.5,0.209974,-0.234806,1043],
+  'yangsan-curve': [1440, 900, 900, 141, -747, 1.594601, -1.002908, 1004],
+  'yangsan-city': [1440, 900, 938, 25, -872, 2.52264, -0.165823, 1202],
+  'yangsan-wire': [1440, 900, 962, 3.75, -714, 0.748122, 0.127744, 969],
+  'yangsan-road': [1440, 900, 970, 1.52, -774, 0.461052, 0.12031, 978],
   'daero-wires': [1440, 900, 961.4, 2.72, -721.63, 2.891658, 0.074779, 885],
   'daero-690': [1440, 900, 963.45, 1.02, -700.85, 1.220884, 0.071114, 671],
   'daero-side': [1440, 900, 967.3, 3.84, -618.6, 2.217165, -0.028195, 960],
@@ -499,6 +509,13 @@ try {
     w.beyond.toggle(true)
     w.terrain.base.visible = false
   })
+  if (process.env.TRIAL) {
+    await p.evaluate((s) => {
+      const { trial } = ys.world
+      trial.run.previous = trial.run.current = trial.run.first + s
+      trial.update(0)
+    }, Number(process.env.TRIAL))
+  }
   if (process.env.TURN) {
     await p.evaluate(
       ([id, distance]) => {

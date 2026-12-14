@@ -22,6 +22,7 @@ from .station import RAIL
 from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
 from .validate import verify
+from .yangsan_line import guideway
 from .yard import FREIGHT, TRAINING, yard_slots
 
 DEST = Path("public/scene")
@@ -234,6 +235,7 @@ def build():
         "city.json.gz",
         {
             "buildings": bldgs,
+            "yangsanLine": guideway(d, t),
             "roads": roads,
             "inlineLoop": np.asarray(
                 INLINE_CORE.buffer(14.5, quad_segs=19).exterior.coords

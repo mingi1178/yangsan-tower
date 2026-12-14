@@ -31,7 +31,7 @@
 
 ## 4. 이동수단
 
-승용차와 SUV는 한 항목에서 차체 두 종류를 따로 본다. 주차 차량과 움직이는 차량, 정류장과 버스, 역사와 전동차는 서로 다른 모델이다. 아래 치수와 노선 표기는 디오라마 설정이다. 도로 경로 86개와 철도 선형 2개의 시뮬레이션 범위는 [05 교통 설계](05-mobility.md)에 설명한다.
+승용차와 SUV는 한 항목에서 차체 두 종류를 따로 본다. 주차 차량과 움직이는 차량, 정류장과 버스, 역사와 전동차는 서로 다른 모델이다. 아래 치수와 노선 표기는 디오라마 설정이다. 도로 경로 86개와 2호선 복선, [양산선 시운전](#양산선-시운전)의 모의 운행 범위는 [05 교통 설계](05-mobility.md)에 설명한다.
 
 - [ ] **M01 승용차·SUV** — [차체](../src/world/vehicles.ts)와 [주차 차량](../src/world/parked.ts). 세단 4.58 × 1.83 × 1.46 m와 SUV 4.76 × 1.92 × 1.77 m의 차고 차이, 앞뒤 유리, 휠, 범퍼 및 전조·제동등을 각각 확인한다. 남양산IC 합류와 강변로 정지선, 주차면 안에서의 접지를 본다.
 - [ ] **M02 화물차** — [운전실과 적재함](../src/world/vehicles.ts). 6.54 × 2.19 × 3.05 m 차량의 운전실·적재함 경계, 뒷문과 경첩, 후사경 및 차축을 확인한다. 곡선에서 바퀴와 차체 모서리의 궤적, 요금소 폭과 고가 아래 여유 높이를 검증한다.
@@ -136,3 +136,9 @@
 - [기존 동쪽 경계](verification/m4-before-city-top.webp)의 [지상 도로](https://www.openstreetmap.org/way/664947823)와 남부지하차도를 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)으로 구분했다. [정차 구획](verification/m4-hall-bus-top.webp) 앞에 [횡단보도](https://www.openstreetmap.org/node/9007786336)가 있다. [교차로](verification/m4-city-top.webp) 안으로 이어지던 중앙 분리대를 줄이고 [정지선과 신호](verification/m4-city-signal.webp)를 맞췄다. 정류장은 [시 자료](../data/README.md#버스-정류장)의 5230이다.
 - [10번](verification/m4-city10-bus-kerb.webp)은 [양주로 좌회전](verification/m4-city-yangju.webp) 뒤 [쌍용닷홈·청어람](verification/m4-d10-bus-kerb.webp) 3397부터 3405까지 이어지고, [11번](verification/m4-hall-bus-kerb.webp)은 삽량로 직진으로 [신도시현대·청어람](verification/m4-hyun-bus-kerb.webp) 4526에 간다. [해질녘](verification/m4-nhall-bus-kerb.webp), [야간](verification/m4-nt-city-yangju.webp)도 대조했다. [진입로](../pipeline/city_flow.py) 시작에서 22.91 m 만에 정차해도 감속과 클릭 추적에 필요한 거리가 남는다.
 - [양주로 굽이](../tests/traffic.test.ts)에서 반대 차선의 긴 차체가 스쳐 두 차선 중심을 부드럽게 연결하고 양방향 0.25 m 간격의 조합을 검사했다. 양산대로·곡리3길 분기에서는 다른 방향으로 먼저 빠지는 차 뒤의 대기열까지 살펴 정지한다. [8시간 운행](verification/m4-city-flow.json)에서 146,711회 통과, 순간 최대 448대, 최장 정지 59.15초를 기록했다. 신호 위반과 급제동은 없었다. 정차 252회와 [차체 843,957구간·승객 459구간·추적 126,610시점](../tests/bus-routes.mjs)을 확인했다.
+
+## 양산선 시운전
+
+- [양산시 발표](https://www.yangsan.go.kr/portal/saeol/news/view.do?mid=0105010000&newsEpctNo=28844)는 2026년 12월 31일 개통 예정이다. 모형의 지도 수집일은 12월 13일이라 [시험 운행](https://mobile.newsis.com/view/NISX20260202_0003498538)으로 구분한다. [차량 반입 사진](https://www.electimes.com/news/articleView.html?idxno=354546)과 [차량 측면](https://m.megaeconomy.co.kr/news/amp.html?ncode=1065584237149555)에서 흰 차체, 검은 앞 유리, 청록색 문 두 쌍과 2량 연결을 확인했다. [부산교통공사 사업 개요](https://www2.humetro.busan.kr/homepage/manage/page/subLocation.do?menu_no=1001050302)의 K-AGT 방식으로 동쪽에는 양쪽 주행면과 측면 안내 구조를 표현했다.
+- [기존 도로](verification/m4-before-yangsan-road.webp)와 [추가한 고가교](verification/m4-yangsan-road.webp), [교각과 차로](verification/m4-yangsan-city.webp), [배전주 너머](verification/m4-yangsan-wire.webp)를 비교했다. [단선 곡선](https://www.openstreetmap.org/way/659862294)과 [시청역](https://www.openstreetmap.org/way/1089038345)의 지붕 윤곽은 [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)에 맞췄다. [원경의 역사](verification/m4-yangsan-104.webp), [역의 야간 조명](verification/m4-night-yangsan-104.webp), 교각 높이와 간격, 진입부, 전동차 치수와 표지등은 추정이다.
+- [차량 측면](verification/m4-yangsan-trial.webp)과 [전두부](verification/m4-night-yangsan-lip.webp), [데스크톱 선택](verification/m4-yangsan-select.webp), [추적](verification/m4-yangsan-follow.webp), [모바일 선택](verification/m4-mobile-yangsan-select.webp), [세로 추적](verification/m4-mobile-yangsan-follow.webp)을 확인했다. 표준 도시철도 버튼은 2호선으로 연결한다. 양산선은 두 칸 모두 상세 범위 안에 있을 때만 직접 선택할 수 있다. 역 승하차나 정규 영업 구간은 구현하지 않았다.

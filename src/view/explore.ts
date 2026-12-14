@@ -1,3 +1,4 @@
+import { TRIAL } from '../sim/yangsanLine'
 import { HALF } from '../sim/train'
 import { towerSite } from '../world/towerSite'
 import * as T from 'three'
@@ -566,8 +567,10 @@ export class Explorer {
     heading.y = 0
     heading.normalize()
     const right = heading.clone().cross(U)
-    const offset = 24 * this.distance
-    const pathAhead = new T.Vector3(...f.ahead(18)).sub(anchor)
+    const trial = f.pathId === TRIAL
+    const narrow = trial ? clamp(1 - p.aspect, 0, 0.68) : 0
+    const offset = trial ? 11.2 + 11.5 * this.distance + 12.5 * narrow : 24 * this.distance
+    const pathAhead = new T.Vector3(...f.ahead(trial ? 4.5 : 18)).sub(anchor)
     const z = anchor.z
     // Lower the boom under the barrel roof before the eye reaches either portal.
     const station = step(Math.min((z + 34) / 43, (273 + offset - z) / 44))
@@ -585,14 +588,16 @@ export class Explorer {
     const lateral = clear * passing
     const orbitAngle = this.rotation * lateral
     const back = lerp(Math.min(12 * this.distance, 16), offset, clear)
-    const lookHeight = lerp(2.23, 2.94, clear)
+    const lookHeight = trial ? 1.98 : lerp(2.23, 2.94, clear)
     const boomHeight = clamp(
       lerp(4.27, 2.95 + 2.97 * Math.sqrt(this.distance), clear) + this.tilt * 8 * clear,
-      1.93,
+      trial ? 3.57 : 1.93,
       18,
     )
     // Retain a small line-side offset or the contact wire crosses the cab.
-    const sideOffset = lerp(1.22, 2.64 - 0.64 * step((z - 580) / 115), passing)
+    const sideOffset = trial
+      ? 4.48 - narrow * 2.01
+      : lerp(1.22, 2.64 - 0.64 * step((z - 580) / 115), passing)
     const boom = heading
       .clone()
       .multiplyScalar(-back)

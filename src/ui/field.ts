@@ -277,7 +277,9 @@ export function fieldUI(e: Explorer) {
         sub.textContent = e.walker.lobby ? '양산타워 정문' : '강변 둑길'
       } else if (e.mode === 'drive')
         fieldName.textContent = e.car!.bus ? e.car!.bus.label + ' 버스' : e.car!.model.type + ' 추적'
-      else if (e.mode === 'rail') fieldName.textContent = '도시철도 2호선 추적'
+      else if (e.mode === 'rail')
+        fieldName.textContent =
+          e.tracking === w.trial.run.id ? '도시철도 양산선 시운전' : '도시철도 2호선 추적'
       else if (e.mode === 'drone') fieldName.textContent = '드론 비행'
       else if (e.mode === 'tour') fieldName.textContent = '자동 투어'
       if (field) el('#view').focus({ preventScroll: true })

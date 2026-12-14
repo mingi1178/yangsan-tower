@@ -19,6 +19,7 @@ import { grounds } from './grounds'
 import { recoveryCentre } from './plant'
 import { tower } from './tower'
 import { architecture } from './architecture'
+import { yangsanLine } from './yangsanLine'
 import { railway } from './railway'
 import { residences } from './housing'
 import { createTrain } from './train'
@@ -68,6 +69,8 @@ export function buildWorld(data: Data, low: boolean) {
       })
     : []
   const train = trains[0] ?? null
+  const trial = yangsanLine(scene, data.city.yangsanLine, obstacles)
+  const railVehicles = [...trains, trial]
   const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low, bikeLights, traffic, data.city.roads)
   const fleet = cars(scene, traffic, data)
@@ -87,19 +90,21 @@ export function buildWorld(data: Data, low: boolean) {
   furniture.lamps.push(...sports.lamps, ...fountain.lamps)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
-    for (const metro of trains) metro.run.tick(dt)
+    for (const metro of railVehicles) metro.run.tick(dt)
     traffic.tick(dt)
   })
   // Without an id the main control offers the first available service.
   // A click must keep its run id, even while detail meshes are loading.
   const findTrain = (id = '') =>
-    trains.find((t) => (!id || t.run.id === id) && t.run.canFollow(sim.alpha))
+    // Only a direct selection of the test vehicle may leave Line 2.
+    (id ? railVehicles : trains).find((t) => (!id || t.run.id === id) && t.run.canFollow(sim.alpha))
   const landmark = tower(scene, data.tower)
   const tiles = detailTiles(scene, data, low, terrain.seasonMix)
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
   const beyond = horizon(scene, data.height, low, trees.extend)
+  beyond.group.add(trial.extension)
   return {
     sports,
     fountain,
@@ -126,6 +131,8 @@ export function buildWorld(data: Data, low: boolean) {
     station,
     train,
     trains,
+    trial,
+    railVehicles,
     findTrain,
     sim,
   }
