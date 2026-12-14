@@ -20,30 +20,56 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
       tri(mid, q, r, c)
     } else b.tri(p, q, r, c)
   }
-  for (const [type, coords, faces] of layers) {
+  const palette = {
+    gym: 0xb08158,
+    path: 0xbba994,
+    clay: 0xaf6c52,
+    square: 0xb57253,
+    honeycomb: 0xba785f,
+  }
+  for (const [type, coords, faces, angle] of layers) {
+    const at = b.uv.length
     const points = coords.map(([x, z]) => point(x * 0.01, z * 0.01))
     for (let j = 0; j < faces.length; j += 3)
-      tri(
-        points[faces[j]],
-        points[faces[j + 1]],
-        points[faces[j + 2]],
-        type === 'gym' ? 0xb08158 : 0xbba994,
-      )
+      tri(points[faces[j]], points[faces[j + 1]], points[faces[j + 2]], palette[type])
+    const pattern = Object.keys(palette).indexOf(type)
+    for (let i = at; i < b.uv.length; i += 2) {
+      b.uv[i] = (angle * Math.PI) / 180
+      b.uv[i + 1] = pattern
+    }
   }
   const m = surface()
   m.onBeforeCompile = (s) => {
-    const prefix = 'varying vec2 parkXZ;\n'
+    const prefix = 'varying vec3 parkTile;\n'
     s.vertexShader =
       prefix +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n parkXZ=position.xz;')
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n parkTile=vec3(mat2(cos(uv.x),-sin(uv.x),sin(uv.x),cos(uv.x))*position.xz,uv.y);',
+      )
     s.fragmentShader =
       prefix +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
     #include <color_fragment>
-    vec2 pt = mat2(.995,-.099,.099,.995)*parkXZ;
-    float paved = step(.19,vColor.b);
+    vec2 pt = parkTile.xy;
+    float paved = step(.5,parkTile.z);
+    float pixelM=max(length(fwidth(pt)),.0001);
+    float visible=1.-smoothstep(.14,1.4,pixelM);
+    if (parkTile.z>1.5){
+      vec2 cell=abs(fract(pt/3.8)-.5)*3.8;
+      float d=length(cell);
+      if(parkTile.z>3.5) {
+        vec2 h=vec2(3.15,5.45596);
+        vec2 a=abs(mod(pt+h*.5,h)-h*.5);
+        vec2 b=abs(mod(pt,h)-h*.5);
+        vec2 p=dot(a,a)<dot(b,b)?a:b;
+        d=1.575-max(dot(p,vec2(.5,.8660254)),p.x);
+      } else if(parkTile.z>2.5) d=1.9-max(cell.x,cell.y);
+      float pale=1.-smoothstep(.088-pixelM*.475,.105+pixelM*.475,d);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.689,.528,.327),pale*visible*.86);
+    }
     vec2 tile = pt * mix(vec2(1.9), vec2(3.125,6.25), paved);
     vec2 pixel = max(fwidth(tile), vec2(.001));
     float fade = 1.-smoothstep(.115,.93,max(pixel.x,pixel.y));

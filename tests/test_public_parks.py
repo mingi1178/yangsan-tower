@@ -17,8 +17,9 @@ city = json.load(gzip.open(scene / "city.json.gz"))
 def test_park_surfaces():
     """No stale geometry, degenerate triangles or inverted normals after snapping."""
     assert city["parkPaving"] == paving()
-    for kind, points, faces in city["parkPaving"]:
-        assert kind in ("gym", "path")
+    for kind, points, faces, angle in city["parkPaving"]:
+        assert kind in ("gym", "path", "square", "clay", "honeycomb")
+        assert abs(angle) <= 360
         verts = np.array(points)[np.reshape(faces, (-1, 3))]
         assert np.all(np.linalg.det(verts[:, 1:] - verts[:, :1]) < 0)
 
@@ -54,5 +55,5 @@ def test_park_clearances():
                 ), loc
             if kind != "walk":
                 for other, q in shapes[:i]:
-                    if other != "walk":
+                    if other != "walk" or kind == "light":
                         assert not p.intersects(q), (loc, other, q.centroid.wkt)

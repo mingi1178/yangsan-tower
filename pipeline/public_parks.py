@@ -17,6 +17,8 @@ FLOORS = {
     "walk": (187, 169, 143),
     "plaza": (179, 169, 155),
     "play": (204, 166, 122),
+    "swing": (197, 154, 119),
+    "mini": (67, 130, 78),
     "gym": (171, 145, 113),
     "pergola": (183, 167, 142),
     "bike": (153, 151, 143),
@@ -34,6 +36,8 @@ def pad(x, z, deg, w, d):
 
 
 def plots(park):
+    for row in park.get("pads", []):
+        yield "walk", pad(*row)
     for w, *path in park["paths"]:
         yield "walk", sh.LineString(np.reshape(path, (-1, 2))).buffer(w / 2)
     for kind, x, z, radius in park["circles"]:
@@ -145,7 +149,7 @@ def paving():
             ]
         )
         for name, patch in [
-            ("path", walk.difference(gym).difference(blocked)),
+            (site.get("pattern", "path"), walk.difference(gym).difference(blocked)),
             ("gym", gym),
         ]:
             if patch.is_empty:
@@ -158,5 +162,7 @@ def paving():
                 axis=0,
                 return_inverse=True,
             )
-            areas.append([name, points.tolist(), index.ravel().tolist()])
+            areas.append(
+                [name, points.tolist(), index.ravel().tolist(), site.get("angle", 5.6)]
+            )
     return areas

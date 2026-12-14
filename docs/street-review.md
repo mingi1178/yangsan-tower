@@ -14,10 +14,10 @@
 
 ## 2. 거리 소품
 
-- [ ] **S01 벤치** — [양산천](../src/world/streetkit.ts), [타워 정문](../src/world/grounds.ts), [공원](../src/world/parks.ts), [주민편익시설](../src/world/residentCourt.ts)에 목재 좌판이 있다. 정문 우측과 주민편익시설 좌측 현장 사진을 기준으로 높이와 방향, 보행 여유 폭을 확인한다.
+- [ ] **S01 벤치** — [양산천](../src/world/streetkit.ts), [타워 정문](../src/world/grounds.ts), [공원](../src/world/parkSeats.ts), [주민편익시설](../src/world/residentCourt.ts)에 목재 좌판이 있다. 정문 우측과 주민편익시설 좌측 현장 사진을 기준으로 높이와 방향, 보행 여유 폭을 확인한다.
 - [ ] **S02 전봇대** — [송전철탑](../src/world/overhead.ts) 8지점과 [철도 전차선](../src/world/railway.ts)은 별도 모델이다. [양산대로 690 앞](building-review.md#14사-양산대로와-옥곡8길)의 거리 사진에 보이는 배전주를 기준으로 [6지점과 처진 케이블](../src/world/distribution.ts)을 연결했다. 다른 거리도 지상 전선이 보이는 구간을 구별한다. 전선 늘어짐, 절연체와 건물·나무 간섭을 점검한다.
 - [x] **S03 소화전** — 고정 지도에 개별 위치가 없어 [금오13길 54 앞 사진](https://bizno.net/article/7763801093)의 붉은 지상식 1곳을 대조했다. [거리 화면](verification/m4-geu-hydrant.webp)에서도 배전함의 남동쪽, 붉은 연석과 유도선 사이에 뒀다. 사진 추정 배치이며 관내 전수 자료로 쓸 수 없다.
-- [x] **S04 공원 놀이기구** — [남쪽 단지 놀이터](../src/world/parks.ts)에 미끄럼틀, 연결 데크와 그네가 있다. [지도상 놀이터 5곳](review/street-sites.md#s04-놀이터--5개)을 항공영상과 비교했다. 검수 중 운동장 선을 제거했다. [그네](verification/m4-yj-play1.webp), [오르기 그물](verification/m4-yj-play2.webp), [두 번째 그네](verification/m4-yj-play3.webp), [그늘막과 벤치가 있는 원형 포장](verification/m4-yj-play4.webp), [두 번째 원형 놀이터](verification/m4-yj-play5.webp)를 각각 확인했다. 두 원은 항공영상에 나타난 모양이고, 다섯 곳 모두 기구의 종류·색상과 벤치는 추정이다.
+- [x] **S04 공원 놀이기구** — [석산강변 놀이대](../src/world/riverPlay.ts)에 미끄럼틀, 연결 데크와 그네가 있다. [지도상 놀이터 5곳](review/street-sites.md#s04-놀이터--5개)을 항공영상과 비교했다. 검수 중 운동장 선을 제거했다. [그네](verification/m4-yj-play1.webp), [오르기 그물](verification/m4-yj-play2.webp), [두 번째 그네](verification/m4-yj-play3.webp), [그늘막과 벤치가 있는 원형 포장](verification/m4-yj-play4.webp), [두 번째 원형 놀이터](verification/m4-yj-play5.webp)를 각각 확인했다. 두 원은 항공영상에 나타난 모양이고, 다섯 곳 모두 기구의 종류·색상과 벤치는 추정이다.
 - [ ] **S05 공원 운동기구** — [남부공원](building-review.md#13차-강변로와-남부공원)은 둔치의 빈 운동장과 제방 위 공원을 구분했다. [기구](verification/m4-nb-hand.webp) 배치는 추정이다. [삽량과 남부](#삽량근린공원과-남부어린이공원)를 대조했다. 야외 기구와 개방된 운동장을 분리하고 실제 사진에서 보이는 몸통·손잡이·발판과 바닥 재질을 점검한다.
 - [ ] **S06 주차장 구획선** — [지도 및 사진 기반 구획](../pipeline/build.py)과 [주차 차량](../src/world/parked.ts). 경사, 통로, 진출입구, 차로 겹침을 검사한다. 주민편익시설 양쪽, 역세권과 타워를 우선하고 주차면 수는 현장 실측값과 구분한다.
 
@@ -156,3 +156,15 @@
 [전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do) 중 양산시 기준일 2026-11-20의 48330-00054, 48330-00056에서 공원 이름과 시설 종류를 대조했다. [양산시 종목별 체육시설 자료](https://www.data.go.kr/data/15074122/fileData.do)의 삽량 배드민턴장 22 × 11.25 m와 인조잔디장 22 × 16.3 m, [체력단련시설](https://www.data.go.kr/data/15085736/fileData.do)의 9기와 8기를 사용했다. 2021년 8월의 시설 자료로 현재 잔존 여부나 정확한 기구별 위치를 확정할 수 없다. 복합형은 한 기구의 대표 동작으로 표현했다. Esri 항공영상과 OSM을 대조해 윤곽을 잡았다. 차양 12개, 산책로 폭, 조명과 수목 위치, 남부의 놀이대 색과 농구장 크기는 추정이다. 공원대장의 편의시설 중 화장실·전통정자 등은 개별 위치 근거가 더 필요하다.
 
 [배치](../data/overrides/public-parks.json)에서 포장, 수목 여유 공간과 지상 모형을 함께 만든다. [검사](../tests/test_public_parks.py)는 저장된 포장 삼각형 방향과 원본 일치, 수목 중심, 차도, 도보 경로, 건물과 시설 간섭을 검사한다.
+
+## 동면 어린이공원 세 곳
+
+[양산시의 공원별 시설](https://www.data.go.kr/data/15012890/standard.do)과 [종목별 시설](https://www.data.go.kr/data/15074122/fileData.do), [야외 운동기구](https://www.data.go.kr/data/15085736/fileData.do)를 OSM 경계에 대조했다. [Esri World Imagery 2025-03-27 공개판](https://www.arcgis.com/home/item.html?id=24efa4fabd92463d805bfd82ef8f8b32)에서 운동 공간, 보도와 화단의 방향을 확인했다. 날짜는 영상 서비스의 공개일이다. 키 큰 아파트의 지붕이 옆으로 기울어 보이므로 지상 포장과 나무 사이의 공지를 우선했다.
+
+| 확인 | 대조한 항목 | 브라우저 |
+| --- | --- | --- |
+| [x] 석산강변 48330-00085 | 원형 놀이대를 북쪽으로 약 16 m, 서쪽으로 약 7 m 옮겼다. 그네, 계단과 난간, 13.5 × 15 m 농구장, 운동기구 8기, 점무늬 광장 | [이전](verification/m4-before-garden-river.webp) · [전경](verification/m4-garden-river.webp) · [미끄럼틀](verification/m4-garden-swing.webp) · [운동기구](verification/m4-garden-muscle.webp) |
+| [x] 석산들 48330-00083 | 북서쪽 놀이대와 남쪽 인조잔디 다목적구장 25 × 15.5 m, 운동기구 9기와 격자 포장 | [이전](verification/m4-before-garden-fields.webp) · [전경](verification/m4-garden-fields.webp) · [구장](verification/m4-garden-gate.webp) |
+| [x] 석금산 48330-00084 | 동쪽 놀이대, 운동기구 7기와 육각 무늬. 남쪽 코트의 선이 원형 중앙선과 양끝 짧은 사각형으로 보여 두 골대를 놓았다 | [이전](verification/m4-before-garden-geum.webp) · [전경](verification/m4-garden-geum.webp) · [구장](verification/m4-garden-soccer.webp) |
+
+석금산의 옛 종목 자료는 24.2 × 14 m 마사토 농구장이다. 이 치수를 남쪽에 적용했고, 농구대는 북쪽 작은 코트에 둔 추정이다. 석산들의 별도 농구대는 정확한 위치가 확인되지 않았다. 개별 기구의 세부 형상, 운동기구 품목별 대수, 조명 위치와 배색은 추정이다. [구장 검사](../tests/park-courts.test.ts)에서 네 골대의 양끝 위치, 골망·기둥과 실제 지형의 높이 차를 확인한다.

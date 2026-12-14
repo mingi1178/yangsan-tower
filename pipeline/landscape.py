@@ -203,24 +203,6 @@ def landscape(d, t, roads, buildings, dest, walks):
     low = smooth(6, 30, shore)
     color[banks] = grass[banks] * 0.76 + tint([47, 30, 19])
     growth[banks] = np.maximum(0.69, low[banks])
-    # Paths and playground paving in the green space between the two estates.
-    square = sh.Point(-1, 348).buffer(17, quad_segs=6)
-    promenade = sh.LineString(
-        [
-            (-69, 351),
-            (-49, 343),
-            (-32, 345),
-            (-14, 341),
-            (2, 332),
-            (39, 331),
-            (61, 360),
-            (45, 378),
-        ]
-    )
-    court = draw_grid([(square, 1), (promenade.buffer(2.1), 2)], n)
-    color[court == 1] = [191, 126, 97]
-    color[court == 2] = [211, 199, 174]
-    growth[court > 0] = 0
     # Grassed levees and planted screens along the two waterways. The
     # industrial land-use polygon includes a narrow belt of trees.
     floodplain = (x > -274) & (x < -181) & (z > 43) & (z < 194) & (shore > 0)
@@ -327,7 +309,7 @@ def landscape(d, t, roads, buildings, dest, walks):
     color[yard] = [135, 134, 126]
     growth[fan] = 0
     color[fan] = [119, 122, 119]
-    foliage[floodplain | banks | basin | fan | (court > 0)] = False
+    foliage[floodplain | banks | basin | fan] = False
     # Reserve the two street frontages, west car park and the raised plaza.
     ru, rv = resident.frame(x, z)
     facility = (
@@ -758,27 +740,11 @@ def landscape(d, t, roads, buildings, dest, walks):
             *(playfields.outline(f).buffer(1.7) for f in playfields.FIELDS),
         ]
     )
-    keep = ~sh.contains_xy(excluded, cx - 999.5, cz - 999.5)
-    # For a tall tree the trunk alone is not enough clearance: the lower
-    # sprays can reach eye level. Preserve smaller shrubs beside the kerb.
+    # Use the same final exclusions for the base tree layer and park infill.
     edge = nd.distance_transform_edt(draw_grid([(walks, 1)], n) == 0)
-    keep &= edge[cz, cx] > np.clip(sizes * 0.355 + 0.41, 1.22, 3.92)
-    del edge
-    # The floodplain at Nambu Park is an open playing field. The fixed
-    # map calls this a fitness station, but exercise frames belong to
-    # the narrow tree-lined park on the opposite side of the embankment.
     field = draw_grid([(d.areas[488845748].shape, 1)], n).astype(bool)
-    keep &= ~field[cz, cx]
-    # The grates are set into the paving of the shopping street itself.
-    # The courtyard mask removes random trees, not these surveyed wells.
-    keep |= kind >= 4
     platforms = sh.union_all(list(stops.footprints(roads)))
-    keep &= ~sh.contains_xy(platforms, cx - 999.5, cz - 999.5)
-    # Bus bays, pedestrian access and the roof ramp meet at the edge of
-    # the core tile. Suppress generic tree placements on the apron only.
-    keep &= ~sh.contains_xy(
-        d.areas[TERMINAL["westLot"]].shape.buffer(0.57), cx - 999.5, cz - 999.5
-    )
+    apron = d.areas[TERMINAL["westLot"]].shape.buffer(0.57)
     meadow = field & (shore > 1.5) & (walkmask == 0) & (street == 0)
     color[meadow] = grass[meadow] * [1.04, 0.98, 0.95]
     growth[meadow] = 0.95
@@ -792,9 +758,27 @@ def landscape(d, t, roads, buildings, dest, walks):
     grounds = beomeo_facilities(
         d, x, z, color, growth, (street == 0) & (walkmask == 0) & (bdist > 0.7)
     )
-    keep &= ~sh.contains_xy(grounds, cx - 999.5, cz - 999.5)
+
+    def eligible(col, row, tree_height, species):
+        east, south = col - 999.5, row - 999.5
+        keep = ~sh.contains_xy(excluded, east, south)
+        # Low branches also need clearance beside walking routes.
+        keep &= edge[row, col] > np.clip(tree_height * 0.355 + 0.41, 1.22, 3.92)
+        keep &= ~field[row, col]
+        # Explicit tree grates belong on the shopping street paving.
+        keep |= species >= 4
+        for footprint in (platforms, apron, grounds):
+            keep &= ~sh.contains_xy(footprint, east, south)
+        return keep
+
+    keep = eligible(cx, cz, sizes, kind)
     keep &= public_parks.paint(
-        draw_grid, color, growth, (street == 0) & (walkmask == 0) & (bdist > 0.7), cx, cz
+        draw_grid,
+        color,
+        growth,
+        (street == 0) & (walkmask == 0) & (bdist > 0.7),
+        cx,
+        cz,
     )
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     occupied = np.zeros_like(green, dtype=bool)
@@ -804,8 +788,11 @@ def landscape(d, t, roads, buildings, dest, walks):
     additions = list(public_parks.plant(d, room, occupied))
     if additions:
         ix, iz, size, flag = np.array(additions).T
-        cx, cz = np.r_[cx, ix.astype(int)], np.r_[cz, iz.astype(int)]
-        sizes, kind = np.r_[sizes, size], np.r_[kind, flag.astype(int)]
+        ix, iz = ix.astype(int), iz.astype(int)
+        valid = eligible(ix, iz, size, flag)
+        cx, cz = np.r_[cx, ix[valid]], np.r_[cz, iz[valid]]
+        sizes, kind = np.r_[sizes, size[valid]], np.r_[kind, flag[valid].astype(int)]
+    del edge
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes
     occlusion = np.clip(nd.gaussian_filter(canopies, 2.25) * 1.55, 0, 0.47)
@@ -827,7 +814,7 @@ def landscape(d, t, roads, buildings, dest, walks):
     meadow = (growth > 0.26) & (bdist > 1.6) & (near > 2.1) & (walkmask == 0)
     meadow &= ((land < 5) | (land == 8)) & (plaza == 0) & (shore > 0.55)
     meadow[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
-    meadow[fan | basin | (court > 0)] = False
+    meadow[fan | basin] = False
     meadow |= beds
     meadow = nd.minimum_filter(meadow, size=3)
     fields = np.stack([cover, smooth(0, 30, -shore), meadow], axis=2)

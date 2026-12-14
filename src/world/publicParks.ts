@@ -4,6 +4,7 @@ import { wallAt, type Kit } from './buildingKit'
 import { exerciseRow } from './fitness'
 import { parkCourt, parkFrame } from './parkCourt'
 import { parkSeat, pergola, bikeRack } from './parkSeats'
+import { riverPlay } from './riverPlay'
 import { playSet } from './playSet'
 
 /** Conical fabric bays visible on the north side of the round plaza.
@@ -80,6 +81,8 @@ function plaza(k: Kit, x: number, z: number, r: number, kind: string) {
   }
   if (garden) {
     k.obstacles.add('bed', p(-0.107, 0), p(0.107, 0), 2 * r - 0.413, -0.18, 0.536)
+  } else if (kind === 'swing') {
+    riverPlay(k, x, z)
   } else if (!canopy) {
     const base = Math.max(...[-4, 0, 4].flatMap((i) => [-1.7, 1.7].map((v) => p(i, v)[1]))) + 0.093
     const frame = wallAt(flat(0, 0, 0), flat(9, 0, 0))

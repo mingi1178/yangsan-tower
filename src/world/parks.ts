@@ -58,49 +58,6 @@ export function parks(parent: T.Scene, city: City, height: Height, obs: Obstacle
     indoor.lamps.push({ bulb: [x, p[1] + 12.39, z + 0.158], height: 12.39 })
     obs.add('light-pole', p, [x + 0.05, p[1], z], 0.36, 0, 12.39)
   }
-  const floor = height(-1, 348)
-  const p = (x: number, y: number, z: number): Point => [x, y + floor, 348 + z]
-  // Low play towers, covered passage, slide and A-frame in the southern courtyard.
-  for (const [x, z, l] of [
-    [-5, 2, 1.46],
-    [1, -0.8, 1.93],
-  ]) {
-    for (const s of [-1, 1])
-      for (const t of [-1, 1]) b.cylinder(...p(x + s, -0.65, z + t), 0.093, l + 2.53, 0x436074, 7)
-    b.box(...p(x, l, z), 2.36, 0.22, 2.32, 0xd8aa45)
-    b.cylinder(...p(x, l + 1.88, z), 2.11, 1.29, x < 0 ? 0xc1543c : 0x36726d, 4, 0.12)
-    obs.add('play', p(x - 1.1, 0, z), p(x + 1.1, 0, z), 2.38, -0.23, l + 3.16)
-  }
-  b.beam(p(-5, 1.4, 2), p(1, 1.9, -0.8), 1.19, 0xe3a44d, 0.11)
-  for (const k of [-0.59, 0.59]) {
-    b.beam(p(-5, 2.23, 2 + k), p(1, 2.73, -0.8 + k), 0.07, 0xf0c85f)
-    b.beam(p(1 + k, 2.08, -0.8), p(1 + k, 0.31, -5.43), 0.125, 0x267f82, 0.31)
-  }
-  b.beam(p(1, 1.88, -0.8), p(1, 0.2, -5.43), 1.17, 0x55b3af, 0.142)
-  for (const x of [5.2, 10.63])
-    for (const s of [-1, 1]) b.beam(p(x, 0, 3 + 1.76 * s), p(x, 3.2, 3), 0.19, 0xd1a244)
-  b.beam(p(5.2, 3.2, 3), p(10.63, 3.2, 3), 0.21, 0x2e6677)
-  for (const x of [6.75, 8.95]) {
-    for (const s of [-0.41, 0.41]) b.beam(p(x + s, 3.2, 3), p(x + s, 0.52, 3), 0.045, edge)
-    b.box(...p(x, 0.51, 3), 0.92, 0.14, 0.43, 0x1b4c56)
-  }
-  for (let i = 0; i < 10; i++) {
-    const t = (i / 10) * Math.PI * 2
-    const x = -1 + 14.81 * Math.cos(t),
-      z = 348 + 14.81 * Math.sin(t)
-    const q = (k: number, l: number) => local(x, height(x, z) + k, z, t + Math.PI / 2, 0, l)
-    b.box(...q(0.43, 0), 2.63, 0.15, 0.64, 0x835b43, t + Math.PI / 2)
-    b.box(...q(0.81, -0.3), 2.6, 0.62, 0.13, 0xa37651, t + Math.PI / 2)
-    for (const v of [-0.96, 0.96])
-      b.box(
-        ...local(x, height(x, z) + 0.18, z, t + Math.PI / 2, v, 0),
-        0.13,
-        0.49,
-        0.6,
-        edge,
-        t + Math.PI / 2,
-      )
-  }
   b.add(parent, surface(), 'sports-and-courtyards')
   return indoor
 }

@@ -55,6 +55,44 @@ function machine(k: Kit, x: number, z: number, a: number, kind: string) {
       h,
     )
   }
+  if (kind === 'roller' || kind === 'stretch') {
+    const back = kind === 'stretch'
+    pole(0, -0.38, 1.79, 0.107)
+    for (const s of sides) {
+      const u = 0.482 * s
+      bar(at(0, 1.63, -0.38), at(u, 1.63, -0.17), 0.089, yellow)
+      bar(at(u, 1.63, -0.17), at(u, 0.677, -0.17), 0.075)
+      bar(at(u, 0.677, -0.17), at(0, 0.447, -0.38), 0.079)
+      bar(at(u, 1.22, -0.17), at(u, 1.11, 0.636), 0.061, blue)
+      handle(at(u, 1.14, 0.45), at(u, 1.304, 0.644))
+    }
+    for (let i = 0; i < 8; i++) {
+      const y = 0.735 + i * 0.118,
+        v = -0.163 + (back ? 0.32 : 0.068) * Math.sin((i * Math.PI) / 7)
+      bar(at(-0.482, y, -0.17), at(-0.321, y, v), 0.037)
+      bar(at(0.482, y, -0.17), at(0.321, y, v), 0.037)
+      bar(at(-0.351, y, v), at(0.351, y, v), 0.097, back ? mat : yellow)
+      for (const s of sides)
+        for (const t of [0.102, 0.176, 0.25])
+          bar(at(t * s - 0.022, y, v), at(t * s + 0.022, y, v), 0.111, back ? grip : blue)
+    }
+    stop(0, 0.087, 1.03, 1.1, 1.79)
+    return
+  }
+  if (kind === 'ride') {
+    pole(0, 0.4, 1.12, 0.104)
+    bar(at(0, 0.63, 0.33), at(0, 0.69, -0.378), 0.153, yellow)
+    bar(at(0, 0.69, -0.378), at(0, 0.837, -0.483), 0.093)
+    box(0, 0.847, -0.43, 0.374, 0.12, 0.431, mat)
+    bar(at(0, 1.12, 0.403), at(0, 1.17, 0.18), 0.063)
+    handle(at(-0.36, 1.17, 0.18), at(0.36, 1.17, 0.18))
+    for (const s of sides) {
+      bar(at(0, 0.46, 0.4), at(s * 0.246, 0.235, 0.56), 0.053)
+      box(s * 0.207, 0.238, 0.573, 0.184, 0.052, 0.329, grip)
+    }
+    stop(0, 0.013, 0.752, 1.394, 1.23)
+    return
+  }
   if (kind === 'bar' || kind === 'ladder') {
     const steps = kind === 'ladder'
     const span = steps ? 0.849 : 0
