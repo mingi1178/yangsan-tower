@@ -812,7 +812,7 @@ try {
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
         w.beyond.sky.dome.position.copy(cam.position)
-        day.towerLights = palette
+        if (palette) day.towerLights = palette
         day.season = season
         day.minute = hour * 60
         day.invalidate()
@@ -826,7 +826,7 @@ try {
         Number(process.env.HOUR || 14),
         name === 'profile-a' ? 300 : name === 'profile-b' ? 361 : 0.15,
         Number(process.env.SEASON ?? 1),
-        process.env.PALETTE || 'cyan',
+        process.env.PALETTE,
         relative.has(name),
         offset[name] || [0, 0],
       ],

@@ -31,7 +31,7 @@ export class Environment extends Day {
   private gradientElement = document.documentElement
   paper = ['#d9e7eb', '#edf0eb', '#e2e8e7']
   lights = 0
-  private palette: 'amber' | 'cyan' = 'cyan'
+  private palette: 'amber' | 'cyan' = 'amber'
   set towerLights(value: 'amber' | 'cyan') {
     this.palette = value
     this.invalidate()

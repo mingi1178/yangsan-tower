@@ -249,7 +249,7 @@ function makeInterior(parent: T.Group) {
 
 export function tower(parent: T.Object3D, group: T.Group) {
   const night = { value: 0 }
-  const amber = { value: 0 }
+  const amber = { value: 1 }
   const programme = { night, amber }
   const panes = curtainWall(programme),
     concrete = stackMaterial(programme)
