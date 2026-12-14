@@ -10,6 +10,7 @@ import shapely as sh
 
 from . import civic, courtwalks, downtown, housing, quarters, stops, tower_site
 from .blocks import building_data
+from .edgeways import extend_traffic, outer_links
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
 from .horizon import horizon_assets
@@ -223,6 +224,8 @@ def build():
     tower_glb(DEST / "tower.glb")
     horizon_assets(DEST, t.water)
     roads = street_data(d, t)
+    extended = outer_links(roads)
+    emit("edgeways.json.gz", extended)
     tracks = rail_data(d)
     exclusions(roads, tracks)
     stops.attach(roads, t)
@@ -273,6 +276,7 @@ def build():
         )
     )
     network = build_network(d, roads, tracks)
+    extend_traffic(network, extended)
     for lane in network["paths"]:
         if lane["id"] in ("toll-in", "toll-out"):
             lane["plaza"] = toll

@@ -1,0 +1,177 @@
+"""Bridge the seven elevated road cuts to mapped roads in the perspective view.
+
+The Overture path is the outside continuation of an OSM way in the inner
+tile. Keep the exact pavement edge and tangent from the inner geometry.
+Elevations and support spans outside the tile are a visual reconstruction.
+"""
+
+import numpy as np
+import shapely as sh
+from scipy.interpolate import CubicSpline
+
+from .geo import load
+
+# Length (m), followed by chainage and absolute elevation control points.
+# The curved slip road near the railway has to pass above BOTH main ramps.
+SEAMS = {
+    1177509830: ("e32be4a3", 526, [(62, 14), (171, 12.49), (261, 10.41)]),
+    1177509831: ("94b17cf7", 526, [(62, 14), (171, 12.49), (261, 10.41)]),
+    1177509835: ("65e5f08f", 416, [(43, 14), (116, 13.1), (210, 10.01)]),
+    1177509841: (
+        "b73e29e0",
+        556,
+        [(56, 17.19), (129, 20.1), (186, 19.9), (355, 12.31)],
+    ),
+    305952967: ("6ff72ab0", 438, [(105, 2.41), (198, 2.06)]),
+    305952968: ("1efee867", 438, [(105, 2.41), (198, 2.06)]),
+    170417861: ("24a85f18", 313, [(41, 6.14), (117, 3.03)]),
+}
+
+
+def deck_trace(route, road, span, controls):
+    p = np.array(road["points"])
+    if np.max(abs(p[0, ::2])) < np.max(abs(p[-1, ::2])):
+        p = p[::-1]
+    cut = p[0, ::2]
+    before = p[1, ::2]
+    length = np.linalg.norm(cut - before)
+    coords = sh.get_coordinates(route)
+    if np.linalg.norm(coords[0] - cut) > np.linalg.norm(coords[-1] - cut):
+        coords = coords[::-1]
+    route = sh.LineString(coords)
+    base = route.project(sh.Point(cut))
+    assert route.distance(sh.Point(cut)) < 2
+    cumulative = (
+        np.r_[0, np.cumsum(np.linalg.norm(np.diff(coords, axis=0), axis=1))] - base
+    )
+    span = min(span, cumulative[-1])
+    far = cumulative > 10
+    spline = CubicSpline(
+        np.r_[-length, 0, cumulative[far]],
+        np.vstack([before, cut, coords[far]]),
+        bc_type="natural",
+    )
+    samples = np.linspace(0, span, int(np.ceil(span / 6)) + 1)
+    xy = spline(samples)
+    # Fillet the curves but constrain the seam itself to the clipped deck.
+    xy[1] = cut + samples[1] * (cut - before) / length
+    heights = np.interp(
+        samples, [0, *[s for s, _ in controls]], [p[0, 1], *[v for _, v in controls]]
+    )
+    return np.column_stack([xy[:, 0], heights, xy[:, 1]]), samples, controls[-1][0]
+
+
+def outer_links(roads):
+    pieces = load("regional-links.json.gz")
+    lookup = {q["id"]: q for q in roads}
+    links = {}
+    for key, (source, length, controls) in SEAMS.items():
+        road = lookup[key]
+        lines = [
+            sh.LineString(np.asarray(path) * 0.1)
+            for i, _, _, path in pieces
+            if i.startswith(source)
+        ]
+        assert len(lines) == 1
+        q, dist, last = deck_trace(lines[0], road, length, controls)
+        # Source separation tightens to 9.6 m for two 10.8 m decks.
+        # Preserve the common seam, ease each centre outward by <=0.91 m.
+        if key in (1177509830, 1177509831):
+            tangent = np.gradient(q[:, ::2], axis=0)
+            normal = (
+                tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
+            )
+            side = -1 if key == 1177509830 else 1
+            q[:, ::2] += normal * side * 0.91 * np.clip((dist - 6) / 37, 0, 1)[:, None]
+        links[key] = (q, dist, last)
+    spans = []
+    for key, (q, dist, last) in links.items():
+        road = lookup[key]
+        width = road["width"]
+        sides = np.zeros(len(dist), dtype=int)
+        supports = []
+        pace = 18
+        for j, s in enumerate(dist):
+            # A single paved fork, with no parapet across the diverging lane.
+            if key in (1177509831, 1177509835) and s < 54:
+                other = links[1177509831 if key == 1177509835 else 1177509835][0]
+                if sh.LineString(other[:, ::2]).distance(sh.Point(q[j, ::2])) < 9.97:
+                    sides[j] = 1 if key == 1177509831 else 2
+                    if key == 1177509835 and j:
+                        q[j, 1] -= 0.055
+            if s < pace or j == len(q) - 1 or s > dist[-1] - 48:
+                continue
+            point = sh.Point(q[j, ::2])
+            if any(
+                sh.LineString(z[:, ::2]).distance(point) < lookup[k]["width"] / 2 + 4.61
+                for k, (z, _, _) in links.items()
+                if k != key
+            ):
+                continue
+            if (
+                key in (1177509830, 1177509831, 1177509841)
+                and point.distance(
+                    sh.LineString(
+                        [
+                            (1000, -674),
+                            (1039, -633),
+                            (1063, -618),
+                            (1090, -608),
+                            (1128, -599),
+                        ]
+                    )
+                )
+                < 12
+            ):
+                continue
+            supports.append(j)
+            pace = s + 32.3
+        spans.append(
+            {
+                "id": key,
+                "w": width,
+                "lanes": road["lanes"],
+                "fade": round(last / dist[-1], 5),
+                "points": q.round(3).tolist(),
+                "piers": supports,
+                "open": sides.tolist(),
+            }
+        )
+    return spans
+
+
+def extend_traffic(network, decks):
+    """Keep vehicle identities across the seam. Only through lanes with
+    no crossings, stops or signal offsets on the extended piece qualify."""
+    lanes = {r["id"]: r for r in network["paths"]}
+    gated = {m["enter"] for j in network["junctions"] for m in j["movements"]}
+    links = {q["id"]: q for q in decks}
+    for key, incoming, outgoing in [
+        (1177509830, ["sw1", "sw-fast"], []),
+        (1177509831, [], ["ne3", "ne-fast"]),
+        (305952967, [], ["sw3", "sw-fast"]),
+        (305952968, ["ne1", "ne-fast"], []),
+        (170417861, ["overb"], ["overa"]),
+    ]:
+        link = links[key]
+        q = np.array(link["points"])
+        # Finish the approach before the outer taper to the 60 m DEM.
+        p = q[: int(link["fade"] * (len(q) - 1)) + 1]
+        tangent = np.gradient(p[:, ::2], axis=0)
+        normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
+        for name in incoming + outgoing:
+            lane = lanes[name]
+            assert not lane["stops"] and name not in gated
+            flip = name in incoming
+            raw = np.array(lane["points"])
+            start = raw[0 if flip else -1]
+            off = (start[::2] - p[0, ::2]) @ normal[0]
+            assert abs(off) < link["w"] / 2 - 1
+            stretch = p.copy()
+            stretch[:, ::2] += off * normal
+            assert np.linalg.norm(start - stretch[0]) < 0.36
+            tail = stretch[1:].round(3)
+            route = np.vstack([tail[::-1], raw]) if flip else np.vstack([raw, tail])
+            lane["points"] = route.tolist()
+            ds = np.linalg.norm(np.diff(route[:, ::2], axis=0), axis=1)
+            lane["sM"] = np.r_[0, np.cumsum(ds)].round(3).tolist()

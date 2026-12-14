@@ -127,13 +127,48 @@ export function stationApproach(site: City['yangsanLine'], run: TrialRun, lamps:
   // beside the interchange. Hide the turnback beyond this aperture.
   const end = path.at(path.length),
     a = signedYaw(path.at(path.length - 12), end)
-  for (const side of [-1, 1]) {
-    deck.box(...move(end, a, -3, -0.58, side * 4.216), 41, 11.18, 2.92, cast, a)
-    deck.box(...move(end, a, 1, -1.686, side * 7.604), 31, 11.482, 4.43, 0x647d4d, a)
+  const point = (s: number, h: number, r = 0) => move(end, a, s, h, r)
+  // A portal with cheek walls, a parapet and an inspection path. Its
+  // exposed concrete roof fits below the slip road. The closed end stays
+  // beyond the full bogie excursion during turnback.
+  const wall = 0x969c99
+  for (const sign of [-1, 1]) {
+    deck.box(...point(-5.84, -0.604, sign * 3.625), 34.8, 10.726, 1.37, wall, a)
+    deck.box(...point(-23.278, -0.276, sign * 3.762), 1.215, 10.808, 1.676, cast, a)
+    deck.box(...point(-5.86, 0.462, sign * 2.846), 33.6, 0.456, 0.193, 0x53595b, a)
+    const outer = (s: number, h: number, t = 0) => point(s, h, sign * (4.29 + t))
+    for (let i = 0; i < 6; i++) {
+      const u = -23.42 + i * 5.88
+      trim.beam(outer(u, -4, 0.034), outer(u, 4.88, 0.034), 0.056, 0x626c6b)
+      trim.beam(outer(u, 5.214, -0.317), outer(u, 6.31, -0.317), 0.084, frame)
+      if (i) panes.box(...point(u, 4.127, sign * 2.341), 1.72, 0.084, 0.185, 0xffead4, a)
+    }
+    for (const h of [5.764, 6.245])
+      trim.beam(outer(-23.56, h, -0.317), outer(11.47, h, -0.317), 0.052, frame)
+    for (const h of [-1.71, 0.401, 2.466])
+      trim.beam(outer(-23.56, h, 0.032), outer(11.47, h, 0.032), 0.062, 0x767976)
+    for (const i of [-1, 1]) {
+      const lo = i > 0 ? 11.4 : -23.41,
+        hi = lo + i * 14.41
+      for (const r of [0, 0.335])
+        deck.quad(
+          outer(lo, -4.32, r),
+          outer(lo, i > 0 ? 4.58 : 1.14, r),
+          outer(hi, -0.264, r + 1.67),
+          outer(hi, -4.32, r + 1.67),
+          cast,
+        )
+      deck.beam(outer(lo, i > 0 ? 4.58 : 1.14, 0.153), outer(hi, -0.264, 1.823), 0.457, 0xb4b3aa)
+    }
   }
-  deck.box(...move(end, a, -3, 5.061, 0), 41, 1.34, 12.005, cast, a)
-  deck.box(...move(end, a, -0.922, 5.923, 0), 36.74, 0.821, 15.79, 0x648049, a)
-  deck.box(...move(end, a, 4, 1.832, 0), 0.322, 6.84, 6.63, 0x16201d, a)
+  deck.box(...point(-5.93, 4.791), 35.38, 0.887, 9.254, cast, a)
+  deck.box(...point(-5.964, 5.263), 35.291, 0.15, 8.983, 0x8a938e, a)
+  deck.box(...point(-23.673, 4.721), 0.662, 1.324, 9.576, 0xc8cac0, a)
+  deck.box(...point(4, 1.832), 0.322, 6.84, 6.63, 0x16201d, a)
+  for (let s = -22; s < 3; s += 4) {
+    deck.box(...point(s, 4.225), 0.147, 0.284, 6.327, frame, a)
+    for (const side of [-1, 1]) deck.box(...point(s, 1.735, side * 2.86), 0.158, 5.237, 0.151, frame, a)
+  }
   deck.add(host, surface({ side: T.DoubleSide }), '시청역 · 외관')
   panes.add(host, lamps, '시청역 · 역사 조명', false)
   trim.add(host, surface(), '시청역 · 난간', false)

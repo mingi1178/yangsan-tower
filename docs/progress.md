@@ -470,3 +470,8 @@
 ### M4 · 13·14번 완료와 제방로 화물터미널
 
 [13거와 14거](building-review.md#13거와-14거-양산icd-1단지)를 반영해 상세 건물 [743/743동](review/inventory.md)의 대조를 마쳤다. 표제부 높이 625동, 사진 기반 높이 54동, 그 외 추정 64동이다. 위치 대조와 각 면의 확인 수준은 별개이며 배경 3D 도시는 이 수에 포함하지 않는다. 지리 71건, 운행 27건 통과. `node tests/daero-spur.mjs`에서 데스크톱과 모바일 출입 동선, 세 단계의 적재물 위치 및 582개 표시 개수를 검사했다. `HOUR=14.51 node tests/facility.mjs icd-site icd-gate icd-office icd-main icd-wash icd-shed icd-under icd-bay icd-slots`와 `HOUR=21.34 node tests/facility.mjs icd-site icd-wash icd-office`로 재현한다. 다음은 16번 통합 검수에서 동쪽의 양산선 배경과 상세 경계의 도로, 건물, 지형을 정리한다.
+
+### M4 · 16가 외곽 고가도로와 양산선 연결
+
+- [외곽 도로 검수](building-review.md#16가-외곽-고가도로와-양산선-연결)에서 고가·연결로 7개, 차량 경로 8개, 양산선 동쪽 덮개를 경계 너머로 연장했다. 지리 검사 72건, 시뮬레이션 27건과 30·60fps 차량 추적, 8시간 교통 검사를 통과했다.
+- 다음은 역사와 산업지 가까이에서 보이는 원경 건물과 밝게 번진 지면, 녹지와 가로 시설물을 확인한다.

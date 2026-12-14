@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { edgeways } from './edgeways'
 import { unpack, type Height, type Point } from '../model'
 import { Batch, TAU, clamp, lerp, pick, random, surface } from './batch'
 
@@ -249,10 +250,11 @@ export function horizon(
       pending = Promise.all([
         unpack('ridge.bin.gz'),
         unpack('skyline.bin.gz'),
+        unpack('edgeways.json.gz'),
         unpack(low ? 'valley-low.bin.gz' : 'valley.bin.gz'),
         new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'scene/region.webp'),
       ])
-        .then(([raw, blocks, surrounding, tex]) => {
+        .then(([raw, blocks, links, surrounding, tex]) => {
           const size = low ? 1536 : 3072,
             bytes = size * size
           if (
@@ -275,6 +277,7 @@ export function horizon(
           roads.needsUpdate = true
           const level = slopes(new Int16Array(raw), height)
           const valley = backdrop(level, tex, roads, new Int16Array(blocks), low, night, dry)
+          edgeways(valley, level, links, night)
           extend(valley, new Int16Array(surrounding, bytes), level)
           group.add(valley)
         })

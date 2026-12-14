@@ -562,6 +562,7 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
       const s = v.sample(a),
         point = v.at(s),
         t = v.direction(s)
+      if (!field && Math.max(Math.abs(point[0]), Math.abs(point[2])) > 1000) continue
       const dist = (eye.x - point[0]) ** 2 + (eye.z - point[2]) ** 2
       lights.add(v, point, t, dist)
       const near = selected === v.id || (field ? dist < 170 * 170 : span < 480 && dist < 310 * 310)

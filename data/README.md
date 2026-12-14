@@ -28,6 +28,8 @@
 
 `regional-links.json.gz`는 [Overture Transportation 2026-11-18.0](https://stac.overturemaps.org/2026-11-18.0/transportation/segment/collection.json)의 [해당 지역 조각](https://stac.overturemaps.org/2026-11-18.0/transportation/segment/00122/00122.json)에서 추출했다. 후보 8,003개 중 모든 출처가 OpenStreetMap, ODbL 1.0인 경로만 사용했다. 원경용 도로와 철도 3,684개 구간의 ID, 분류, 표현 폭(m), 로컬 X·Z(0.1 m)를 기록한다. 구간별 터널·공사 중·폐선·덮개 표식을 적용했다. 실제 통행 가능 여부나 완공을 보증하지 않는다.
 
+[도로 연장 처리](../pipeline/edgeways.py)는 같은 경로 중 7개를 경계 안의 선형과 이어 `edgeways.json.gz`에 기록한다. 원근 카메라 전용 구간의 높이, 접속부, 폭, 교각 간격은 경계의 도로 단면과 고도 자료, 교차 지점으로 추정했다.
+
 - 2 km 정밀 구역의 도로와 같은 way는 모형의 폭을 우선하고 나머지 도로는 종류별 폭을 사용한다. 7.68 km 정사각형 안에서 도로와 철도를 바닥에 그린다. 높이 분리, 이동 경로와 클릭 대상은 정밀 구역 안에만 있다.
 - `valley.bin.gz`는 북서쪽부터 시작하는 3072 × 3072 단일 채널 도로 격자와 그 뒤에 수목 중심 X·Z(0.1 m, little-endian int16)를 넣었다. `valley-low.bin.gz`는 1536 × 1536과 절반의 수목을 담는다. 위성영상의 색과 도로·건물·수면 마스크에서 정한 배치로, 실사에서 나무를 한 그루씩 판독한 위치는 아니다.
 - 기존 OSM 양산천·다방천 형상을 원경에 연장한다. `region.webp` RGB는 위성영상에 식생과 범람원 색을 적용한 결과이고 알파는 수면 점유율과 물가로부터 거리의 부호화다. WebP 사진을 그대로 배경으로 쓰는 용도에는 맞지 않는다. 색과 재질의 재구성은 [생성기](../pipeline/horizon.py)와 [셰이더](../src/world/horizon.ts)를 함께 참고한다.

@@ -649,9 +649,7 @@ def test_geumo16_shopfronts_and_bus_clearance():
     ids = json.loads((root / "14-geumo16.json").read_text())
     rows = [b for b in city["buildings"] if b["id"] in ids]
     assert len(rows) == 12
-    assert all(
-        b["method"] == "register" and b["use"] == "commercial" for b in rows
-    )
+    assert all(b["method"] == "register" and b["use"] == "commercial" for b in rows)
     blocks = [sh.Polygon(b["rings"][0]) for b in rows]
     shops = sh.union_all(blocks)
     assert sum(p.area for p in blocks) - shops.area < 0.01
@@ -675,3 +673,78 @@ def test_geumo16_shopfronts_and_bus_clearance():
         for stop in main["platforms"]:
             if stop["side"] == 1:
                 assert abs(s - stop["sM"]) > 9
+
+
+def test_outer_continuations():
+    records = json.loads(gzip.decompress((scene / "edgeways.json.gz").read_bytes()))
+    outside = {v["id"]: v for v in records}
+    inner = {
+        q["id"]: q
+        for q in city["roads"]
+        if q["raised"]
+        and any(
+            max(abs(x), abs(z)) >= 999.92
+            for x, _, z in (q["points"][0], q["points"][-1])
+        )
+    }
+    assert set(outside) == set(inner) and len(inner) == 7
+    decks = {}
+    for key, r in outside.items():
+        p = np.array(r["points"])
+        assert r["w"] == inner[key]["width"]
+        assert (
+            min(np.linalg.norm(p[0] - np.asarray(q)) for q in inner[key]["points"])
+            < 0.001
+        )
+        d = np.linalg.norm(np.diff(p[:, ::2], axis=0), axis=1)
+        assert d.min() > 5 and d.max() < 7
+        assert np.max(np.abs(np.diff(p[:, 1])) / d) < 0.061
+        decks[key] = sh.LineString(p[:, ::2])
+        assert len(r["open"]) == len(p)
+    top = 1177509841
+    assert decks[1177509830].distance(decks[1177509831]) > 11
+    assert decks[305952967].distance(decks[305952968]) > 11
+
+    def elevation(key, pt):
+        p = np.array(outside[key]["points"])
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p[:, ::2], axis=0), axis=1))]
+        return np.interp(decks[key].project(pt), s, p[:, 1])
+
+    for k in [1177509830, 1177509831]:
+        junction = decks[k].intersection(decks[top])
+        assert junction.geom_type == "Point"
+        assert elevation(top, junction) - elevation(k, junction) - 1.747 > 4.9
+        for high, low in [(k, top), (top, k)]:
+            for j in outside[high]["piers"]:
+                x, _, z = outside[high]["points"][j]
+                assert decks[low].distance(sh.Point(x, z)) > outside[low]["w"] / 2 + 4
+    # Exact same Vehicle passes the cut. The outer pieces have no stop
+    # offsets and run only over the known, untapered part of a deck.
+    for lane, key, end in [
+        ("ne1", 305952968, 0),
+        ("ne-fast", 305952968, 0),
+        ("ne-fast", 1177509831, -1),
+        ("ne3", 1177509831, -1),
+        ("sw1", 1177509830, 0),
+        ("sw-fast", 1177509830, 0),
+        ("sw3", 305952967, -1),
+        ("sw-fast", 305952967, -1),
+        ("overa", 170417861, -1),
+        ("overb", 170417861, 0),
+    ]:
+        p = np.asarray(paths[lane]["points"])
+        if end:
+            p = p[::-1]
+        assert max(abs(p[0, ::2])) > 1062
+        stop = int(
+            np.argmin(
+                np.linalg.norm(
+                    p[:, ::2] - np.array(outside[key]["points"][0][::2]), axis=1
+                )
+            )
+        )
+        assert stop >= 16
+        for x, y, z in p[:stop]:
+            q = sh.Point(x, z)
+            assert decks[key].distance(q) + 1.34 < outside[key]["w"] / 2
+            assert abs(y - elevation(key, q)) < 0.047

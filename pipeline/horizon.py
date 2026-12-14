@@ -177,6 +177,11 @@ def horizon_assets(dest, water):
     skyline = np.frombuffer(
         gzip.decompress((SNAP / "skyline.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 7)
+    # At the fork the rectangle around the tapered western corner of a
+    # workshop extends into the ramp. Match the straight part of its roof.
+    skyline = skyline.copy()
+    shop = (skyline[:, 0] == 5021) & (skyline[:, 1] == -2530)
+    skyline[shop, :5] = [5028, -2530, 320, 215, 123]
     station = np.hypot(skyline[:, 0] * 0.25 - 1035.49, skyline[:, 1] * 0.25 + 948.99)
     (dest / "skyline.bin.gz").write_bytes(
         gzip.compress(skyline[station > 1.5].tobytes(), mtime=0)
