@@ -1,6 +1,6 @@
 import type { Point } from '../model'
-import { local, TAU } from './batch'
-import { type Kit, wallAt } from './buildingKit'
+import { local, TAU, wallAt } from './batch'
+import type { Kit } from './buildingKit'
 import { playSet } from './playSet'
 
 const metal = 0x365861,
@@ -145,47 +145,25 @@ export function roundPlay(k: Kit, x: number, z: number, angle: number, shade: bo
     )
   }
   playSet(k, wallAt(p(0, 0, 0), p(1, 0, 0)), 0, h, 0)
-  for (const u of [-1.51, 1.51]) {
-    const y = 0.42 + (floor(u, -5.87) + 0.066 - h) * 0.389
-    for (const v of [-0.145, 0, 0.145]) {
-      k.solid.box(...p(u, y, -5.87 + v), 2.22, 0.089, 0.129, 0xa06a43, angle)
-      if (v !== 0) k.solid.box(...p(u, y + 0.31 + v * 0.66, -6.087), 2.22, 0.144, 0.09, 0x956542, angle)
-    }
-    for (const s of [-1, 1]) {
-      k.solid.beam(
-        p(u + s * 0.884, y - 0.691, -5.936),
-        p(u + s * 0.884, y + 0.445, -6.053),
-        0.064,
-        metal,
-      )
-      k.solid.beam(p(u + s * 0.884, y - 0.588, -5.736), p(u + s * 0.884, y, -5.736), 0.067, metal)
-    }
-    k.obstacles.add('bench', p(u - 1.097, 0, -5.88), p(u + 1.097, 0, -5.88), 0.587, -0.325, 0.991)
-  }
-  if (shade) {
-    const corner = (u: number, v: number) => p(3.36 * u, 2.561 + 0.05 * u * v, -5.78 + 1.144 * v)
-    for (const i of [-1, 0, 1])
-      for (const j of [-1, 1]) {
-        const end = corner(i, j)
-        const base = p(i * 3.36, -0.741, -5.78 + j * 1.144)
-        k.solid.beam(base, end, 0.087, steel)
-        k.obstacles.add('post', base, p(i * 3.36 + 0.025, -0.741, -5.78 + j * 1.144), 0.135, 0, 3.425)
+  if (!shade)
+    for (const u of [-1.51, 1.51]) {
+      const y = 0.42 + (floor(u, -5.87) + 0.066 - h) * 0.389
+      for (const v of [-0.145, 0, 0.145]) {
+        k.solid.box(...p(u, y, -5.87 + v), 2.22, 0.089, 0.129, 0xa06a43, angle)
+        if (v !== 0)
+          k.solid.box(...p(u, y + 0.31 + v * 0.66, -6.087), 2.22, 0.144, 0.09, 0x956542, angle)
       }
-    for (const i of [-1, 0]) {
-      const top = p((i + 0.5) * 3.36, 3.455, -5.78)
-      const frame = [corner(i, -1), corner(i + 1, -1), corner(i + 1, 1), corner(i, 1)]
-      for (let j = 0; j < 4; j++) {
-        const a = frame[j],
-          b = frame[(j + 1) % 4]
-        const m: Point = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5 - 0.128, (a[2] + b[2]) * 0.5]
-        k.solid.tri(a, top, m, 0xf0ede3)
-        k.solid.tri(m, top, b, 0xede7da)
-        k.solid.beam(a, top, 0.054, steel)
-        k.solid.beam(a, m, 0.049, steel)
-        k.solid.beam(m, b, 0.049, steel)
+      for (const s of [-1, 1]) {
+        k.solid.beam(
+          p(u + s * 0.884, y - 0.691, -5.936),
+          p(u + s * 0.884, y + 0.445, -6.053),
+          0.064,
+          metal,
+        )
+        k.solid.beam(p(u + s * 0.884, y - 0.588, -5.736), p(u + s * 0.884, y, -5.736), 0.067, metal)
       }
+      k.obstacles.add('bench', p(u - 1.097, 0, -5.88), p(u + 1.097, 0, -5.88), 0.587, -0.325, 0.991)
     }
-  }
   // A spring rocker beside the tube exit, clear of both landings.
   for (const u of [-3.92, 3.92]) {
     const foot = p(u, 0, 0)

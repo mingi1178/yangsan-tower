@@ -1,6 +1,7 @@
 import parks from '../../data/overrides/public-parks.json'
-import { TAU } from './batch'
-import { wallAt, type Kit } from './buildingKit'
+import { TAU, wallAt } from './batch'
+import type { Kit } from './buildingKit'
+import { twinShade, stoneWall, cascade, playTerrace, redCourt } from './beomeoParks'
 import { exerciseRow } from './fitness'
 import { parkCourt, parkFrame } from './parkCourt'
 import { parkSeat, pergola, bikeRack } from './parkSeats'
@@ -106,6 +107,11 @@ export function publicParks(k: Kit) {
       if (kind === 'pavilion') pavilion(k, x, z, deg)
       else if (kind === 'rest') restHouse(k, x, z, deg)
       else if (kind === 'mist') coolingWalk(k, x, z, deg)
+      else if (kind === 'twin') twinShade(k, x, z, deg)
+      else if (kind === 'cascade') cascade(k, x, z, deg)
+      else if (kind === 'stoneWall') stoneWall(k, x, z, deg)
+      else if (kind === 'playTerrace') playTerrace(k, x, z, deg)
+      else if (kind === 'redCourt') redCourt(k, x, z, deg)
       else if (kind === 'seat') parkSeat(k, x, z, deg)
       else if (kind === 'pergola') pergola(k, x, z, deg)
       else if (kind === 'bike') bikeRack(k, x, z, deg)

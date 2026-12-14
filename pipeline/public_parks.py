@@ -24,6 +24,11 @@ FLOORS = {
     "rest": (147, 133, 118),
     "jet": (193, 189, 181),
     "mist": (188, 127, 89),
+    "twin": (187, 169, 143),
+    "cascade": (141, 142, 139),
+    "stoneWall": (149, 142, 125),
+    "playTerrace": (169, 131, 93),
+    "redCourt": (190, 119, 84),
     "gym": (171, 145, 113),
     "pergola": (183, 167, 142),
     "bike": (153, 151, 143),
@@ -41,6 +46,11 @@ FURNITURE = {
     "rest": (6.2, 12.84),
     "jet": (22.12, 12.32),
     "mist": (37.97, 4.98),
+    "twin": (11.82, 4.89),
+    "cascade": (13.46, 8.76),
+    "stoneWall": (7.4, 0.89),
+    "playTerrace": (16.6, 14.8),
+    "redCourt": (34.37, 13.63),
 }
 
 
@@ -163,7 +173,17 @@ def paving():
             [
                 p
                 for k, p in plots_here
-                if k in ("walk", "bike", "pergola", "seat", "pavilion", "rest")
+                if k
+                in (
+                    "walk",
+                    "bike",
+                    "pergola",
+                    "seat",
+                    "pavilion",
+                    "rest",
+                    "twin",
+                    "redCourt",
+                )
             ]
         )
         gym = sh.union_all([p for k, p in plots_here if k == "gym"])
@@ -172,7 +192,17 @@ def paving():
                 p
                 for k, p in plots_here
                 if k
-                not in ("walk", "bike", "pergola", "seat", "pavilion", "rest", "gym")
+                not in (
+                    "walk",
+                    "bike",
+                    "pergola",
+                    "seat",
+                    "pavilion",
+                    "rest",
+                    "twin",
+                    "redCourt",
+                    "gym",
+                )
             ]
         )
         for name, patch in [

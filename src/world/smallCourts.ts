@@ -1,6 +1,6 @@
 import type { City, Point } from '../model'
-import { local, TAU } from './batch'
-import { wallAt, type Kit } from './buildingKit'
+import { local, TAU, wallAt } from './batch'
+import type { Kit } from './buildingKit'
 import { compactPlay, roundPlay } from './playgrounds'
 import { playSet } from './playSet'
 

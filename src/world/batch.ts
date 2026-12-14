@@ -35,6 +35,15 @@ export function local(
   return [x + c * along - s * across, y, z + s * along + c * across]
 }
 
+/** Orient the horizontal axis as a visitor facing the facade sees it.
+ * Positive offset points towards the street at every exterior edge. */
+export function wallAt(a: Point, q: Point) {
+  const angle = Math.atan2(q[2] - a[2], q[0] - a[0]),
+    w = Math.hypot(q[2] - a[2], q[0] - a[0])
+  const at = (u: number, y: number, v = 0) => local(a[0], y, a[2], angle, u, v)
+  const mid = w / 2
+  return { at, w, angle, mid }
+}
 export function surface(options: T.MeshLambertMaterialParameters = {}) {
   return new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, ...options })
 }

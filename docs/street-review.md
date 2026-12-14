@@ -175,3 +175,11 @@
 - [x] [전통정자](verification/m4-garden-pavilion.webp), [북쪽 원형 포장](verification/m4-garden-rose.webp), [쿨링포그 길](verification/m4-garden-mist.webp). 산책로와 광장에 있는 자전거 거치대가 보행을 방해하지 않도록 위치를 옮겼다. 지붕 면수와 기단, 운동기구의 순서와 세부 배치는 추정이다.
 - [x] [정지](verification/m4-off-garden-drain.webp), [가동](verification/m4-garden-drain.webp), [측면](verification/m4-garden-jet.webp), [야간](verification/m4-night-garden-jet.webp), [세로 화면](verification/m4-splash-night-390.webp). 22.12 × 12.32 m 안에 다섯 줄, 245개 분사구를 넣었다. 노즐 수와 물줄기 높이, 색 변화는 사진에 맞춘 근사다. 분사 때의 압력과 경과 시간으로 물방울의 탄도를 계산한다. 같은 시뮬레이션 시계를 써서 일시정지와 배속이 적용된다.
 - 디오라마에서 여름은 8월 토요일을 가정해 14~18시와 20시 정각부터 30분 동안 분사한다. 야간 공연은 빛과 물만 재현했다. 안개는 여름·가을 10시부터 17시 전까지 보인다. 실제 달별 일정과 점검·우천 여부는 시청 안내를 따른다.
+
+## 물금읍 어린이공원
+
+[전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do)와 [운동기구 현황](https://www.data.go.kr/data/15085736/fileData.do), [실외 놀이시설의 부대시설](https://dokdokplace.kr/playfacilities/gyeongsangnam-do/yangsan-si/outdoor/)을 지번으로 비교했다. 배치에는 [Esri 2025-10-23 공개판](https://www.arcgis.com/home/item.html?id=34ec36c37b23498582355e9ab33b3930)을 썼다. 항공영상의 인접 아파트 옥상은 지상 외곽선과 위치가 달라 바닥 포장과 산책로를 기준으로 삼았다.
+
+- [x] 남양산 48330-00098. [이전](verification/m4-before-mul-nam.webp)에는 [기존 놀이터](verification/m4-yj-play4.webp) 테두리에 흰 막과 좌석을 올렸다. [재배치](verification/m4-mul-nam.webp) 후에는 산책로 건너에 [두 지붕과 벤치](verification/m4-mul-canopy.webp)가 있다. 자료에 있는 [돌담](verification/m4-mul-walls.webp) 2개와 운동기구 3기를 놓았다. 돌담의 방향과 관목, 기구의 세부 위치는 추정이다.
+- [x] 새싹 48330-00078. [이전](verification/m4-before-mul-sprout.webp)과 [현재](verification/m4-mul-sprout.webp). 서쪽 [낙수대와 스탠드](verification/m4-mul-tier.webp), 북쪽 [흰 그늘막](verification/m4-mul-shade.webp), 동쪽 [완충 포장](verification/m4-mul-terrace.webp)을 나눴다. 기둥과 놀이대는 경사를 따라 기울어지지 않게 했다. 낙수대는 가동 여부를 확인하지 못해 물을 끈 상태로 뒀다. 놀이기구 형태와 스탠드 단수는 추정이다.
+- [x] 성산 48330-00080. [이전](verification/m4-before-mul-seong.webp)과 [현재](verification/m4-mul-seong.webp). [2021년 종목별 시설](https://www.data.go.kr/data/15074122/fileData.do)은 720㎡의 X게임장을 기록한다. [2022년 공개판](https://www.arcgis.com/home/item.html?id=dec36821b2a6470cb5359babf5be2755)과 다른 붉은 포장이 최근 영상에서 보이고 [2023년 시 발주 공사](https://joyjodal.kr/bid/domestic/1601655/)에는 어린이조합놀이대 정비가 있다. [곡선 놀이 구역](verification/m4-mul-crimson.webp)에 놀이대와 등반 그물을 배치했다. 기구 모양과 색을 추정했으며 X게임장 전체 철거 여부는 확인하지 못했다.

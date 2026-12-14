@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Building, Height, Point } from '../model'
-import { Batch, local, surface } from './batch'
+import { Batch, wallAt, surface } from './batch'
 import type { Obstacles } from './collision'
 import { shopGlass } from './shopGlass'
 import { masonry } from './masonry'
@@ -16,15 +16,7 @@ export type Kit = ReturnType<typeof buildingKit>
 export type Wall = ReturnType<typeof wallAt>
 export type Labelling = ReturnType<ReturnType<typeof signAtlas>['panel']>
 
-/** Orient the horizontal axis as a visitor facing the facade sees it.
- * Positive offset points towards the street at every exterior edge. */
-export function wallAt(a: Point, q: Point) {
-  const angle = Math.atan2(q[2] - a[2], q[0] - a[0]),
-    w = Math.hypot(q[2] - a[2], q[0] - a[0])
-  const at = (u: number, y: number, v = 0) => local(a[0], y, a[2], angle, u, v)
-  const mid = w / 2
-  return { at, w, angle, mid }
-}
+export { wallAt }
 export function sides(b: Building) {
   const ring = b.rings[0]
   return ring.map(([x, z], i) => {
