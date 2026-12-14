@@ -173,7 +173,26 @@ def canopy(rgb, material, roads, occupied):
     occupied = cover[np.int32(width / 2 + z / M), np.int32(width / 2 + x / M)]
     sample = (radius > 1003) & (material[i, j, 3] > 248) & occupied
     sample &= rng.random(x.shape) < (1 - smooth(1040, 1630, radius)) * lush * 0.73
-    return np.rint(np.column_stack([x[sample], z[sample]]) * 10).astype("<i2")
+    # Station planting in the surveyed forecourt. Positions along the beds
+    # are approximate. Keep the asphalt and the two covered stairs clear.
+    az = np.radians(106.71)
+    c, s = np.cos(az), np.sin(az)
+    p = np.array(
+        [
+            (u, v)
+            for v, row in [
+                (-24.1, [-39, -30, -21, -12, 12, 21, 30]),
+                (-21.5, [-50, 39, 48, 60, 71]),
+                (-8.5, [-91, -81, -53, 54, 63, 72, 97, 107, 119]),
+                (-27, [-3, 4, -15, 50, 65, 57]),
+                (-31, [-38, -30, -22, 12, 21, 30, 40]),
+            ]
+            for u in row
+        ]
+    )
+    beds = p @ [[c, s], [-s, c]] + [1035.49, -948.99]
+    trees = np.concatenate([np.column_stack([x[sample], z[sample]]), beds])
+    return np.rint(trees * 10).astype("<i2")
 
 
 def surroundings(dest: Path, rgb, material, plans):

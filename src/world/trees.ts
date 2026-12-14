@@ -232,10 +232,13 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     const kind = n % 2
     const mesh = new T.InstancedMesh(shapes[kind][0], mat, bin.length)
     for (const [k, i] of bin.entries()) {
-      const h = ground ? 5 + rand() * 9.4 : source[i + 3] * 0.01,
-        r = h * (0.87 + rand() * 0.42)
       const x = source[i] / 10,
         z = source[i + 2] / 10
+      // Keep the smaller, maintained crowns at the station forecourt
+      // within the planting beds, away from the entrance and the viaduct.
+      const atPlaza = ground && x > 1000 && x < 1101 && z > -1060 && z < -818
+      const h = ground ? (atPlaza ? 4.47 + rand() * 2.32 : 5 + rand() * 9.4) : source[i + 3] * 0.01,
+        r = h * (0.87 + rand() * 0.42)
       obj.position.set(x, ground ? ground(x, z) - 0.72 : source[i + 1] / 100 - 0.21, z)
       obj.rotation.y = rand() * TAU
       if (source[i + 4] >= 3) {

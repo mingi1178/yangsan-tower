@@ -186,6 +186,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       for (const s of [-1, 1]) {
         const flag = s < 0 ? 1 : 2
         if (!(flag & edge) || !(edge & 8)) continue
+        // The westbound crossing spans the full paved roof at the north
+        // portal. The outer footway on the apartment side remains.
+        if (r.id === 664947823 && s < 0 && a[2] < -805) continue
         const offset = s * (w / 2 + (r.raised ? -0.11 : 0.213))
         const A = move(a, angle, 0, 0, offset),
           B = move(b, angle, 0, 0, offset)
@@ -258,6 +261,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const sinjuSite = gate.zone === 'sinju'
     const gok = gate.zone === 'gok'
     const city = lane.id === 'city-in'
+    const eastArm = gate.id === 'city-hall-sap-head'
     const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
     const zebra = traffic.crossings.find((w) => w.gate === gate)
@@ -299,7 +303,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       for (let i = 0; i < (st ? 14 : 10); i++)
         mark.line(a(2.684, 0.08, left + i * 0.968), a(6.153, 0.08, left + i * 0.968), 0.464, 0, color)
     }
-    if (gate.zone === 'sapyang' || sap || city) {
+    if (!eastArm && (gate.zone === 'sapyang' || sap || city)) {
       const shift = city ? -5.24 : sap ? -2.24 : -4.92,
         reach = city ? 6.54 : sinjuSite ? 9.272 : sap ? 9.733 : span
       for (let k = shift - reach; k < shift + reach - 0.2; k += 0.92)
@@ -315,35 +319,40 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       }
     }
     // The eastbound terminal bay is still tapering at the stop line.
-    const u = zebra
-      ? zebra.half - zebra.offset + 0.73
-      : beomeo
-        ? 3.18
-        : bank
-          ? 3.25
-          : schoolArm
-            ? 4.604
-            : gate.id === 'terminal-sapa'
-              ? 10.774
-              : local
-                ? 4.65
-                : gate.zone === 'yangju-station'
-                  ? 2.37
-                  : shopping
-                    ? 2.38
-                    : commercial
-                      ? 6.086
-                      : centre + span / 2 + 0.65
-    const stand =
-      commercial ||
-      beomeo ||
-      shopping ||
-      sap ||
-      sinju ||
-      gok ||
-      city ||
-      zebra ||
-      gate.zone.startsWith('yangju-')
+    // The approach from the elevated line runs across the tunnel roof.
+    // Mount the head over the far side so the post clears all turning lanes.
+    const u = eastArm
+      ? 14.1
+      : zebra
+        ? zebra.half - zebra.offset + 0.73
+        : beomeo
+          ? 3.18
+          : bank
+            ? 3.25
+            : schoolArm
+              ? 4.604
+              : gate.id === 'terminal-sapa'
+                ? 10.774
+                : local
+                  ? 4.65
+                  : gate.zone === 'yangju-station'
+                    ? 2.37
+                    : shopping
+                      ? 2.38
+                      : commercial
+                        ? 6.086
+                        : centre + span / 2 + 0.65
+    const stand = eastArm
+      ? 16.9
+      : commercial ||
+          beomeo ||
+          shopping ||
+          sap ||
+          sinju ||
+          gok ||
+          city ||
+          zebra ||
+          gate.zone.startsWith('yangju-')
         ? 1.774
         : 5.29
     const q = a(stand, 0, u)
@@ -358,10 +367,11 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     if (zebra || sinjuSite || gok || gate.zone === 'city-hall') {
       // A downlight fixed to the arm throws a pool on the crossing.
       const foot = zebra ? -zebra.offset : city ? -3.95 : gok ? 0 : 1.92
-      poles.beam(a(stand, 6.31, foot), a(3.74, 6.15, foot), 0.096, steel)
-      poles.box(...a(3.77, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
-      lights.box(...a(3.77, 6.033, foot), 0.609, 0.044, 0.394, 0xfff4cf, ang)
-      lamps.push({ bulb: a(3.77, 6.033, foot), height: 6.033 })
+      const mount = eastArm ? stand + 0.13 : 3.77
+      poles.beam(a(stand, 6.31, foot), a(mount - 0.03, 6.15, foot), 0.096, steel)
+      poles.box(...a(mount, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
+      lights.box(...a(mount, 6.033, foot), 0.609, 0.044, 0.394, 0xfff4cf, ang)
+      lamps.push({ bulb: a(mount, 6.033, foot), height: 6.033 })
     }
     for (const mid of city
       ? [-6.54, -1.1]

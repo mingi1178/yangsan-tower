@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (16811 + scale - 1) // scale
+        assert len(trees) == (16845 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -106,6 +106,14 @@ def test_exterior_plans_and_roofs():
         * 0.1
     )
     assert not index.query(sh.points(trees), predicate="dwithin", distance=2.0).size
+    north = np.asarray(city["yangsanLine"]["northern"])
+    route = LineString(north[:, ::2])
+    assert 875 < route.length < 876
+    assert np.array_equal(north[-1], city["yangsanLine"]["points"][0])
+    assert not index.query(route, predicate="dwithin", distance=5.0).size
+    assert not np.any(sh.dwithin(route, sh.points(trees), 5.0))
+    spacing = np.linalg.norm(np.diff(north[:, ::2], axis=0), axis=1)
+    assert max(abs(np.diff(north[:, 1])) / spacing) < 0.011
 
 
 def test_outer_homes_at_the_cut():

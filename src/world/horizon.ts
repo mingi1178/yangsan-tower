@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { unpack, type Height, type Point } from '../model'
+import { unpack, type City, type Height, type Point } from '../model'
+import { projectedHeight, rings } from './valleyGrid'
 import { Batch, TAU, clamp, lerp, pick, random } from './batch'
 
 function skyDome() {
@@ -78,6 +79,7 @@ function backdrop(
   ctx: T.Texture,
   roads: T.DataTexture,
   contact: T.DataTexture,
+  excavation: string,
   low: boolean,
   night: { value: number },
   season: { value: number },
@@ -85,7 +87,7 @@ function backdrop(
   const mesh = new T.Group()
   const rnd = random(901)
   const land = new Batch()
-  const n = low ? 98 : 148
+  const { count: n, distances } = rings(low)
   for (let side = 0; side < 4; side++) {
     const pt = (i: number, r: number): Point => {
       const a = side * TAU * 0.25,
@@ -94,8 +96,6 @@ function backdrop(
         z = v * Math.sin(a) - r * Math.cos(a)
       return [x, height(x, z), z]
     }
-    const distances = [1000, 1011, 1032, 1068, 1120]
-    for (let d = 1180; d < 11960; d += low ? 155 : 93) distances.push(d)
     let row = Array.from({ length: n + 1 }, (_, i) => pt(i, 1000))
     for (let i = 0; i < n; i++) {
       const a = row[i],
@@ -148,6 +148,7 @@ function backdrop(
         .replace(
           '#include <map_fragment>',
           `
+      ${excavation}
       float edge=max(abs(vMapUv.x-.5),abs(vMapUv.y-.5));
       vec4 t=texture2D(map,vMapUv);
       diffuseColor.rgb*=mix(t.rgb,mix(vec3(.14,.27,.19),vec3(1.),smoothstep(.496,.504,edge)),smoothstep(.46,.49,edge));
@@ -190,6 +191,7 @@ export function horizon(
   scene: T.Scene,
   height: Height,
   low: boolean,
+  guide: City['yangsanLine'],
   extend: (host: T.Group, points: Int16Array, level: Height) => void,
   outerHomes: (host: T.Group, level: Height) => void,
 ) {
@@ -214,46 +216,58 @@ export function horizon(
         unpack(low ? 'valley-low.bin.gz' : 'valley.bin.gz'),
         new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'scene/region.webp'),
       ])
-        .then(([{ district, edgeways }, footprints, raw, blocks, links, surrounding, tex]) => {
-          const size = low ? 1536 : 3072,
-            bytes = size * size,
-            offset = bytes + bytes / 4
-          if (
-            raw.byteLength !== 401 * 401 * 2 ||
-            blocks.byteLength % 14 ||
-            surrounding.byteLength < offset ||
-            (surrounding.byteLength - offset) % 4
-          )
-            throw new Error('잘못된 원경 자료')
-          const roads = new T.DataTexture(
-            new Uint8Array(surrounding, 0, bytes),
-            size,
-            size,
-            T.RedFormat,
-          )
-          roads.magFilter = T.LinearFilter
-          roads.minFilter = T.LinearMipmapLinearFilter
-          roads.generateMipmaps = true
-          roads.anisotropy = 2
-          roads.needsUpdate = true
-          const contact = new T.DataTexture(
-            new Uint8Array(surrounding, bytes, bytes / 4),
-            size / 2,
-            size / 2,
-            T.RedFormat,
-          )
-          contact.magFilter = T.LinearFilter
-          contact.minFilter = T.LinearMipmapLinearFilter
-          contact.generateMipmaps = true
-          contact.needsUpdate = true
-          const level = slopes(new Int16Array(raw), height)
-          const valley = backdrop(level, tex, roads, contact, low, night, dry)
-          district(valley, level, new Int16Array(blocks), footprints, low, night)
-          edgeways(valley, level, links, night)
-          extend(valley, new Int16Array(surrounding, offset), level)
-          outerHomes(valley, level)
-          group.add(valley)
-        })
+        .then(
+          ([
+            { district, edgeways, municipalApproach, passage },
+            footprints,
+            raw,
+            blocks,
+            links,
+            surrounding,
+            tex,
+          ]) => {
+            const size = low ? 1536 : 3072,
+              bytes = size * size,
+              offset = bytes + bytes / 4
+            if (
+              raw.byteLength !== 401 * 401 * 2 ||
+              blocks.byteLength % 14 ||
+              surrounding.byteLength < offset ||
+              (surrounding.byteLength - offset) % 4
+            )
+              throw new Error('잘못된 원경 자료')
+            const roads = new T.DataTexture(
+              new Uint8Array(surrounding, 0, bytes),
+              size,
+              size,
+              T.RedFormat,
+            )
+            roads.magFilter = T.LinearFilter
+            roads.minFilter = T.LinearMipmapLinearFilter
+            roads.generateMipmaps = true
+            roads.anisotropy = 2
+            roads.needsUpdate = true
+            const contact = new T.DataTexture(
+              new Uint8Array(surrounding, bytes, bytes / 4),
+              size / 2,
+              size / 2,
+              T.RedFormat,
+            )
+            contact.magFilter = T.LinearFilter
+            contact.minFilter = T.LinearMipmapLinearFilter
+            contact.generateMipmaps = true
+            contact.needsUpdate = true
+            const level = slopes(new Int16Array(raw), height)
+            const valley = backdrop(level, tex, roads, contact, passage, low, night, dry)
+            const ground = projectedHeight(level, low)
+            municipalApproach(valley, ground, guide, night)
+            district(valley, level, new Int16Array(blocks), footprints, low, night)
+            edgeways(valley, ground, links, night)
+            extend(valley, new Int16Array(surrounding, offset), ground)
+            outerHomes(valley, ground)
+            group.add(valley)
+          },
+        )
         .catch((err) => {
           pending = undefined
           throw err

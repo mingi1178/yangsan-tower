@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Height, Point } from '../model'
 import { Batch, TAU, ink, pick, random, surface } from './batch'
 export { edgeways } from './edgeways'
+export { municipalApproach, passage } from './municipalApproach'
 
 // Matches the district table written by pipeline/district.py.
 const LOW = 0,

@@ -75,6 +75,7 @@ export interface City {
     way: number
     points: Point[]
     supports: [number, number, number, number][]
+    northern: Point[]
     inside: [number, number]
     station: Point
     siding: Point[]

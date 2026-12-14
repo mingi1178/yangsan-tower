@@ -103,7 +103,7 @@ export function buildWorld(data: Data, low: boolean) {
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
-  const beyond = horizon(scene, data.height, low, trees.extend, outerHomes)
+  const beyond = horizon(scene, data.height, low, data.city.yangsanLine, trees.extend, outerHomes)
   beyond.group.add(trial.extension)
   return {
     sports,

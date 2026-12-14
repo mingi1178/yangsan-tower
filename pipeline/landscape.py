@@ -744,6 +744,9 @@ def landscape(d, t, roads, buildings, dest, walks):
             *housing.clearances(),
             *(sh.LineString(line).buffer(0.85) for line in WOLRI_SITE["walls"]),
             sh.LineString(WOLRI_SITE["poles"]).buffer(2.31),
+            # The north and south lanes on OSM straddle a separately mapped
+            # tunnel. Its roof carries the unplanted Sapnyang-ro junction.
+            sh.LineString([(1007.99, -910.26), (975.89, -810.27)]).buffer(8.63),
             sh.Point(GOK["center"][::2]).buffer(19.52),
             sh.LineString([(511, 899), (529, 906)]).buffer(3.8),
             sh.LineString([(509.4, 857.2), (494.2, 844.0)]).buffer(4.77),

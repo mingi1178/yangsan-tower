@@ -10,6 +10,24 @@ WAY = 659862294
 STATION = 1089038345
 
 
+def northern(d, seam):
+    """Continue the unmanned section to the next station on its mapped arc.
+    This is static context. It must not extend the trial run or its chainage.
+    """
+    raw = sh.get_coordinates(d.ways[817989698].shape)
+    assert np.linalg.norm(seam - raw[-1]) < 0.1
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(raw, axis=0), axis=1))]
+    count = int(np.ceil(s[-1] / 4.45))
+    gap = np.linspace(0, s[-1], count + 1)
+    q = CubicSpline(s, raw, bc_type="natural")(gap)
+    y = np.interp(
+        s[-1] - gap,
+        [0, 198, 334, 548, 715, 842],
+        [11.81, 11.81, 12.86, 15.04, 15.74, 15.74],
+    )
+    return np.column_stack((q[:, 0], y, q[:, 1])).round(3).tolist()
+
+
 def guideway(d, terrain):
     # Chainage increases towards Nopo. Follow an entire pair of bogies
     # beyond each edge, inside the station roof or the portal at the bend.
@@ -59,6 +77,7 @@ def guideway(d, terrain):
         "way": WAY,
         "points": np.column_stack((q[:, 0], y, q[:, 1])).round(3).tolist(),
         "supports": np.round(supports, 2).tolist(),
+        "northern": northern(d, q[0]),
         "inside": [48, 112],
         "station": [*np.round(station.centroid.coords[0], 2), round(centre, 2)],
         "siding": np.column_stack(

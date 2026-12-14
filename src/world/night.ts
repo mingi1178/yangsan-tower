@@ -12,17 +12,16 @@ export interface Lamp {
  * beneath the dominant luminaire. Stacked decks reject light from other levels.
  * The field is generated once from the very same poles used for geometry.
  */
-function atlas(lamps: Lamp[]) {
-  const n = 1024,
-    scale = n / 2000
+function atlas(lamps: Lamp[], n: number, region: T.Vector3) {
+  const scale = n / region.z
   const data = new Uint8Array(2 * n * n)
   for (const {
     bulb: [x, y, z],
     height: h,
   } of lamps) {
     const r = (h < 5 ? 8.2 : 18.7) * scale
-    const cx = (x + 1000) * scale - 0.5,
-      cz = (z + 1000) * scale - 0.5
+    const cx = (x - region.x) * scale - 0.5,
+      cz = (z - region.y) * scale - 0.5
     const ground = clamp(Math.round((y - h + 12) * 4), 0, 255)
     for (let v = Math.max(0, Math.ceil(cz - r)); v <= cz + r && v < n; v++) {
       for (let u = Math.max(0, Math.ceil(cx - r)); u <= cx + r && u < n; u++) {
@@ -42,10 +41,14 @@ function atlas(lamps: Lamp[]) {
   tex.needsUpdate = true
   return tex
 }
-export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
-  const night = { value: 0 },
-    field = { value: atlas(lamps) }
-  const shade = (mat: T.Material) => {
+export function lightPools(
+  lamps: Lamp[],
+  night: { value: number },
+  region = new T.Vector3(-1000, -1000, 2000),
+  size = 1024,
+) {
+  const field = { value: atlas(lamps, size, region) }
+  return (mat: T.Material) => {
     const original = mat.onBeforeCompile
     const key = mat.customProgramCacheKey() + '-lamps'
     mat.customProgramCacheKey = () => key
@@ -53,6 +56,7 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
       original.call(mat, s, renderer)
       s.uniforms.roadNight = night
       s.uniforms.lampMap = field
+      s.uniforms.lampRegion = { value: region }
       s.vertexShader =
         'varying vec3 lampCoord;\n' +
         s.vertexShader.replace(
@@ -63,13 +67,13 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
       `,
         )
       s.fragmentShader =
-        'uniform float roadNight;uniform sampler2D lampMap;varying vec3 lampCoord;\n' +
+        'uniform float roadNight;uniform sampler2D lampMap; uniform vec3 lampRegion;varying vec3 lampCoord;\n' +
         s.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `
         #include <emissivemap_fragment>
         if(roadNight>.001){
-          vec2 pool=texture2D(lampMap,lampCoord.xz/2000.+.5).rg;
+          vec2 pool=texture2D(lampMap,(lampCoord.xz-lampRegion.xy)/lampRegion.z).rg;
           float level=1.-smoothstep(1.,3.5,abs(pool.y*63.75-12.-lampCoord.y));
           totalEmissiveRadiance+=(.55*diffuseColor.rgb+.034)*vec3(1.,.67,.34)*pool.x*level*roadNight;
         }
@@ -77,6 +81,10 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
         )
     }
   }
+}
+export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
+  const night = { value: 0 }
+  const shade = lightPools(lamps, night)
   shade(ground)
   for (const name of [
     'streets',
