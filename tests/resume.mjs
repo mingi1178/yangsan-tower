@@ -2,7 +2,10 @@ import { launch, open, shot, url } from './browser.mjs'
 import assert from 'node:assert/strict'
 
 const browser = await launch()
-const ready = (p) => p.waitForSelector('body[data-ready]')
+async function ready(p) {
+  await p.waitForSelector('body[data-ready],body[data-failed]')
+  assert.equal(await p.getAttribute('body', 'data-ready'), 'true', await p.locator('body').innerText())
+}
 async function contextAndTiles() {
   const { page: p, errors } = await open(browser, 1170, 752, false, { reducedMotion: 'reduce' })
   try {
@@ -70,7 +73,7 @@ async function contextAndTiles() {
     await p.waitForSelector('#retry')
     await shot(p, 'restore-poster')
     await p.evaluate(() => window.recoverGraphics())
-    await ready(p)
+    await p.waitForSelector('body[data-ready]')
     await p.waitForTimeout(320)
     await shot(p, 'restore-after')
     assert.deepEqual(saved, await state())
@@ -104,14 +107,24 @@ async function badLayers() {
     await p.goto(url)
     await ready(p)
     await p.tap('[data-place=station]')
-    assert.equal(await p.evaluate(() => Boolean(ys.world.station) && !ys.world.train), true)
+    assert.equal(
+      await p.evaluate(
+        () => Boolean(ys.world.station) && !ys.world.train && !ys.world.traffic.active.length,
+      ),
+      true,
+    )
     await p.waitForSelector('#action')
     assert.match(await p.locator('#action').innerText(), /다시/)
     await shot(p, 'missing-mobility')
     await p.unroute('**/scene/mobility.json')
     await p.tap('#action')
     await ready(p)
-    await p.waitForFunction(() => !!ys.world.train)
+    await p.waitForFunction(
+      () =>
+        !!ys.world.train &&
+        ys.world.traffic.active.some((v) => v.bus) &&
+        ys.world.traffic.lanes.has('gok-left'),
+    )
     await p.route('**/scene/region.webp', (r) => r.fulfill({ status: 404 }))
     await p.tap('[data-place=tower]')
     await p.tap('#action')

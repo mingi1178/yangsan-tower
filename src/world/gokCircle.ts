@@ -73,7 +73,9 @@ export function gokStripes(mark: Batch, road: Street) {
 }
 
 export function leftPocket(mark: Batch, traffic: Traffic) {
-  const lane = traffic.lanes.get('gok-left')!
+  // The static scene stays usable while the optional traffic layer retries.
+  const lane = traffic.lanes.get('gok-left')
+  if (!lane) return
   // A dashed turn guide crosses both halves of Yangsan-daero.
   for (let s = 1; s < lane.length - 1.7; s += 3.343) {
     const side = (a: number): Point => {
@@ -83,11 +85,14 @@ export function leftPocket(mark: Batch, traffic: Traffic) {
     }
     mark.line(side(s), side(s + 1.475), 0.132, 0, white)
   }
-  const gate = traffic.gates.get('gok-daero-n')!
-  const inbound = traffic.lanes.get(gate.enter)!
+  const gate = traffic.gates.get('gok-daero-n')
+  if (!gate) return
+  const inbound = traffic.lanes.get(gate.enter)
+  if (!inbound) return
   const [x, , z] = inbound.at(gate.sM + 4.946)
   for (const id of ['daero-n', 'daero-s']) {
-    const road = traffic.lanes.get(id)!
+    const road = traffic.lanes.get(id)
+    if (!road) continue
     const [u, , v] = inbound.tangent(gate.sM + 4.946)
     const centre = road.project(x, z)
     const [a, , b] = road.at(centre)

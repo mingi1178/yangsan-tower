@@ -433,10 +433,11 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
     s.uniforms.night = night
     s.uniforms.plate = plate
     s.uniforms.busLine = line
+    s.uniforms.lineHeight = { value: 1 / Math.max(1, line.rows.size) }
     s.uniforms.cabin = cabin
     s.vertexShader =
       base +
-      'attribute float part; attribute vec3 stop; attribute float spin;\n' +
+      'attribute float part; attribute vec3 stop; attribute float spin; uniform float lineHeight;\n' +
       s.vertexShader
         .replace(
           '#include <begin_vertex>',
@@ -461,7 +462,7 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
       vColor = vec4(color,1.);
       feature=(part>9.1&&part<9.5)?2.:part; brake=stop.x;tagUV=uv;
       if(part==10.||part==13.) brake=stop.y;
-      if(part==8.) tagUV.y=stop.z+(uv.y-.5)*${1 / Math.max(1, line.rows.size)};
+      if(part==8.) tagUV.y=stop.z+(uv.y-.5)*lineHeight;
       if(abs(part-1.)<.4)vColor.rgb*=instanceColor;
     `,
         )
