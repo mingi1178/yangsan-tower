@@ -35,6 +35,9 @@ export class Walker {
   get fountain() {
     return this.on?.id === 'walk-fountain'
   }
+  get seoksan() {
+    return this.on?.id === 'walk-seoksan' || this.on?.id === 'walk-cooling'
+  }
   get resident() {
     return this.on?.id === 'walk-resident'
   }
@@ -57,6 +60,7 @@ export class Walker {
     if (choice === 'parking') return this.ways.get('walk-parking')
     if (choice === 'yangju') return this.ways.get('walk-yangju')
     if (choice === 'fountain') return this.ways.get('walk-fountain')
+    if (choice === 'seoksan') return this.ways.get('walk-seoksan')
     if (choice === 'resident') return this.ways.get('walk-resident')
     return this.ways.get(
       choice === 'lobby'
@@ -81,6 +85,18 @@ export class Walker {
     if (this.fountain) {
       this.feet.fromArray(p.at(p.length * 0.5))
       this.heading = parkAngle
+      return
+    }
+    if (this.seoksan) {
+      const s = p.length - 0.79
+      const [x, , z] = p.at(s),
+        [dx, , dz] = p.tangent(s)
+      // The long edge of the jets should fit a narrow portrait viewport.
+      const portrait = innerWidth / innerHeight < 0.54
+      const offset = portrait ? 0.17 : 3.04
+      this.feet.set(x - offset * dz, 0, z + offset * dx)
+      this.feet.y = this.data.height(this.feet.x, this.feet.z) + 0.067
+      this.heading = portrait ? -3.095 : -3.02
       return
     }
     if (this.yangju) {
@@ -144,6 +160,7 @@ export class Walker {
       const [u, v] = entryFrame(goal[0], goal[2])
       if (Math.abs(u + 0.26) < 2.4 && v > 19.88 && v < 21.58) return
     }
+    if (this.seoksan) goal[1] = this.data.height(goal[0], goal[2]) + 0.067
     if (this.fountain) goal[1] = court.ground + level(Math.hypot(goal[0] - court.x, goal[2] - court.z))
     // Capsule sampled at both ends and the torso. The centre-line projection
     // already clamps lateral motion against the path or parapet.

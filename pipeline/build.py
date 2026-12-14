@@ -284,7 +284,7 @@ def build():
             np.rint((t.dsm[::2, ::2] - ORIGIN_Y) * 10).astype("<i2").tobytes(), mtime=0
         )
     )
-    network = build_network(d, roads, tracks)
+    network = build_network(d, roads, tracks, t.height)
     extend_traffic(network, extended)
     for lane in network["paths"]:
         if lane["id"] in ("toll-in", "toll-out"):

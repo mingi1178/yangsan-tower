@@ -1,5 +1,6 @@
 import {
   Droplets,
+  Trees,
   Volleyball,
   ParkingSquare,
   Bike,
@@ -37,6 +38,7 @@ const choices: Choice[] = [
   ['walk', Building2, '주민편익시설', '입구 광장', 'resident'],
   ['walk', Volleyball, '양주문화체육센터', '체육관 광장', 'yangju'],
   ['walk', Droplets, '음악분수공원', '원형 무대', 'fountain'],
+  ['walk', Trees, '석산근린공원', '여름 바닥분수', 'seoksan'],
   ['walk', Bike, '자전거 추적', '양산천', 'bicycle'],
   ['rail', TrainFront, '도시철도 추적', '2호선'],
   ['drive', Car, '차량 추적', '차량 선택'],

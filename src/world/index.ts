@@ -1,5 +1,6 @@
 import { eastDistrict } from './east'
 import { schoolDistrict } from './schools'
+import { seoksanWater } from './seoksanWater'
 import { musicPark } from './musicPark'
 import { stationDistrict } from './market'
 import * as T from 'three'
@@ -88,6 +89,7 @@ export function buildWorld(data: Data, low: boolean) {
   const fountain = musicPark(scene, data, obstacles, low)
   facades.push(...fountain.materials)
   furniture.lamps.push(...sports.lamps, ...fountain.lamps)
+  const splash = seoksanWater(scene, data.height, low)
   const lamps = lampField(scene, furniture.lamps, terrain.ground)
   const sim = new Simulation((dt) => {
     for (const metro of railVehicles) metro.run.tick(dt)
@@ -116,6 +118,7 @@ export function buildWorld(data: Data, low: boolean) {
   return {
     sports,
     fountain,
+    splash,
     resident: residentFacility(buildings, obstacles),
     meadow: meadow(scene, data, terrain.seasonMix, low),
     obstacles,

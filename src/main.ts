@@ -207,6 +207,16 @@ async function start() {
         world.lamps.night.value,
         fountainPlaying(day.season, day.minute, explorer.mode === 'walk' && explorer.walker.fountain),
       )
+      world.splash.update(
+        c.detailCamera,
+        c.state.center,
+        c.state.width,
+        lite,
+        world.sim.elapsed + world.sim.remainder,
+        world.lamps.night.value,
+        day.season,
+        day.minute,
+      )
       world.crowd.update(
         world.sim.elapsed + world.sim.remainder,
         c.detailCamera,

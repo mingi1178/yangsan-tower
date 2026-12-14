@@ -19,6 +19,11 @@ FLOORS = {
     "play": (204, 166, 122),
     "swing": (197, 154, 119),
     "mini": (67, 130, 78),
+    "rose": (184, 168, 149),
+    "pavilion": (165, 151, 123),
+    "rest": (147, 133, 118),
+    "jet": (193, 189, 181),
+    "mist": (188, 127, 89),
     "gym": (171, 145, 113),
     "pergola": (183, 167, 142),
     "bike": (153, 151, 143),
@@ -28,7 +33,24 @@ FLOORS = {
     "half": (75, 139, 122),
     "garden": (128, 111, 86),
 }
-FURNITURE = {"bike": (4.6, 2.4), "seat": (2.65, 1.13), "pergola": (5.1, 4.4)}
+FURNITURE = {
+    "bike": (4.6, 2.4),
+    "seat": (2.65, 1.13),
+    "pergola": (5.1, 4.4),
+    "pavilion": (10.4, 9.3),
+    "rest": (6.2, 12.84),
+    "jet": (22.12, 12.32),
+    "mist": (37.97, 4.98),
+}
+
+
+def mist_axis(ground, start, stop):
+    park = next(p for p in PARKS if p["id"] == "48330-00077")
+    _, x, z, deg = next(f for f in park["furniture"] if f[0] == "mist")
+    a = np.deg2rad(deg)
+    along = np.arange(start, stop + 1)
+    u, v = x + np.cos(a) * along, z + np.sin(a) * along
+    return np.stack([u, ground(u, v) + 0.067, v], axis=1)
 
 
 def pad(x, z, deg, w, d):
@@ -138,14 +160,19 @@ def paving():
     for site in PARKS:
         plots_here = list(plots(site))
         walk = sh.union_all(
-            [p for k, p in plots_here if k in ("walk", "bike", "pergola", "seat")]
+            [
+                p
+                for k, p in plots_here
+                if k in ("walk", "bike", "pergola", "seat", "pavilion", "rest")
+            ]
         )
         gym = sh.union_all([p for k, p in plots_here if k == "gym"])
         blocked = sh.union_all(
             [
                 p
                 for k, p in plots_here
-                if k not in ("walk", "bike", "pergola", "seat", "gym")
+                if k
+                not in ("walk", "bike", "pergola", "seat", "pavilion", "rest", "gym")
             ]
         )
         for name, patch in [

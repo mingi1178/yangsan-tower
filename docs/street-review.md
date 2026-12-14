@@ -168,3 +168,10 @@
 | [x] 석금산 48330-00084 | 동쪽 놀이대, 운동기구 7기와 육각 무늬. 남쪽 코트의 선이 원형 중앙선과 양끝 짧은 사각형으로 보여 두 골대를 놓았다 | [이전](verification/m4-before-garden-geum.webp) · [전경](verification/m4-garden-geum.webp) · [구장](verification/m4-garden-soccer.webp) |
 
 석금산의 옛 종목 자료는 24.2 × 14 m 마사토 농구장이다. 이 치수를 남쪽에 적용했고, 농구대는 북쪽 작은 코트에 둔 추정이다. 석산들의 별도 농구대는 정확한 위치가 확인되지 않았다. 개별 기구의 세부 형상, 운동기구 품목별 대수, 조명 위치와 배색은 추정이다. [구장 검사](../tests/park-courts.test.ts)에서 네 골대의 양끝 위치, 골망·기둥과 실제 지형의 높이 차를 확인한다.
+
+## 석산근린공원
+
+- [x] [이전](verification/m4-before-garden-stone.webp)과 [현재](verification/m4-garden-stone.webp). [양산시 사진과 운영 안내](https://yangsan.go.kr/tour/contents.do?mid=0503140000), [도시공원 48330-00077](https://www.data.go.kr/data/15012890/standard.do), [2025-03-27 공개 항공영상](https://www.arcgis.com/home/item.html?id=24efa4fabd92463d805bfd82ef8f8b32)을 대조했다. 시설 데이터의 점은 [화장실](verification/m4-garden-wall.webp)에 가깝다. 광장 중심에는 해당 좌표를 쓰지 않았다.
+- [x] [전통정자](verification/m4-garden-pavilion.webp), [북쪽 원형 포장](verification/m4-garden-rose.webp), [쿨링포그 길](verification/m4-garden-mist.webp). 산책로와 광장에 있는 자전거 거치대가 보행을 방해하지 않도록 위치를 옮겼다. 지붕 면수와 기단, 운동기구의 순서와 세부 배치는 추정이다.
+- [x] [정지](verification/m4-off-garden-drain.webp), [가동](verification/m4-garden-drain.webp), [측면](verification/m4-garden-jet.webp), [야간](verification/m4-night-garden-jet.webp), [세로 화면](verification/m4-splash-night-390.webp). 22.12 × 12.32 m 안에 다섯 줄, 245개 분사구를 넣었다. 노즐 수와 물줄기 높이, 색 변화는 사진에 맞춘 근사다. 분사 때의 압력과 경과 시간으로 물방울의 탄도를 계산한다. 같은 시뮬레이션 시계를 써서 일시정지와 배속이 적용된다.
+- 디오라마에서 여름은 8월 토요일을 가정해 14~18시와 20시 정각부터 30분 동안 분사한다. 야간 공연은 빛과 물만 재현했다. 안개는 여름·가을 10시부터 17시 전까지 보인다. 실제 달별 일정과 점검·우천 여부는 시청 안내를 따른다.

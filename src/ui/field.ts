@@ -266,6 +266,8 @@ export function fieldUI(e: Explorer) {
         sub.textContent = e.world.fountain.show.spray.visible
           ? '분수 공연 미리보기'
           : '여름·가을 분수 공연'
+      } else if (e.mode === 'walk' && e.walker.seoksan) {
+        fieldName.textContent = '석산근린공원'
       } else if (e.mode === 'walk' && e.walker.yangju) {
         fieldName.textContent = '양주문화체육센터'
         sub.textContent = '남부유수지체육공원'
@@ -312,7 +314,15 @@ export function fieldUI(e: Explorer) {
       const str = way.name + '  ·  ' + (speed * 3.6).toFixed(1) + ' km/h'
       if (sub.textContent !== str) sub.textContent = str
     }
-    if (
+    if (e.mode === 'walk' && !e.pedestrian && e.walker.seoksan) {
+      const label =
+        e.walker.on.id === 'walk-cooling'
+          ? '쿨링포그 산책로'
+          : w.splash.core.visible
+            ? '바닥분수 가동 중'
+            : '바닥분수 광장'
+      if (sub.textContent !== label) sub.textContent = label
+    } else if (
       e.mode === 'walk' &&
       !e.pedestrian &&
       !e.walker.lobby &&

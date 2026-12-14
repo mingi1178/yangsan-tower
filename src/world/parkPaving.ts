@@ -26,6 +26,7 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
     clay: 0xaf6c52,
     square: 0xb57253,
     honeycomb: 0xba785f,
+    stone: 0xc5bfb4,
   }
   for (const [type, coords, faces, angle] of layers) {
     const at = b.uv.length
@@ -57,7 +58,7 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
     float paved = step(.5,parkTile.z);
     float pixelM=max(length(fwidth(pt)),.0001);
     float visible=1.-smoothstep(.14,1.4,pixelM);
-    if (parkTile.z>1.5){
+    if (parkTile.z>1.5 && parkTile.z<4.5){
       vec2 cell=abs(fract(pt/3.8)-.5)*3.8;
       float d=length(cell);
       if(parkTile.z>3.5) {
@@ -71,6 +72,7 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.689,.528,.327),pale*visible*.86);
     }
     vec2 tile = pt * mix(vec2(1.9), vec2(3.125,6.25), paved);
+    if(parkTile.z>4.5) {tile=pt*1.621; paved=0.;}
     vec2 pixel = max(fwidth(tile), vec2(.001));
     float fade = 1.-smoothstep(.115,.93,max(pixel.x,pixel.y));
     tile.x+=.5*paved*mod(floor(tile.y),2.);

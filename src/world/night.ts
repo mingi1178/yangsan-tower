@@ -100,6 +100,8 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
     'sports-and-courtyards',
     'yangju-court',
     'music-terrace',
+    'park-paths',
+    'splash-floor',
     'fountain-shells',
     'sports-park',
   ]) {

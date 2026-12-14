@@ -416,15 +416,17 @@ export class Explorer {
     const p = this.c.perspective
     const fov = this.walker.fromParking
       ? clamp((2 * Math.atan(0.705 / p.aspect)) / radians, 59, 97)
-      : this.walker.fountain
-        ? clamp((2 * Math.atan(1.117 / p.aspect)) / radians, 53, 95)
-        : this.walker.yangju
-          ? clamp((2 * Math.atan(1.096 / p.aspect)) / radians, 55, 99)
-          : this.walker.resident
-            ? clamp((2 * Math.atan(0.828 / p.aspect)) / radians, 58, 95)
-            : this.walker.lobby
-              ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99)
-              : 65
+      : this.walker.seoksan
+        ? clamp((2 * Math.atan(0.766 / p.aspect)) / radians, 48, 99)
+        : this.walker.fountain
+          ? clamp((2 * Math.atan(1.117 / p.aspect)) / radians, 53, 95)
+          : this.walker.yangju
+            ? clamp((2 * Math.atan(1.096 / p.aspect)) / radians, 55, 99)
+            : this.walker.resident
+              ? clamp((2 * Math.atan(0.828 / p.aspect)) / radians, 58, 95)
+              : this.walker.lobby
+                ? clamp((2 * Math.atan(0.458 / p.aspect)) / radians, 54.1, 99)
+                : 65
     if (p.fov !== fov) {
       p.fov = fov
       p.updateProjectionMatrix()

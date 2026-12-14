@@ -18,7 +18,7 @@ def test_park_surfaces():
     """No stale geometry, degenerate triangles or inverted normals after snapping."""
     assert city["parkPaving"] == paving()
     for kind, points, faces, angle in city["parkPaving"]:
-        assert kind in ("gym", "path", "square", "clay", "honeycomb")
+        assert kind in ("gym", "path", "square", "clay", "honeycomb", "stone")
         assert abs(angle) <= 360
         verts = np.array(points)[np.reshape(faces, (-1, 3))]
         assert np.all(np.linalg.det(verts[:, 1:] - verts[:, :1]) < 0)

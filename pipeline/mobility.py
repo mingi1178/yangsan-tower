@@ -8,6 +8,7 @@ from . import (
     beomeo_flow,
     buses,
     fountain,
+    public_parks,
     resident,
     seoksan_flow,
     sinju_flow,
@@ -30,7 +31,7 @@ from .profiles import (
 )
 
 
-def build_network(d, rows, rail):
+def build_network(d, rows, rail, height):
     roads = {r["id"]: r for r in rows}
     lanes = {}
     junctions = []
@@ -526,6 +527,23 @@ def build_network(d, rows, rail):
     )
     stage["sourceBuildingId"] = "893847738"
     stage["width"] = 32.36
+    # The mist lane and fountain terrace share their centreline at the edge
+    # of the brick strip. Keep the shoulder inside each pair of fog poles.
+    for key, near, far, width, name, neighbor in (
+        ("seoksan", 19, 69, 20.84, "석산근린공원 광장", "cooling"),
+        ("cooling", -18, 19, 4.44, "석산근린공원 쿨링포그", "seoksan"),
+    ):
+        section = add(
+            "walk-" + key,
+            public_parks.mist_axis(height, near, far),
+            (),
+            1.5,
+            ["walk-" + neighbor],
+            name,
+            "walk",
+        )
+        section["sourceBuildingId"] = "471335243"
+        section["width"] = width
     for r in rail:
         r.update(sM=chain(np.array(r["points"])[:, [0, 2]]).round(3).tolist(), next=[])
     for k, lane in lanes.items():

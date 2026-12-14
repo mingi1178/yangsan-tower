@@ -4,6 +4,7 @@ import { wallAt, type Kit } from './buildingKit'
 import { exerciseRow } from './fitness'
 import { parkCourt, parkFrame } from './parkCourt'
 import { parkSeat, pergola, bikeRack } from './parkSeats'
+import { restHouse, pavilion, coolingWalk, compassPaving } from './seoksanStructures'
 import { riverPlay } from './riverPlay'
 import { playSet } from './playSet'
 
@@ -97,11 +98,15 @@ export function publicParks(k: Kit) {
     for (const row of site.equipment) exerciseRow(k, row)
     for (const item of site.circles) {
       const [kind, x, z, r] = item as [string, number, number, number]
-      plaza(k, x, z, r, kind)
+      if (kind === 'rose') compassPaving(k, x, z, r)
+      else plaza(k, x, z, r, kind)
     }
     for (const item of site.furniture) {
       const [kind, x, z, deg] = item as [string, number, number, number]
-      if (kind === 'seat') parkSeat(k, x, z, deg)
+      if (kind === 'pavilion') pavilion(k, x, z, deg)
+      else if (kind === 'rest') restHouse(k, x, z, deg)
+      else if (kind === 'mist') coolingWalk(k, x, z, deg)
+      else if (kind === 'seat') parkSeat(k, x, z, deg)
       else if (kind === 'pergola') pergola(k, x, z, deg)
       else if (kind === 'bike') bikeRack(k, x, z, deg)
     }
