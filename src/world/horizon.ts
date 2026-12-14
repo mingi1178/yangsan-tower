@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { unpack, type City, type Height, type Point } from '../model'
 import type { makeLand } from './land'
+import type { OuterStreets } from './valleyStreets'
 import type { riverbeds } from './riverbeds'
-import { rings } from './valleyGrid'
-import { TAU, clamp, lerp, pick, random } from './batch'
+import { rings, slopes } from './valleyGrid'
+import { TAU, pick, random } from './batch'
 
 function skyDome() {
   const u = {
@@ -55,33 +56,14 @@ function skyDome() {
   dome.renderOrder = -999
   return { dome, u }
 }
-function slopes(data: Int16Array, inner: Height) {
-  const sample = (x: number, z: number) => {
-    const ix = clamp(200 + x / 60, 0, 400),
-      iz = clamp(200 + z / 60, 0, 400)
-    const x0 = Math.min(399, Math.floor(ix)),
-      z0 = Math.min(399, Math.floor(iz)),
-      i = z0 * 401 + x0
-    return (
-      lerp(lerp(data[i], data[i + 1], ix - x0), lerp(data[i + 401], data[i + 402], ix - x0), iz - z0) *
-      0.1
-    )
-  }
-  return (x: number, z: number) => {
-    const d = Math.max(Math.abs(x), Math.abs(z))
-    if (d <= 1000) return inner(x, z)
-    const h = sample(x, z),
-      f = clamp((d - 1000) / 112, 0, 1)
-    const city = lerp(Math.min(4, h), h, clamp((h - 17) / 46, 0, 1))
-    return f >= 1 ? city : lerp(inner((x * 1000) / d, (z * 1000) / d), city, f)
-  }
-}
 function backdrop(
   height: Height,
   rivers: ReturnType<typeof riverbeds>,
   fibres: { value: T.Texture },
+  soil: T.Texture,
   ctx: T.Texture,
   roads: T.DataTexture,
+  streets: OuterStreets,
   contact: T.DataTexture,
   excavation: string,
   low: boolean,
@@ -146,12 +128,15 @@ function backdrop(
   })
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.grassFibres = fibres
+    shader.uniforms.nearSoil = { value: soil }
     shader.uniforms.valleyLinks = { value: roads }
+    shader.uniforms.streetRegions = { value: streets.regions.map((rect) => new T.Vector4(...rect)) }
     shader.uniforms.contactShade = { value: contact }
     shader.uniforms.dry = season
     shader.uniforms.afterDark = night
     shader.fragmentShader =
-      'uniform sampler2D grassFibres,valleyLinks, contactShade;uniform float dry;uniform float afterDark;\n' +
+      `uniform vec4 streetRegions[${streets.regions.length}];` +
+      'uniform sampler2D nearSoil, grassFibres,valleyLinks, contactShade;uniform float dry;uniform float afterDark;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -159,6 +144,13 @@ function backdrop(
       ${excavation}
       float edge=max(abs(vMapUv.x-.5),abs(vMapUv.y-.5));
       vec4 t=texture2D(map,vMapUv);
+      // Preserve the material at the seam while fading to the regional
+      // imagery. Increase mip bias away from the edge to avoid streaks.
+      float apron=max(0.,edge*12000.-1000.);
+      vec2 coreUV=(vMapUv-.5)*6.+.5;
+      vec2 overshoot=coreUV-clamp(coreUV,vec2(0.),vec2(1.));
+      vec3 continuation=texture2D(nearSoil,coreUV-overshoot*1.76,min(6.,log2(1.+apron*.52))).rgb;
+      t.rgb=mix(continuation,t.rgb,smoothstep(0.,48.,apron));
       diffuseColor.rgb*=mix(t.rgb,mix(vec3(.14,.27,.19),vec3(1.),smoothstep(.496,.504,edge)),smoothstep(.46,.49,edge));
       float channel=smoothstep(.08,.39,1.-t.a)*(1.-smoothstep(.46,.49,edge));
       channel*=smoothstep(2780.,3035.,edge*12000.);
@@ -167,12 +159,14 @@ function backdrop(
       diffuseColor.rgb=mix(diffuseColor.rgb,waterColor,channel);
       float green=smoothstep(.006,.09,diffuseColor.g-diffuseColor.r)*(1.-channel);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(1.04,.86,.57),green*dry);
-      float reach=1.-smoothstep(.14,.212,edge);
+      float reach=1.-smoothstep(.15,.242,edge);
       vec2 metres=vMapUv*12000.;
       float fibres=texture2D(grassFibres,metres/6.369).r;
       float variation=texture2D(grassFibres,metres/28.74).r;
       float tufts=texture2D(grassFibres,metres/104.61).r;
-      float lush=reach*smoothstep(.006,.053,diffuseColor.g-diffuseColor.r+.083*dry)*(1.-channel);
+      float lush=reach*smoothstep(-.023,.043,diffuseColor.g-diffuseColor.r+.083*dry)*(1.-channel);
+      float detail=1.-smoothstep(.025,.31,max(fwidth(metres.x),fwidth(metres.y)));
+      diffuseColor.rgb*=1.+reach*detail*(fibres-.54)*.39;
       diffuseColor.rgb*=1.+lush*((fibres-.57)*.82+(variation-.57)*.69+(tufts-.57)*.42);
       float streets=smoothstep(.22,.42,t.r)*(1.-green)*(1.-channel);
       vec2 district=(vMapUv-.5)*vec2(1.,-1.)*1.5625+.5;
@@ -180,6 +174,16 @@ function backdrop(
       diffuseColor.rgb*=1.-.749*shade*(1.-channel);
       float link=texture2D(valleyLinks,district).r;
       float coverage=smoothstep(.04,.385,link)*(1.-smoothstep(.232,.316,edge));
+      // Only retain the coarse paving outside the detailed road corridors.
+      // Keep its original mask in the tree generator.
+      vec2 plan=(district-.5)*7680.;
+      float inside=-1.e4;
+      for(int i=0;i<${streets.regions.length};++i){
+        vec4 rect=streetRegions[i];
+        vec2 d=min(plan-rect.xy,rect.zw-plan);
+        inside=max(inside,min(d.x,d.y));
+      }
+      coverage*=1.-smoothstep(-8.,4.,inside);
       float lane=smoothstep(.56,.88,link);
       vec3 paving=mix(vec3(.149,.155,.16),vec3(.423,.409,.36),lane);
       diffuseColor.rgb=mix(diffuseColor.rgb,paving,coverage);
@@ -200,13 +204,13 @@ function backdrop(
   const floor = new T.Mesh(geo, mat)
   floor.name = 'GLO-30 · outer valley'
   mesh.add(floor)
-  return mesh
+  return { mesh, material: mat }
 }
 
 export function horizon(
   scene: T.Scene,
   height: Height,
-  terrain: Pick<ReturnType<typeof makeLand>, 'water' | 'waves' | 'fibres'>,
+  terrain: Pick<ReturnType<typeof makeLand>, 'water' | 'waves' | 'fibres' | 'ground'>,
   low: boolean,
   guide: City['yangsanLine'],
   extend: (host: T.Group, points: Int16Array, level: Height) => void,
@@ -240,6 +244,7 @@ export function horizon(
         unpack('skyline.bin.gz'),
         unpack('edgeways.json.gz'),
         unpack('regional-rail.json.gz'),
+        unpack('outer-streets.json.gz'),
         unpack(low ? 'valley-low.bin.gz' : 'valley.bin.gz'),
         new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'scene/region.webp'),
       ])
@@ -252,6 +257,7 @@ export function horizon(
             blocks,
             links,
             rail,
+            network,
             surrounding,
             tex,
           ]) => {
@@ -288,12 +294,15 @@ export function horizon(
             contact.needsUpdate = true
             const level = slopes(new Int16Array(raw), height)
             const rivers = riverbeds(beds, level, low)
-            const valley = backdrop(
+            const streets: OuterStreets = JSON.parse(new TextDecoder().decode(network))
+            const { mesh: valley, material } = backdrop(
               level,
               rivers,
               terrain.fibres,
+              terrain.ground.map!,
               tex,
               roads,
+              streets,
               contact,
               passage,
               low,
@@ -307,7 +316,8 @@ export function horizon(
             municipalApproach(valley, ground, guide, night)
             district(valley, ground, new Int16Array(blocks), footprints, low, night)
             edgeways(valley, ground, links, night)
-            regionalRail(valley, ground, rail, low, night)
+            const shade = regionalRail(valley, ground, rail, low, night, streets)
+            shade(material)
             extend(valley, new Int16Array(surrounding, offset), ground)
             outerHomes(valley, ground)
             group.add(valley)

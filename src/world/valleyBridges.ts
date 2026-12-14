@@ -393,18 +393,56 @@ function yeongdae({ p, bank, a }: Crossing, parts: Parts) {
     }
     const main = l >= -91 && r <= 91
     // A second, nearly coincident asphalt plane flickers at telephoto range.
-    civil.line(at(l, 0, -0.941), at(r, 0, -0.941), 33.38, 0.941, 0x535355)
-    civil.line(at(l, 0, -0.027), at(r, 0, -0.027), 0.73, 0.495, 0xaeaaa0)
+    civil.line(at(l, 0, -0.941), at(r, 0, -0.941), 33.38, 0.941, 0x646869)
+    const near = Math.max(l, -90.8),
+      far = Math.min(r, 117.1)
+    if (far > near) civil.line(at(near, 0, -0.027), at(far, 0, -0.027), 0.73, 0.495, 0xaeaaa0)
+    if (l === west || r === east) {
+      // Leave the zebra clear of the median and lane markings on each end.
+      const u = l === west ? -94.49 : 121.01
+      for (let k = -11; k <= 11; k++) strip(k * 1.002, 0.05, 0.459, white, u - 1.973, u + 1.973)
+      const sign = l === west ? -1 : 1
+      const line = u - sign * 3.825
+      strip(5.99 * sign, 0.051, 11.04, white, line - 0.206, line + 0.206)
+      for (const signV of sides) {
+        const post = (v: number, h: number) => at(u, v * signV, h)
+        civil.beam(post(12.656, 0.13), post(12.656, 6.922), 0.157, zinc)
+        trim.beam(post(12.66, 6.537), post(4.3, 6.537), 0.126, zinc)
+        trim.beam(post(12.66, 5.88), post(10.26, 6.537), 0.105, zinc)
+        for (const v of [5.1, 9.12]) {
+          trim.box(...post(v, 6.18), 0.275, 0.593, 1.591, 0x313b40, a)
+          lit.box(
+            ...at(u - signV * 0.152, v * signV - 0.524 * signV, 6.18),
+            0.066,
+            0.237,
+            0.245,
+            0x68dcaa,
+            a,
+          )
+        }
+      }
+    }
     for (const s of sides) {
       const x = (v: number) => v * s
-      strip(x(0.86), 0.04, 0.161, 0xefbc51)
-      strip(x(11.38), 0.04, 0.169, white)
-      for (const lane of [4.382, 7.889]) {
-        for (let q = Math.floor(l / 9) * 9; q < r; q += 9)
-          if (q + 4.1 > l) strip(x(lane), 0.041, 0.14, white, Math.max(q, l), Math.min(q + 4.1, r))
+      if (far > near) {
+        strip(x(0.86), 0.04, 0.161, 0xefbc51, near, far)
+        strip(x(11.38), 0.04, 0.169, white, near, far)
+        for (const lane of [4.382, 7.889]) {
+          for (let q = Math.floor(near / 9) * 9; q < far; q += 9)
+            if (q + 4.1 > near)
+              strip(x(lane), 0.041, 0.14, white, Math.max(q, near), Math.min(q + 4.1, far))
+        }
       }
-      civil.line(at(l, x(14.356), -0.114), at(r, x(14.356), -0.114), 4.768, 0.315, 0xbfb6a4)
-      civil.line(at(l, x(12.066), 0.036), at(r, x(12.066), 0.036), 0.324, 0.256, concrete)
+      const from = Math.max(l, -98.43),
+        until = Math.min(r, 124.23)
+      civil.line(at(from, x(14.356), -0.114), at(until, x(14.356), -0.114), 4.768, 0.315, 0xbfb6a4)
+      civil.line(
+        at(near, x(12.066), 0.036),
+        at(Math.max(near, far), x(12.066), 0.036),
+        0.324,
+        0.256,
+        concrete,
+      )
       if (main) {
         civil.line(at(l, x(8.271), -1.811), at(r, x(8.271), -1.811), 12.69, 1.338, 0x607e79)
         civil.line(at(l, x(16.532), -0.968), at(r, x(16.532), -0.968), 0.523, 1.24, white)

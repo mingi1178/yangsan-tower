@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (17233 + scale - 1) // scale
+        assert len(trees) == (17807 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -211,7 +211,7 @@ def test_three_bridges_are_not_roads_on_the_riverbed():
 def test_channel_profiles_reach_the_rendered_limits():
     from pipeline.geo import District
     from pipeline.terrain import water_outline
-    from pipeline.valley import river_profiles, river_exclusion
+    from pipeline.valley import river_exclusion, river_profiles
 
     profiles = json.loads(
         gzip.decompress(Path("public/scene/riverbeds.json.gz").read_bytes())
@@ -225,3 +225,83 @@ def test_channel_profiles_reach_the_rendered_limits():
         buf = gzip.decompress(Path(f"public/scene/valley{suffix}.bin.gz").read_bytes())
         plants = np.frombuffer(buf, "<i2", offset=n * n * 5 // 4).reshape(-1, 2) * 0.1
         assert not river_exclusion(profiles, plants).any()
+
+
+def outer_streets():
+    return json.loads(
+        gzip.decompress(Path("public/scene/outer-streets.json.gz").read_bytes())
+    )["paths"]
+
+
+def test_vector_extensions_and_riverside_surfaces():
+    from pipeline.edgeways import SEAMS
+    from pipeline.outer_streets import CROSSINGS
+
+    paths = outer_streets()
+    endpoints = set()
+    core = {
+        (r["id"], *pt)
+        for r in city["roads"]
+        for pt in (r["points"][0], r["points"][-1])
+    }
+    for path in paths:
+        assert len(path["p"]) >= 2 and path["w"] > 0
+        assert path["k"] >= 3 if path["n"] == 0 else path["k"] < 3
+        for key, j in (("start", 0), ("end", -1)):
+            if key in path:
+                i, y = path[key]
+                x, z = path["p"][j]
+                # Clipping can split the same OSM way into several runs.
+                assert (i, x, y, z) in core
+                endpoints.add(i)
+    major = [
+        road
+        for road in city["roads"]
+        if not road["tunnel"]
+        and road["width"] >= 8.4
+        and max(abs(n) for p in road["points"] for n in p[::2]) >= 999
+    ]
+    municipal = {170472141, 664947823, 664947824, 664947825}
+    assert len(major) == 34
+    assert {r["id"] for r in major} - endpoints == set(SEAMS) | municipal
+    assert {p["seam"] for p in paths if "seam" in p} == set(SEAMS) - {1177509841}
+    assert {p["id"] for p in paths if "crossings" in p} == set(CROSSINGS)
+    assert len(CROSSINGS) == 6
+    green, red = [
+        sh.union_all([LineString(p["p"]) for p in paths if p["k"] == k]) for k in (4, 5)
+    ]
+    assert green.length > 3050 and red.length > 2020
+    assert red.distance(sh.Point(-346.54, 1000)) < 0.01
+    assert red.distance(sh.Point(648.4, -2140)) < 1.1
+    assert green.distance(sh.Point(-504.94, 1000)) < 0.01
+    assert green.distance(sh.Point(-258.75, -1000)) < 0.01
+
+
+def test_outer_verges_and_piers_are_clear_of_roadways():
+    from shapely.ops import substring
+
+    paths = outer_streets()
+    lines = [LineString(p["p"]) for p in paths]
+    strip = sh.STRtree(lines)
+    trees = np.frombuffer(
+        gzip.decompress(Path("public/scene/valley.bin.gz").read_bytes()),
+        "<i2",
+        offset=SIZE * SIZE * 5 // 4,
+    ).reshape(-1, 2)
+    index = sh.STRtree(sh.points(trees * 0.1))
+    for i, (r, line) in enumerate(zip(paths, lines, strict=True)):
+        assert not len(
+            index.query(line, predicate="dwithin", distance=r["w"] / 2 + 1.6)
+        )
+        for d in r.get("piers", []):
+            base = line.interpolate(d)
+            for j in strip.query(base, predicate="dwithin", distance=20):
+                if j != i:
+                    assert base.distance(lines[j]) > paths[j]["w"] / 2 + 1.5
+            if r["id"] == "d3fd950a":
+                assert base.distance(substring(line, 0, 240)) > r["w"] / 2 + 1.5
+    loop = next(p for p in paths if p["id"] == "d3fd950a")
+    lo, a, b, hi, h = loop["rise"]
+    trace = LineString(loop["p"])
+    assert 650 < trace.length < 653 and hi < trace.length and not trace.is_simple
+    assert h > 8 and substring(trace, 0, lo).crosses(substring(trace, a, b))

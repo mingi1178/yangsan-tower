@@ -115,8 +115,8 @@ export function riverbeds(raw: ArrayBuffer, height: Height, low: boolean) {
         const actual = r === end ? lerp(a, b, i / n) : v
         q[i] = actual
         const [x, , z] = orient(side, r, actual, 0)
-        const base = fallback(x, z)
         const outside = Math.max(lo - v, v - hi)
+        const base = r === 1000 && outside < 40 ? height(x, z) : fallback(x, z)
         if (outside >= 40 || r === end) return base
         const river =
           outside <= 0
@@ -124,7 +124,10 @@ export function riverbeds(raw: ArrayBuffer, height: Height, low: boolean) {
             : surface + Math.min(3.18, Math.sqrt(outside) * 0.81)
         // The edge of the detailed parcel already has an excavated stream.
         const h = lerp(river, base, fade((outside - 3) / 37))
-        return lerp(base, h, (1 - taper) * fade((r - 1000) / 11))
+        // The low east-bank cycle path enters the southern reach beside
+        // the water. Ease the embankment, preserving the original bed.
+        const approach = side === 2 && v < lo ? 11 + 35 * fade(outside / 6) : 11
+        return lerp(base, h, (1 - taper) * fade((r - 1000) / approach))
       })
       rows.push({ q, y, r })
     }

@@ -28,7 +28,7 @@ try {
     cases: {},
   }
   const arg = process.argv.slice(2)
-  const cases = arg.length ? arg : ['all', 'tower', 'rail', 'walk', 'drive', 'drone', 'tour']
+  const cases = arg.length ? arg : ['all', 'tower', 'deck', 'rail', 'walk', 'drive', 'drone', 'tour']
   for (const name of cases) {
     const info = await page.evaluate(
       async ([mode, warmup, duration]) => {
@@ -66,6 +66,11 @@ try {
         const from = c.active.position.clone()
         let crossed = false,
           travel = 0
+        const panes =
+          mode === 'deck'
+            ? Array.from(document.querySelectorAll('#deck-windows button'), (b) => b.dataset.window)
+            : []
+        let windowIndex = -1
         const samples = [],
           calls = [],
           triangles = []
@@ -78,6 +83,17 @@ try {
             const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0
             if (mode === 'all' || mode === 'tower') c.orbit(dt * 23, 0)
             if (mode === 'walk') e.move(1, 0, 0, dt)
+            if (mode === 'deck') {
+              const current = Math.max(
+                0,
+                Math.min(panes.length - 1, Math.floor(((elapsed - warmup) * panes.length) / duration)),
+              )
+              if (current !== windowIndex) {
+                windowIndex = current
+                e.changeWindow(panes[current])
+              }
+              e.orbit(dt * 14, 0)
+            }
             if (mode === 'drone') {
               e.move(0, 1, 0, dt)
               e.orbit((dt * 27) / 233 / 0.0049, 0)
@@ -111,6 +127,7 @@ try {
           p95Calls: q(calls, 0.95),
           p95Triangles: q(triangles, 0.95),
           maxDisplacementM: round(travel),
+          bearings: mode === 'deck' ? windowIndex + 1 : undefined,
           underpass: mode === 'drive' ? crossed : undefined,
           geometries: r.info.memory.geometries,
           textures: r.info.memory.textures,
@@ -124,6 +141,7 @@ try {
       info.maxDisplacementM === 0
     )
       throw Error('interrupted or stationary ' + name + JSON.stringify(info))
+    if (name === 'deck' && info.bearings !== 8) throw Error('missing compass views')
     if (seconds >= 30 && name === 'drive' && !info.underpass) throw Error('missing underpass')
     if (name === 'walk' && info.maxDisplacementM < seconds * 1.35)
       throw Error('short walk ' + JSON.stringify(info))

@@ -64,7 +64,7 @@ export function move(p: Point, angle: number, dx: number, dy: number, dz: number
 export function mix3(a: Point, b: Point, t: number): Point {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 }
-function sections(points: Point[]) {
+export function sections(points: Point[]) {
   return points.map((p, i) => {
     const a = i ? signedYaw(points[i - 1], p) : signedYaw(p, points[1])
     const b = i < points.length - 1 ? signedYaw(p, points[i + 1]) : a

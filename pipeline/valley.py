@@ -233,16 +233,43 @@ def river_exclusion(profiles, xz_points):
     return inside
 
 
-def surroundings(dest: Path, rgb, material, plans, profiles):
+def trim_verges(trees, streets):
+    # Some surveyed carriageways are wider than the source cartography and
+    # the stadium cycle route has no corresponding road in the raster mask.
+    index = sh.STRtree(sh.points(trees * 0.1))
+    remove = np.zeros(len(trees), bool)
+    for r in streets:
+        padding = 2.23 if r["k"] in (1, 2) else 1.61
+        remove[
+            index.query(
+                sh.LineString(r["p"]),
+                predicate="dwithin",
+                distance=r["w"] * 0.5 + padding,
+            )
+        ] = True
+    # Bridge decks in valleyBridges.ts have sidewalks and railings beyond
+    # the width of the original basemap centrelines.
+    widths = {"063550fc": 6.33, "eb93bcc1": 19.1, "ccfd5727": 6.25}
+    for uid, _, _, q in load("regional-links.json.gz"):
+        if uid[:8] in widths:
+            line = sh.LineString(np.asarray(q) * 0.1)
+            remove[index.query(line, predicate="dwithin", distance=widths[uid[:8]])] = (
+                True
+            )
+    return trees[~remove]
+
+
+def surroundings(dest: Path, rgb, material, plans, profiles, streets):
     image = links()
     footprints = coverage(plans)
     trees = canopy(rgb, material, image, footprints)
     image = links(ground=True)
-    beds = np.rint(grove(plans) * 10).astype("<i2")
+    beds = np.rint(grove(plans, streets) * 10).astype("<i2")
     occupied = sh.STRtree(sh.points(trees))
     close = occupied.query(sh.points(beds), predicate="dwithin", distance=35)[0]
     trees = np.concatenate([trees, np.delete(beds, np.unique(close), axis=0)])
     trees = trees[~river_exclusion(profiles, trees * 0.1)]
+    trees = trim_verges(trees, streets)
     # Ground-level occlusion decays within a few metres of the walls.
     # Eight-bit red is stored separately from the arterial road raster.
     margin = SIZE // 4

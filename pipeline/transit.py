@@ -125,7 +125,49 @@ def regional_tracks(d, tracks):
     }
 
 
-def grove(plans):
+def verges(streets):
+    """Rows along the crown of the levees, not along the low water line.
+
+    The individual trees are illustrative. Negative offsets follow the
+    outer (uphill) side of the riverside path at the two northern stations.
+    """
+    offsets = {
+        "cd2e6fff": [(-6.65, 8.71), (13.9, 11.8)],
+        "dbee64d8": [(-7.42, 10.53)],
+        "41b2389f": [(-9.24, 9.62)],
+        "91fffb8b": [(-10.6, 13.44), (11.51, 11.53)],
+        "0986ac96": [(10.41, 12.61)],
+        "2ca60df2": [(8.47, 11.36)],
+        "eac4080e": [(-8.83, 8.93)],
+        "d0c93850": [(-9.05, 10.31)],
+        "f307aa05": [(10.8, 13.2)],
+        "f9727379": [(9.7, 16.3)],
+        "11a14500": [(9.34, 8.5)],
+    }
+    rng = np.random.default_rng(573971765)
+    for w in streets:
+        path = sh.LineString(w["p"])
+        for d, interval in offsets.get(w["id"], []):
+            curve = sh.offset_curve(path, d)
+            for s in np.arange(14.13, curve.length - 11, interval):
+                if rng.random() < 0.113:
+                    continue
+                x, z = curve.interpolate(s).coords[0]
+                if max(abs(x), abs(z)) > 1006:
+                    yield [x, z]
+    for x, z, r, n in [
+        (-1180, 2041, 14, 14),
+        (-1191, 2056, 9, 5),
+        (-1206, 2017, 11, 8),
+        (-1050, 1961, 10, 9),
+    ]:
+        for j in range(n):
+            a = j * 2.39996
+            d = r * ((j + 0.4) / n) ** 0.5
+            yield [x + np.cos(a) * d, z + np.sin(a) * d]
+
+
+def grove(plans, streets):
     """Approximate vegetation near the track from the mapped park and verges."""
     w = survey()
     rows = []
@@ -163,6 +205,7 @@ def grove(plans):
     raw = np.mgrid[735:866:6.42, -1890:-1640:6.42].reshape(2, -1).T
     raw += rng.uniform(-2.24, 2.24, raw.shape)
     rows.extend(raw[sh.contains_xy(park, *raw.T)].tolist())
+    rows.extend(verges(streets))
     points = np.array(rows)
     points += rng.uniform(-0.873, 0.873, points.shape)
     # Account for both guideways and reject points close to walls.

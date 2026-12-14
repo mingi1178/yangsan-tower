@@ -13,6 +13,8 @@ try {
   const apron = await page.evaluate(() => {
     const w = ys.world,
       outer = w.beyond.group.getObjectByName('outer-homes-glazing')
+    const roads = w.beyond.group.getObjectByName('원경 · 도로와 보행로')
+    const rides = w.beyond.group.getObjectByName('원경 · 양산천 자전거길')
     const sheet = w.beyond.group.getObjectByName('outer-rivers')
     const floating = w.beyond.group.getObjectByName('양산천 · 수상 음악분수')
     w.beyond.setTime(1, 1240)
@@ -25,6 +27,11 @@ try {
     const t = w.obstacles.sweep(at(991, -124), at(999.9, -124))
     const kind = w.obstacles.last
     return {
+      roads:
+        roads?.geometry.getAttribute('margins')?.itemSize === 4 &&
+        roads.geometry.index.count > 84000 &&
+        rides?.geometry.index.count > 5900 &&
+        rides.material.customProgramCacheKey().endsWith('-lamps'),
       river:
         !!sheet &&
         sheet.material === w.terrain.water &&
@@ -43,7 +50,7 @@ try {
   })
   assert.ok(apron.shared && apron.lit > 1800, JSON.stringify(apron))
   assert.ok(apron.kind === 'wall' && apron.t > 0 && apron.t < 0.82, JSON.stringify(apron))
-  assert.ok(apron.river, JSON.stringify(apron))
+  assert.ok(apron.river && apron.roads, JSON.stringify(apron))
   assert.ok(apron.stadium && apron.signage.every(Boolean), JSON.stringify(apron))
   console.log('outer homes', apron)
   const rows = {}

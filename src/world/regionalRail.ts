@@ -4,6 +4,7 @@ import type { Height, Point } from '../model'
 import { Batch, TAU, surface, lerp, local } from './batch'
 import { move, signedYaw, mix3, pavers } from './transport'
 import { label } from './signs'
+import { valleyStreets, type OuterStreets } from './valleyStreets'
 import { valleyBridges } from './valleyBridges'
 import { municipalStadium } from './municipalStadium'
 
@@ -31,6 +32,7 @@ export function regionalRail(
   raw: ArrayBuffer,
   low: boolean,
   night: { value: number },
+  streets: OuterStreets,
 ) {
   const data: RailContext = JSON.parse(new TextDecoder().decode(raw))
   const lamps: Lamp[] = []
@@ -485,9 +487,12 @@ export function regionalRail(
 
   municipalStadium(host, civil, trim, lit, level, low)
   valleyBridges(civil, trim, lit, level, low, lamps)
+  const { asphalt, bike } = valleyStreets(host, streets, level, low, { civil, trim, lit, lamps })
   const stone = pavers(true),
     wall = surface()
   const shade = lightPools(lamps, night, new T.Vector3(-1950, -2520, 4710), low ? 832 : 1536)
+  shade(asphalt)
+  shade(bike)
   shade(stone)
   shade(wall)
   plaza.add(host, stone, '원경 · 역 광장', false)
@@ -504,4 +509,5 @@ export function regionalRail(
       )
   }
   lit.add(host, glow, '원경 · 역사와 운동장 조명', false)
+  return shade
 }

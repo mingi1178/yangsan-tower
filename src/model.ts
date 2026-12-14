@@ -189,7 +189,7 @@ export function gridHeight(grid: Int16Array): Height {
     )
   }
 }
-const root = import.meta.env.BASE_URL + 'scene/'
+const root = (import.meta.env?.BASE_URL ?? '/') + 'scene/'
 export async function read(name: string) {
   const r = await fetch(root + name)
   if (!r.ok) throw new Error(name + ' ' + r.status)

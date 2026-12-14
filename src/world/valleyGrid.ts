@@ -53,3 +53,25 @@ export function projectedHeight(height: Height, low: boolean): Height {
       : diagonal + (delta / (step * hi)) * (c - value(k + 1, j))
   }
 }
+
+export function slopes(data: Int16Array, inner: Height) {
+  const sample = (x: number, z: number) => {
+    const ix = clamp(200 + x / 60, 0, 400),
+      iz = clamp(200 + z / 60, 0, 400)
+    const x0 = Math.min(399, Math.floor(ix)),
+      z0 = Math.min(399, Math.floor(iz)),
+      i = z0 * 401 + x0
+    return (
+      lerp(lerp(data[i], data[i + 1], ix - x0), lerp(data[i + 401], data[i + 402], ix - x0), iz - z0) *
+      0.1
+    )
+  }
+  return (x: number, z: number) => {
+    const d = Math.max(Math.abs(x), Math.abs(z))
+    if (d <= 1000) return inner(x, z)
+    const h = sample(x, z),
+      f = clamp((d - 1000) / 112, 0, 1)
+    const city = lerp(Math.min(4, h), h, clamp((h - 17) / 46, 0, 1))
+    return f >= 1 ? city : lerp(inner((x * 1000) / d, (z * 1000) / d), city, f)
+  }
+}

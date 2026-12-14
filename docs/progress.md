@@ -520,3 +520,10 @@
 - 48칸 중 여섯 칸마다 눈 위치를 놓고 카메라 방위와 망원경 목표를 분리했다. 다방천 수면과 북동 광선이 만나는 (232, −207) 부근, [양산천 교량](verification/m4-compass-window-northwest-close.webp) (−286, −297) 부근을 겨냥한다. [북서 야간](verification/m4-night-oct-window-northwest.webp)도 확인했다.
 - `node tests/windows.mjs`에서 실제 중심 광선 8개와 창 위치·방향 순서·화면 안 버튼·쌍안경·시선 복귀·마우스 확대를 검사했다. [320px 세로](verification/m4-compass-mobile-window-northwest.webp), [568px 가로](verification/m4-compass-landscape-northwest.webp)도 통과했다. 짧은 가로 화면에서는 확대 도구를 재생과 탐색 사이에 배치했다. `tests/test_scene.py` 48개 통과.
 - 다음은 16아 양산역·부산대양산캠퍼스역 바깥 도로와 양산천 자전거길의 연결부를 확인한다.
+
+### M4 · 16아 외곽 도로와 자전거길
+
+- [항공영상 대조와 화면 기록](building-review.md#16아-외곽-도로와-양산천-자전거길)을 남겼다. 약 123.35 km의 차도·보행로·자전거도로 자료가 원근 모드에 42,147 B 추가된다. [생성기](../pipeline/outer_streets.py)와 [표면·교각·조명](../src/world/valleyStreets.ts)은 길이 방향 거리와 지면 높이를 공유한다.
+- 외곽 수목은 17,807그루, 저사양 8,904그루다. 새로 그린 도로·자전거길의 조명은 820개와 613개다. 정밀 구역 잔디를 경계 밖 48 m에서 원경 색과 섞는다.
+- 지도 79개·시뮬레이션 36개, `tests/valley.mjs`, `trees.mjs`, `windows.mjs`, `glazing.mjs`를 실행했다. `tests/profile.mjs`의 전망대 측정은 여덟 창을 이동하며 회전한다. 3초 예열·6초 측정 시 M5 Pro Chromium 1440×900 및 390×844 DPR 3 에뮬레이션에서 전망대·산책·드론 모두 중앙값 59.88 fps였다. 실제 모바일 성능은 별도 확인이 필요하다.
+- 다음은 [거리 목록](street-review.md)의 야외 운동 공간·공원 등 지도 지점을 확인하고 16 통합 검수에서 기기·성능을 다시 측정한다.

@@ -17,6 +17,7 @@ from .horizon import horizon_assets
 from .ingest import ORIGIN, sha
 from .landscape import INLINE_CORE, landscape
 from .mobility import build_network
+from .outer_streets import street_network
 from .profiles import TERMINAL, exclusions
 from .resident import parking_areas
 from .station import RAIL
@@ -225,11 +226,13 @@ def build():
     triangles = len(terrain[1])
     tower_glb(DEST / "tower.glb")
     profiles = river_profiles(t.water)
-    horizon_assets(DEST, t.water, profiles)
     emit("riverbeds.json.gz", profiles)
     roads = street_data(d, t)
     extended = outer_links(roads)
     emit("edgeways.json.gz", extended)
+    streets = street_network(roads, extended, profiles)
+    emit("outer-streets.json.gz", streets)
+    horizon_assets(DEST, t.water, profiles, streets["paths"])
     tracks = rail_data(d)
     emit("regional-rail.json.gz", regional_tracks(d, tracks))
     exclusions(roads, tracks)
