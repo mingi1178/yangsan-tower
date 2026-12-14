@@ -7,6 +7,21 @@ import shapely as sh
 # Category 0 is a practice sedan, 1 a parked container body, 2 a box truck.
 # Lot axes and occupancy are inferred from roof and kerb patterns.
 FREIGHT = {
+    # Terminal 1, to the south of the ISO tank storage lanes. Only the
+    # central and western pockets are for cars. Long rigs face the aisles.
+    732793539: (
+        6.1,
+        [
+            (-48.6, -22, -11.4, 2, 1),
+            (-16.5, 1.1, -25.55, 1, -1),
+            (11.47, 33.18, -24.18, 2, -1),
+            (42.12, 67.1, -18.36, 1, -1),
+            (46.77, 67.18, 5.92, 1, 1),
+            (-52.2, -29, 9.71, 2, 1),
+            (-18.78, -1.3, 9.27, 2, 1),
+            (12.44, 31, -6.22, 2, 1),
+        ],
+    ),
     659270486: (36.61, [(-28, 32, -7.14, 1, 1)]),
     659461980: (
         37.1,

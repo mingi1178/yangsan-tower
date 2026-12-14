@@ -466,3 +466,7 @@
 ### M4 · 부산대 연구동과 범어야구장
 
 [14하](building-review.md#14하-부산대학교-양산캠퍼스) 2동. 740/743동을 확인했다. 터미널 나무 좌표가 전체 좌표 배열을 덮어쓰던 오류를 수정해 [남부공원 흙 운동장](verification/m4-nb-clay.webp)과 타워 정문 주변의 잔디 제외 영역도 복구했다. `node tests/daero-spur.mjs`에서 두 화면 크기로 연구동 출입구와 상인방, 그물망과 통로를 확인했다. 지리 70건, 운행 27건, 보행과 수목 검사 통과. `HOUR=14.51 node tests/facility.mjs pnu-field pnu-open pnu-parking beomeo-diamond beomeo-home nb-clay parking-plan parking-aisle parking-board`와 `HOUR=20.22 node tests/facility.mjs beomeo-diamond`로 재현한다. 다음은 제방로 345 일대 3동이다.
+
+### M4 · 13·14번 완료와 제방로 화물터미널
+
+[13거와 14거](building-review.md#13거와-14거-양산icd-1단지)를 반영해 상세 건물 [743/743동](review/inventory.md)의 대조를 마쳤다. 표제부 높이 625동, 사진 기반 높이 54동, 그 외 추정 64동이다. 위치 대조와 각 면의 확인 수준은 별개이며 배경 3D 도시는 이 수에 포함하지 않는다. 지리 71건, 운행 27건 통과. `node tests/daero-spur.mjs`에서 데스크톱과 모바일 출입 동선, 세 단계의 적재물 위치 및 582개 표시 개수를 검사했다. `HOUR=14.51 node tests/facility.mjs icd-site icd-gate icd-office icd-main icd-wash icd-shed icd-under icd-bay icd-slots`와 `HOUR=21.34 node tests/facility.mjs icd-site icd-wash icd-office`로 재현한다. 다음은 16번 통합 검수에서 동쪽의 양산선 배경과 상세 경계의 도로, 건물, 지형을 정리한다.

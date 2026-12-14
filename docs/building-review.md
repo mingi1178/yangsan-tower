@@ -16,8 +16,8 @@
 - [x] **10 학교와 생활 시설** · 석산초등학교와 인접 교사, 북쪽·서쪽 학교, 도서관, 어린이집과 교회
 - [x] **11 북쪽 아파트** · 붉은 지붕, 계단실, 동별 층수와 색 배치
 - [x] **12 남쪽 아파트** · 청색 띠, 지붕 설비, 출입구와 상가
-- [ ] **13 그 밖의 아파트와 주거지** · 동별 지붕과 단지 외곽, 층수 오분류
-- [ ] **14 도로변 상업 시설** · 동면 교차로, 휴게·차량 시설, 단독 매장
+- [x] **13 그 밖의 아파트와 주거지** · 동별 지붕과 단지 외곽, 층수 오분류
+- [x] **14 도로변 상업 시설** · 동면 교차로, 휴게·차량 시설, 단독 매장
 - [x] **15 나머지 외곽 및 무명 건물** · 항공사진 구역별 대조, 중복·누락과 유형별 재질
 - [ ] **16 통합 검수** · 시점별 가림과 충돌, 낮·밤, 겨울, 모바일, 성능 재측정
 
@@ -416,3 +416,10 @@
 - [x] [비행시험센터](verification/m4-pnu-front.webp)의 가로로 긴 상부 창, 회백색 패널, 기단과 [열린 양개문](verification/m4-pnu-open.webp)은 정면 사진에서 확인했다. 메기로 319 표제부 12641100298298의 2층 7.6m를 적용했다. [내부](verification/m4-pnu-inner.webp)는 출입구를 볼 때 필요한 깊이와 천장 조명을 가정했다. [드론R&D센터](verification/m4-pnu-blue.webp)는 파란 띠와 미닫이문이 보이는 동으로 추정했다. 두 창열을 따라 8.32m로 잡았다. [시험센터 야간](verification/m4-night-pnu-front.webp) · [연구동 야간](verification/m4-night-pnu-blue.webp).
 - [x] [범어야구장 현황](https://yangsan.go.kr/tour/contents.do?mid=0504000000)에는 두 곳 모두 마사토로 기재되어 있다. [시 예약 시설 사진](https://yangsan.go.kr/booking/contents.do?mid=0601040000)에서 본 보호망과 녹색 기둥, 항공영상의 색 경계를 우선했다. [기존 세 구역](verification/m4-before-beomeo-diamond.webp)에서 [서쪽 전면 녹색과 동쪽 내야 중심](verification/m4-beomeo-diamond.webp)으로 구분했다. 동쪽 연구동 옆은 홈과 내야가 보이지 않아 흙 공터로 뒀다.
 - [x] [포수 뒤](verification/m4-beomeo-home.webp) · [보호망](verification/m4-beomeo-net.webp) · [덕아웃](verification/m4-beomeo-bench.webp) · [서쪽 구장](verification/m4-beomeo-west.webp) · [저녁](verification/m4-night-beomeo-diamond.webp). 본루와 투수판을 각기 맞춘 뒤 베이스 간격은 27.43m로 가정했다. 측량치가 없는 망 높이와 조명, 덕아웃 출입구는 추정이다. 서쪽 외야 끝은 상세 범위에서 잘린다.
+
+### 13거와 14거 양산ICD 1단지
+
+- [x] [양산ICD 배치도](https://www.ysicd.co.kr/sub03/sub03_01.html)와 제방로 345 [고용24 공고](https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K131332610200011)에서 탱크컨테이너를 취급하는 구역을 확인했다. [이전](verification/m4-before-icd-site.webp)과 [수정 후](verification/m4-icd-site.webp). 13번의 주택 2동, 14번의 상업 건물 1동을 창고시설로 고쳤다. [진입로](verification/m4-icd-gate.webp)의 안내판과 울타리, 설비는 지도를 바탕으로 추정했다.
+- [x] 수치지형도의 ㄱ자 [동쪽 업무동](verification/m4-icd-office.webp), [북쪽 단층 창고](verification/m4-icd-shed.webp), [정비동](verification/m4-icd-main.webp)을 각각 75동 149.52㎡·7.35m, 46동 147.54㎡·8.175m, 11동 484.85㎡·10.63m로 대응했다. 윤곽은 약 145㎡, 154㎡, 473㎡다. 같은 지번의 표제부에서 규모와 층수로 연결한 추정이며 69동 16.64㎡는 확인하지 못해 추가하지 않았다. [하역부](verification/m4-icd-wash.webp)의 짧은 파란 지붕은 따로 낮췄다. [서쪽 차양](verification/m4-icd-under.webp)은 서비스 도로를 침범하지 않게 폭을 줄였다.
+- [x] 항공영상의 [적재 방향과 통로](verification/m4-icd-yard.webp)에 맞춰 272곳에 582개를 쌓았다. [양산 지역 다른 야적장 사진](https://www.stolttankcontainers.com/Contact/Depots/Stolt-Transportation-Services-Yangsan)에서 본 흰 탱크, 검은 테두리, 양쪽 사다리와 금속 띠를 [근경](verification/m4-icd-bay.webp)과 [통로](verification/m4-icd-lane.webp)에 적용했다. 사진 속 업체를 이 필지로 특정하지 않았다. 실제의 수량, 점유율, 쌓는 높이와 입면 배색은 미확인이다.
+- [x] 지도 732793539의 [기존 주차장](verification/m4-before-icd-truck.webp)을 [트레일러와 화물차, 승용차](verification/m4-icd-slots.webp)로 나눴다. 20·36·14면은 항공영상에 나타난 구획을 모델에서 계산한 수다. [야간 배치](verification/m4-night-icd-site.webp) · [출입구](verification/m4-night-icd-office.webp) · [정비동 하부](verification/m4-night-icd-wash.webp).

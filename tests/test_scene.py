@@ -1559,3 +1559,65 @@ def test_beomeo_labs_and_sports():
     assert r > g > b
     # A terminal tree must not overwrite the landscape coordinate arrays.
     assert ground[396, 813, 0] > ground[396, 813, 1]
+
+
+def test_icd_warehouse_and_stacks():
+    from shapely.affinity import rotate, translate
+
+    from pipeline.streets import road_line
+
+    plan = json.loads(Path("data/overrides/yard-icd.json").read_text())
+    x, z, deg = plan["axis"]
+
+    def world(p):
+        return translate(rotate(p, deg, origin=(0, 0)), x, z)
+
+    blocks = [
+        g
+        for g in city["buildings"]
+        if g["id"] in ("732793541", "732793542", "732793543")
+    ]
+    assert sorted(b["levels"] for b in blocks) == [1, 2, 2]
+    assert all(b["use"] == "warehouse" and b["method"] == "register" for b in blocks)
+    assert sorted(round(b["h"] + 1.5, 2) for b in blocks) == [7.35, 8.18, 10.63]
+    racks = []
+    for u, v, w, d in [plan["shed"], *plan["racks"]]:
+        racks.append(world(sh.box(u, v, u + w, v + d)))
+    fence = plan["fenceU"]
+    racks.append(world(sh.LineString([(fence, -11.7), (fence, 99.3)]).buffer(0.18)))
+    racks.append(world(sh.box(40.8, -26.22, 45.2, -25.56)))
+    roads = [
+        road_line(r).buffer(r["width"] / 2)
+        for r in city["roads"]
+        if road_line(r).distance(sh.Point(-630, 848)) < 249
+    ]
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    obstacles = sh.STRtree(
+        [
+            *roads,
+            *sh.points(trees[:, [0, 2]] * 0.1),
+            *(sh.Polygon(b["rings"][0]) for b in blocks),
+        ]
+    )
+    for f in racks:
+        assert not len(obstacles.query(f, predicate="intersects")), f.bounds
+    pads = []
+    for u, v, degrees, n, tiers in plan["tanks"]:
+        assert 1 <= tiers <= 3
+        a = np.radians(degrees)
+        dx, dz = (2.64, 0) if degrees == 90 else (-2.64 * np.sin(a), 2.64 * np.cos(a))
+        unit = rotate(sh.box(-3.064, -1.24, 3.064, 1.24), degrees)
+        for i in range(n):
+            box = world(translate(unit, u + i * dx, v + i * dz))
+            assert not len(obstacles.query(box.buffer(0.52), predicate="intersects"))
+            pads.append(box)
+    assert len(pads) == 272
+    tree = sh.STRtree([*racks, *pads])
+    assert all(len(tree.query(p, predicate="intersects")) == 1 for p in pads)
+    yard = world(sh.box(-178, 103, 32, 183))
+    lorries = [s for s in city["yard"] if yard.contains(sh.Point(s[:2]))]
+    assert len(lorries) == 56 and sum(i[3] == 1 for i in lorries) == 20
+    small = [s for s in city["bays"] if yard.contains(sh.Point(s[:2]))]
+    assert len(small) == 14

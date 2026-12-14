@@ -17,6 +17,7 @@ import { wolriEnd, wolriStore } from './wolri'
 import { seoksanEnd, kumhoFrame } from './seoksan'
 import { sinjuShops } from './sinjuShops'
 import { sinjuWall, vivaEntry } from './sinju'
+import { depot } from './icd'
 import { beomgu } from './beomgu'
 import { village } from './village'
 import { lhParking } from './carPark'
@@ -473,6 +474,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
 }
 
 export function neighbourhoodWing(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('icd-')) return depot(k, b)
   if (b.finish!.style.startsWith('bg-')) return beomgu(k, b)
   if (b.finish!.style.startsWith('lane-')) return village(k, b)
   if (b.finish!.style.startsWith('sinju-')) return sinjuShops(k, b)
