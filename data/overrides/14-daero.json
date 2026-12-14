@@ -1,0 +1,10 @@
+{
+  "666048671": {"name": "양산대로 690 인테리어 점포","pad": [976.03,-703.52,6.04,16.55],"degrees": 7.4,"style": "east-studio","roof": "frost","use": "commercial","register": "126412003"},
+  "666048672": {"name": "양산대로 688 근린생활시설","pad": [971.84,-673.34,5.62,12.6],"degrees": 1.57,"style": "east-shop","roof": "lead","use": "commercial","register": "12641100285211"},
+  "666048675": {"name": "행복가득주유소 사무동","pad": [988.26,-642.7,7.94,19.86],"degrees": -2.15,"style": "east-office","roof": "pearl","use": "commercial","register": "12641100200120"},
+  "yd-roof": {"name": "행복가득주유소 주유 지붕","pad": [974.1,-644.46,7.43,16.52],"degrees": -1.67,"style": "east-pumps","roof": "frost","use": "commercial","register": "12641100200121","add": true},
+  "666048677": {"name": "양산대로 682 세차장 관리동","pad": [985.85,-624.6,5.19,10.42],"degrees": -2,"style": "east-wash","roof": "pearl","use": "commercial","register": "12641100326235"},
+  "666048678": {"name": "양산대로 682 세차 구획","pad": [981.33,-607.32,7.55,18.12],"degrees": -1.8,"style": "east-bays","roof": "lead","use": "commercial","height": 4.45,"photo": true,"levels": 1},
+  "666048670": {"omit": true},
+  "okgok-18": {"name": "옥곡8길 18 근린생활시설","pad": [1000.6,-707.43,15.92,8.22],"degrees": 2.23,"style": "east-work","roof": "lead","use": "commercial","register": "1000000000000003716808","add": true,"outer": true}
+}

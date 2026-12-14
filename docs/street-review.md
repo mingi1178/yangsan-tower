@@ -15,7 +15,7 @@
 ## 2. 거리 소품
 
 - [ ] **S01 벤치** — [양산천](../src/world/streetkit.ts), [타워 정문](../src/world/grounds.ts), [공원](../src/world/parks.ts), [주민편익시설](../src/world/residentCourt.ts)에 목재 좌판이 있다. 정문 우측과 주민편익시설 좌측 현장 사진을 기준으로 높이와 방향, 보행 여유 폭을 확인한다.
-- [ ] **S02 전봇대** — [송전철탑](../src/world/overhead.ts) 8지점과 [철도 전차선](../src/world/railway.ts)은 별도 모델이다. 거리의 배전주가 보이는 구간과 전선이 지중화된 구간을 구별한다. 전선 늘어짐, 절연체와 건물·나무 간섭을 점검한다.
+- [ ] **S02 전봇대** — [송전철탑](../src/world/overhead.ts) 8지점과 [철도 전차선](../src/world/railway.ts)은 별도 모델이다. [양산대로 690 앞](building-review.md#14사-양산대로와-옥곡8길)의 거리 사진에 보이는 배전주를 기준으로 [6지점과 처진 케이블](../src/world/distribution.ts)을 연결했다. 다른 거리도 지상 전선이 보이는 구간을 구별한다. 전선 늘어짐, 절연체와 건물·나무 간섭을 점검한다.
 - [x] **S03 소화전** — 고정 지도에 개별 위치가 없어 [금오13길 54 앞 사진](https://bizno.net/article/7763801093)의 붉은 지상식 1곳을 대조했다. [거리 화면](verification/m4-geu-hydrant.webp)에서도 배전함의 남동쪽, 붉은 연석과 유도선 사이에 뒀다. 사진 추정 배치이며 관내 전수 자료로 쓸 수 없다.
 - [x] **S04 공원 놀이기구** — [남쪽 단지 놀이터](../src/world/parks.ts)에 미끄럼틀, 연결 데크와 그네가 있다. [지도상 놀이터 5곳](review/street-sites.md#s04-놀이터--5개)을 항공영상과 비교했다. 검수 중 운동장 선을 제거했다. [그네](verification/m4-yj-play1.webp), [오르기 그물](verification/m4-yj-play2.webp), [두 번째 그네](verification/m4-yj-play3.webp), [그늘막과 벤치가 있는 원형 포장](verification/m4-yj-play4.webp), [두 번째 원형 놀이터](verification/m4-yj-play5.webp)를 각각 확인했다. 두 원은 항공영상에 나타난 모양이고, 다섯 곳 모두 기구의 종류·색상과 벤치는 추정이다.
 - [ ] **S05 공원 운동기구** — [남부공원](building-review.md#13차-강변로와-남부공원)은 둔치의 빈 운동장과 제방 위 공원을 구분했다. [기구](verification/m4-nb-hand.webp) 배치는 추정이다. 남부3근린공원은 별도로 대조한다. 야외 기구와 개방된 운동장을 분리하고 실제 사진에서 보이는 몸통·손잡이·발판과 바닥 재질을 점검한다.

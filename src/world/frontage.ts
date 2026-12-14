@@ -11,7 +11,7 @@ export function podium(b: Building): Building {
 /** The registered outline is the dark podium, not the pale upper tower.
  * Both share one map ID. Count the footprint once in the source inventory. */
 export function volumes(b: Building): Building[] {
-  if (b.finish?.style === 'oil') return [fuelRoof(b)]
+  if (b.finish && ['oil', 'east-pumps', 'east-bays'].includes(b.finish.style)) return [fuelRoof(b)]
   if (b.finish?.style === 'appliance') return retailVolumes(b)
   if (b.finish?.style === 'terminal') return terminalVolumes(b)
   if (b.parts?.length) return b.parts.map((part) => ({ ...b, ...part, parts: undefined }))

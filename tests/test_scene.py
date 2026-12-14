@@ -1122,3 +1122,37 @@ def test_terminal_deck_and_apron():
     assert not sh.contains_xy(
         yards[site["westLot"]].shape, trees[:, 0] * 0.1, trees[:, 2] * 0.1
     ).any()
+
+
+def test_yangsan_daero_edge():
+    from pipeline.streets import road_line
+
+    index = {b["id"]: b for b in city["buildings"]}
+    assert "666048670" not in index
+    assert index["666048676"]["name"] == "하늘채교회"
+    for code, levels in {
+        "666048676": 3,
+        "666048671": 1,
+        "666048672": 1,
+        "666048675": 2,
+        "666048677": 1,
+        "yd-roof": 1,
+        "okgok-18": 1,
+    }.items():
+        block = index[code]
+        assert (block["method"], block["levels"]) == ("register", levels)
+    road = next(r for r in city["roads"] if r["id"] == 664947824)
+    verge = road_line(road).buffer(road["width"] / 2)
+    shop = sh.union_all(
+        [
+            sh.Polygon(t["rings"][0])
+            for t in index.values()
+            if t.get("finish", {}).get("style", "").startswith("east-")
+        ]
+    )
+    assert verge.disjoint(shop)
+    yard = json.loads(Path("data/overrides/yard-okgok.json").read_text())
+    pines = sh.points([p[:2] for p in yard["pines"]])
+    assert min(sh.distance(verge, pines)) > 0.6
+    assert min(sh.distance(shop, pines)) > 1.2
+    assert index["666048678"]["h"] - index["666048678"]["base"] < 6

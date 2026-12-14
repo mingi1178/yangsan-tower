@@ -137,6 +137,25 @@ def seoksan_terraces(bank, x, z):
         bank[inside] = mix(bank[inside], level, 1 - smooth(0, shoulder, delta))
 
 
+def okgok_frontage(bank, x, z):
+    """Small level changes between the four forecourts on Yangsan-daero.
+
+    Fit the western edge to the road outside the underpass. Coarse slope
+    samples from the hillside otherwise bury a car-wash stall by over 2 m.
+    """
+    inside = (x > 953) & (z > -748) & (z < -574)
+    u, v = x[inside], z[inside]
+    edge = np.interp(v, [-734, -712, -688, -660, -582], [975, 971, 968, 966, 966])
+    high = np.interp(
+        v,
+        [-740, -695, -682, -666, -652, -632, -620, -605, -597, -580],
+        [-0.98, -0.84, -0.64, -0.23, 0.34, 0.86, 1.68, 2.19, 2.55, 3.43],
+    )
+    landing = high + 0.014 * np.maximum(u - edge, 0)
+    t = smooth(-10, -2, u - edge) * smooth(-748, -729, v) * (1 - smooth(-597, -574, v))
+    bank[inside] = mix(bank[inside], landing, t)
+
+
 class Terrain:
     def __init__(self, d: District):
         self.dsm = raster("dem", 801, 10)
@@ -206,6 +225,7 @@ class Terrain:
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
         bank = fountain.fit(bank, x, z, smooth)
         seoksan_terraces(bank, x, z)
+        okgok_frontage(bank, x, z)
         # Two flat surfaces inside the expressway maintenance campus.
         # Taper the car park into the access road and keep the higher tennis
         # terrace separate from the adjoining wooded slope.

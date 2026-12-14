@@ -17,7 +17,7 @@
   "490301803": {"style": "sap", "roof": "lead", "degrees": 6.53, "name": "삽량초등학교 뒤동", "register": "126412365", "photo": true, "use": "school"},
   "488846835": {"style": "nursery", "roof": "red", "degrees": -49, "name": "시립미래아이어린이집", "photo": true, "height": 7.78, "levels": 2, "use": "kindergarten"},
   "1262541451": {"style": "library", "roof": "terracotta", "degrees": 6.53, "name": "디딤돌작은도서관", "register": "12641100194512", "photo": true, "use": "public"},
-  "666048676": {"style": "chapel", "roof": "pearl", "degrees": 0.39, "name": "하늘섬교회", "photo": true, "use": "church", "height": 10.29, "levels": 2, "outer": true},
+  "666048676": {"style": "chapel", "roof": "pearl", "degrees": 0.39, "name": "하늘채교회", "register": "126412380", "use": "church", "pad": [1001.64,-619.43,16.17,22.34], "outer": true},
   "666003238": {"style": "kids", "roof": "mint", "degrees": 8.73, "name": "에듀웰명문유치원", "register": "12641100204942", "photo": true, "use": "kindergarten", "outer": true},
   "659818695": {"style": "nursery", "roof": "lead", "degrees": 6.59, "name": "금잔디어린이집", "photo": true, "height": 8.14, "levels": 2, "use": "kindergarten"},
   "668874480": {"style": "mul", "roof": "mint", "degrees": 46.7, "name": "물금고등학교", "register": "1264114939", "photo": true, "use": "school", "outer": true},

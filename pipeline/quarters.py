@@ -60,6 +60,15 @@ def furniture():
             )
 
 
+def planted_cutouts(record):
+    return sh.union_all(
+        [
+            sh.box(x - 0.57, z - 0.61, x + 0.57, z + 0.61)
+            for x, z, _ in record.get("pines", [])
+        ]
+    )
+
+
 def paths():
     out = []
     # Some sites meet at different angles. Keep parking and access
@@ -72,7 +81,10 @@ def paths():
     ]:
         for project, record in yards():
             for dims in record.get(group, []):
-                out.append((project(*dims), index))
+                path = project(*dims)
+                if "pines" in record:
+                    path = path.difference(planted_cutouts(record))
+                out.append((path, index))
     for plot, kind, _ in furniture():
         out.append((plot, 4 if kind in PADS else 2))
     return out
@@ -89,7 +101,8 @@ def reserved():
         yield plot.buffer(0.64)
     for project, record in yards():
         for dims in record.get("clear", []):
-            yield project(*dims)
+            pad = project(*dims)
+            yield pad.difference(planted_cutouts(record)) if "pines" in record else pad
     for p, idx in paths():
         if idx == 1:
             yield p.buffer(0.16)

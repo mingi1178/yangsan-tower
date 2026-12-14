@@ -40,7 +40,7 @@ export function community(k: Kit, b: Building) {
     k.shutter(f, f.mid, k.base(f), Math.min(f.w - 0.467, 3.7), 2.62)
     return
   }
-  const churchDoor = 1
+  const churchDoor = walls.find((f) => Math.sin(f.angle) < -0.98)?.i ?? 1
   const main = church ? churchDoor : kindergarten ? 10 : hall ? 2 : 1
   for (const f of walls) {
     if (f.w < 0.717) continue
