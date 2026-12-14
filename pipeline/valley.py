@@ -114,14 +114,36 @@ from read_parquet('{href}') where bbox.xmin<129.092 and bbox.xmax>128.954 and bb
     }
 
 
-def links():
+# These spans are now decks over the river in world/valleyBridges.ts.
+# The three parallel walks on Hag-dari include separate edges at the two
+# widened outlooks. Painting any of them into the water leaves a false ford.
+RIVER_DECKS = {
+    "063550fc",  # Saedeul
+    "eb93bcc1",  # Yeongdae
+    "ccfd5727",
+    "369c201c",
+    "3e305d24",
+    "6af612a9",
+    "80985050",
+    "93cf88b0",
+    "ccb4f24d",
+    "dbf014dd",
+    "e16551ac",
+    "ea80c617",
+    "fba440f9",
+}
+
+
+def links(*, ground=False):
     data = load("regional-links.json.gz")
     # Two samples per axis are averaged before transfer. Dark grey carriageways,
     # pale shoulders and a single thin median share an 8-bit texture.
     n = SIZE * 2
     image = Image.new("L", (n, n))
     pen = ImageDraw.Draw(image)
-    for _, kind, width, points in sorted(data, key=lambda r: r[2]):
+    for uid, kind, width, points in sorted(data, key=lambda r: r[2]):
+        if ground and uid[:8] in RIVER_DECKS:
+            continue
         coords = [
             tuple(p)
             for p in np.rint(np.array(points) * (0.2 / M) + SIZE).astype(int).tolist()
@@ -200,6 +222,7 @@ def surroundings(dest: Path, rgb, material, plans):
     image = links()
     footprints = coverage(plans)
     trees = canopy(rgb, material, image, footprints)
+    image = links(ground=True)
     beds = np.rint(grove(plans) * 10).astype("<i2")
     occupied = sh.STRtree(sh.points(trees))
     close = occupied.query(sh.points(beds), predicate="dwithin", distance=35)[0]

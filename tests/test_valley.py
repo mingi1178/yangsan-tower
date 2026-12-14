@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (17248 + scale - 1) // scale
+        assert len(trees) == (17247 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -184,3 +184,25 @@ def test_outer_rail_splices_and_clearance():
             assert np.all(abs(np.diff(p[:, 1])) / spacing < 0.025)
             radius = np.abs(p[:, ::2]).max(axis=1)
             assert radius.min() >= 1000
+
+
+def test_three_bridges_are_not_roads_on_the_riverbed():
+    for scale, suffix in [(1, ""), (2, "-low")]:
+        n = SIZE // scale
+        buf = gzip.decompress(Path(f"public/scene/valley{suffix}.bin.gz").read_bytes())
+        roads = np.frombuffer(buf, "u1", n * n).reshape(n, n)
+        trees = sh.MultiPoint(
+            np.frombuffer(buf, "<i2", offset=n * n * 5 // 4).reshape(-1, 2) * 0.1
+        )
+        for x, z, degrees, left, right, margin in [
+            (427.66, -1957.12, 20.62, -107, 134, 17),
+            (589.29, -2184.95, 12.02, -119, 138, 4),
+            (30.56, -1334.2, 29.94, -142, 141, 4.1),
+        ]:
+            i, j = np.int32(np.array([x, z]) / (M * scale) + n / 2)
+            assert not roads[j - 4 : j + 4, i - 4 : i + 4].any()
+            a = np.radians(degrees)
+            centre = LineString(
+                [[x + u * np.cos(a), z + u * np.sin(a)] for u in [left, right]]
+            )
+            assert centre.distance(trees) > margin

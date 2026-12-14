@@ -4,6 +4,7 @@ import type { Height, Point } from '../model'
 import { Batch, TAU, surface, lerp, local } from './batch'
 import { move, signedYaw, mix3, pavers } from './transport'
 import { label } from './signs'
+import { valleyBridges } from './valleyBridges'
 import { municipalStadium } from './municipalStadium'
 
 interface RailContext {
@@ -483,6 +484,7 @@ export function regionalRail(
   civil.box(861.1, 13.34, -1929.875, 22.944, 1.226, 17.402, ivory, -0.205)
 
   municipalStadium(host, civil, trim, lit, level, low)
+  valleyBridges(civil, trim, lit, level, low, lamps)
   const stone = pavers(true),
     wall = surface()
   const shade = lightPools(lamps, night, new T.Vector3(-1950, -2520, 4710), low ? 832 : 1536)
