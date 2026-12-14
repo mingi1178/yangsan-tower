@@ -1,4 +1,5 @@
 import * as T from 'three'
+import outer from '../../data/overrides/outer-plans.json'
 import human from '../../data/overrides/human-plans.json'
 import beomeo from '../../data/overrides/beomeo-plans.json'
 import sinju from '../../data/overrides/sinju-plans.json'
@@ -29,6 +30,7 @@ import type { Dwellings } from './dwellingGlass'
 type Form = { theme: string; outline: (number | string)[][]; runs?: number[][][] }
 type At = (u: number, h: number, v: number) => Point
 const shapes: Record<string, Form> = {
+  ...outer,
   ...human,
   ...beomeo,
   ...sinju,
@@ -326,6 +328,15 @@ function windows(
   }
 }
 
+export function homeOutline(home: NonNullable<Building['home']>) {
+  const {
+    key,
+    axis,
+    origin: [x, z],
+  } = home
+  return shapes[key].outline.map(([u, v]) => local(x, 0, z, axis, +u, +v))
+}
+
 export function districtBlock(k: Kit, g: Dwellings, b: Building) {
   const {
     key,
@@ -353,7 +364,7 @@ export function districtBlock(k: Kit, g: Dwellings, b: Building) {
     colors = liveries[theme]
   const [coat, base, flank, band, trim, ridge] = colors
   const at: At = (u, y, v) => local(x, y, z, axis, u, v)
-  const t = outline.map(([u, v]) => at(+u, 0, +v))
+  const t = homeOutline(b.home!)
   const h = b.h,
     lo = t.map(([x, , z]) => k.height(x, z)).sort((a, b) => a - b)[Math.floor(t.length * 0.5)] + 0.049
   const floor = (h - lo) / b.levels

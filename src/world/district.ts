@@ -190,6 +190,7 @@ export function district(
     if (low && h < 15 && x * x + z * z > 6e6) continue
     const zone = blocks[Math.floor((((Math.atan2(x, z) + TAU) % TAU) * 8) / TAU)]
     const [p, indices = [], breaks = [], plant] = plans[i / 7]
+    if (table[i + 6] & 32) continue // Detailed apartment instance, no second shell
     const use = table[i + 6] >> 2
     const rnd = random(Math.imul(table[i], 4099) ^ Math.imul(table[i + 1], 65537))
     const wall = pick(palettes[use], rnd())

@@ -66,6 +66,7 @@ function slopes(data: Int16Array, inner: Height) {
   }
   return (x: number, z: number) => {
     const d = Math.max(Math.abs(x), Math.abs(z))
+    if (d <= 1000) return inner(x, z)
     const h = sample(x, z),
       f = clamp((d - 1000) / 112, 0, 1)
     const city = lerp(Math.min(4, h), h, clamp((h - 17) / 46, 0, 1))
@@ -190,6 +191,7 @@ export function horizon(
   height: Height,
   low: boolean,
   extend: (host: T.Group, points: Int16Array, level: Height) => void,
+  outerHomes: (host: T.Group, level: Height) => void,
 ) {
   const fog = new T.FogExp2(0xc6dadd, 0)
   scene.fog = fog
@@ -249,6 +251,7 @@ export function horizon(
           district(valley, level, new Int16Array(blocks), footprints, low, night)
           edgeways(valley, level, links, night)
           extend(valley, new Int16Array(surrounding, offset), level)
+          outerHomes(valley, level)
           group.add(valley)
         })
         .catch((err) => {

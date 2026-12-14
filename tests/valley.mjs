@@ -10,6 +10,23 @@ try {
     for (let i = 0; i < 400 && e.drone.altitude < 2800; i++) e.move(0, 0, 1, 0.04, true)
     e.tick(0)
   })
+  const apron = await page.evaluate(() => {
+    const w = ys.world,
+      outer = w.beyond.group.getObjectByName('outer-homes-glazing')
+    const inner = w.scene.getObjectByName('apartment-glazing')
+    const at = (x, z) => ys.c.active.position.clone().set(x, 15, z)
+    const t = w.obstacles.sweep(at(991, -124), at(999.9, -124))
+    const kind = w.obstacles.last
+    return {
+      shared: !!inner && inner.material === outer?.material,
+      t,
+      kind,
+      lit: outer?.geometry.getAttribute('position').count ?? 0,
+    }
+  })
+  assert.ok(apron.shared && apron.lit > 1800, JSON.stringify(apron))
+  assert.ok(apron.kind === 'wall' && apron.t > 0 && apron.t < 0.82, JSON.stringify(apron))
+  console.log('outer homes', apron)
   const rows = {}
   for (const [name, season, hour] of [
     ['summer', 1, 15],

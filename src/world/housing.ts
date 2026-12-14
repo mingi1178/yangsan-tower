@@ -2,14 +2,15 @@ import * as T from 'three'
 import { modernBlock, southernFacilities } from './estate'
 import { nambuPark } from './nambu'
 import { smallCourts } from './smallCourts'
-import { districtBlock, neighbourhoodWing } from './slabs'
+import { districtBlock, neighbourhoodWing, homeOutline } from './slabs'
 import { wolriLane } from './wolriLane'
 import { wolriFence } from './wolri'
 import { ivyGate } from './seoksan'
 import { southGates } from './geumo'
 import { honorsGate } from './honors'
 import homes from '../../data/overrides/home-plans.json'
-import type { Building, Data, Point } from '../model'
+import perimeter from '../../data/overrides/outer-homes.json'
+import type { Building, Data, Point, Height, XZ } from '../model'
 import type { Obstacles } from './collision'
 import { local, random } from './batch'
 import { buildingKit, patch, wallAt, type Kit, type Wall } from './buildingKit'
@@ -429,6 +430,37 @@ export function residences(
   ivyGate(k)
   wolriFence(k)
   wolriLane(k, data.city.roads)
-  g.finish(parent, materials, low)
+  const skin = g.finish(parent, materials, low)
   k.finish(parent, 'housing', materials)
+  // The orthographic cut ends at the square. These wings are built only
+  // when visiting the outer valley, with exactly the inner window atlas.
+  return function outerHomes(valley: T.Group, height: Height) {
+    const distant = buildingKit(height, obstacles)
+    const panes = dwellingGlass()
+    for (const [id, row] of Object.entries(perimeter)) {
+      const home = { key: row.home, axis: (row.degrees * Math.PI) / 180, origin: row.pad as XZ }
+      const corners = homeOutline(home)
+      const outline = corners.map(([x, , z]): XZ => [x, z])
+      const grades = outline.map(([x, z]) => height(x, z)).sort((a, b) => a - b)
+      const h = grades[grades.length >> 1] + row.height,
+        base = grades[0] - 3.63
+      districtBlock(distant, panes, {
+        id,
+        h,
+        base,
+        home,
+        levels: row.levels,
+        name: row.name,
+        source: row.source,
+        method: 'register',
+        use: 'apartments',
+        rings: [outline],
+      })
+      if (outline.some(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 1005)) {
+        obstacles.exterior(outline, base, h + 2.54)
+      }
+    }
+    panes.finish(valley, materials, low, skin)
+    distant.finish(valley, 'outer-homes', materials)
+  }
 }

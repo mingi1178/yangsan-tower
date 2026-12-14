@@ -181,11 +181,17 @@ export function dwellingGlass() {
       phase / rows,
     )
   }
-  function finish(parent: T.Group, materials: T.MeshPhongMaterial[], low: boolean) {
+  function finish(
+    parent: T.Group,
+    materials: T.MeshPhongMaterial[],
+    low: boolean,
+    reuse?: T.MeshPhongMaterial,
+  ) {
     if (!group.idx.length) return
-    const skin = windows(low)
-    materials.push(skin)
-    group.add(parent, skin, 'apartment-glazing', false)
+    const skin = reuse || windows(low)
+    if (!reuse) materials.push(skin)
+    group.add(parent, skin, reuse ? 'outer-homes-glazing' : 'apartment-glazing', false)
+    return skin
   }
   return { stack, finish }
 }

@@ -21,6 +21,7 @@ for name in (
     "yangju",
     "cheong",
     "jungbu",
+    "outer",
 ):
     HOMES.update(json.loads((SCHEDULES / f"{name}-plans.json").read_text()))
 

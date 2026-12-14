@@ -83,7 +83,7 @@ export function buildWorld(data: Data, low: boolean) {
   eastDistrict(buildings, data, obstacles, facades)
   stationDistrict(buildings, data, obstacles, facades)
   schoolDistrict(buildings, data, obstacles, facades)
-  residences(buildings, data, obstacles, facades, low)
+  const outerHomes = residences(buildings, data, obstacles, facades, low)
   const furniture = streetKit(scene, data, traffic, obstacles, low)
   const fountain = musicPark(scene, data, obstacles, low)
   facades.push(...fountain.materials)
@@ -103,7 +103,7 @@ export function buildWorld(data: Data, low: boolean) {
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
-  const beyond = horizon(scene, data.height, low, trees.extend)
+  const beyond = horizon(scene, data.height, low, trees.extend, outerHomes)
   beyond.group.add(trial.extension)
   return {
     sports,

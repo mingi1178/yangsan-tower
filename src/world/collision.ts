@@ -73,6 +73,14 @@ export class Obstacles {
       if (tank) this.add('silo', [x - r, 0, z], [x + r, 0, z], r * 2, 0, tank.h + 1.28)
     }
   }
+  exterior(outline: XZ[], base: number, top: number) {
+    this.roof(outline, top, -1.3)
+    for (const [i, [x, z]] of outline.entries()) {
+      const [nx, nz] = outline[(i + 1) % outline.length]
+      this.add('wall', [x, base, z], [nx, base, nz], 0.56, -2, top - base + 1.7)
+    }
+  }
+
   private roof(outline: XZ[], y: number, underside: number) {
     // Use 2 m horizontal slices for the filled roof, not a bounding box
     // covering streets outside an L-shaped footprint.

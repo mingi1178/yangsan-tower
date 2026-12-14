@@ -15,6 +15,8 @@ from shapely.affinity import rotate
 
 from .geo import REGION, load, pieces
 from .ingest import SNAP
+from .ledger import SCHEDULES
+from .survey import surveyed_shape
 
 # Shared with district.ts. Existing OSM classes take precedence over guesses.
 LOW, HIGH, SHOP, SHED, CIVIC = range(5)
@@ -65,6 +67,8 @@ def exterior_plans():
         gzip.decompress((SNAP / "skyline.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 7)
     raw = load("regional-plans.json.gz")
+    homes = json.loads((SCHEDULES / "outer-homes.json").read_text())
+    matches = {tuple(item["center"]): item for item in homes.values()}
     # Even distant buildings can overlap in silhouette if separate wings of
     # one complex are both expanded to the full oriented bounding rectangle.
     plans, table = [], []
@@ -72,6 +76,13 @@ def exterior_plans():
         x, z, w, d, h, a, source = record * [0.25, 0.25, 0.1, 0.1, 0.1, 0.001, 1.0]
         if np.hypot(x - 1035.49, z + 948.99) < 1.5:
             continue  # Explicit station in cityStation.ts
+        home = matches.pop((x, z), None)
+        if home:
+            # Exact placement is also used by the same facade kit as the
+            # inner buildings. The simplified shell must not be drawn twice.
+            plans.append(sh.set_precision(surveyed_shape(home), 0.1))
+            table.append([x, z, w, d, home["height"], a, int(source) + 4 * HIGH + 32])
+            continue
         reach = max(abs(x), abs(z))
         shape = original_shape(parts)
         tolerance = 0.46 if reach < 1380 else 1.08 if reach < 2250 else 2.03
@@ -93,11 +104,13 @@ def exterior_plans():
         plans.append(shape)
         table.append([x, z, w, d, h, a, int(source) + 4 * use])
 
+    if matches:
+        raise ValueError(f"Missing outer homes: {list(matches)}")
     # Resolve intersections in priority order. On the same source retain the
     # enclosing shell when a smaller outline is fully contained in it.
     index = sh.STRtree(plans)
     order = sorted(
-        range(len(plans)), key=lambda i: (-(table[i][-1] % 4), -plans[i].area, i)
+        range(len(plans)), key=lambda i: (-(table[i][-1] & 35), -plans[i].area, i)
     )
     done = set()
     for i in order:

@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == 16818 // scale
+        assert len(trees) == (16811 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -87,9 +87,12 @@ def test_exterior_plans_and_roofs():
     index = sh.STRtree(shapes)
     a, b = index.query(shapes, predicate="intersects")
     assert np.all(a == b)
-    assert not len(
-        index.query(sh.box(-1000, -1000, 1000, 1000), predicate="intersects")
-    )
+    core = sh.box(-1000, -1000, 1000, 1000)
+    clipped = index.query(core, predicate="intersects")
+    # NGII places one corner of Kukdong 105 four metres inside the cut.
+    assert len(clipped) == 1 and shapes[clipped[0]].intersection(core).area < 24
+    assert table[clipped[0], 6] >= 32 and table[clipped[0], 0] > 1000
+    assert (table[:, 6] >= 32).sum() == 33
     for building in city["buildings"]:
         if "outer" in building:
             plan = sh.Polygon(building["outer"][0])
@@ -103,3 +106,34 @@ def test_exterior_plans_and_roofs():
         * 0.1
     )
     assert not index.query(sh.points(trees), predicate="dwithin", distance=2.0).size
+
+
+def test_outer_homes_at_the_cut():
+    from pipeline.survey import HOMES, surveyed_shape
+
+    homes = json.loads(Path("data/overrides/outer-homes.json").read_text())
+    assert len({q["source"] for q in homes.values()}) == len(homes) == 33
+    assert len({q["register"] for q in homes.values()}) == 33
+    assert (homes["dv301"]["levels"], homes["dv302"]["levels"]) == (36, 37)
+    assert (homes["dv301"]["height"], homes["dv302"]["height"]) == (103.2, 106.05)
+    plan = []
+    for row in homes.values():
+        shape = surveyed_shape(row)
+        assert shape.is_valid and shape.exterior.is_ccw
+        assert row["source"].startswith("ngii:")
+        assert 2.58 < row["height"] / row["levels"] < 3.27
+        assert shape.centroid.distance(sh.Point(row["center"])) < 9
+        assert HOMES[row["home"]]["theme"]
+        plan.append(shape)
+    u, v = sh.STRtree(plan).query(plan, predicate="dwithin", distance=2.0)
+    assert (u == v).all()
+    inner = [sh.Polygon(b.get("outer", b["rings"])[0]) for b in city["buildings"]]
+    assert not sh.STRtree(inner).query(plan, predicate="intersects").size
+    near = np.frombuffer(
+        gzip.decompress(Path("public/scene/trees.bin.gz").read_bytes()), "<i2"
+    ).reshape(-1, 5)
+    assert (
+        not sh.STRtree(plan)
+        .query(sh.points(near[:, [0, 2]] * 0.1), predicate="dwithin", distance=0.65)
+        .size
+    )
