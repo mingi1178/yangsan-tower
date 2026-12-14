@@ -11,6 +11,8 @@ import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
 import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
 import { busStops } from './busStops'
+import { icAccess } from './icAccess'
+import { icShops } from './icShops'
 import { geumo16 } from './geumo16'
 import { onnuri } from './onnuri'
 import { daero, daeroWalk } from './daero'
@@ -21,6 +23,7 @@ import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('ic-')) return icShops(k, b)
   if (b.finish!.style.startsWith('g16-')) return geumo16(k, b)
   if (b.finish!.style.startsWith('east-')) return daero(k, b)
   if (b.finish!.style.startsWith('hs-')) return sinjuShops(k, b)
@@ -85,6 +88,7 @@ export function stationDistrict(
       draw(k, b.outer ? { ...b, rings: b.outer } : b)
   }
   daeroWalk(k)
+  icAccess(k)
   busStops(parent, k, data.city.roads)
   k.finish(parent, 'market', materials)
 }

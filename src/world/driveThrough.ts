@@ -7,7 +7,7 @@ const graphite = 0x383536,
   warm = 0xd5b38c,
   red = 0xbe2924,
   offWhite = 0xe1e0dd
-function diningWindow(k: Kit, f: Wall, l: number, r: number, lo: number, hi: number, n: number) {
+export function diningWindow(k: Kit, f: Wall, l: number, r: number, lo: number, hi: number, n: number) {
   k.bay(f, l, r, lo, hi, 0.092, 'dining', n)
   for (let i = 0; i <= n; i++)
     k.bar(f, l + (i * (r - l)) / n, (lo + hi) * 0.5, 0.127, 0.089, hi - lo + 0.105, 0.137, graphite)
@@ -15,7 +15,7 @@ function diningWindow(k: Kit, f: Wall, l: number, r: number, lo: number, hi: num
   k.bar(f, (l + r) / 2, lo - 0.108, 0.076, r - l + 0.18, 0.245, 0.231, 0x494449)
 }
 
-function serviceWindow(k: Kit, f: Wall, u: number, y: number, title: string, colour: number) {
+export function serviceWindow(k: Kit, f: Wall, u: number, y: number, title: string, colour: number) {
   k.bar(f, u, y + 1.36, 0.15, 2.516, 2.726, 0.385, graphite)
   k.windows(f, u - 1.079, u + 1.079, y + 0.961, y + 2.386, 3, 0.386, 0x696b6b, 0x4d6673)
   k.bar(f, u, y + 0.913, 0.338, 2.431, 0.104, 0.366, steel)

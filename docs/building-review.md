@@ -343,3 +343,16 @@
 - [기존 전경](verification/m4-before-geum-street.webp)과 [2층 주택으로 처리됐던 점포](verification/m4-before-geum-corner.webp)를 검토했다. 금오13길 20, 금오16길 4~24에서 9동을 주거지에서 옮겨 총 12동을 상업시설로 재분류했다. [표제부](https://www.data.go.kr/data/15044720/fileData.do)와 [상가정보](https://www.data.go.kr/data/15083033/fileData.do)를 대조했다. 10동의 기단은 [수치지형도](https://www.data.go.kr/data/15125047/fileData.do)와 일치시키고 [22번](https://www.openstreetmap.org/way/1323085255) 및 [24번](https://www.openstreetmap.org/way/1323085253)은 OSM 윤곽을 사용했다.
 - [혜원약국 주변](https://bizno.net/article/2731100486)과 [금꽃한우](https://bizno.net/article/6471202362), [삼천리자전거](https://bizno.net/article/6220255366) 거리 사진을 보고 [약국 모서리](verification/m4-geum-clinic.webp), [제과점 차양](verification/m4-geum-bread.webp), [붉은 띠와 세로 구획](verification/m4-geum-corner.webp)을 적용했다. [골목](verification/m4-geum-cross.webp)은 지도의 보행로를 유지했다. [동쪽 18~24번](verification/m4-geum-east.webp)의 면별 점포 순서, 간판 폭과 색, 자전거 거치대는 인접 사진과 업종으로 추정했다.
 - [검수 후 전경](verification/m4-geum-street.webp)에서 반도유보라6차와 소형 상가의 높이 차를 확인했다. [처음 보행 화면](verification/m4-first-geum-walk.webp)에서 시선을 막았던 잎은 [낮](verification/m4-geum-walk.webp)과 [밤](verification/m4-night-geum-walk.webp)에 보도 위로 올라갔다.
+
+## 14차 남양산IC 옆 양산대로와 석금산로
+
+[종전 전경](verification/m4-before-ic-stores.webp)에서 크게 비어 있던 양산대로 동쪽을 [13개 윤곽](verification/m4-ic-stores.webp)으로 다시 맞췄다. 대장에 7개를 추가했다. [입체 형상](../data/overrides/14-yangsan-ic.json)과 [마당](../data/overrides/yard-ic-commercial.json)을 분리했다. 수치지형도와 항공영상에 대한 자료 기준은 [공간 자료](../data/README.md)를 따른다.
+
+| 위치 | 확인 근거와 반영 내용 | 남은 불확실성 |
+| --- | --- | --- |
+| 양산대로 532 | [지점 방문 사진](https://moonoks.com/스타벅스-남양산ic-dt점-늘-손님이-많으면서-분위기와-2/)과 [OSM 기단](https://www.openstreetmap.org/way/1309007283)을 대조했다. [기존](verification/m4-before-ic-coffee.webp)에서 [라운지와 차량 픽업 창](verification/m4-ic-coffee.webp), [경사로·볼라드](verification/m4-ic-coffee-east.webp), [실내 야경](verification/m4-night-ic-coffee.webp)을 분리했다. | 동쪽의 별도 지붕은 항공사진에 보이는 외곽만 사용했다. 주문·픽업 창 위치와 화살표는 추정이며 주행 경로에 편입하지 않았다. |
+| 538 | [주유소 거리 사진](https://bizno.net/article/6211431947)에서 원주, 주유기와 바닥 띠를 확인했다. [기존 수림](verification/m4-first-ic-gas.webp)을 [낮은 관목](verification/m4-ic-gas.webp)으로 바꾸고 [하부](verification/m4-ic-gas-fore.webp)와 [밤](verification/m4-night-ic-gas-fore.webp)을 검사했다. | 대장 1264117410은 1·2동 합계다. 두 층으로 기록된 시설 중 지붕은 외부만 열린 단일 캐노피로 따로 모델링했다. 하부 유효높이, 기둥 간격은 추정했다. |
+| 526~530 | [코오롱스포츠 주변 구사진](https://bizno.net/article/6061269270), [쇼룸 주소](https://linktr.ee/plantlance_busanyangsan), [에싸 양산점](https://www.essasofa.co.kr/main/html.php?htmid=proc%2Fstore%2Fnew%2Fflagship%2Fyangsan.html)과 대장을 대조했다. [사선 진입부](verification/m4-ic-desk.webp), [청록 금속판과 연속 창](verification/m4-ic-show.webp), [회색 타일과 태양광](verification/m4-ic-shop.webp)을 구분했다. | 거리 사진과 현 입점 정보의 시기가 다르다. 점포 구획, 창 분할, [야간의 실내](verification/m4-night-ic-desk.webp)는 추정이다. |
+| 524·536-1·542-4, 석금산로 | [524 음식점](https://www.tabling.co.kr/place/67eb74c403740c14d3991e63), [공장과 창고](verification/m4-ic-factory.webp), 196·196-1 단층 상가와 198번의 이어진 두 지붕을 반영했다. [공공 표제부](https://www.data.go.kr/data/15044720/fileData.do) 12641100305533은 2층, 8.5 m, 718.98 ㎡다. | 출입구와 입면은 주변 사진·업종에 근거한 추정이다. 536-1은 대장 높이가 비어 있다. |
+
+[기존 도로선](https://www.openstreetmap.org/way/666002776)은 530번을 가로질렀다. 532번과 530번 사이의 통로로 옮기고 두 월리길 연결점은 유지했다. 측량 고도가 없는 대지는 인근 도로 높이를 기준으로 완만하게 다듬었다. `test_interchange_drive_and_steps`가 13개 건물 간 겹침, 주차 차량과의 여유, 바닥 단차와 연결을 확인한다.

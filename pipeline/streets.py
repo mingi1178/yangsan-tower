@@ -195,6 +195,23 @@ def street_data(d, t):
             source = sh.LineString([source.interpolate(1.42), *source.coords[1:]])
         elif w.id in (672628629, 672628630):
             source = sh.LineString([*source.coords[:-1], source.interpolate(-2.21)])
+        if w.id == 666002776:
+            # The original route goes straight through no. 530. Turn
+            # between 530 and 532, retaining both Wolri-gil junctions.
+            source = sh.LineString(
+                [
+                    source.coords[0],
+                    (530.83, 741.23),
+                    (536.36, 740.01),
+                    (553.25, 742.04),
+                    (560.63, 742.70),
+                    (566.66, 746.40),
+                    (569.14, 753.52),
+                    (570.69, 763.34),
+                    (575.49, 769.14),
+                    *source.coords[5:],
+                ]
+            )
         if w.id == 672510332:
             # Follow the walk between the shop at Sinju-ro 35-1 and
             # the two access lanes behind the building.

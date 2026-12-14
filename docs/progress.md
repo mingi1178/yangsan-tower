@@ -432,3 +432,7 @@
 ### M4 · 금오16길의 점포와 보도
 
 [14자](building-review.md#14자-금오16길-상가)까지 562/639개다. 12동에 건축물대장 높이를 반영했다. 8번 버스가 지나는 정류장의 승하차, 나무와 거치대 여유, 새 포장과 수목 겹침을 검사했다. `node tests/facility.mjs geum-walk geum-stop geum-cross geum-east`로 재현한다. 이후 양산대로 524~538과 월리길, 동면의 구릉지 및 물금읍을 점검한다.
+
+### M4 · 남양산IC 동쪽 매장과 주유소
+
+[14차](building-review.md#14차-남양산ic-옆-양산대로와-석금산로)에서 13개를 대조하고 7개를 복원했다. 건물 575/646개, 지리 62건, 운행 27건, 정류장 51곳을 검사했다. `node tests/facility.mjs ic-stores ic-shop ic-gas ic-coffee ic-desk` 및 `HOUR=21 node tests/facility.mjs ic-coffee ic-gas-fore`로 비교한다. 다음 검수는 월리길·곡리3길과 양산대로 542번지 뒷골목이다.

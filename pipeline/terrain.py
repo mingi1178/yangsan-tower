@@ -107,6 +107,36 @@ def terminal_terrace(bank, x, z):
     bank[within] = mix(bank[within], profile, factor)
 
 
+def interchange_shops(bank, x, z):
+    """Fit short ramps between contiguous lots on the Seoksan slope.
+
+    These are inferred local elevations. Retain the sampled slope through
+    the intersections and the steep lane climbing past Shinwoo.
+    """
+    zone = (abs(x - 570) < 91) & (abs(z - 759) < 156)
+    s, c = np.sin(np.radians(8.2)), np.cos(np.radians(8.2))
+    u = (x[zone] - 570) * c + (z[zone] - 759) * s
+    v = (z[zone] - 759) * c - (x[zone] - 570) * s
+    raw = bank[zone]
+    for left, right, start, end, grade, edge in [
+        (-26, 3, -112, -90, 1.84, 14),
+        (-15, 7, -72, -56, 2.04, 11),
+        (-27, 6, -53, -26, 1.53, 14),
+        (-36, -12, -10, 10, 0.12, 11),
+        (-39, -14, 17, 51, -0.36, 10),
+        (-2, 8, 25, 40, 0.39, 9),
+        (-1, 9, 48, 70, 0.08, 9),
+        (-31, -5, 55, 80, -0.48, 10),
+        (-14, 10, 84, 120, -0.16, 13),
+    ]:
+        a, b = u - np.clip(u, left, right), v - np.clip(v, start, end)
+        level = grade + 0.005 * (u - (left + right) / 2)
+        level -= 0.0045 * (v - (start + end) / 2)
+        blend = 1 - smooth(0, 1, np.hypot(a / edge, b / (0.52 * edge)))
+        raw = mix(raw, level, blend)
+    bank[zone] = raw
+
+
 def seoksan_terraces(bank, x, z):
     """Restore level yards lost in the east hillside's 30 m height samples.
 
@@ -224,6 +254,7 @@ class Terrain:
         apron *= smooth(-12, -4, v) * (1 - smooth(46, 60, v))
         bank = mix(bank, resident.FLOOR - 0.21 - 0.015 * np.maximum(-u, 0), apron)
         bank = fountain.fit(bank, x, z, smooth)
+        interchange_shops(bank, x, z)
         seoksan_terraces(bank, x, z)
         okgok_frontage(bank, x, z)
         # Two flat surfaces inside the expressway maintenance campus.

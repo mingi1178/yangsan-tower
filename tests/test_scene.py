@@ -1156,3 +1156,33 @@ def test_yangsan_daero_edge():
     assert min(sh.distance(verge, pines)) > 0.6
     assert min(sh.distance(shop, pines)) > 1.2
     assert index["666048678"]["h"] - index["666048678"]["base"] < 6
+
+
+def test_interchange_drive_and_steps():
+    from scipy.ndimage import map_coordinates
+    from pipeline.streets import road_line
+
+    ids = json.loads(Path("data/overrides/14-yangsan-ic.json").read_text())
+    shops = {b["id"]: b for b in city["buildings"] if b["id"] in ids}
+    assert set(shops) == set(ids)
+    terrain = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(801, 801)
+    roads = {r["id"]: r for r in city["roads"]}
+    cut = road_line(roads[666002776])
+    other = [road_line(roads[i]) for i in [666002772, 666002785, 666002778]]
+    assert all(cut.distance(line) < 0.03 for line in other)
+    drive = cut.buffer(roads[666002776]["width"] * 0.5)
+    blocks = []
+    stalls = sh.points(np.array(city["bays"])[:, :2])
+    for k, b in shops.items():
+        outline = np.asarray(b["rings"][0])
+        q = sh.Polygon(outline)
+        assert q.disjoint(drive), k
+        assert min(sh.distance(stalls, q)) > 1.15, k
+        blocks.append(q)
+        h = map_coordinates(terrain, outline[:, ::-1].T / 2.5 + 400, order=1)
+        assert np.ptp(h) < 57, k
+    assert sum(p.area for p in blocks) - sh.union_all(blocks).area < 0.014
+    assert cut.distance(sh.Polygon(shops["ic530"]["rings"][0])) > 5.7
+    assert shops["1309007283"]["levels"] == 2
