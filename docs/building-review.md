@@ -380,3 +380,10 @@
 | 9~21 및 곡리4길 17~22 | [곡리4길 22번](https://juso.zzxxccvv.com/a/경남/양산시/곡리4길/22)의 높이는 12.8·3.4 m다. 유치원 잔디가 [진입로](verification/m4-gok-four.webp)까지 올라온 점을 고쳤다. [골목](verification/m4-gok-alley.webp)에서 지형도와 표제부가 맞지 않는 지붕은 인근 지번으로 구분했다. 지붕별 용도와 마당·대문 위치, 20-1 부속동의 귀속은 확정할 수 없다. |
 
 [브라우저 경로 검사](../tests/gongni.mjs)는 휴대폰 크기와 데스크톱에서 정비소의 통로를 양방향으로 검사한다. 기둥, 리프트, 간판과 대기실에는 충돌해야 한다. `test_gongni_houses_and_service_bays`는 경계 세 동의 전체 외곽, 도로와의 이격, 바닥 단차, 겹침, 유치원 잔디를 검사한다.
+
+## 14카 양산대로 542 일대
+
+- [x] [용성철공소](https://bizno.net/article/6070687154) 진입부 담장, 옆면 높은 창과 마당 쪽 출입문, [태평양에프에스](https://bizno.net/article/6178199071)로 접어드는 고갯길의 안내판과 흰 가장자리선을 대조했다. 뒤로 아파트가 보이는 서향 사진의 붉은 작업동은 지붕색과 도로 굴곡을 고려해 서쪽 제일산업에 배정했다. 개방 칸수, 판넬 높이, 작업동 명칭과 안내판 거리는 추정이다.
+- [x] [남양산충전소](https://www.oilnow.co.kr/gas-station/A0031927/%EB%82%A8%EC%96%91%EC%82%B0%EC%B6%A9%EC%A0%84%EC%86%8C)는 표제부 A동 3.2m, B동 7.2m, C동 5m를 수치지형도와 [항공사진](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)에서 보이는 관리실, 지붕과 부속동에 나눴다. [코스트아울렛](https://sxo.purpleo.kr/article/2096)은 주차장 위 3층 두 동을 13m와 14.9m로 조정했다. 두 곳의 지상 입면은 추정이다.
+- [x] [수치지형도](https://www.data.go.kr/data/15125047/fileData.do)와 [표제부](https://www.data.go.kr/data/15044720/fileData.do) 14건을 함께 썼다. 542-60과 542-68은 필지 안 개별 동 대응이 불확실해 같은 용도와 가까운 지붕 면적으로 맞췄다. 남쪽 작은 부속동, 538 뒤 창고와 제일산업에는 대장을 억지로 연결하지 않았다. 화물차 5대, 적치물, 전주와 조명도 촬영 시점에 따른 근사 배치다.
+- [전경 변경 전](verification/m4-before-spur-yard.webp) · [변경 후](verification/m4-spur-yard.webp) · [작업장](verification/m4-spur-works.webp) · [철공소](verification/m4-spur-iron.webp) · [하역장](verification/m4-spur-loading.webp) · [충전소](verification/m4-spur-lpg.webp) · [조명](verification/m4-night-spur-lpg.webp) · [아울렛](verification/m4-spur-outlet.webp)

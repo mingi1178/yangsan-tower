@@ -1292,3 +1292,41 @@ def test_gongni_houses_and_service_bays():
     bay = sh.Polygon(pieces["gok-pit"]["rings"][0])
     assert len(bay.exterior.coords) == 7 and 264 < bay.area < 268
     assert all(pieces[i].get("outer") for i in ["gok4-17", "gok3-11", "gok3-16"])
+
+
+def test_daero_spur():
+    from pipeline.civic import site
+    from pipeline.streets import road_line
+
+    rows = json.loads(Path("data/overrides/14-daero-spur.json").read_text())
+    plots = json.loads(Path("data/overrides/yard-daero-spur.json").read_text())
+    blocks = {i["id"]: i for i in city["buildings"] if i["id"] in rows}
+    assert rows.keys() == blocks.keys() and len(blocks) == 17
+    roads = [q for q in city["roads"] if not q["raised"] and not q["tunnel"]]
+    bounds = sh.box(536, 441, 808, 738)
+    avoid = sh.union_all(
+        [
+            road_line(q).buffer(q["width"] * 0.5)
+            for q in roads
+            if bounds.intersects(road_line(q))
+        ]
+    )
+    seen = []
+    for k, v in blocks.items():
+        pts = np.array(v["rings"][0])
+        j = v["finish"]["front"][0]
+        assert np.linalg.norm(pts[j] - pts[(j + 1) % len(pts)]) > 7.2, k
+        shape = sh.Polygon(pts)
+        assert shape.disjoint(avoid) and all(shape.disjoint(p) for p in seen), k
+        seen.append(shape)
+    assert blocks["664007106"]["finish"]["style"] == "spur-works"
+    assert blocks["lpg-roof"]["finish"]["style"] == "spur-lpg"
+    assert all(
+        blocks[k]["method"] == "register"
+        for k in ("lpg-shop", "lpg-roof", "lpg-wing", "663708123", "663708124")
+    )
+    for x, z, a, _ in plots["deliveries"]:
+        shape = site(x, z, a)(-3.27, -1.095, 6.54, 2.19)
+        assert shape.distance(avoid) > 0.5
+        assert all(shape.distance(p) > 0.75 for p in seen)
+        seen.append(shape)

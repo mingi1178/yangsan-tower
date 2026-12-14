@@ -414,6 +414,10 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
         travelled += len
       }
     }
+    if ([663708114, 663708115, 664007100].includes(r.id)) {
+      for (const side of [-1, 1]) paintLine(side, 0.124, (w / 2 - 0.33) * side, 0xfff6e5)
+      continue
+    }
     if (trail || w < 5) continue
     function paintLine(side: number, width: number, offset: number, color: number) {
       const bit = side === 0 ? 8 : side < 0 ? 1 : 2

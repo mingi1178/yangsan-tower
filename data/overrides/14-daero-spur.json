@@ -1,0 +1,19 @@
+{
+  "6adbeedd-a0d5-40b9-a1dc-40d34eb16692": {"name": "용성철공소","pad": [589.94,573.7,15.3,8.14],"degrees": -12.71,"style": "spur-iron","roof": "frost","use": "warehouse","register": "1264117425","front": [1],"rise": 0.74},
+  "2ebb9cd7-ca0d-4a5b-b456-2b17ff967311": {"name": "양산대로 542-8","pad": [614.27,588.2,48.81,9.89],"degrees": -18.05,"style": "lane-shed","roof": "teal","use": "warehouse","register": "12641100238698","front": [0],"rise": 0.25},
+  "1167274e-d562-4028-a2c3-92cf4c196d91": {"name": "양산대로 542-18","pad": [598.54,548.1,18.04,10.27],"degrees": 0.54,"style": "lane-shed","roof": "pearl","use": "warehouse","register": "1264117426","front": [0],"rise": 0.62},
+  "a73f381d-d085-45ab-8d46-807ffcf71eeb": {"name": "양산대로 542-18 부속동","pad": [626.11,548.43,10.63,10.17],"degrees": -88.89,"style": "lane-shed","roof": "mint","use": "warehouse","register": "1264117428","front": [1],"rise": 0.43,"height": 4.7},
+  "e0d5c531-0437-4315-af97-a0b58e4716f8": {"name": "석산리 1039 일대 작업동","pad": [644.07,556.72,27.59,13.08],"degrees": -84.97,"style": "lane-shed","roof": "cream","use": "warehouse","register": "12641100220534","front": [0],"rise": 0.8},
+  "c0c529af-d5cf-456f-be81-dabbc34e34d5": {"name": "양산대로 542-53","pad": [671.35,481,13.28,8.48],"degrees": 4.8,"style": "lane-shed","roof": "sky","use": "warehouse","register": "1264117431","front": [0],"rise": 0.53},
+  "664007106": {"name": "제일산업","pad": [623.74,508.13,26,12.38],"degrees": 50.86,"style": "spur-works","roof": "terracotta","use": "warehouse","front": [0],"rise": 0.83,"height": 7.42,"levels": 1},
+  "664007101": {"name": "태평양에프에스 A동","pad": [692.4,559.38,31.45,17.33],"degrees": -83.46,"style": "spur-loading","roof": "sky","use": "warehouse","register": "12641100305713","front": [1],"rise": 1.18},
+  "taepyeong-b": {"name": "태평양에프에스 B동","pad": [673.43,549.69,44.66,7.72],"degrees": -83.98,"style": "lane-shed","roof": "lead","use": "warehouse","register": "1000000000000002503114","add": true,"front": [1],"rise": 0.49},
+  "taepyeong-c": {"name": "태평양에프에스 C동","pad": [689.03,590.11,17.76,11.74],"degrees": 6.65,"style": "lane-shed","roof": "blue","use": "warehouse","register": "1000000000000002503113","add": true,"front": [0],"rise": 1.01},
+  "taepyeong-s": {"name": "석산리 1047 일대 남측 부속동","pad": [666.92,582.48,13.2,7.5],"degrees": -84.15,"style": "lane-shed","roof": "cobalt","use": "warehouse","add": true,"front": [0],"rise": 0.58,"height": 5.4,"levels": 1},
+  "663708124": {"name": "양산대로 542-73 서동","pad": [745.91,489.73,22.82,8.41],"degrees": 14.64,"style": "lane-store","roof": "cream","use": "commercial","register": "1264117430","front": [2],"rise": 0},
+  "663708123": {"name": "코스트아울렛","pad": [769,506,29.43,12.42],"degrees": -73.66,"style": "spur-outlet","roof": "lead","use": "commercial","register": "1264117429","front": [0],"rise": 0},
+  "lpg-shop": {"name": "남양산충전소 A동","pad": [611.1,486.18,13.18,5.36],"degrees": -83.2,"style": "lane-store","roof": "lead","use": "commercial","register": "12641100227075","add": true,"front": [1],"rise": 0},
+  "lpg-roof": {"name": "남양산충전소 B동","pad": [583.33,487.52,16.01,7.92],"degrees": -85.01,"style": "spur-lpg","roof": "sky","use": "commercial","register": "12641100227076","add": true,"front": [1],"rise": 0},
+  "lpg-wing": {"name": "남양산충전소 C동","pad": [607.37,506.25,12,7.46],"degrees": 56.17,"style": "lane-shed","roof": "frost","use": "warehouse","register": "12641100227077","add": true,"front": [3],"rise": 0.52},
+  "a58b0288-809c-452c-8a69-ba67ec4142ad": {"name": "양산대로 538 동측 창고","pad": [627.15,674.54,34.56,12.11],"degrees": -83.7,"style": "lane-shed","roof": "terracotta","use": "warehouse","front": [2],"rise": 0.78,"height": 5.25,"levels": 1}
+}

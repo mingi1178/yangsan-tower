@@ -1,6 +1,7 @@
 import type { Building, XZ } from '../model'
 import { fuelRoof, retailVolumes } from './sapnyangSite'
 import { terminalVolumes } from './terminalSite'
+import { worksVolumes } from './spurSite'
 import { serviceVolumes } from './gokServiceSite'
 import { Batch, local } from './batch'
 
@@ -9,12 +10,21 @@ export function podium(b: Building): Building {
   return b.id === stationLot ? { ...b, levels: 5, h: 20.43 } : b
 }
 
+type Volume = Building & { suspended?: true }
+
+// A canopy has a usable lower face. Only the first volume is elevated,
+// subsequent sections enclose the solid rear room or office at ground level.
+function suspended([canopy, ...walls]: Building[]): Volume[] {
+  return [{ ...canopy, suspended: true }, ...walls]
+}
+
 /** The registered outline is the dark podium, not the pale upper tower.
  * Both share one map ID. Count the footprint once in the source inventory. */
-export function volumes(b: Building): Building[] {
-  if (b.finish && ['oil', 'east-pumps', 'east-bays', 'ic-gas'].includes(b.finish.style))
-    return [fuelRoof(b)]
-  if (b.finish?.style === 'gok-service') return serviceVolumes(b)
+export function volumes(b: Building): Volume[] {
+  if (b.finish && ['oil', 'east-pumps', 'east-bays', 'ic-gas', 'spur-lpg'].includes(b.finish.style))
+    return suspended([fuelRoof(b)])
+  if (b.finish?.style === 'spur-works') return suspended(worksVolumes(b))
+  if (b.finish?.style === 'gok-service') return suspended(serviceVolumes(b))
   if (b.finish?.style === 'appliance') return retailVolumes(b)
   if (b.finish?.style === 'terminal') return terminalVolumes(b)
   if (b.parts?.length) return b.parts.map((part) => ({ ...b, ...part, parts: undefined }))

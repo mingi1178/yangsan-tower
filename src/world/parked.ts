@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, ink, random } from './batch'
+import spur from '../../data/overrides/yard-daero-spur.json'
 import { deliveries, yangju } from './yangjuRoad'
 import { terminalSpots } from './terminalSite'
 import { memorialSpots } from './memorial'
@@ -156,6 +157,7 @@ export function parkingFleet(
     if (!occupied || kind === 1) continue
     park(x, z, yaw, kind, kind === 0 ? 0xffb52d : cabins[Math.floor(randomise() * cabins.length)])
   }
+  for (const [x, z, angle, colour] of spur.deliveries) park(x, z, (angle * Math.PI) / 180, 2, colour)
   for (const { x, z, angle, colour } of sportsSpots)
     if (colour)
       spots.push({

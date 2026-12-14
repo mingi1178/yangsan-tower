@@ -43,11 +43,11 @@ export class Obstacles {
           [a[0], b.base, a[1]],
           [q[0], b.base, q[1]],
           front > 11 ? 0.148 : 0.56,
-          -2,
+          b.suspended ? 0 : -2,
           h - b.base + 1.7,
         )
       }
-      this.roof(outline, h)
+      this.roof(outline, h, b.suspended ? b.base - h : -1.3)
     }
     this.add('pier', atTower(-4.82, 0, 11.36), atTower(-4.82, 0, 14.08), 0.82, 0, 4.85)
     this.add('pier', atTower(4.82, 0, 13.143), atTower(4.82, 0, 14.08), 0.82, 0, 4.85)
@@ -73,7 +73,7 @@ export class Obstacles {
       if (tank) this.add('silo', [x - r, 0, z], [x + r, 0, z], r * 2, 0, tank.h + 1.28)
     }
   }
-  private roof(outline: XZ[], y: number) {
+  private roof(outline: XZ[], y: number, underside: number) {
     // Use 2 m horizontal slices for the filled roof, not a bounding box
     // covering streets outside an L-shaped footprint.
     const min = Math.min(...outline.map((a) => a[1])),
@@ -87,7 +87,7 @@ export class Obstacles {
       }
       crossings.sort((a, b) => a - b)
       for (let k = 1; k < crossings.length; k += 2)
-        this.add('roof', [crossings[k - 1], y, z], [crossings[k], y, z], 2.34, -1.3, 2.24)
+        this.add('roof', [crossings[k - 1], y, z], [crossings[k], y, z], 2.34, underside, 2.24)
     }
   }
   add(kind: string, a: Point, b: Point, width: number, bottom: number, top: number) {

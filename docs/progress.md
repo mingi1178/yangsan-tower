@@ -444,3 +444,7 @@
 ### M4 · 곡리3길과 곡리4길
 
 [13파](building-review.md#13파-곡리3길과-곡리4길)에서 624/679개까지 대조했다. `HOUR=11.65 node tests/facility.mjs gok-auto gok-sofa gok-roofs gok-four`, `HOUR=20.71 node tests/facility.mjs gok-auto gok-sofa`로 재현한다. 지리 64건과 운행 27건, 보행·수목·정비소 충돌 검사를 통과했다. 초기 스크립트는 화면과 3D 장면으로 분리했고, Vite 경고 기준은 유지했다. 다음은 양산대로 542번지 주변의 공장과 골프연습장, 서쪽 주거·상업 구역이다.
+
+### M4 · 양산대로 542 일대
+
+[14카](building-review.md#14카-양산대로-542-일대)에서 11동을 수정하고 6동을 보완했다. 641/685개 검토. `HOUR=14.7 node tests/facility.mjs spur-yard spur-works spur-iron spur-inside spur-lpg spur-loading spur-outlet`, `HOUR=21.6 node tests/facility.mjs spur-lpg spur-inside`로 비교한다. 개방 지붕 충돌에서 2m 지하 여유를 빼고 `node tests/daero-spur.mjs`와 `node tests/gongni.mjs`로 390·1360px, 동선 17개씩 확인했다. 지리 65건, 운행 27건과 보행·식생 검사를 통과했다. 다음은 542-45 도로공사 부속동과 542-65 골프연습장, 서편 미검토 구역이다.

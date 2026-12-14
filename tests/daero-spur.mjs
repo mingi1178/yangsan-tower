@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import { launch, open } from './browser.mjs'
+
+const browser = await launch()
+try {
+  for (const mobile of [false, true]) {
+    const { page, errors } = await open(browser, mobile ? 390 : 1360, mobile ? 845 : 844, mobile, {
+      reducedMotion: 'reduce',
+    })
+    const result = await page.evaluate(() => {
+      const obs = ys.world.obstacles
+      function sweep(x, z, angle, u, lo, hi, y = 4.72) {
+        const p = (v) =>
+          ys.explorer.walker.feet
+            .clone()
+            .set(
+              x + u * Math.cos(angle) - v * Math.sin(angle),
+              y,
+              z + u * Math.sin(angle) + v * Math.cos(angle),
+            )
+        const d = obs.sweep(p(lo), p(hi), 0.29)
+        return d === 1 ? 'pass' : obs.last
+      }
+      const shed = (u, v, y) => sweep(623.74, 508.13, (50.86 * Math.PI) / 180, u - 13, -9, v - 6.19, y)
+      const lpg = (u, y) => sweep(583.33, 487.52, (-85.01 * Math.PI) / 180, u, -6, 6, y)
+      return [
+        shed(10.2, 5),
+        shed(20, 5),
+        shed(15.45, 4),
+        shed(10.2, 10),
+        shed(20, 4, 9.4),
+        shed(20, 4, 8.33),
+        lpg(0),
+        lpg(4, 4.43),
+        lpg(4, 7.3),
+        lpg(0, 9.82),
+        lpg(0, 8.96),
+      ]
+    })
+    console.log({ mobile, result })
+    assert.deepEqual(errors, [])
+    assert.deepEqual(result, [
+      'pass',
+      'pass',
+      'column',
+      'wall',
+      'roof',
+      'pass',
+      'pass',
+      'island',
+      'column',
+      'wall',
+      'pass',
+    ])
+    await page.close()
+  }
+} finally {
+  await browser.close()
+}
