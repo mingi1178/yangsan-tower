@@ -6,9 +6,11 @@ from PIL import Image
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
+from shapely.affinity import affine_transform
 
 from . import civic, fountain, playfields, resident, stops, tower_site
 from .profiles import (
+    BEOMEO_FIELDS,
     BEOMGU3_SITE,
     BEOMGU_SITE,
     GEUMO16_SITE,
@@ -25,6 +27,56 @@ from .streets import WALK, road_line
 from .terrain import smooth
 
 INLINE_CORE = sh.Polygon([(22, -232.9), (78.4, -227.4), (40, -205.8)])
+
+
+def beomeo_facilities(d, x, z, color, growth, available):
+    """Paint the two fields from separate traces. The smaller polygon at the
+    east end is bare soil with no identifiable diamond on the orthophoto."""
+    ax, az, angle = BEOMEO_FIELDS["axis"]
+    a = np.radians(angle)
+    c, s = np.cos(a), np.sin(a)
+
+    def world(p):
+        return affine_transform(p, [c, -s, s, c, ax, az])
+
+    n = len(z)
+    practice = d.areas[BEOMEO_FIELDS["practice"]].shape
+    mask = draw_grid([(practice, 1)], n).astype(bool) & available
+    growth[mask] = 0
+    color[mask] = [182, 163, 128]
+    exclusion = [practice]
+    for f in BEOMEO_FIELDS["diamonds"]:
+        ring = world(sh.Polygon(f["limit"]))
+        exclusion.append(ring)
+        for u, v, w, depth in f["shelters"]:
+            exclusion.append(world(sh.box(u, v, u + w, v + depth)))
+        active = draw_grid([(ring, 1)], n).astype(bool) & available
+        dx, dz = x[active] - ax, z[active] - az
+        du = c * dx + s * dz - f["home"][0]
+        dv = c * dz - s * dx - f["home"][1]
+        mu, mv = np.subtract(f["mound"], f["home"])
+        yaw = np.arctan2(mv, mu) - np.pi / 4
+        first = du * np.cos(yaw) + dv * np.sin(yaw)
+        third = dv * np.cos(yaw) - du * np.sin(yaw)
+        clay = (np.hypot(du, dv) < 5.17) | (np.hypot(du - mu, dv - mv) < 3.31)
+        for r, t in [(27.43, 0), (0, 27.43), (27.43, 27.43)]:
+            clay |= np.hypot(first - r, third - t) < (
+                3.21 if f["turf"] == "infield" else 1.36
+            )
+        grass = ~clay
+        if f["turf"] == "infield":
+            grass &= (
+                (np.hypot(du, dv) < 51.05)
+                | (first < 4.3 + 0.16 * third)
+                | (third < 1.8)
+            )
+        tone = np.where(np.floor(first / 5.22) % 2, 0.974, 1.042)
+        tone += 0.011 * np.sin(third * 2.6)
+        field = np.where(grass[:, None], tone[:, None] * [74, 125, 77], [203, 181, 146])
+        field[clay] = [201, 151, 108]
+        color[active] = field
+        growth[active] = 0
+    return sh.union_all(exclusion).buffer(1.64)
 
 
 def draw_grid(shapes, size, default=0, dtype="uint8"):
@@ -672,12 +724,12 @@ def landscape(d, t, roads, buildings, dest, walks):
                 sizes[clear], (4.92 if flag in (3, 8, 9, 10) else 6.75) + 0.53 * (j % 4)
             ]
             kind = np.r_[kind[clear], flag]
-    x, z, degrees = TERMINAL["origin"]
+    tx, tz, degrees = TERMINAL["origin"]
     a = np.radians(degrees)
     line = [(TERMINAL["treeU"], v) for v in TERMINAL["beds"]]
     u, v = (np.asarray([*line, TERMINAL["eastBed"]]) - [20.7, 50.05]).T
     wells[5] = np.column_stack(
-        (x + u * np.cos(a) - v * np.sin(a), z + v * np.cos(a) + u * np.sin(a))
+        (tx + u * np.cos(a) - v * np.sin(a), tz + v * np.cos(a) + u * np.sin(a))
     )
     for east, south in wells[5]:
         clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
@@ -734,6 +786,10 @@ def landscape(d, t, roads, buildings, dest, walks):
     )
     color[sand] = [191, 168, 139]
     growth[sand] = 0.075
+    grounds = beomeo_facilities(
+        d, x, z, color, growth, (street == 0) & (walkmask == 0) & (bdist > 0.7)
+    )
+    keep &= ~sh.contains_xy(grounds, cx - 999.5, cz - 999.5)
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     canopies = np.zeros_like(green)
     canopies[cz, cx] = sizes

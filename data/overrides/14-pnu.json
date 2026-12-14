@@ -1,0 +1,4 @@
+{
+  "890956126": {"name": "부산대학교 무인이동체융합연구소 비행시험센터","pad": [-716.0,605.25,20.43,16.44],"degrees": 45.6,"style": "pnu-field","roof": "pearl","use": "public","register": "12641100298298","rise": 0.53},
+  "890956127": {"name": "부산대학교 드론R&D센터","pad": [-690.67,626.83,22.09,12.78],"degrees": -44.4,"style": "pnu-hall","roof": "lead","use": "public","height": 8.32,"levels": 2,"rise": 0.74}
+}

@@ -462,3 +462,7 @@
 ### M4 · 범구3길과 주택가
 
 [13하](building-review.md#13하-범구3길과-주변-주택가) 74동과 가로등, 가로수 보호판, 주차장 및 전시장. 738/743동 검토. `node --import tsx tests/villas.mjs`에서 모바일과 데스크톱 각 401개 경로를 확인했다. 지리 69건, 운행 27건, 나무·보행·버스 검사 통과. `HOUR=14.51 node tests/facility.mjs villa-air villa-car villa-corner villa-lane villa-dining villa-gate`와 `HOUR=21.25`로 비교한다. 다음은 메기로 319 부지의 두 동, 제방로 345 일대 세 동과 상세 구역 바깥의 원경이다.
+
+### M4 · 부산대 연구동과 범어야구장
+
+[14하](building-review.md#14하-부산대학교-양산캠퍼스) 2동. 740/743동을 확인했다. 터미널 나무 좌표가 전체 좌표 배열을 덮어쓰던 오류를 수정해 [남부공원 흙 운동장](verification/m4-nb-clay.webp)과 타워 정문 주변의 잔디 제외 영역도 복구했다. `node tests/daero-spur.mjs`에서 두 화면 크기로 연구동 출입구와 상인방, 그물망과 통로를 확인했다. 지리 70건, 운행 27건, 보행과 수목 검사 통과. `HOUR=14.51 node tests/facility.mjs pnu-field pnu-open pnu-parking beomeo-diamond beomeo-home nb-clay parking-plan parking-aisle parking-board`와 `HOUR=20.22 node tests/facility.mjs beomeo-diamond`로 재현한다. 다음은 제방로 345 일대 3동이다.

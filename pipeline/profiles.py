@@ -93,6 +93,7 @@ BEOMGU_SITE = json.loads((SCHEDULES / "beomgu-road.json").read_text())
 GEUMO16_SITE = json.loads((SCHEDULES / "geumo16-road.json").read_text())
 SINJU_SITE = json.loads((SCHEDULES / "sinju-road.json").read_text())
 SAP_SITE = json.loads((SCHEDULES / "sapnyang-road.json").read_text())
+BEOMEO_FIELDS = json.loads((SCHEDULES / "beomeo-fields.json").read_text())
 TERMINAL = json.loads((SCHEDULES / "terminal.json").read_text())
 YANGJU = (YANGJU_SITE["west"], YANGJU_SITE["way"])
 GEUMO = GEUMO_SITE["way"]

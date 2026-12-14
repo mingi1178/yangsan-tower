@@ -1496,3 +1496,66 @@ def test_beomgu_lanes_and_recessed_entries():
             ]
         )
         assert sh.Polygon(ring).contains(opening), b["id"]
+
+
+def test_beomeo_labs_and_sports():
+    from PIL import Image
+    from shapely.affinity import rotate, translate
+
+    from pipeline.profiles import BEOMEO_FIELDS
+    from pipeline.streets import road_line
+
+    labs = {
+        w["id"]: w
+        for w in city["buildings"]
+        if w.get("finish", {}).get("style", "").startswith("pnu-")
+    }
+    assert set(labs) == {"890956126", "890956127"}
+    assert labs["890956126"]["method"] == "register"
+    assert labs["890956127"]["method"] == "estimated"
+    assert labs["890956127"]["levels"] == 2
+    x, z, deg = BEOMEO_FIELDS["axis"]
+
+    def world(p):
+        return translate(rotate(p, deg, origin=(0, 0)), x, z)
+
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    ground = np.asarray(Image.open(root / "ground.webp"))
+
+    def pixel(u, v):
+        a, b = world(sh.Point(u, v)).coords[0]
+        return ground[int(1000 + b), int(1000 + a)].astype(float)
+
+    roads = sh.union_all(
+        [
+            road_line(q).buffer(q["width"] / 2)
+            for q in city["roads"]
+            if road_line(q).distance(sh.Point(-878, 463)) < 222
+        ]
+    )
+    fields = BEOMEO_FIELDS["diamonds"]
+    assert len(fields) == 2
+    for f in fields:
+        diamond = world(sh.Polygon(f["limit"]))
+        assert 9600 < diamond.area < 10400
+        assert diamond.distance(roads) > 2
+        for u, v, w, d in f["shelters"]:
+            bench = world(sh.box(u, v, u + w, v + d))
+            assert bench.distance(roads) > 0.36 and diamond.disjoint(bench)
+        assert not sh.contains_xy(
+            diamond.buffer(1.36), trees[:, 0] / 10, trees[:, 2] / 10
+        ).any()
+        for p in [f["home"], f["mound"]]:
+            r, g, b = pixel(*p)
+            assert r > g > b
+        u, v = f["home"]
+        r, g, b = pixel(u + 13, v + 23)
+        assert g > r + 10
+        r, g, b = pixel(u + 57, v + 49)
+        assert (g > r) == (f["turf"] == "full")
+    r, g, b = pixel(-58, 22)
+    assert r > g > b
+    # A terminal tree must not overwrite the landscape coordinate arrays.
+    assert ground[396, 813, 0] > ground[396, 813, 1]

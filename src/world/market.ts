@@ -11,6 +11,8 @@ import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
 import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
 import { busStops } from './busStops'
+import { beomeoBall } from './beomeoBall'
+import { pnu } from './pnu'
 import { beomgu } from './beomgu'
 import { graceClub } from './graceClub'
 import { spurFront, spurYards } from './daeroSpur'
@@ -28,6 +30,7 @@ import { commerce } from './commerce'
 import { pensionOffice, pumpHouse, powerHall } from './riverWorks'
 
 function draw(k: Kit, b: Building) {
+  if (b.finish!.style.startsWith('pnu-')) return pnu(k, b)
   if (b.finish!.style.startsWith('bg-')) return beomgu(k, b)
   if (b.finish!.style.startsWith('lane-')) return village(k, b)
   if (b.finish!.style.startsWith('gok-')) return gongni(k, b)
@@ -101,6 +104,7 @@ export function stationDistrict(
   daeroWalk(k)
   icAccess(k)
   spurYards(k)
+  beomeoBall(k)
   busStops(parent, k, data.city.roads)
   k.finish(parent, 'market', materials)
 }
