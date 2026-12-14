@@ -325,7 +325,8 @@ export class Explorer {
     const { x, y, z } = this.drone.position
     // While climbing from the initial position, keep the shaft and crown in frame.
     // A manual pitch takes over until the viewer presses the align button again.
-    this.tilt = Math.atan2(67.4 - y, Math.max(1, Math.hypot(x, z)))
+    const away = Math.hypot(x - towerSite.x, z - towerSite.z)
+    this.tilt = Math.atan2(67.4 - y, Math.max(1, away))
   }
   zoom(k: number, x?: number, y?: number) {
     if (this.mode === 'tour') return this.exit()
