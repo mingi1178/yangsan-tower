@@ -331,3 +331,9 @@
 - [684번 주유소](https://db114.kr/place/etc/view/E27_5380000_2009538010601500003)는 [사무동과 지붕](verification/m4-daero-fuel.webp)을 따로 만들었다. 1동은 2층, 2동은 단층이며 높이는 각각 8 m와 8.2 m다. [기둥 아래](verification/m4-daero-detail.webp)에 사람이 다닐 수 있다. [야간](verification/m4-night-daero-fuel.webp)의 점등 위치와 주유기 수는 추정이다.
 - [682번 셀프세차장](https://car.kbizin.com/carwash/gyeongnam/yangsansi/kawosi180yangsanjeom)은 [관리동](verification/m4-daero-wash.webp) 54.08 m², 높이 4.1 m다. [남쪽 덮개](verification/m4-daero-side.webp)는 항공사진과 지도 면적을 참고해 4칸으로 나눴다. 설비 위치와 [조명](verification/m4-night-daero-wash.webp)은 추정이다. [앞마당](../pipeline/terrain.py) 서쪽 끝을 도로 높이에 맞춰 경사면이 세차 칸으로 들어오던 문제를 줄였다.
 - [도로명주소](https://findby.co.kr/details/50623-483304814665-st-652bed2f4e0223ae18ff0c2d)와 [교회 안내](https://jcweb.net/church-search/?mod=document&uid=19025)에 따라 옥곡8길 26은 하늘채교회로 바로잡았다. 표제부 3층 10.8 m, 건축면적 361.22 m²를 적용했다. 옥곡8길 16은 [옛 상호 자료](https://bizno.net/article/5917700075)와 [이전 윤곽](https://www.openstreetmap.org/way/666048670)에 JM빌딩이 있으나 조사한 대장에서 찾지 못했다. 항공사진의 북쪽 그늘만으로 판단이 어려워 임의로 만든 5층 모델은 보류했다. 남쪽에 별도 지붕이 보이는 18번은 2024년 사용승인 1층 8 m 건물이다. 두 주소의 동일성이나 철거 여부는 단정하지 않았다.
+
+## 14아 신주로 11 양산온누리교회
+
+- [수정 전](verification/m4-before-onnuri.webp)에는 [건물 윤곽](https://www.openstreetmap.org/way/668874495)의 넓이 때문에 단층 창고로 분류됐다. [주소](https://www.onnurimission.org/Page/Index/16)와 [건축물대장 표제부](https://www.data.go.kr/data/15044720/fileData.do) 12641100175533을 대조해 6층, 26.1 m 종교시설로 바꿨다. 대장에 한 건으로 묶인 예배당과 [별관](https://www.onnurimission.org/Page/Index/15)을 같은 모델로 관리한다.
+- [2010년 이후 연혁 사진](https://www.onnurimission.org/Page/Index/13)에 보이는 [유리 계단실과 종탑](verification/m4-onnuri.webp), 세로로 긴 창 세 개씩, [별관의 띠창과 낮은 연결부](verification/m4-onnuri-school.webp)를 나눴다. [야간](verification/m4-night-onnuri.webp) 점등과 종탑 돌출 높이는 연출값이다.
+- [항공 구도](verification/m4-onnuri-air.webp)의 주차 열과 들뜬 경계 지붕을 확인했다. 북쪽 모형 경계에서는 원래 평면을 이어 지붕을 닫았다. 수치지형도 별관과 항공사진, OSM 본관을 맞춘 모델 전체의 투영 면적은 1,491 ㎡, 대장상 건축면적은 1,488 ㎡다. 36개 주차 칸은 사진에서 배치를 확인할 수 있는 부분만 표현했다.
