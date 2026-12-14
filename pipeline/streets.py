@@ -229,6 +229,9 @@ def street_data(d, t):
             source = sh.LineString([source.interpolate(1.42), *source.coords[1:]])
         elif w.id in (672628629, 672628630):
             source = sh.LineString([*source.coords[:-1], source.interpolate(-2.21)])
+        if w.id == 663708119:
+            # End at the south parking apron, before the angled tee deck.
+            source = sh.LineString(list(source.coords)[:-1])
         if w.id == 666002776:
             # The original route goes straight through no. 530. Turn
             # between 530 and 532, retaining both Wolri-gil junctions.

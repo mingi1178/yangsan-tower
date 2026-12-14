@@ -1330,3 +1330,80 @@ def test_daero_spur():
         assert shape.distance(avoid) > 0.5
         assert all(shape.distance(p) > 0.75 for p in seen)
         seen.append(shape)
+
+
+def test_eastern_range_and_depots():
+    from pipeline.streets import road_line
+    from scipy.ndimage import map_coordinates
+
+    trace = json.loads(Path("data/overrides/yard-grace.json").read_text())
+    x, z, a = trace["axis"]
+    c, s = np.cos(np.deg2rad(a)), np.sin(np.deg2rad(a))
+    pts = [*trace["net"], (13.35, 15.97)]
+    turf = sh.Polygon([(x + c * i - s * j, z + s * i + c * j) for i, j in pts])
+    assert turf.is_valid and 7760 < turf.area < 7810
+    trees = np.frombuffer(
+        gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(-1, 5)
+    assert not np.any(sh.contains_xy(turf, trees[:, 0] * 0.1, trees[:, 2] * 0.1))
+    block = {t["id"]: t for t in city["buildings"]}
+    rows = json.loads(Path("data/overrides/14-east-terrace.json").read_text())
+    club = block["663708125"]
+    assert (club["method"], club["levels"]) == ("register", 4)
+    assert 1180 < sh.Polygon(club["rings"][0]).area < 1191
+    elev = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(801, 801)
+    for i in rows:
+        points = np.array(block[i]["rings"][0])
+        heights = map_coordinates(elev, points[:, ::-1].T / 2.5 + 400, order=1)
+        assert np.ptp(heights) <= 55, i
+        if i != "663708125":
+            assert block[i]["method"] == "estimated"
+    assert sum(780 < x < 833 and 489 < z < 562 for x, z, _ in city["bays"]) >= 29
+    for r in city["roads"]:
+        if r["id"] not in (
+            663708113,
+            663708116,
+            663708117,
+            663708118,
+            663708119,
+            663708121,
+            664007099,
+        ):
+            continue
+        xyz = np.array(r["points"])
+        delta = np.diff(xyz, axis=0)
+        assert max(abs(delta[:, 1]) / np.linalg.norm(delta[:, ::2], axis=1)) < 0.12, r[
+            "id"
+        ]
+        road = road_line(r).buffer(r["width"] / 2)
+        assert road.distance(sh.Polygon(club["rings"][0])) > 3.0
+        assert road.disjoint(turf)
+
+
+def test_gongni_roundabout_clearance():
+    # Yard grading must not project through the east half of the apron or
+    # the approaching lane, even where terrain samples fall between nodes.
+    from pipeline.profiles import GOK
+    from pipeline.streets import road_line
+    from scipy.ndimage import map_coordinates
+
+    surface = np.frombuffer(
+        gzip.decompress((root / "height.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape(801, 801)
+    roadmat = sh.union_all(
+        [
+            road_line(r).buffer(r["width"] * 0.5)
+            for r in city["roads"]
+            if r["id"] in (GOK["way"], GOK["up"][0])
+        ]
+    )
+    x, y, z = GOK["center"]
+    east, south = np.mgrid[x - 1 : x + 17 : 0.5, z - 10 : z + 24 : 0.5]
+    mask = sh.contains_xy(roadmat, east, south)
+    values = map_coordinates(
+        surface, [south[mask] / 2.5 + 400, east[mask] / 2.5 + 400], order=1
+    )
+    assert len(values) > 600
+    assert values.max() * 0.01 <= y - 0.08

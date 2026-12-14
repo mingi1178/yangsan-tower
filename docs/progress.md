@@ -448,3 +448,9 @@
 ### M4 · 양산대로 542 일대
 
 [14카](building-review.md#14카-양산대로-542-일대)에서 11동을 수정하고 6동을 보완했다. 641/685개 검토. `HOUR=14.7 node tests/facility.mjs spur-yard spur-works spur-iron spur-inside spur-lpg spur-loading spur-outlet`, `HOUR=21.6 node tests/facility.mjs spur-lpg spur-inside`로 비교한다. 개방 지붕 충돌에서 2m 지하 여유를 빼고 `node tests/daero-spur.mjs`와 `node tests/gongni.mjs`로 390·1360px, 동선 17개씩 확인했다. 지리 65건, 운행 27건과 보행·식생 검사를 통과했다. 다음은 542-45 도로공사 부속동과 542-65 골프연습장, 서편 미검토 구역이다.
+
+### M4 · 동쪽 산기슭과 곡리 회전교차로
+
+[14타](building-review.md#14타-그레이스골프클럽과-도로공사-동측)까지 647/685개 대조. `HOUR=14.22 node tests/facility.mjs grace-side grace-parking grace-tees grace-net`과 `HOUR=21.11 node tests/facility.mjs grace-side grace-range grace-tees`로 본다. 약 7,786㎡ 그물 안의 나무 0그루, 테니스장 163개 지점 12.33~12.34m. 지리 67건, 운행 27건과 양산대로·곡리 충돌, 수목, 보행, 버스 경로 검사를 통과했다.
+
+13파에서 추가한 경사로가 곡리 북행 차로에 번진 문제도 찾아 차도 윤곽에서 보간을 끝냈다. [수정 전](verification/m4-before-gok-northbound.webp) · [수정 후](verification/m4-gok-northbound.webp). `node tests/bus-routes.mjs`에서 차체 843,957회, 승하차 459회, 추적 카메라 126,610회 접촉 0건. 다음은 범구4·6길과 범구3·5·7길 주택가, 물금읍 남서부 다섯 동이다.

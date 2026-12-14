@@ -481,6 +481,21 @@ def landscape(d, t, roads, buildings, dest, walks):
     growth[open_yard] = 0
     growth[grass_yard] = 0.93
     keep &= civic_lots[cz, cx] == 0
+    # The range stands on an inclined apron. Paint the turf directly on the
+    # terrain instead of floating a green plane across the broad eastern end.
+    for _, record in quarters.yards():
+        if "net" not in record:
+            continue
+        ox, oz, angle = record["axis"]
+        c, s = np.cos(np.deg2rad(angle)), np.sin(np.deg2rad(angle))
+        path = [*record["net"], [13.35, 15.97]]
+        turf = sh.Polygon([(ox + c * u - s * v, oz + s * u + c * v) for u, v in path])
+        pad = draw_grid([(turf, 1)], n).astype(bool)
+        dist = (x[pad] - ox) * c + (z[pad] - oz) * s
+        stripe = ((dist // 9) % 2)[:, None]
+        color[pad] = np.array([52, 110, 79]) + stripe * np.array([6, 8, 6])
+        growth[pad] = 0.085
+        keep &= ~pad[cz, cx]
     cx, cz, sizes, kind = cx[keep], cz[keep], sizes[keep], kind[keep]
     border_points = (
         [
@@ -657,7 +672,9 @@ def landscape(d, t, roads, buildings, dest, walks):
             clear = (cx - 999.5 - east) ** 2 + (cz - 999.5 - south) ** 2 > 2.5**2
             cx = np.r_[cx[clear], int(east + 1000)]
             cz = np.r_[cz[clear], int(south + 1000)]
-            sizes = np.r_[sizes[clear], (4.92 if flag in (3, 8) else 6.75) + 0.53 * (j % 4)]
+            sizes = np.r_[
+                sizes[clear], (4.92 if flag in (3, 8) else 6.75) + 0.53 * (j % 4)
+            ]
             kind = np.r_[kind[clear], flag]
     x, z, degrees = TERMINAL["origin"]
     a = np.radians(degrees)

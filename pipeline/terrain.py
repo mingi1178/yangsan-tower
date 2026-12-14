@@ -107,6 +107,63 @@ def terminal_terrace(bank, x, z):
     bank[within] = mix(bank[within], profile, factor)
 
 
+def eastern_terraces(bank, x, z):
+    """Separate the service yards and the range from the hillside DSM.
+
+    Heights are estimated relative to the adjoining tennis court. Fit the
+    long driveway first so the terrace does not create a step in the loop.
+    """
+    area = (x > 738) & (z > 305) & (z < 626)
+    a = np.deg2rad(5)
+    east = x[area] - 853
+    south = z[area] - 435
+    u = east * np.cos(a) + south * np.sin(a)
+    v = south * np.cos(a) - east * np.sin(a)
+    t = smooth(-104, -92, u) * (1 - smooth(25, 55, u))
+    t *= smooth(-93, -67, v) * (1 - smooth(43, 75, v))
+    yard = np.interp(
+        u, [-103, -96, -41, -33, 23, 55], [6.91, 7.17, 12.21, 12.54, 12.95, 16.25]
+    )
+    yard += 0.0048 * np.clip(v, -41, 40)
+    # The upper parking row is on the terrace of the tennis courts.
+    landing = smooth(-70, -54, u) * (1 - smooth(-39, -30, u))
+    landing *= smooth(-87, -73, v) * (1 - smooth(-27, 9, v))
+    yard = mix(yard, 12.34, landing)
+    raw = mix(bank[area], yard, t)
+    a = np.deg2rad(4)
+    east += 15
+    south -= 87
+    u = east * np.cos(a) + south * np.sin(a)
+    v = south * np.cos(a) - east * np.sin(a)
+    # The tee line follows a straight wing and then splays east. Elevation
+    # rises along the outfield and reconnects to the untouched eastern slope.
+    run = np.maximum(u - 24, 0)
+    profile = np.interp(u, [-75, -46, -14, -9, 25], [7.2, 10.32, 13.31, 13.67, 13.74])
+    profile += np.interp(run, [0, 29, 67, 101, 122], [0, 1.91, 5.85, 10.73, 15.61])
+    edge = np.interp(u, [13, 46, 95, 135, 147], [-24, -22, -19, -8, 1])
+    shoulder = 1 - smooth(49, 74, v)
+    blend = smooth(-73, -46, u) * (1 - smooth(145, 163, u)) * shoulder
+    apron = smooth(-44, -27, v) * (1 - smooth(18, 49, u))
+    turf = smooth(edge - 18, edge + 1, v)
+    blend *= np.maximum(apron, turf)
+    raw = mix(raw, profile, blend)
+    turn = smooth(32, 49, u)
+    drive = smooth(-43 - 46 * turn, -31 - 34 * turn, v) * (1 - smooth(-23, -16, v))
+    drive *= smooth(1, 23, u) * (1 - smooth(81, 108, u))
+    lane = 13.88 + 0.072 * np.maximum(u - 9, 0) - 0.012 * (v + 32)
+    raw = mix(raw, lane, drive)
+    # Level parking rows between the two parallel lanes. Keep the slopes
+    # outside the wheel tracks and ease into the shared turning apron.
+    for middle, elevation, last in [(-38.84, 11.04, 3.72), (-21.93, 12.56, 22.5)]:
+        strip = 1 - smooth(2.95, 6.21, np.abs(u - middle))
+        strip *= smooth(-27, -20, v) * (1 - smooth(last, last + 4.21, v))
+        raw = mix(raw, elevation + 0.008 * (u - middle) + 0.004 * v, strip)
+    # The lower spur on the southwest runs across the fall line.
+    bend = smooth(26, 48, v) * (1 - smooth(75, 95, v))
+    bend *= smooth(-84, -68, u) * (1 - smooth(-21, -5, u))
+    bank[area] = mix(raw, 11.78 + 0.042 * (v - 45) + 0.054 * (u + 47), bend)
+
+
 def interchange_shops(bank, x, z):
     """Fit short ramps between contiguous lots on the Seoksan slope.
 
@@ -170,7 +227,17 @@ def gongni_yards(bank, x, z):
         dist = np.hypot(np.maximum(abs(dx) - w, 0), np.maximum(abs(dz) - d, 0))
         landing = grade + 0.007 * dx + 0.006 * dz
         land = mix(land, landing, 1 - smooth(0, edge, dist))
-    bank[panel] = land
+    # The bus apron is held at the same fixed elevation as the circulating
+    # lanes in profiles.py. End the yard slope outside their wheel paths.
+    from .profiles import GOK
+
+    cx, cy, cz = GOK["center"]
+    r = GOK["radius"] + GOK["width"]
+    radial = np.hypot(px - cx, pz - cz) - r
+    reach = np.clip((pz - 887.72) / 14.02, 0, 1)
+    stem = np.hypot(px - (514.01 - 7.54 * reach), pz - (887.72 + 14.02 * reach)) - 4.7
+    blend = 1 - smooth(1, 9.7, np.minimum(radial, stem))
+    bank[panel] = mix(land, np.minimum(land, cy - 0.14), blend)
 
 
 def wolri_lanes(bank, x, z):
@@ -363,6 +430,7 @@ class Terrain:
         bank = mix(bank, 7.465 - 0.009 * v, campus)
         courts = smooth(66, 75, u) * (1 - smooth(112, 119, u))
         courts *= smooth(-34, -22, v) * (1 - smooth(23, 31, v))
+        eastern_terraces(bank, x, z)
         bank = mix(bank, 12.34, courts)
         # Keep the through lanes level across Sinju-ro and its intersection
         # with Sapnyang-ro. Use the same approach as the red cycling paths.

@@ -71,6 +71,23 @@ export class Batch {
     this.vertex(d, rgb, bottom, u0 + u, v0)
     this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
+  /** Continuous vertex lighting on a sampled surface. Adjacent cells share
+   * edge values rather than stamping separate light discs onto a slope. */
+  grid(nx: number, nz: number, color: number, sample: (u: number, v: number) => [Point, number]) {
+    const rgb = ink(color)
+    for (let i = 0; i <= nx; i++) {
+      for (let j = 0; j <= nz; j++) {
+        const u = i / nx,
+          v = j / nz
+        const [point, factor] = sample(u, v)
+        this.vertex(point, rgb, factor, u, v)
+        if (!i || !j) continue
+        const d = this.pos.length / 3 - 1,
+          a = d - nz - 2
+        this.idx.push(a, a + 1, d, a, d, d - 1)
+      }
+    }
+  }
   tri(a: Point, b: Point, c: Point, color: number) {
     const i = this.pos.length / 3,
       rgb = ink(color)

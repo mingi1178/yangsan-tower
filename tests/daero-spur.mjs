@@ -23,6 +23,7 @@ try {
       }
       const shed = (u, v, y) => sweep(623.74, 508.13, (50.86 * Math.PI) / 180, u - 13, -9, v - 6.19, y)
       const lpg = (u, y) => sweep(583.33, 487.52, (-85.01 * Math.PI) / 180, u, -6, 6, y)
+      const range = (u, lo, hi, y) => sweep(838, 522, Math.PI / 45, u, lo, hi, y)
       return [
         shed(10.2, 5),
         shed(20, 5),
@@ -35,6 +36,12 @@ try {
         lpg(4, 7.3),
         lpg(0, 9.82),
         lpg(0, 8.96),
+        range(-9, -30, -12, 15.8),
+        range(-9, -30, -12, 25.6),
+        range(-5, -30, -18, 15.8),
+        range(61, 23, 51, 25),
+        range(61, 23, 51, 63),
+        range(-14.8, -16, 20, 15.52),
       ]
     })
     console.log({ mobile, result })
@@ -50,6 +57,12 @@ try {
       'island',
       'column',
       'wall',
+      'pass',
+      'pass',
+      'wall',
+      'wall',
+      'range-net',
+      'pass',
       'pass',
     ])
     await page.close()

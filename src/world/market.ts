@@ -11,6 +11,7 @@ import { geumoFront, geumoShops } from './geumoro'
 import { yangjuShops, yangjuFront } from './yangjuMarket'
 import { sapnyang, sapnyangShop, retailStore } from './sapnyang'
 import { busStops } from './busStops'
+import { graceClub } from './graceClub'
 import { spurFront, spurYards } from './daeroSpur'
 import { icAccess } from './icAccess'
 import { icShops } from './icShops'
@@ -38,6 +39,8 @@ function draw(k: Kit, b: Building) {
   if (b.finish!.style in geumoShops) return geumoFront(k, b)
   if (b.finish!.style in sapnyang) return sapnyangShop(k, b)
   switch (b.finish!.style) {
+    case 'range':
+      return graceClub(k, b)
     case 'onnuri':
       return onnuri(k, b)
     case 'appliance':

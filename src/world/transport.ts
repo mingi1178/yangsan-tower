@@ -284,6 +284,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
     if (r.tunnel) continue
     const trail = isWalk(r)
     const cycle = r.kind === 'cycleway'
+    const rangeAccess = r.id >= 663708116 && r.id <= 663708119
     const top = cycle ? cycles : trail && r.id !== 892174895 ? paths : road
     const ground = r.raised || r.drive ? undefined : height
     const color = trail
@@ -298,7 +299,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
           : r.id === 490344070 || r.id === 659474501
             ? 0x508984
             : 0xc6b599
-      : driveMarkings[r.id] || wolri.roads.includes(r.id)
+      : driveMarkings[r.id] || wolri.roads.includes(r.id) || rangeAccess
         ? 0x63686b
         : r.course
           ? 0x737879
@@ -414,7 +415,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
         travelled += len
       }
     }
-    if ([663708114, 663708115, 664007100].includes(r.id)) {
+    if (rangeAccess || [663708114, 663708115, 664007100].includes(r.id)) {
       for (const side of [-1, 1]) paintLine(side, 0.124, (w / 2 - 0.33) * side, 0xfff6e5)
       continue
     }
