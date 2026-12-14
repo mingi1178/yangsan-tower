@@ -98,6 +98,17 @@ export class Obstacles {
         this.add('roof', [crossings[k - 1], y, z], [crossings[k], y, z], 2.34, underside, 2.24)
     }
   }
+  /** A round solid, as the octagon of the same area. */
+  disc(kind: string, [x, y, z]: Point, r: number, bottom: number, top: number) {
+    const apothem = 0.974 * r
+    for (let i = 0; i < 4; i++) {
+      const u = apothem * Math.cos((i * Math.PI) / 4),
+        v = apothem * Math.sin((i * Math.PI) / 4)
+      this.add(kind, [x - u, y, z - v], [x + u, y, z + v], 0.828 * apothem, bottom, top)
+    }
+  }
+  /** A box on the line from a to b. `width` is its full size across the line,
+   * and nothing extends past the two ends. */
   add(kind: string, a: Point, b: Point, width: number, bottom: number, top: number) {
     const dx = b[0] - a[0],
       dz = b[2] - a[2],

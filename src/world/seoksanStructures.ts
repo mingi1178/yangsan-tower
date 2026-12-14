@@ -9,19 +9,31 @@ const tile = 0x303b45,
   sea = 0x31554f,
   wood = 0x9e6743
 /** The red-post hexagonal pavilion just west of the fountain sits much
- * lower than the octagonal deck at the music park. Front steps face +U. */
-export function pavilion(k: Kit, x: number, z: number, deg: number) {
+ * lower than the octagonal deck at the music park. Front steps face +U.
+ * The one beside the stream mouth has the same form at a smaller size. */
+export function pavilion(k: Kit, x: number, z: number, deg: number, size = 1) {
   const { a, p, flat } = parkFrame(k, x, z, deg)
-  const y = k.height(x, z)
+  const y = k.height(x, z),
+    rise = (1 + size) / 2
   const at = (side: number, r: number, h: number): Point => {
     const angle = (TAU * (side - 0.5)) / 6
-    return flat(r * Math.cos(angle), r * Math.sin(angle), y + h)
+    return flat(r * size * Math.cos(angle), r * size * Math.sin(angle), y + h * rise)
   }
+  const column = (
+    j: number,
+    r: number,
+    h: number,
+    w: number,
+    t: number,
+    c: number,
+    n: number,
+    top: number,
+  ) => k.solid.cylinder(...at(j, r, h), w * size, t * rise, c, n, top * size)
   const cross = (j: number, r: number, h: number, w: number, c: number) =>
-    k.solid.beam(at(j, r, h), at(j + 1, r, h), w, c)
+    k.solid.beam(at(j, r, h), at(j + 1, r, h), w * size, c)
   for (let j = 0; j < 6; j++) {
-    k.solid.cylinder(...at(j, 3.048, -0.29), 0.236, 0.958, 0x999994, 8, 0.203)
-    k.solid.cylinder(...at(j, 3.048, 0.575), 0.162, 3.438, red, 12, 0.138)
+    column(j, 3.048, -0.29, 0.236, 0.958, 0x999994, 8, 0.203)
+    column(j, 3.048, 0.575, 0.162, 3.438, red, 12, 0.138)
     for (const [r, h, w, c] of [
       [3.227, 0.474, 0.247, dark],
       [3.245, 0.619, 0.123, wood],
@@ -38,14 +50,14 @@ export function pavilion(k: Kit, x: number, z: number, deg: number) {
           v = at(j + 1, 3.063, 0.776),
           t = i / 13
         const l: Point = [(1 - t) * u[0] + t * v[0], u[1], (1 - t) * u[2] + t * v[2]]
-        k.detail.beam(l, [l[0], y + 1.302, l[2]], 0.062, red)
+        k.detail.beam(l, [l[0], y + 1.302 * rise, l[2]], 0.062 * size, red)
       }
     }
     const slope = (u: number, v: number): Point => {
       const h = 5.894 - 2.097 * (1 - (1 - v) ** 2.136) + 0.643 * v ** 3 * (u * 2 - 1) ** 2
       const l = at(j, 0.109 + 4.651 * v, h),
         r = at(j + 1, 0.109 + 4.651 * v, h)
-      return [(1 - u) * l[0] + u * r[0], y + h, (1 - u) * l[2] + u * r[2]]
+      return [(1 - u) * l[0] + u * r[0], l[1], (1 - u) * l[2] + u * r[2]]
     }
     for (let i = 0; i < 14; i++) {
       const u = i / 14,
@@ -54,11 +66,12 @@ export function pavilion(k: Kit, x: number, z: number, deg: number) {
         const l = m / 6,
           r = (m + 1) / 6
         k.solid.quad(slope(u, l), slope(u, r), slope(t, r), slope(t, l), m % 2 ? tile : 0x38434b)
-        if (i === 0 || m > 1) k.detail.beam(slope(u, l), slope(u, r), i === 0 ? 0.132 : 0.046, 0x222d38)
+        if (i === 0 || m > 1)
+          k.detail.beam(slope(u, l), slope(u, r), (i === 0 ? 0.132 : 0.046) * size, 0x222d38)
       }
       const end = (u: number, h: number): Point => {
         const l = slope(u, 1)
-        l[1] -= h
+        l[1] -= h * rise
         return l
       }
       for (const [h, w, c] of [
@@ -66,25 +79,26 @@ export function pavilion(k: Kit, x: number, z: number, deg: number) {
         [0.19, 0.079, sea],
         [0.29, 0.126, red],
       ])
-        k.solid.beam(end(u, h), end(t, h), w, c)
-      if (i % 2 === 0) k.detail.beam(at(j, 2.342, 3.833), end(u, 0.24), 0.138, sea)
+        k.solid.beam(end(u, h), end(t, h), w * size, c)
+      // One more bracket would come through the sagging tiles.
+      if (i % 2 === 0 && i < 12) k.detail.beam(at(j, 2.342, 3.833), end(u, 0.24), 0.138 * size, sea)
     }
     k.lights.cylinder(...at(j, 2.78, 3.409), 0.112, 0.077, 0xffdeb3, 7)
   }
   for (let i = 0; i < 4; i++) {
     k.solid.box(
-      ...flat(3 + i * 0.311, 0, y + 0.326 - i * 0.071),
-      0.341,
-      0.688 - i * 0.136,
-      1.889,
+      ...flat((3 + i * 0.311) * size, 0, y + (0.326 - i * 0.071) * rise),
+      0.341 * size,
+      (0.688 - i * 0.136) * rise,
+      1.889 * size,
       0x9d9383,
       a,
     )
   }
-  k.solid.cylinder(...at(0, 0, 5.858), 0.268, 0.521, tile, 8, 0.084)
-  k.obstacles.add('pavilion', p(-0.126, 0), p(0.13, 0), 5.918, -0.197, 3.86)
-  k.obstacles.add('tile-roof', p(-0.13, 0), p(0.13, 0), 8.77, 3.46, 5.588)
-  k.obstacles.add('stone-step', p(2.63, 0), p(4, 0), 1.742, -0.151, 0.697)
+  column(0, 0, 5.858, 0.268, 0.521, tile, 8, 0.084)
+  k.obstacles.disc('pavilion', p(0, 0), 2.96 * size, -0.197, 3.86 * rise)
+  k.obstacles.disc('tile-roof', p(0, 0), 4.38 * size, 3.46 * rise, 5.588 * rise)
+  k.obstacles.add('stone-step', p(2.63 * size, 0), p(4 * size, 0), 1.742 * size, -0.151, 0.697 * rise)
 }
 
 export function restHouse(k: Kit, x: number, z: number, deg: number) {

@@ -199,7 +199,8 @@ export function playTerrace(k: Kit, x: number, z: number, deg: number) {
   const at = (u: number, v: number, dy: number) => {
     const apron = Math.max(0, (Math.abs(u) - 2.5) / 5.8, (Math.abs(v) - 5.5) / 1.9)
     const ground = p(u, v, 0.074)
-    ground[1] = y + apron * (ground[1] - y) + dy
+    // On the uphill side the mat lies on the slope.
+    ground[1] = Math.max(ground[1], y + apron * (ground[1] - y)) + dy
     return ground
   }
   const point = (i: number, j: number) => at((i - 0.5) * 16.6, (j - 0.5) * 14.8, 0)
@@ -283,7 +284,7 @@ export function redCourt(k: Kit, x: number, z: number, deg: number) {
     }
   }
   k.solid.box(...flat(center, 0.446, y + 3.169), 0.253, 0.196, 0.253, 0xe9a340, a)
-  k.obstacles.add('climber', p(center - 0.139, 0.446), p(center + 0.139, 0.446), 4.465, -0.16, 3.163)
+  k.obstacles.disc('climber', p(center, 0.446), 2.23, -0.16, 3.163)
 }
 
 /** Two shallow faceted roofs face the central tree on Beomgu 1-gil. */

@@ -65,7 +65,7 @@ def furniture():
     for place in PLAY:
         u, v, angle = place["x"], place["z"], place["axis"]
         kind = place["kind"]
-        if kind in ("round", "shade"):
+        if kind == "round":
             yield (
                 sh.Point(u, v).buffer(8, quad_segs=12),
                 kind,

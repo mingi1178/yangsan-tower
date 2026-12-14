@@ -581,3 +581,12 @@
 - [16곳 122대](street-review.md#s05-야외-운동기구)를 시설 현황과 맞췄다. 음악분수공원 4대와 남부공원 6대의 이전 모델은 새 자료로 교체했다. 복합형의 공용 기둥과 새 기구 여섯 종류를 추가했다.
 - 브라우저 화면에서 남양산역 부속동 문을 막던 배치, 기구를 덮은 나무, 남부공원 포장 위로 나온 예전 모래 바닥을 찾아 고쳤다. 지리·데이터 83개와 모형·시뮬레이션 39개, 보행로와 산책 충돌 검사를 통과했다.
 - `PREFIX=after- MIRROR=1 node tests/facility.mjs gym-yard gym-wol gym-river gym-dabang gym-music gym-cheong gym-nam gym-geumo gym-exit gym-dual gym-raise`로 재현한다. 다음은 S06 주차장 구획선이다.
+
+### M4 · S05 운동기구 재조사
+
+- 사용자가 기구 위치가 실제와 다르다고 알려 줘 16곳을 거리뷰와 항공사진으로 다시 조사했다. 처음 배치는 사진 확인 없이 대장의 대수만 맞춘 것이었다. [12곳 98대](street-review.md#s05-야외-운동기구)를 실제 자리로 옮기고 4곳은 비웠다. 종류를 확정하지 못한 28대는 `guess`로 남겼다.
+- 기구 모델을 사진의 색과 형식에 맞춰 새로 그렸고, 주변 정자·쉼터·화단 나무와 공원 바닥을 함께 고쳤다. 강변 산책로와 삽량근린공원 산책로 끝도 항공사진에 맞춰 옮겼다.
+- 시점이 통과하지 못하는 구역을 기구·정자·쉼터의 실제 크기에 맞췄다. 이전 계산은 구역의 양 끝이 둥글다고 가정해 기구와 정자 일부를 지나갈 수 있었다. 같은 문제가 있던 그늘막·파고라 지붕·둥근 화단·로프 놀이대·그물 오름대도 고쳤고 [검사](../tests/collision.test.ts)를 추가했다.
+- 드론이 올라갈 때 타워를 옮기기 전 위치를 바라보던 오차를 바로잡았다. `node tests/height.mjs`가 실제 타워 중심을 기준으로 확인한다.
+- 지리·데이터 83개와 모형·시뮬레이션 43개, 보행로·산책·버스·자전거·추적 충돌 검사와 브라우저 검사를 통과했다. `PREFIX=after- node tests/facility.mjs gym-wolri gym-bank gym-creek gym-creek-top gym-sprout gym-namyang gym-stone gym-stone-south gym-field gym-field-east gym-geum gym-shore gym-sap gym-nambu gym-hill`로 재현한다.
+- 석산강변어린이공원의 모래밭과 길은 항공사진과 달라 다시 맞춰야 한다. 다음은 도로 차로 수와 다리 모양 확인이다.

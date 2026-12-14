@@ -18,7 +18,7 @@
 - [ ] **S02 전봇대** — [송전철탑](../src/world/overhead.ts) 8지점과 [철도 전차선](../src/world/railway.ts)은 별도 모델이다. [양산대로 690 앞](building-review.md#14사-양산대로와-옥곡8길)의 거리 사진에 보이는 배전주를 기준으로 [6지점과 처진 케이블](../src/world/distribution.ts)을 연결했다. 다른 거리도 지상 전선이 보이는 구간을 구별한다. 전선 늘어짐, 절연체와 건물·나무 간섭을 점검한다.
 - [x] **S03 소화전** — 고정 지도에 개별 위치가 없어 [금오13길 54 앞 사진](https://bizno.net/article/7763801093)의 붉은 지상식 1곳을 대조했다. [거리 화면](verification/m4-geu-hydrant.webp)에서도 배전함의 남동쪽, 붉은 연석과 유도선 사이에 뒀다. 사진 추정 배치이며 관내 전수 자료로 쓸 수 없다.
 - [x] **S04 공원 놀이기구** — [석산강변 놀이대](../src/world/riverPlay.ts)에 미끄럼틀, 연결 데크와 그네가 있다. [지도상 놀이터 5곳](review/street-sites.md#s04-놀이터--5개)을 항공영상과 비교했다. 검수 중 운동장 선을 제거했다. [그네](verification/m4-yj-play1.webp), [오르기 그물](verification/m4-yj-play2.webp), [두 번째 그네](verification/m4-yj-play3.webp), [그늘막과 벤치가 있는 원형 포장](verification/m4-yj-play4.webp), [두 번째 원형 놀이터](verification/m4-yj-play5.webp)를 각각 확인했다. 두 원은 항공영상에 나타난 모양이고, 다섯 곳 모두 기구의 종류·색상과 벤치는 추정이다.
-- [x] **S05 공원 운동기구** — [양산시 체력단련시설 현황](https://www.data.go.kr/data/15085736/fileData.do)의 구역 안 [16곳 122대](#s05-야외-운동기구)를 배치했다. 복합형은 안내판이 있는 공용 기둥 양면에 기능을 하나씩 달고 한 대로 센다. [남부공원](building-review.md#13차-강변로와-남부공원)의 둔치 운동장과 기구 공간은 따로 구분한다. 대장은 2021년 자료이고 개별 기구의 순서와 위치, 색은 추정이다.
+- [x] **S05 공원 운동기구** — [12곳 98대](#s05-야외-운동기구)를 거리뷰와 항공사진에서 찾은 자리와 방향대로 놓았다. 종류는 70대를 사진에서 확인했고 28대는 추정이다. [2021년 시설 현황](https://www.data.go.kr/data/15085736/fileData.do)에 있는 16곳 가운데 4곳은 기구가 보이지 않아 비워 뒀다. 기둥 하나의 양면에 기능이 달린 복합형은 한 대로 센다. [남부공원](building-review.md#13차-강변로와-남부공원)의 둔치 운동장은 따로 구분한다.
 - [ ] **S06 주차장 구획선** — [지도 및 사진 기반 구획](../pipeline/build.py)과 [주차 차량](../src/world/parked.ts). 경사, 통로, 진출입구, 차로 겹침을 검사한다. 주민편익시설 양쪽, 역세권과 타워를 우선하고 주차면 수는 현장 실측값과 구분한다.
 
 ## 3. 녹지와 식생
@@ -77,7 +77,7 @@
 
 - **S06** [장례식장과 관공서](building-review.md#08-장례식장과-관공서)의 주차장 6곳을 대조했다. 옥상·지상 주차와 경사로, 근로복지공단 보도와 식재 구간, 지사 운동장과 주차장의 단차를 구분했다. 각 칸의 실제 점유 상태는 재현 대상에 포함하지 않는다.
 
-- **S04 · S05 · V01** [음악분수공원](building-review.md#음악분수공원)의 놀이대와 바닥, 야외 운동기구, 그늘막과 거치대, 수조 난간, 조명과 수목을 확인했다. 공원 안의 기구는 따로 지도 ID가 없어 공원 한 곳으로 집계한다.
+- **S04 · S05 · V01** [음악분수공원](building-review.md#음악분수공원)의 놀이대와 바닥, 그늘막과 거치대, 수조 난간, 조명과 수목을 확인했다. 공원 안의 기구는 따로 지도 ID가 없어 공원 한 곳으로 집계한다.
 
 - **S01 · V03 · V04** [학교 10곳](building-review.md#10-학교와-생활-시설)의 관람석, 철망과 공막이, 차양, 운동장 가장자리 수목을 확인했다. 초·중·고 운동장은 [지도 공원](review/street-sites.md)의 집계에서 제외한다.
 
@@ -87,23 +87,28 @@
 
 ## S05 야외 운동기구
 
-[2021년 8월 시설 현황](https://www.data.go.kr/data/15085736/fileData.do)에서 구역 안에 드는 행을 [공원 자료](../data/overrides/public-parks.json)의 `gymRef`로 연결했다. 번호는 제목 행을 뺀 순서다. 좌표는 장소의 대표점이며, 바닥의 방향은 항공영상에서 공지와 산책로를 보고 정했다. 현재 남아 있는 기구의 수량으로 단정하지 않는다.
+처음 올린 배치는 2021년 8월 [시설 현황](https://www.data.go.kr/data/15085736/fileData.do)의 대수와 대표점만 보고 빈터에 줄지어 놓은 것이라 실제와 달랐다. 2026-12-14에 16곳을 모두 다시 조사했다. 카카오·네이버 거리뷰의 여러 지점에서 같은 기구가 보이는 방향을 재어 교차점을 구하고 항공사진의 그림자와 맞췄다. 거리뷰 이미지는 비교에만 쓰고 저장소에 넣지 않았다.
 
-| 장소 | 대수 | 화면 |
-|---|---:|---|
-| [x] 석산리 886-5 | 2 | [이전](verification/m4-before-gym-yard.webp) · [현재](verification/m4-gym-yard.webp) |
-| [x] 월리길 961-9 | 6 | [이전](verification/m4-before-gym-wol.webp) · [현재](verification/m4-gym-wol.webp) |
-| [x] 남양산역 둑길 | 8 | [이전](verification/m4-before-gym-river.webp) · [현재](verification/m4-gym-river.webp) · [부속동 문 앞](verification/m4-gym-exit.webp) |
-| [x] 다방천 합류부 | 17 | [이전](verification/m4-before-gym-dabang.webp) · [현재](verification/m4-gym-dabang.webp) |
-| [x] 음악분수공원 | 4 | [이전](verification/m4-before-gym-music.webp) · [현재](verification/m4-gym-music.webp) |
-| [x] 제29호 완충녹지 | 14 | [이전](verification/m4-before-gym-cheong.webp) · [현재](verification/m4-gym-cheong.webp) |
-| [x] 남부공원 상단 | 13 | [이전](verification/m4-before-gym-nam.webp) · [현재](verification/m4-gym-nam.webp) |
-| [x] 금오누리길 | 3 | [이전](verification/m4-before-gym-geumo.webp) · [현재](verification/m4-gym-geumo.webp) |
-| [x] 삽량·남부·석산강변·석산들·석금산·석산근린·남양산·새싹 공원 | 55 | [삽량 복합형](verification/m4-gym-dual.webp) · [밤](verification/m4-night-gym-dual.webp) · [석산근린](verification/m4-gym-raise.webp) |
+| 장소와 거리뷰 | 2021년 대장 | 놓은 수 | 종류 추정 | 옮긴 거리 | 화면 |
+|---|---:|---:|---:|---:|---|
+| [x] [월리길 961-9](https://map.kakao.com/link/roadview/35.31920,129.03145) | 6 | 2 | – | 8 m | [현재](verification/m4-gym-wolri.webp) |
+| [x] [남양산역 둑길](https://map.kakao.com/link/roadview/35.32356,129.01939) | 8 | 8 | 8 | 204 m | [현재](verification/m4-gym-bank.webp) |
+| [x] [다방천 합류부](https://map.kakao.com/link/roadview/35.32710,129.02216) | 17 | 25 | 7 | 178 m | [위에서](verification/m4-gym-creek-top.webp) · [산책로에서](verification/m4-gym-creek.webp) · [밤](verification/m4-night-gym-creek.webp) |
+| [x] [새싹어린이공원](https://map.kakao.com/link/roadview/35.33276,129.01365) | 2 | 3 | 1 | 12 m | [현재](verification/m4-gym-sprout.webp) |
+| [x] [남양산어린이공원](https://map.kakao.com/link/roadview/35.32446,129.01671) | 3 | 3 | – | 27 m | [현재](verification/m4-gym-namyang.webp) |
+| [x] [석산근린공원](https://map.kakao.com/link/roadview/35.32037,129.02559) | 9 | 9 | – | 28 m | [북쪽에서](verification/m4-gym-stone.webp) · [남쪽에서](verification/m4-gym-stone-south.webp) |
+| [x] [석산들어린이공원](https://map.kakao.com/link/roadview/35.31852,129.02323) | 9 | 8 | 2 | 36 m | [서쪽](verification/m4-gym-field.webp) · [동쪽](verification/m4-gym-field-east.webp) |
+| [x] [석금산어린이공원](https://map.kakao.com/link/roadview/35.31822,129.02793) | 7 | 6 | 1 | 6 m | [현재](verification/m4-gym-geum.webp) |
+| [x] [석산강변어린이공원](https://map.kakao.com/link/roadview/35.32373,129.02442) | 8 | 8 | 3 | 20 m | [현재](verification/m4-gym-shore.webp) |
+| [x] [삽량근린공원](https://map.kakao.com/link/roadview/35.33185,129.03083) | 9 | 9 | 3 | 46 m | [낮](verification/m4-gym-sap.webp) · [밤](verification/m4-night-gym-sap.webp) |
+| [x] [남부어린이공원](https://map.kakao.com/link/roadview/35.33139,129.02633) | 8 | 6 | 2 | 36 m | [현재](verification/m4-gym-nambu.webp) |
+| [x] [남부공원 상단](https://map.kakao.com/link/roadview/35.33355,129.02326) | 13 | 11 | 1 | 161 m | [현재](verification/m4-gym-hill.webp) |
 
-- [기구 모델](../src/world/fitness.ts)에 다리 뻗치기, 노젓기, 역기 내리기, 팔굽혀펴기 3단, 다리 들어올리기와 이단 평행봉을 추가했다. 양산 현장의 근접 사진은 찾지 못했다. 국내에 흔한 형식은 [두 기둥과 안내판](https://commons.wikimedia.org/wiki/File:Outdoor_gym_in_Yudun_1.jpg), [매달린 좌석](https://commons.wikimedia.org/wiki/File:Leg_press_2.jpg), [노젓기 틀](https://commons.wikimedia.org/wiki/File:Park_rowing_machine_-_geograph.org.uk_-_2471618.jpg)의 공개 사진으로 구조만 참고했다. 사진 속 장소는 양산이 아니다.
-- 남양산역 초안은 부속동 문을 기구 두 대가 막았다. 두 줄을 문 양쪽으로 나누고 2번 출입구 앞 점자 포장까지 비웠다. 석산리에서는 나무 잎이 기구를 덮어 바닥에서 줄기까지 여유를 2.9 m로 넓혔다. 이 조정으로 주변의 절차적 수목 8그루가 줄었다. V02와 V03의 개별 지점은 바꾸지 않았다.
-- [자료 검사](../tests/test_public_parks.py)는 16곳의 대수, 건물·차도·수목 간격과 역 출입문을, [모형 검사](../tests/fitness.test.ts)는 122대의 접지 높이, 바닥 안 배치와 보행자가 피할 범위를 확인한다.
+- **비워 둔 곳 네 군데**: 석산리 886-5(대장 2대), 음악분수공원 남서쪽(4대), 제29호 완충녹지(14대), 금오누리길 이지더원3차 인근(3대). 거리뷰와 항공사진에서 기구를 찾지 못했다. 철거됐는지, 나무에 가렸는지는 알 수 없다.
+- **종류 추정**: 자리는 보이지만 나무나 각도 때문에 무슨 기구인지 읽을 수 없는 28대다. [공원 자료](../data/overrides/public-parks.json)에 `guess`로 표시했다. 남양산역 둑길은 기둥 자리만 확인돼 8대 모두 추정이다.
+- **함께 고친 주변**: 다방천 합류부의 육각 정자와 둥근 화단에 심은 나무 19그루, 월리길의 기와 쉼터, 남부·남양산어린이공원의 바닥 모양, 석산들·석금산·석산근린공원의 포장과 길 끝을 항공사진에 맞췄다. 남부어린이공원과 석금산에 있던 작은 농구장은 실제로 없어 지웠다. 다방천 합류부 옆 산책로는 서쪽으로 약 0.5 m 옮겼다.
+- **남은 차이**: 석산근린공원의 운동 공간은 실제로 차도보다 1 m 넘게 높지만 지형 자료에는 이 단차가 거의 없다.
+- [기구 모델](../src/world/fitness.ts)은 사진에 보이는 색과 형식을 따른다. [자료 검사](../tests/test_public_parks.py)는 곳마다 대수, 건물·도로·나무와의 간격과 바닥 위 위치를, [모형 검사](../tests/fitness.test.ts)는 98대의 접지 높이, 이웃 기구와의 간격과 보행자가 피할 범위를 확인한다.
 
 ## T04 버스 정류장
 
@@ -170,10 +175,10 @@
 
 ## 삽량근린공원과 남부어린이공원
 
-- [x] 삽량근린공원(남부동 601-2). 지도에 남부3근린공원으로 표시된 영역과 옆 공원, 운동 공간은 한 곳으로 묶어 확인했다. [양산시의 사진](https://yangsan.go.kr/tour/contents.do?mid=0503180000)에서 보이는 흰 천막 지붕, 녹색 코트와 낮은 노란 단을 반영했다. [이전](verification/m4-before-garden-sap.webp)과 [전경](verification/m4-garden-sap.webp), [광장](verification/m4-garden-tent.webp), [배드민턴장](verification/m4-garden-net.webp), [기구](verification/m4-garden-fit.webp), [화단 사이](verification/m4-garden-isles.webp)를 비교했다.
-- [x] 남부어린이공원(남부동 608-2). 학교 옆의 [이전](verification/m4-before-garden-nam.webp)과 [전경](verification/m4-garden-nam.webp), [놀이대](verification/m4-garden-play.webp), [농구대](verification/m4-garden-hoop.webp), [운동 공간](verification/m4-garden-bars.webp), [밤 산책로](verification/m4-night-garden-bars.webp)를 확인했다. 기구의 지지대, 손잡이, 발판, 두 색의 안전 바닥과 자전거 거치대를 구분했다.
+- [x] 삽량근린공원(남부동 601-2). 지도에 남부3근린공원으로 표시된 영역과 옆 공원, 운동 공간은 한 곳으로 묶어 확인했다. [양산시의 사진](https://yangsan.go.kr/tour/contents.do?mid=0503180000)에서 보이는 흰 천막 지붕, 녹색 코트와 낮은 노란 단을 반영했다. [이전](verification/m4-before-garden-sap.webp)과 [전경](verification/m4-garden-sap.webp), [광장](verification/m4-garden-tent.webp), [배드민턴장](verification/m4-garden-net.webp), [화단 사이](verification/m4-garden-isles.webp)를 비교했다.
+- [x] 남부어린이공원(남부동 608-2). 학교 옆의 [이전](verification/m4-before-garden-nam.webp)과 [전경](verification/m4-garden-nam.webp), [놀이대](verification/m4-garden-play.webp)를 확인했다. 운동기구를 다시 조사하면서 가운데 굽은 광장과 동그란 놀이터 바닥을 항공사진에 맞추고, 실제로 없는 농구장과 자전거 거치대를 지웠다.
 
-[전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do) 중 양산시 기준일 2026-11-20의 48330-00054, 48330-00056에서 공원 이름과 시설 종류를 대조했다. [양산시 종목별 체육시설 자료](https://www.data.go.kr/data/15074122/fileData.do)의 삽량 배드민턴장 22 × 11.25 m와 인조잔디장 22 × 16.3 m, [체력단련시설](https://www.data.go.kr/data/15085736/fileData.do)의 9기와 8기를 사용했다. 2021년 8월의 시설 자료로 현재 잔존 여부나 정확한 기구별 위치를 확정할 수 없다. 복합형은 한 기구의 대표 동작으로 표현했다. Esri 항공영상과 OSM을 대조해 윤곽을 잡았다. 차양 12개, 산책로 폭, 조명과 수목 위치, 남부의 놀이대 색과 농구장 크기는 추정이다. 공원대장의 편의시설 중 화장실·전통정자 등은 개별 위치 근거가 더 필요하다.
+[전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do) 중 양산시 기준일 2026-11-20의 48330-00054, 48330-00056에서 공원 이름과 시설 종류를 대조했다. [양산시 종목별 체육시설 자료](https://www.data.go.kr/data/15074122/fileData.do)의 삽량 배드민턴장 22 × 11.25 m와 인조잔디장 22 × 16.3 m를 사용했다. 운동기구는 [S05](#s05-야외-운동기구)에 따로 적었다. Esri 항공영상과 OSM을 대조해 윤곽을 잡았다. 차양 12개, 산책로 폭, 조명과 수목 위치, 남부의 놀이대 색은 추정이다. 공원대장의 편의시설 중 화장실·전통정자 등은 개별 위치 근거가 더 필요하다.
 
 [배치](../data/overrides/public-parks.json)에서 포장, 수목 여유 공간과 지상 모형을 함께 만든다. [검사](../tests/test_public_parks.py)는 저장된 포장 삼각형 방향과 원본 일치, 수목 중심, 차도, 도보 경로, 건물과 시설 간섭을 검사한다.
 
@@ -183,16 +188,16 @@
 
 | 확인 | 대조한 항목 | 브라우저 |
 | --- | --- | --- |
-| [x] 석산강변 48330-00085 | 원형 놀이대를 북쪽으로 약 16 m, 서쪽으로 약 7 m 옮겼다. 그네, 계단과 난간, 13.5 × 15 m 농구장, 운동기구 8기, 점무늬 광장 | [이전](verification/m4-before-garden-river.webp) · [전경](verification/m4-garden-river.webp) · [미끄럼틀](verification/m4-garden-swing.webp) · [운동기구](verification/m4-garden-muscle.webp) |
-| [x] 석산들 48330-00083 | 북서쪽 놀이대와 남쪽 인조잔디 다목적구장 25 × 15.5 m, 운동기구 9기와 격자 포장 | [이전](verification/m4-before-garden-fields.webp) · [전경](verification/m4-garden-fields.webp) · [구장](verification/m4-garden-gate.webp) |
-| [x] 석금산 48330-00084 | 동쪽 놀이대, 운동기구 7기와 육각 무늬. 남쪽 코트의 선이 원형 중앙선과 양끝 짧은 사각형으로 보여 두 골대를 놓았다 | [이전](verification/m4-before-garden-geum.webp) · [전경](verification/m4-garden-geum.webp) · [구장](verification/m4-garden-soccer.webp) |
+| [ ] 석산강변 48330-00085 | 원형 놀이대를 북쪽으로 약 16 m, 서쪽으로 약 7 m 옮겼다. 그네, 계단과 난간, 13.5 × 15 m 농구장, 점무늬 광장. 운동기구를 조사하며 다시 보니 모래밭은 원이 아니라 양끝이 뾰족한 모양이고, 그늘막이 하나 더 있으며, 모래밭을 가로지르는 길은 없다. 이 부분을 다시 맞춰야 한다 | [이전](verification/m4-before-garden-river.webp) · [전경](verification/m4-garden-river.webp) · [미끄럼틀](verification/m4-garden-swing.webp) |
+| [x] 석산들 48330-00083 | 북서쪽 놀이대와 남쪽 인조잔디 다목적구장 25 × 15.5 m와 격자 포장 | [이전](verification/m4-before-garden-fields.webp) · [전경](verification/m4-garden-fields.webp) · [구장](verification/m4-garden-gate.webp) |
+| [x] 석금산 48330-00084 | 동쪽 놀이대와 육각 무늬. 남쪽 코트의 선이 원형 중앙선과 양끝 짧은 사각형으로 보여 두 골대를 놓았다 | [이전](verification/m4-before-garden-geum.webp) · [전경](verification/m4-garden-geum.webp) · [구장](verification/m4-garden-soccer.webp) |
 
-석금산의 옛 종목 자료는 24.2 × 14 m 마사토 농구장이다. 이 치수를 남쪽에 적용했고, 농구대는 북쪽 작은 코트에 둔 추정이다. 석산들의 별도 농구대는 정확한 위치가 확인되지 않았다. 개별 기구의 세부 형상, 운동기구 품목별 대수, 조명 위치와 배색은 추정이다. [구장 검사](../tests/park-courts.test.ts)에서 네 골대의 양끝 위치, 골망·기둥과 실제 지형의 높이 차를 확인한다.
+석금산의 옛 종목 자료는 24.2 × 14 m 마사토 농구장이다. 이 치수를 남쪽에 적용했다. 북쪽 작은 코트로 추정했던 자리는 청록색 운동 바닥이어서 농구대를 지웠다. 석산들의 별도 농구대는 정확한 위치가 확인되지 않았다. 조명 위치와 배색은 추정이다. [구장 검사](../tests/park-courts.test.ts)에서 네 골대의 양끝 위치, 골망·기둥과 실제 지형의 높이 차를 확인한다.
 
 ## 석산근린공원
 
 - [x] [이전](verification/m4-before-garden-stone.webp)과 [현재](verification/m4-garden-stone.webp). [양산시 사진과 운영 안내](https://yangsan.go.kr/tour/contents.do?mid=0503140000), [도시공원 48330-00077](https://www.data.go.kr/data/15012890/standard.do), [2025-03-27 공개 항공영상](https://www.arcgis.com/home/item.html?id=24efa4fabd92463d805bfd82ef8f8b32)을 대조했다. 시설 데이터의 점은 [화장실](verification/m4-garden-wall.webp)에 가깝다. 광장 중심에는 해당 좌표를 쓰지 않았다.
-- [x] [전통정자](verification/m4-garden-pavilion.webp), [북쪽 원형 포장](verification/m4-garden-rose.webp), [쿨링포그 길](verification/m4-garden-mist.webp). 산책로와 광장에 있는 자전거 거치대가 보행을 방해하지 않도록 위치를 옮겼다. 지붕 면수와 기단, 운동기구의 순서와 세부 배치는 추정이다.
+- [x] [전통정자](verification/m4-garden-pavilion.webp), [북쪽 원형 포장](verification/m4-garden-rose.webp), [쿨링포그 길](verification/m4-garden-mist.webp). 산책로와 광장에 있는 자전거 거치대가 보행을 방해하지 않도록 위치를 옮겼다. 지붕 면수와 기단은 추정이다.
 - [x] [정지](verification/m4-off-garden-drain.webp), [가동](verification/m4-garden-drain.webp), [측면](verification/m4-garden-jet.webp), [야간](verification/m4-night-garden-jet.webp), [세로 화면](verification/m4-splash-night-390.webp). 22.12 × 12.32 m 안에 다섯 줄, 245개 분사구를 넣었다. 노즐 수와 물줄기 높이, 색 변화는 사진에 맞춘 근사다. 분사 때의 압력과 경과 시간으로 물방울의 탄도를 계산한다. 같은 시뮬레이션 시계를 써서 일시정지와 배속이 적용된다.
 - 디오라마에서 여름은 8월 토요일을 가정해 14~18시와 20시 정각부터 30분 동안 분사한다. 야간 공연은 빛과 물만 재현했다. 안개는 여름·가을 10시부터 17시 전까지 보인다. 실제 달별 일정과 점검·우천 여부는 시청 안내를 따른다.
 
@@ -200,8 +205,8 @@
 
 [전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do)와 [운동기구 현황](https://www.data.go.kr/data/15085736/fileData.do), [실외 놀이시설의 부대시설](https://dokdokplace.kr/playfacilities/gyeongsangnam-do/yangsan-si/outdoor/)을 지번으로 비교했다. 배치에는 [Esri 2025-10-23 공개판](https://www.arcgis.com/home/item.html?id=34ec36c37b23498582355e9ab33b3930)을 썼다. 항공영상의 인접 아파트 옥상은 지상 외곽선과 위치가 달라 바닥 포장과 산책로를 기준으로 삼았다.
 
-- [x] 남양산 48330-00098. [이전](verification/m4-before-mul-nam.webp)에는 [기존 놀이터](verification/m4-yj-play4.webp) 테두리에 흰 막과 좌석을 올렸다. [재배치](verification/m4-mul-nam.webp) 후에는 산책로 건너에 [두 지붕과 벤치](verification/m4-mul-canopy.webp)가 있다. 자료에 있는 [돌담](verification/m4-mul-walls.webp) 2개와 운동기구 3기를 놓았다. 돌담의 방향과 관목, 기구의 세부 위치는 추정이다.
-- [x] 새싹 48330-00078. [이전](verification/m4-before-mul-sprout.webp)과 [현재](verification/m4-mul-sprout.webp). 서쪽 [낙수대와 스탠드](verification/m4-mul-tier.webp), 북쪽 [흰 그늘막](verification/m4-mul-shade.webp), 동쪽 [완충 포장](verification/m4-mul-terrace.webp)을 나눴다. 기둥과 놀이대는 경사를 따라 기울어지지 않게 했다. 낙수대는 가동 여부를 확인하지 못해 물을 끈 상태로 뒀다. 놀이기구 형태와 스탠드 단수는 추정이다.
+- [x] 남양산 48330-00098. [이전](verification/m4-before-mul-nam.webp)에는 [기존 놀이터](verification/m4-yj-play4.webp) 테두리에 흰 막과 좌석을 올렸다. [재배치](verification/m4-mul-nam.webp) 후에는 산책로 건너에 [두 지붕과 벤치](verification/m4-mul-canopy.webp)가 있다. 자료에 있는 [돌담](verification/m4-mul-walls.webp) 2개를 놓았다. 2026-12-14에는 지도 놀이터와 공원 자료가 놀이대를 따로 그려 두 벌이 겹쳐 있던 것을 찾아, 항공사진에 보이는 청록색 원형 바닥과 돌 테두리 위의 한 벌만 남겼다. 돌담의 방향과 관목은 추정이다.
+- [x] 새싹 48330-00078. [이전](verification/m4-before-mul-sprout.webp)과 [현재](verification/m4-mul-sprout.webp). 서쪽 [낙수대와 스탠드](verification/m4-mul-tier.webp), 북쪽 [흰 그늘막](verification/m4-mul-shade.webp), 동쪽 [완충 포장](verification/m4-mul-terrace.webp)을 나눴다. 기둥과 놀이대는 경사를 따라 기울어지지 않게 했다. 2026-12-14에는 아파트 보도 자료가 같은 광장을 한 번 더 포장해 두 바닥이 서로 뚫고 나오던 부분을 지우고, 광장 윤곽과 놀이 매트 둘레를 항공사진에 맞췄다. 낙수대는 가동 여부를 확인하지 못해 물을 끈 상태로 뒀다. 놀이기구 형태와 스탠드 단수는 추정이다.
 - [x] 성산 48330-00080. [이전](verification/m4-before-mul-seong.webp)과 [현재](verification/m4-mul-seong.webp). [2021년 종목별 시설](https://www.data.go.kr/data/15074122/fileData.do)은 720㎡의 X게임장을 기록한다. [2022년 공개판](https://www.arcgis.com/home/item.html?id=dec36821b2a6470cb5359babf5be2755)과 다른 붉은 포장이 최근 영상에서 보이고 [2023년 시 발주 공사](https://joyjodal.kr/bid/domestic/1601655/)에는 어린이조합놀이대 정비가 있다. [곡선 놀이 구역](verification/m4-mul-crimson.webp)에 놀이대와 등반 그물을 배치했다. 기구 모양과 색을 추정했으며 X게임장 전체 철거 여부는 확인하지 못했다.
 
 ### 범구길과 경계 녹지

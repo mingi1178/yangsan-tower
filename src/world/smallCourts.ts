@@ -8,8 +8,8 @@ import { playSet } from './playSet'
  * follow the sampled ground under each leg, but keep the decking level. */
 export function smallCourts(k: Kit, sites: City['courts']) {
   for (const [kind, x, z, axis] of sites) {
-    if (kind === 'shade' || kind === 'round') {
-      roundPlay(k, x, z, axis, kind === 'shade')
+    if (kind === 'round') {
+      roundPlay(k, x, z, axis)
       continue
     }
     if (kind === 'swing' || kind === 'climb') {
@@ -95,7 +95,7 @@ export function smallCourts(k: Kit, sites: City['courts']) {
           k.solid.beam(pt(a, b, 0), pt(c, d, 0), 0.235, i % 2 ? 0xb32021 : 0xdc2825, 0.34)
         }
       }
-      k.obstacles.add('garden', at(-0.38, 0, 0), at(0.38, 0, 0), 3.96, -0.12, 1.54)
+      k.obstacles.disc('garden', at(0, 0, 0), 2.2, -0.12, 1.54)
       continue
     }
     if (kind === 'play') {

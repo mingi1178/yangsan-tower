@@ -896,11 +896,15 @@ def test_sinju_edges():
 
 
 def test_entrance_paths():
-    from pipeline import courtwalks, housing, quarters
+    from pipeline import courtwalks, housing, public_parks, quarters
     from pipeline.streets import road_line
 
     footprints = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
     walks = courtwalks.links(city["roads"], footprints)
+    # The surveyed parks have their own paving at about the same height.
+    for park in public_parks.PARKS:
+        for kind, plot in public_parks.plots(park):
+            assert walks.intersection(plot).area < 0.01, (park["name"], kind)
     # This checks local connections as far as the lane edge. It does not
     # assume private drives are continuous with public through routes.
     targets = sh.STRtree(
@@ -1044,6 +1048,7 @@ def test_nambu_park():
 
 def test_mapped_playgrounds():
     from pipeline.geo import District
+    from pipeline.public_parks import PARKS
     from pipeline.quarters import PLAY, furniture
 
     d = District()
@@ -1053,8 +1058,12 @@ def test_mapped_playgrounds():
         if a.tags.get("leisure") == "playground"
         and a.shape.intersects(sh.box(-1000, -1000, 1000, 1000))
     }
-    assert {p["way"] for p in PLAY} == mapped
-    assert len(PLAY) == len(mapped) == 5
+    # The plan of Namyangsan park draws its own playground.
+    park = next(p for p in PARKS if p["id"] == "48330-00098")
+    x, z = next(c[1:3] for c in park["circles"] if c[0] == "playset")
+    assert d.areas[1024127684].shape.covers(sh.Point(x, z).buffer(5))
+    assert {p["way"] for p in PLAY} == mapped - {1024127684}
+    assert len(PLAY) == len(mapped) - 1 == 4
     for p, (shape, kind, _) in zip(PLAY, furniture(), strict=False):
         assert kind == p["kind"]
         assert shape.intersection(d.areas[p["way"]].shape).area > 0.985 * shape.area

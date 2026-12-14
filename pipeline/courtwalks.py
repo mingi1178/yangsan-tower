@@ -3,7 +3,7 @@
 import numpy as np
 import shapely as sh
 
-from . import housing, quarters
+from . import housing, public_parks, quarters
 from .geo import REGION, pieces
 from .streets import road_line
 
@@ -130,8 +130,10 @@ def links(roads, buildings):
             step = sh.LineString([threshold - normal * 0.51, threshold + normal * 6])
             paths.append(step.buffer(1.62, cap_style="flat"))
     walks = sh.union_all(paths, grid_size=0.015).intersection(REGION)
-    # Cut at the actual curb. Local asphalt and parking have their own surface.
-    masks = [*lanes, *avoid, *drives]
+    # Cut at the actual curb. Local asphalt, parking and the surveyed parks
+    # have their own surface.
+    parks = [p for park in public_parks.PARKS for _, p in public_parks.plots(park)]
+    masks = [*lanes, *avoid, *drives, *parks]
     nearby = sh.STRtree(masks).query(walks, predicate="dwithin", distance=4.0)
     cut = sh.union_all([masks[i] for i in sorted(nearby)], grid_size=0.012)
     clipped = walks.difference(cut.buffer(0.038, quad_segs=1))

@@ -11,9 +11,10 @@ import {
   playTerrace,
   redCourt,
 } from './beomeoParks'
-import { exerciseRow, type ExerciseRow } from './fitness'
+import { exercise, type Exercise } from './fitness'
 import { parkCourt, parkFrame } from './parkCourt'
 import { parkSeat, pergola, bikeRack } from './parkSeats'
+import { arbor, ringBed } from './parkShelter'
 import { restHouse, pavilion, coolingWalk, compassPaving } from './seoksanStructures'
 import { riverPlay } from './riverPlay'
 import { playSet } from './playSet'
@@ -43,7 +44,7 @@ function fabric(k: Kit, x: number, z: number, deg: number) {
     ])
       k.solid.quad(at(j, s), at(j, t), at(j + 1, t), at(j + 1, s), 0xf2edda)
   }
-  k.obstacles.add('membrane', p(-0.14, 0), p(0.14, 0), 4.36, 2.827, 4.477)
+  k.obstacles.disc('membrane', p(0, 0), 2.32, 2.827, 4.477)
 }
 
 function plaza(k: Kit, x: number, z: number, r: number, kind: string) {
@@ -91,7 +92,7 @@ function plaza(k: Kit, x: number, z: number, r: number, kind: string) {
     }
   }
   if (garden) {
-    k.obstacles.add('bed', p(-0.107, 0), p(0.107, 0), 2 * r - 0.413, -0.18, 0.536)
+    k.obstacles.disc('bed', p(0, 0), r - 0.2, -0.18, 0.536)
   } else if (kind === 'swing') {
     riverPlay(k, x, z)
   } else if (!canopy) {
@@ -105,7 +106,7 @@ function plaza(k: Kit, x: number, z: number, r: number, kind: string) {
 export function publicParks(k: Kit) {
   for (const site of parks) {
     for (const field of site.courts) parkCourt(k, field)
-    for (const row of site.equipment as ExerciseRow[]) exerciseRow(k, row)
+    for (const unit of site.equipment as Exercise[]) exercise(k, unit, site.look)
     for (const item of site.circles) {
       const [kind, x, z, r] = item as [string, number, number, number]
       if (kind === 'roundStone') {
@@ -114,11 +115,18 @@ export function publicParks(k: Kit) {
         roundStone(k, x, z, r, Number(center[3]))
       } else if (kind === 'seal') stoneInlay(k, x, z, r)
       else if (kind === 'rose') compassPaving(k, x, z, r)
-      else plaza(k, x, z, r, kind)
+      else if (kind === 'tree' || kind === 'bed') ringBed(k, x, z, r, kind === 'bed')
+      else if (kind === 'playset') {
+        const { p, flat } = parkFrame(k, x, z, 0)
+        const base = Math.max(...[-2, 2].flatMap((u) => [-0.8, 0.8].map((v) => p(u, v)[1]))) + 0.06
+        playSet(k, wallAt(flat(0, 0, 0), flat(9, 0, 0)), 0, base, 0)
+      } else plaza(k, x, z, r, kind)
     }
     for (const item of site.furniture) {
       const [kind, x, z, deg] = item as [string, number, number, number]
       if (kind === 'pavilion') pavilion(k, x, z, deg)
+      else if (kind === 'hexagon') pavilion(k, x, z, deg, 0.71)
+      else if (kind === 'arbor') arbor(k, x, z, deg)
       else if (kind === 'rest') restHouse(k, x, z, deg)
       else if (kind === 'mist') coolingWalk(k, x, z, deg)
       else if (kind === 'twin') twinShade(k, x, z, deg)

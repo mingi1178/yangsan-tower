@@ -40,7 +40,7 @@ export function pergola(k: Kit, x: number, z: number, deg: number) {
     parkSeat(k, i, j, deg + (s > 0 ? 180 : 0))
   }
   for (let i = -8; i <= 8; i++) roof(i * 0.292, 2.846, 0, 0.146, 0.213, 4.284)
-  k.obstacles.add('pergola', p(-0.407, 0), p(0.407, 0), 4.168, 2.568, 2.951)
+  k.obstacles.add('pergola', p(-2.538, 0), p(2.538, 0), 4.284, 2.568, 2.951)
 }
 
 export function bikeRack(k: Kit, x: number, z: number, deg: number) {

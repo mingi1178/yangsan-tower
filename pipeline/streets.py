@@ -317,6 +317,26 @@ def street_data(d, t):
                     *source.coords[7:],
                 ]
             )
+        if w.id == 490344074:
+            # The walk passes half a metre west of the mapped line beside the
+            # riverside exercise ground. Retain the junctions at both ends and
+            # move the start of the path to the creek crossing along.
+            source = sh.LineString(
+                [
+                    source.coords[0],
+                    (-200.4, -18.9),
+                    (-202.3, -24),
+                    (-203.2, -29.5),
+                    (-201.7, -48.63),
+                    (-197.2, -91.32),
+                    *source.coords[5:],
+                ]
+            )
+        if w.id == 892174889:
+            source = sh.LineString([(-197.2, -91.32), *source.coords[1:]])
+        if w.id == 490342930:
+            # End midway between the two rows of exercise machines.
+            source = sh.LineString([*source.coords[:-1], (597.35, -600.76)])
         # Short missing approaches at the creek mouth. The aerial shows the
         # crossing ending at two paths along the water, under Gangbyeon-ro.
         # Stop the railing at the edge of the southern cycleway.

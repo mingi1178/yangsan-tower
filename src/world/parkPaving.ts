@@ -3,7 +3,8 @@ import type { City, Height, Point } from '../model'
 import { Batch, surface } from './batch'
 
 /** Shared world-space joints avoid stretching a paving pattern across
- * triangulated path intersections. The gym pads use larger rubber squares. */
+ * triangulated path intersections. Rubber floors use larger squares, and
+ * concrete has only a thin joint between its slabs. */
 export function parkPaving(parent: Group, height: Height, layers: City['parkPaving']) {
   const b = new Batch()
   const point = (x: number, z: number): Point => [x, height(x, z) + 0.057, z]
@@ -21,12 +22,13 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
     } else b.tri(p, q, r, c)
   }
   const palette = {
-    gym: 0xb08158,
+    rubber: 0x5c9490,
     path: 0xbba994,
     clay: 0xaf6c52,
     square: 0xb57253,
     honeycomb: 0xba785f,
     stone: 0xc5bfb4,
+    concrete: 0xa99c8c,
   }
   for (const [type, coords, faces, angle] of layers) {
     const at = b.uv.length
@@ -72,12 +74,14 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.689,.528,.327),pale*visible*.86);
     }
     vec2 tile = pt * mix(vec2(1.9), vec2(3.125,6.25), paved);
-    if(parkTile.z>4.5) {tile=pt*1.621; paved=0.;}
+    float lip=.481;
+    if(parkTile.z>5.5) {tile=pt*.31; paved=0.; lip=.496;}
+    else if(parkTile.z>4.5) {tile=pt*1.621; paved=0.;}
     vec2 pixel = max(fwidth(tile), vec2(.001));
     float fade = 1.-smoothstep(.115,.93,max(pixel.x,pixel.y));
     tile.x+=.5*paved*mod(floor(tile.y),2.);
     vec2 edge=abs(fract(tile)-.5);
-    vec2 grout=smoothstep(vec2(.481)-pixel*.5,vec2(.481)+pixel*.5,edge);
+    vec2 grout=smoothstep(vec2(lip)-pixel*.5,vec2(lip)+pixel*.5,edge);
     float hash=fract(sin(dot(floor(tile),vec2(.516,1.314)))*136.32);
     float dust=fract(sin(dot(floor(pt*159.),vec2(.113,.052)))*212.1);
     diffuseColor.rgb*=1. + fade*((hash-.5)*.244-max(grout.x,grout.y)*.36 + (dust-.5)*.116);

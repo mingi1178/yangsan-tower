@@ -93,7 +93,7 @@ export function compactPlay(k: Kit, x: number, z: number, angle: number, kind: '
         k.detail.cylinder(b[0], b[1] - 0.061, b[2], 0.081, 0.139, orange, 6)
       }
     }
-    k.obstacles.add('play', p(-0.24, 0, 0), p(0.24, 0, 0), 6.28, -0.311, 3.711)
+    k.obstacles.disc('play', p(0, 0, 0), 3.14, -0.311, 3.711)
   }
   // Muted slats at the side keep the waiting bench out of the swing arc.
   const u = -w + 0.582
@@ -103,10 +103,10 @@ export function compactPlay(k: Kit, x: number, z: number, angle: number, kind: '
   k.obstacles.add('bench', p(u, 0, -0.891), p(u, 0, 0.891), 0.59, -0.214, 0.58)
 }
 
-// Two western estates have circular pads, one with paired pale canopies.
+// One western estate has a circular pad.
 // Match the single level occupied by the towers. Only the outer ring
 // follows the terrain so no footing hangs above the landing.
-export function roundPlay(k: Kit, x: number, z: number, angle: number, shade: boolean) {
+export function roundPlay(k: Kit, x: number, z: number, angle: number) {
   const floor = (u: number, v: number) => {
     const q = local(x, 0, z, angle, u, v)
     return k.height(q[0], q[2])
@@ -126,12 +126,12 @@ export function roundPlay(k: Kit, x: number, z: number, angle: number, shade: bo
     return p(u, y + Math.max(0, (r - 5) / 2.92) * (floor(u, v) + 0.077 - h), v)
   }
   for (let i = 0; i < 48; i++) {
-    k.solid.tri(p(0, 0, 0), ring(i + 1, 3.95), ring(i, 3.95), shade ? 0x569485 : 0x458990)
+    k.solid.tri(p(0, 0, 0), ring(i + 1, 3.95), ring(i, 3.95), 0x458990)
     for (const [a, b, c] of [
       [3.95, 4.145, 0xdac781],
       [4.145, 5, 0x8ab4a7],
-      [5, 6.704, shade ? 0x499585 : 0x568e8a],
-      [6.704, 7.732, shade ? 0xbe9a7c : 0x5a877a],
+      [5, 6.704, 0x568e8a],
+      [6.704, 7.732, 0x5a877a],
       [7.732, 7.92, 0xbab7a8],
     ]) {
       k.solid.quad(ring(i, a), ring(i + 1, a), ring(i + 1, b), ring(i, b), c)
@@ -145,25 +145,23 @@ export function roundPlay(k: Kit, x: number, z: number, angle: number, shade: bo
     )
   }
   playSet(k, wallAt(p(0, 0, 0), p(1, 0, 0)), 0, h, 0)
-  if (!shade)
-    for (const u of [-1.51, 1.51]) {
-      const y = 0.42 + (floor(u, -5.87) + 0.066 - h) * 0.389
-      for (const v of [-0.145, 0, 0.145]) {
-        k.solid.box(...p(u, y, -5.87 + v), 2.22, 0.089, 0.129, 0xa06a43, angle)
-        if (v !== 0)
-          k.solid.box(...p(u, y + 0.31 + v * 0.66, -6.087), 2.22, 0.144, 0.09, 0x956542, angle)
-      }
-      for (const s of [-1, 1]) {
-        k.solid.beam(
-          p(u + s * 0.884, y - 0.691, -5.936),
-          p(u + s * 0.884, y + 0.445, -6.053),
-          0.064,
-          metal,
-        )
-        k.solid.beam(p(u + s * 0.884, y - 0.588, -5.736), p(u + s * 0.884, y, -5.736), 0.067, metal)
-      }
-      k.obstacles.add('bench', p(u - 1.097, 0, -5.88), p(u + 1.097, 0, -5.88), 0.587, -0.325, 0.991)
+  for (const u of [-1.51, 1.51]) {
+    const y = 0.42 + (floor(u, -5.87) + 0.066 - h) * 0.389
+    for (const v of [-0.145, 0, 0.145]) {
+      k.solid.box(...p(u, y, -5.87 + v), 2.22, 0.089, 0.129, 0xa06a43, angle)
+      if (v !== 0) k.solid.box(...p(u, y + 0.31 + v * 0.66, -6.087), 2.22, 0.144, 0.09, 0x956542, angle)
     }
+    for (const s of [-1, 1]) {
+      k.solid.beam(
+        p(u + s * 0.884, y - 0.691, -5.936),
+        p(u + s * 0.884, y + 0.445, -6.053),
+        0.064,
+        metal,
+      )
+      k.solid.beam(p(u + s * 0.884, y - 0.588, -5.736), p(u + s * 0.884, y, -5.736), 0.067, metal)
+    }
+    k.obstacles.add('bench', p(u - 1.097, 0, -5.88), p(u + 1.097, 0, -5.88), 0.587, -0.325, 0.991)
+  }
   // A spring rocker beside the tube exit, clear of both landings.
   for (const u of [-3.92, 3.92]) {
     const foot = p(u, 0, 0)

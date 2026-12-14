@@ -833,8 +833,13 @@ def landscape(d, t, roads, buildings, dest, walks):
             trees[:, [0, 2]] = holes[nearest]
             trees[:, 1] = t.height(*holes[nearest].T)
             planted[kind == flag] = trees
-    for _, record in quarters.yards():
-        for x, z, h0 in record.get("pines", []):
-            radius = np.hypot(planted[:, 0] - x, planted[:, 2] - z)
-            planted = np.vstack([planted[radius > 2.4], [x, t.height(x, z), z, h0, 1]])
+    surveyed = [
+        (*row, 1) for _, record in quarters.yards() for row in record.get("pines", [])
+    ]
+    surveyed += [(*row, 0) for row in public_parks.ringed()]
+    for x, z, h0, species in surveyed:
+        radius = np.hypot(planted[:, 0] - x, planted[:, 2] - z)
+        planted = np.vstack(
+            [planted[radius > 2.4], [x, t.height(x, z), z, h0, species]]
+        )
     return planted.round(2), pitches, lots

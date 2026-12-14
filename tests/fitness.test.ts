@@ -2,59 +2,82 @@ import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { Vector3 } from 'three'
 import { Batch } from '../src/world/batch'
-import { gridHeight, type Point } from '../src/model'
-import { exerciseRow, type ExerciseRow } from '../src/world/fitness'
-import { court } from '../src/world/musicSite'
+import { Obstacles } from '../src/world/collision'
+import { gridHeight, type Data, type Point } from '../src/model'
+import { exercise, type Exercise } from '../src/world/fitness'
 import parks from '../data/overrides/public-parks.json'
 
 const grid = Uint8Array.from(gunzipSync(readFileSync('public/scene/height.bin.gz')))
 const height = gridHeight(new Int16Array(grid.buffer))
 
-test('Every registered machine stands on its pad and is enclosed for walkers', () => {
+/** Builds one machine with the blocked areas of the running app. */
+function build(unit: Exercise, look?: string) {
+  const solid = new Batch(),
+    detail = new Batch(),
+    obstacles = new Obstacles({ height, city: { buildings: [] as unknown } } as Data)
+  const rims: Point[] = []
+  const add = (kind: string, p: Point, q: Point, w: number, lo: number, hi: number) => {
+    obstacles.add(kind, p, q, w, lo, hi)
+    // Points round the outline at shin height.
+    const [dx, dz] = [q[0] - p[0], q[2] - p[2]],
+      l = Math.hypot(dx, dz)
+    for (let i = 0; i <= 12; i++)
+      for (const s of [-1, 1]) {
+        const t = i / 12,
+          v = (s * w) / 2 / l
+        rims.push([p[0] + dx * t - dz * v, p[1] + 0.1, p[2] + dz * t + dx * v])
+        const u = (s + 1) / 2,
+          n = ((t - 0.5) * w) / l
+        rims.push([p[0] + dx * u - dz * n, p[1] + 0.1, p[2] + dz * u + dx * n])
+      }
+  }
+  exercise({ solid, detail, height, obstacles: { add } }, unit, look)
+  const blocks = ([x, y, z]: Point, r: number) => {
+    const at = new Vector3(x, y, z)
+    return obstacles.sweep(at, at, r) === 0 && obstacles.last === 'fitness'
+  }
+  return { pos: [...solid.pos, ...detail.pos], rims, blocks }
+}
+
+test('Every surveyed machine stands on local ground and is enclosed for walkers', () => {
   let units = 0
   for (const park of parks)
-    for (const row of park.equipment as ExerciseRow[]) {
-      const a = (row.deg * Math.PI) / 180,
-        pitch = row.pitch ?? 2.85
-      const ground = row.deck ? () => court.ground + 0.047 : height
-      for (const [j, kind] of row.items.entries()) {
-        const at = pitch * (j - (row.items.length - 1) / 2)
-        const one = { ...row, x: row.x + Math.cos(a) * at, z: row.z + Math.sin(a) * at, items: [kind] }
-        const solid = new Batch(),
-          detail = new Batch()
-        const stops: [Point, Point, number][] = []
-        const add = (_: string, p: Point, q: Point, w: number) => void stops.push([p, q, w])
-        exerciseRow({ solid, detail, height, obstacles: { add } }, one)
-        assert.ok(stops.length, kind)
-        const label = park.name + ' ' + kind
-        for (const { pos } of [solid, detail])
-          for (let i = 0; i < pos.length; i += 3) {
-            const [x, y, z] = [pos[i], pos[i + 1], pos[i + 2]]
-            const u = (x - one.x) * Math.cos(a) + (z - one.z) * Math.sin(a),
-              v = (z - one.z) * Math.cos(a) - (x - one.x) * Math.sin(a)
-            // Half the pad at the ends, half the pitch between neighbours.
-            assert.ok(Math.abs(u) < Math.min(1.37, pitch / 2), `${label} side ${u.toFixed(2)}`)
-            assert.ok(Math.abs(v) < 1.8, `${label} depth ${v.toFixed(2)}`)
-            const h = y - ground(x, z)
-            assert.ok(h > -0.5 && h < 2.85, `${label} height ${h.toFixed(2)}`)
-            // Anything at body height lies within 0.4 m of a blocked area,
-            // except under the two open overhead bars.
-            if (h < 0.1 || h > 1.6) continue
-            const gap = Math.min(
-              ...stops.map(([p, q, w]) => {
-                const dx = q[0] - p[0],
-                  dz = q[2] - p[2],
-                  n = dx * dx + dz * dz
-                const t = n ? Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[2]) * dz) / n)) : 0
-                return Math.hypot(x - p[0] - t * dx, z - p[2] - t * dz) - w / 2
-              }),
-            )
-            const open = /bar|pulley/.test(kind)
-            assert.ok(gap < (open ? 0.95 : 0.4), `${label} uncovered ${gap.toFixed(2)}`)
-          }
-        units++
+    for (const unit of park.equipment as Exercise[]) {
+      const { pos, rims, blocks } = build(unit, park.look)
+      const label = `${park.name} ${unit.kind} ${unit.x}, ${unit.z}`
+      assert.ok(rims.length, label)
+      for (let i = 0; i < pos.length; i += 3) {
+        const [x, y, z] = [pos[i], pos[i + 1], pos[i + 2]]
+        const h = y - height(x, z)
+        assert.ok(h > -0.5 && h < 2.85, `${label} height ${h.toFixed(2)}`)
+        // A walker meets a blocked area before anything at body height.
+        if (h < 0.1 || h > 1.6) continue
+        const at = [x, height(x, z) + 0.1, z] as Point
+        assert.ok(blocks(at, 0.3), `${label} uncovered at ${[x, h, z].map((v) => v.toFixed(2))}`)
       }
+      units++
     }
-  assert.equal(units, 122)
+  assert.equal(units, 98)
+})
+
+test('Neighbouring machines do not run into each other', () => {
+  for (const park of parks) {
+    const units = (park.equipment as Exercise[]).map((unit) => ({ unit, ...build(unit, park.look) }))
+    for (const a of units)
+      for (const b of units)
+        if (a !== b)
+          assert.ok(
+            !a.rims.some((p) => b.blocks(p, 0.02)),
+            `${park.name}: ${a.unit.kind} ${a.unit.x}, ${a.unit.z} meets ${b.unit.kind}`,
+          )
+  }
+})
+
+test('An unknown machine or colour family is an error', () => {
+  const spot = { x: 0, z: 0, deg: 0 }
+  assert.throws(() => build({ kind: 'treadmill', ...spot }), /treadmill/)
+  assert.throws(() => build({ kind: 'walk+step+pull', ...spot }), /two sides/)
+  assert.throws(() => build({ kind: 'walk', ...spot }, 'plaid'), /plaid/)
 })
