@@ -639,3 +639,39 @@ def test_single_guideway():
         gzip.decompress((scene / "skyline.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 7)
     assert min(sh.distance(station, sh.points(skyline[:, :2] * 0.25))) > 5.0
+
+
+def test_geumo16_shopfronts_and_bus_clearance():
+    from pipeline.streets import road_line
+
+    root = Path("data/overrides")
+    road = json.loads((root / "geumo16-road.json").read_text())
+    ids = json.loads((root / "14-geumo16.json").read_text())
+    rows = [b for b in city["buildings"] if b["id"] in ids]
+    assert len(rows) == 12
+    assert all(
+        b["method"] == "register" and b["use"] == "commercial" for b in rows
+    )
+    blocks = [sh.Polygon(b["rings"][0]) for b in rows]
+    shops = sh.union_all(blocks)
+    assert sum(p.area for p in blocks) - shops.area < 0.01
+    roads = {r["id"]: r for r in city["roads"]}
+    main = roads[road["way"]]
+    line = road_line(main)
+    assert shops.distance(line) > main["width"] * 0.5 + 4.9
+    assert shops.distance(road_line(roads[1323085243])) > 5.8
+    trees = np.frombuffer(
+        gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
+    ).reshape((-1, 5))
+    pits = sh.points(trees[trees[:, 4] == 8][:, [0, 2]] * 0.1)
+    assert len(pits) == len(road["beds"]) == 13
+    assert min(sh.distance(pits, shops)) > 4.0
+    kerb = line.offset_curve(road["offset"])
+    for hole in pits:
+        s = line.project(hole)
+        assert hole.distance(kerb) < 0.09
+        assert min(abs(s - bed) for bed in road["beds"]) < 0.09
+        assert abs(s - road["rack"]) > 4
+        for stop in main["platforms"]:
+            if stop["side"] == 1:
+                assert abs(s - stop["sM"]) > 9

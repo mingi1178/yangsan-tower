@@ -428,3 +428,7 @@
 ### M4 · 신주로 11 종교시설
 
 [14아](building-review.md#14아-신주로-11-양산온누리교회)까지 건물 550/639개를 확인했다. 같은 카메라로 `HOUR=13.4 node tests/facility.mjs onnuri onnuri-air onnuri-school`을 실행할 수 있다. 다음은 금오16길 상가와 센텀빌딩, 동면·물금읍의 미확인 저층 건물이다.
+
+### M4 · 금오16길의 점포와 보도
+
+[14자](building-review.md#14자-금오16길-상가)까지 562/639개다. 12동에 건축물대장 높이를 반영했다. 8번 버스가 지나는 정류장의 승하차, 나무와 거치대 여유, 새 포장과 수목 겹침을 검사했다. `node tests/facility.mjs geum-walk geum-stop geum-cross geum-east`로 재현한다. 이후 양산대로 524~538과 월리길, 동면의 구릉지 및 물금읍을 점검한다.

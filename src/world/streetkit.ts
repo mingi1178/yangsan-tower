@@ -2,6 +2,7 @@ import { circulatingIsland, gokCircle, gokStripes, leftPocket } from './gokCircl
 import { crossings } from './crosswalk'
 import { courtyard } from './courtyard'
 import { sapMain, sapFootway, sideStreet } from './sapRoad'
+import { shopRoad, shopWalk, shopPassage } from './geumo16Walk'
 import { sinjuWalk, sinjuRoad } from './sinjuRoad'
 import { yangju, yangjuWalk } from './yangjuRoad'
 import { geumoStreet, geumoWalk } from './geumoRoad'
@@ -137,6 +138,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       }
       continue
     }
+    if (r.id === 1323085243) shopPassage(curb, r, data.height)
     if (!r.drive || r.tunnel) continue
     gokStripes(mark, r)
     if (r.id === gokCircle) {
@@ -144,6 +146,10 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       continue
     }
     if (r.id === 229418558) sideStreet(curb, r, data.height)
+    if (r.id === shopRoad) {
+      shopWalk(curb, poles, r, data.height, obs, lamp)
+      continue
+    }
     if (r.id === sinjuRoad) {
       sinjuWalk(curb, poles, r, data.height, obs, lamp)
       continue
