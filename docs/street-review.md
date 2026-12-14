@@ -18,7 +18,7 @@
 - [ ] **S02 전봇대** — [송전철탑](../src/world/overhead.ts) 8지점과 [철도 전차선](../src/world/railway.ts)은 별도 모델이다. [양산대로 690 앞](building-review.md#14사-양산대로와-옥곡8길)의 거리 사진에 보이는 배전주를 기준으로 [6지점과 처진 케이블](../src/world/distribution.ts)을 연결했다. 다른 거리도 지상 전선이 보이는 구간을 구별한다. 전선 늘어짐, 절연체와 건물·나무 간섭을 점검한다.
 - [x] **S03 소화전** — 고정 지도에 개별 위치가 없어 [금오13길 54 앞 사진](https://bizno.net/article/7763801093)의 붉은 지상식 1곳을 대조했다. [거리 화면](verification/m4-geu-hydrant.webp)에서도 배전함의 남동쪽, 붉은 연석과 유도선 사이에 뒀다. 사진 추정 배치이며 관내 전수 자료로 쓸 수 없다.
 - [x] **S04 공원 놀이기구** — [석산강변 놀이대](../src/world/riverPlay.ts)에 미끄럼틀, 연결 데크와 그네가 있다. [지도상 놀이터 5곳](review/street-sites.md#s04-놀이터--5개)을 항공영상과 비교했다. 검수 중 운동장 선을 제거했다. [그네](verification/m4-yj-play1.webp), [오르기 그물](verification/m4-yj-play2.webp), [두 번째 그네](verification/m4-yj-play3.webp), [그늘막과 벤치가 있는 원형 포장](verification/m4-yj-play4.webp), [두 번째 원형 놀이터](verification/m4-yj-play5.webp)를 각각 확인했다. 두 원은 항공영상에 나타난 모양이고, 다섯 곳 모두 기구의 종류·색상과 벤치는 추정이다.
-- [ ] **S05 공원 운동기구** — [남부공원](building-review.md#13차-강변로와-남부공원)은 둔치의 빈 운동장과 제방 위 공원을 구분했다. [기구](verification/m4-nb-hand.webp) 배치는 추정이다. [삽량과 남부](#삽량근린공원과-남부어린이공원)를 대조했다. 야외 기구와 개방된 운동장을 분리하고 실제 사진에서 보이는 몸통·손잡이·발판과 바닥 재질을 점검한다.
+- [x] **S05 공원 운동기구** — [양산시 체력단련시설 현황](https://www.data.go.kr/data/15085736/fileData.do)의 구역 안 [16곳 122대](#s05-야외-운동기구)를 배치했다. 복합형은 안내판이 있는 공용 기둥 양면에 기능을 하나씩 달고 한 대로 센다. [남부공원](building-review.md#13차-강변로와-남부공원)의 둔치 운동장과 기구 공간은 따로 구분한다. 대장은 2021년 자료이고 개별 기구의 순서와 위치, 색은 추정이다.
 - [ ] **S06 주차장 구획선** — [지도 및 사진 기반 구획](../pipeline/build.py)과 [주차 차량](../src/world/parked.ts). 경사, 통로, 진출입구, 차로 겹침을 검사한다. 주민편익시설 양쪽, 역세권과 타워를 우선하고 주차면 수는 현장 실측값과 구분한다.
 
 ## 3. 녹지와 식생
@@ -84,6 +84,26 @@
 - **S06 · M03** [시외버스터미널](building-review.md#15나-양산시외버스터미널) 서쪽 승차 대기 버스 6대와 옥상 승용차 46면을 서로 다른 높이에 배치했다. 승차장 번호, 승용차 점유와 도색은 추정이다. 노선 운행과 구분되는 정차 모형이며 [정문 쪽 보도](verification/m4-term-street.webp)에는 가로수 4그루와 자전거 거치대 3줄을 놓았다.
 
 - **T01 · T04 · S03 · S06 · V03** [삽량로](building-review.md#14마-삽량로-상가) 횡단보도 10곳의 도로 중심 좌표를 정지선과 연결했다. [승강장](verification/m4-sap-visionwalk.webp) 2곳, 비젼플라자 옆 주차장 16면과 [주유소 건너편에서 본 소화전](verification/m4-sap-east.webp)을 대조했다. 양산역1길 동쪽 1곳과 삽량로 9곳에 가로수와 돌림덮개를 추가했다. 이 단계에서 정류장 배치는 검수했고 운행 차량의 정차는 M03에서 따로 확인한다.
+
+## S05 야외 운동기구
+
+[2021년 8월 시설 현황](https://www.data.go.kr/data/15085736/fileData.do)에서 구역 안에 드는 행을 [공원 자료](../data/overrides/public-parks.json)의 `gymRef`로 연결했다. 번호는 제목 행을 뺀 순서다. 좌표는 장소의 대표점이며, 바닥의 방향은 항공영상에서 공지와 산책로를 보고 정했다. 현재 남아 있는 기구의 수량으로 단정하지 않는다.
+
+| 장소 | 대수 | 화면 |
+|---|---:|---|
+| [x] 석산리 886-5 | 2 | [이전](verification/m4-before-gym-yard.webp) · [현재](verification/m4-gym-yard.webp) |
+| [x] 월리길 961-9 | 6 | [이전](verification/m4-before-gym-wol.webp) · [현재](verification/m4-gym-wol.webp) |
+| [x] 남양산역 둑길 | 8 | [이전](verification/m4-before-gym-river.webp) · [현재](verification/m4-gym-river.webp) · [부속동 문 앞](verification/m4-gym-exit.webp) |
+| [x] 다방천 합류부 | 17 | [이전](verification/m4-before-gym-dabang.webp) · [현재](verification/m4-gym-dabang.webp) |
+| [x] 음악분수공원 | 4 | [이전](verification/m4-before-gym-music.webp) · [현재](verification/m4-gym-music.webp) |
+| [x] 제29호 완충녹지 | 14 | [이전](verification/m4-before-gym-cheong.webp) · [현재](verification/m4-gym-cheong.webp) |
+| [x] 남부공원 상단 | 13 | [이전](verification/m4-before-gym-nam.webp) · [현재](verification/m4-gym-nam.webp) |
+| [x] 금오누리길 | 3 | [이전](verification/m4-before-gym-geumo.webp) · [현재](verification/m4-gym-geumo.webp) |
+| [x] 삽량·남부·석산강변·석산들·석금산·석산근린·남양산·새싹 공원 | 55 | [삽량 복합형](verification/m4-gym-dual.webp) · [밤](verification/m4-night-gym-dual.webp) · [석산근린](verification/m4-gym-raise.webp) |
+
+- [기구 모델](../src/world/fitness.ts)에 다리 뻗치기, 노젓기, 역기 내리기, 팔굽혀펴기 3단, 다리 들어올리기와 이단 평행봉을 추가했다. 양산 현장의 근접 사진은 찾지 못했다. 국내에 흔한 형식은 [두 기둥과 안내판](https://commons.wikimedia.org/wiki/File:Outdoor_gym_in_Yudun_1.jpg), [매달린 좌석](https://commons.wikimedia.org/wiki/File:Leg_press_2.jpg), [노젓기 틀](https://commons.wikimedia.org/wiki/File:Park_rowing_machine_-_geograph.org.uk_-_2471618.jpg)의 공개 사진으로 구조만 참고했다. 사진 속 장소는 양산이 아니다.
+- 남양산역 초안은 부속동 문을 기구 두 대가 막았다. 두 줄을 문 양쪽으로 나누고 2번 출입구 앞 점자 포장까지 비웠다. 석산리에서는 나무 잎이 기구를 덮어 바닥에서 줄기까지 여유를 2.9 m로 넓혔다. 이 조정으로 주변의 절차적 수목 8그루가 줄었다. V02와 V03의 개별 지점은 바꾸지 않았다.
+- [자료 검사](../tests/test_public_parks.py)는 16곳의 대수, 건물·차도·수목 간격과 역 출입문을, [모형 검사](../tests/fitness.test.ts)는 122대의 접지 높이, 바닥 안 배치와 보행자가 피할 범위를 확인한다.
 
 ## T04 버스 정류장
 

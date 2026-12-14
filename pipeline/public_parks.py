@@ -40,6 +40,9 @@ FLOORS = {
     "half": (75, 139, 122),
     "garden": (128, 111, 86),
 }
+# Trunk distance from each surface. Crowns reach the overhead bars and
+# handles of the machines, so their pads need more room than a path.
+CLEARANCE = {"walk": 0.86, "gym": 2.9}
 FURNITURE = {
     "bike": (4.6, 2.4),
     "seat": (2.65, 1.13),
@@ -112,7 +115,7 @@ def paint(grid, color, growth, available, cx, cz):
     color[visible] = np.array(list(FLOORS.values()))[areas[visible] - 1]
     growth[visible] = 0
     reserved = sh.union_all(
-        [p.buffer(0.86 if kind == "walk" else 1.53, quad_segs=3) for p, kind in shapes]
+        [p.buffer(CLEARANCE.get(kind, 1.53), quad_segs=3) for p, kind in shapes]
     )
     mask = sh.union_all(
         [reserved]
@@ -174,6 +177,9 @@ def paving():
     """One surface across path junctions. Store each centimetre vertex once."""
     areas = []
     for site in PARKS:
+        # The music fountain has its own elevated stone terrace and rubber pads.
+        if any(row.get("deck") for row in site["equipment"]):
+            continue
         plots_here = list(plots(site))
         walk = sh.union_all(
             [

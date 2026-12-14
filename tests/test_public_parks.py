@@ -57,3 +57,52 @@ def test_park_clearances():
                 for other, q in shapes[:i]:
                     if other != "walk" or kind == "light":
                         assert not p.intersects(q), (loc, other, q.centroid.wkt)
+
+
+def test_exercise_register():
+    """Units per site in the 2021 municipal register, keyed by its row number."""
+    register = {
+        20: 2,
+        21: 6,
+        138: 8,
+        139: 17,
+        150: 4,
+        166: 2,
+        168: 3,
+        181: 9,
+        188: 9,
+        189: 7,
+        190: 8,
+        207: 9,
+        209: 8,
+        235: 14,
+        236: 13,
+        238: 3,
+    }
+    sites = [p for p in PARKS if p["equipment"]]
+    assert {
+        p["gymRef"]: sum(len(row["items"]) for row in p["equipment"]) for p in sites
+    } == register
+    assert len(sites) == len(register)
+
+
+def test_station_doors_stay_clear():
+    """Exit 2 and the annex door at Namyangsan open between the machine rows."""
+    station = json.loads(Path("data/overrides/station.json").read_text())
+    c, s = np.cos(station["angle"]), np.sin(station["angle"])
+
+    def apron(x, w):
+        # From the glazed wall out to the cycleway, in station axes.
+        corners = [(x - w / 2, 21.8), (x + w / 2, 21.8), (x + w / 2, 27.6)]
+        corners.append((x - w / 2, 27.6))
+        return sh.Polygon(
+            [
+                (station["x"] + c * u + s * v, station["z"] - s * u + c * v)
+                for u, v in corners
+            ]
+        )
+
+    doors = [apron(1.17, 2.92), apron(-16.07, 7.27)]
+    rows = [p for site in PARKS for kind, p in plots(site) if kind == "gym"]
+    assert min(p.distance(door) for p in rows for door in doors) > 0.25
+    assert sum(p.distance(doors[0]) < 2 for p in rows) == 2

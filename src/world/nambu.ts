@@ -1,6 +1,6 @@
 import type { Building, Point } from '../model'
 import nambu from '../../data/overrides/yard-nambu.json'
-import { local, TAU } from './batch'
+import { local } from './batch'
 import { patch, steel, type Kit } from './buildingKit'
 import { planFor } from './roofProfile'
 const dark = 0x3f534f,
@@ -89,67 +89,6 @@ export function parkBuilding(k: Kit, b: Building) {
   }
 }
 
-// Outdoor fitness station with separate foot plates, swing arms and
-// rotating hand wheels. Each post meets the local grade independently.
-export function exercise(k: Kit, x: number, z: number, angle: number) {
-  const y = k.height(x, z)
-  const at = (u: number, h: number, v: number) => local(x, h + y, z, angle, u, v)
-  const color = 0x257a87,
-    orange = 0xee932e,
-    grip = 0x484845
-  const bar = (a: Point, b: Point, w = 0.068, c = steel) => k.solid.beam(a, b, w, c, w, true)
-  function pole(u: number, v: number, h: number) {
-    const [px, , pz] = at(u, 0, v)
-    k.solid.cylinder(px, k.height(px, pz) - 0.14, pz, 0.096, h + 0.18, color, 8)
-    k.detail.cylinder(px, k.height(px, pz) + 0.008, pz, 0.174, 0.191, post, 10)
-    k.detail.cylinder(px, k.height(px, pz) + 0.197, pz, 0.16, 0.031, steel, 10)
-    for (let i = -1; i <= 1; i += 2)
-      k.detail.cylinder(...at(u + i * 0.125, 0.21, v), 0.021, 0.034, dark, 5)
-    k.detail.cylinder(...at(u, h, v), 0.119, 0.098, orange, 9, 0.081)
-  }
-  for (const s of [-1, 1]) {
-    const a = 1.879 + s * 0.641
-    pole(a, 0, 1.431)
-    bar(at(a, 0.978, 0), at(1.879 + s * 0.408, 0.241, s * 0.263), 0.104, orange)
-    k.solid.box(...at(1.879 + s * 0.296, 0.194, s * 0.263), 0.319, 0.105, 0.561, grip, angle)
-    bar(at(a, 1.337, 0), at(a, 1.191, -0.415))
-    pole(-2.037 + s * 0.473, 0.07, 1.566)
-    const u = -2.037 + s * 0.473,
-      v = -0.217
-    bar(at(u, 1.257, 0.07), at(u, 1.257, v), 0.118)
-    const circle = (j: number) =>
-      at(u + 0.353 * Math.cos((j * TAU) / 14), 1.257 + 0.353 * Math.sin((j * TAU) / 14), v)
-    for (let i = 0; i < 14; i++) bar(circle(i), circle(i + 1), 0.061, orange)
-    for (const j of [0, 4, 9]) bar(at(u, 1.257, v), circle(j), 0.042, color)
-    bar(circle(11), at(u + 0.078, 0.913, v - 0.172), 0.061, grip)
-  }
-  bar(at(1.23, 1.191, -0.415), at(2.537, 1.191, -0.415), 0.061, grip)
-  pole(0, -0.11, 1.118)
-  for (const s of [-1, 1]) {
-    const v = -0.11 + s * 0.649
-    bar(at(0, 0.818, -0.11), at(0, 0.977, v * 0.722), 0.072)
-    bar(at(-0.443, 0.977, v * 0.722), at(0.443, 0.977, v * 0.722), 0.074, grip)
-    k.solid.cylinder(...at(0, -0.117, v), 0.219, 0.307, post, 9)
-    k.solid.cylinder(...at(0, 0.173, v), 0.377, 0.067, orange, 16)
-  }
-  for (const s of [-1, 1]) {
-    const u = 1.879 + s * 0.641
-    k.detail.cylinder(...at(u, 0.935, 0), 0.151, 0.125, steel, 10)
-    for (let j = 0; j < 5; j++)
-      bar(
-        at(1.879 + s * 0.296 - 0.124, 0.252, s * 0.263 + (j - 2) * 0.091),
-        at(1.879 + s * 0.296 + 0.124, 0.252, s * 0.263 + (j - 2) * 0.091),
-        0.022,
-        0x737373,
-      )
-  }
-  for (const u of [-2.037, 0, 1.879]) {
-    const t = at(u - 0.551, 0, 0),
-      q = at(u + 0.551, 0, 0)
-    k.obstacles.add('fitness', t, q, 1.13, -0.162, 1.626)
-  }
-}
-
 export function nambuPark(k: Kit) {
   const [x, z, a] = nambu.axis
   const axis = (a * Math.PI) / 180
@@ -232,11 +171,6 @@ export function nambuPark(k: Kit) {
   fence(-15.849, -123.14, -15.849, -89.482, 3.142)
   for (const v of [-123.14, -89.482]) fence(-15.849, v, 4.84, v, 3.142)
   for (const v of [-123.14, -106.363]) fence(4.84, v, 4.84, v + 14.073, 3.142)
-  ground(-8.413, -33.96, 9.36, 23.467, 0xb69f7c, 0.042)
-  for (const v of [-29.05, -18.01]) {
-    const [px, , pz] = flat(-3.53, v)
-    exercise(k, px, pz, axis + (v < -20 ? Math.PI : 0))
-  }
   function bench(u: number, v: number) {
     const pos = (i: number, j: number, h: number) => flat(u + i, v + j, h)
     for (const s of [-1, 1])

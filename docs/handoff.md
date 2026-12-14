@@ -1,6 +1,6 @@
 # 양산타워 이어서 작업하기
 
-2026-12-14 · 실행 코드의 마지막 검증 지점은 `main`의 `5105cc9`다. Three.js · TypeScript · Python으로 M0~M4를 구현해 현재 M4의 세부 검수 중이다. 이 문서를 먼저 읽고 해당 작업에 필요한 파일만 열면 된다. 이력은 [진행 기록](progress.md) 끝부분에 있다.
+2026-12-14 · S05까지 검증해 `main`에 올렸다. Three.js · TypeScript · Python으로 M0~M4를 구현해 현재 M4의 세부 검수 중이다. 이 문서를 먼저 읽고 해당 작업에 필요한 파일만 열면 된다. 이력은 [진행 기록](progress.md) 끝부분에 있다.
 
 ## 유지할 내용
 
@@ -10,18 +10,11 @@
 - 좌표는 타워 기준 m 단위로 +X 동쪽, +Y 위, +Z 남쪽이다. 기존 설계는 [문서 목차](README.md), [지리 자료](02-geodata.md), [카메라](07-camera-system.md)를 참조한다.
 - 각 단계마다 실제 브라우저에서 스크린샷을 검수하고 docs에 남긴 뒤 해당 파일만 커밋해 비공개 `mingi1178/yangsan-tower`의 `main`에 푸시한다. 기존 미추적 `.github/workflows/pages.yml`은 별도 작업이므로 건드리지 않는다. 공개 배포 요청은 없다.
 
-## 다음 작업 S05 야외 운동기구
+## 다음 작업
 
-[초안](drafts/s05.patch)은 **현재 실행 코드에 적용하지 않았다.** [양산시 2021년 체력단련시설 현황](https://www.data.go.kr/data/15085736/fileData.do) 16곳 122대의 배치와 검수 카메라 8개다. 좌표는 장소 대표점이고 개별 기구 위치는 항공사진을 참고한 추정이다. 현장 수량으로 단정하지 않는다. 같은 Mac에 `work/gym/15085736.csv`(CP949), `work/shots/before-gym-*.png`, `work/ref/`의 항공 대조 자료가 남아 있다.
+[거리 목록](street-review.md)의 미완료 항목을 S06 → V04 → V05 → M01 → M02 → T01 → T02 → T03 → T05 → S01 → S02 순서로 진행한다. V02와 V03은 제외한다. 커밋 메시지는 한국어로 쓴다.
 
-1. `git status --short`로 다른 작업을 확인한다. S05를 시작할 때만 `git apply --check docs/drafts/s05.patch` 후 `git apply docs/drafts/s05.patch`로 한 번 적용한다. `gymRef`는 CSV 헤더 제외 1부터 센 행 번호다. 이 초안만 적용하면 미지원 기구 이름 때문에 렌더링이 중단될 수 있다.
-2. `src/world/fitness.ts`와 `publicParks.ts`에서 `legs`, `row`, `pull`, `pushup`, `raise`와 `+` 복합 기구를 구현한다. 복합 기구는 대장상 1대다. `musicGarden.ts`의 기존 4대와 `nambu.ts`의 기존 6대가 겹치지 않도록 교체한다. 음악분수공원의 `deck` 행은 기존 석재 데크 높이에 고무 매트를 올린다. 남양산역 2번 출입구와 자전거도로를 비워 둔다.
-3. `npm run scene`으로 장면을 다시 만들고 `npm run build`, `npm run test:geo`, `npm run test:sim`을 실행한다. 데이터와 장면이 맞는지, 기구와 보행자 충돌 범위가 맞는지 확인한다.
-4. 개발 서버가 없으면 `npm run dev -- --port 5187`로 시작한다. 다른 터미널에서 아래 명령을 실행하고 결과 이미지를 직접 확인한다.
-
-```sh
-PREFIX=after- MIRROR=1 node tests/facility.mjs gym-yard gym-wol gym-river gym-dabang gym-music gym-cheong gym-nam gym-geumo
-node tests/footpaths.mjs && node tests/stroll.mjs
-```
-
-품질 검수 후에만 S05를 체크하고 이 초안은 정리한다. 전체 회귀 검사는 개발 서버를 켠 상태에서 `npm test`와 `npm run test:routes`로 실행한다.
+1. `git status --short`로 다른 작업을 확인한다. 개별 지점은 [대장](review/street-sites.md)에서 `검수 대기`를 찾는다.
+2. 자료를 바꾸면 `npm run scene`으로 장면을 다시 만들고 `npm run build`, `npm run test:geo`, `npm run test:sim`을 실행한다.
+3. 개발 서버가 없으면 `npm run dev -- --port 5187`로 시작한다. `PREFIX=after- node tests/facility.mjs <카메라>`의 `work/shots` 이미지를 직접 확인하고 필요한 것만 `docs/verification`에 webp로 남긴다.
+4. 보행 공간을 바꾸면 `node tests/footpaths.mjs && node tests/stroll.mjs`도 실행한다. 전체 회귀 검사는 개발 서버를 켠 상태에서 `npm test`와 `npm run test:routes`다.

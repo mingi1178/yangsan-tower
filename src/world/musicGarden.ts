@@ -93,32 +93,6 @@ export function playGarden(solid: Batch, fine: Batch) {
       0x663e30,
     )
   box(-49.24, y + 0.454, 26.1, 3.429, 0.511, 1.96, 0x9d6345)
-  // Outdoor shoulder wheels, air walkers and waist discs.
-  for (let j = 0; j < 4; j++) {
-    const u = -32.65 + j * 3.11,
-      v = 33.01
-    box(u, y - 0.026, v, 2.682, 0.146, 2.38, 0x859080)
-    post(u, v, 1.84, 0x8e89ab)
-    solid.cylinder(...at(u, 0.042, v), 0.283, 0.241, 0x504874, 10, 0.118)
-    for (const s of [-1, 1]) {
-      const x = u + s * 0.583
-      fine.beam(at(u, 1.344, v), at(x, 1.344, v), 0.082, metal)
-      if (j === 0) {
-        tube(
-          (f) => at(x + 0.36 * Math.cos(f * TAU), 1.353 + 0.362 * Math.sin(f * TAU), v - 0.131),
-          12,
-          0.068,
-          0x8885b3,
-        )
-        fine.beam(at(x - 0.346, 1.35, v - 0.126), at(x + 0.346, 1.35, v - 0.126), 0.067, metal)
-      } else if (j === 3) {
-        solid.cylinder(...at(x, 0.115, v - 0.454), 0.338, 0.133, 0x726988, 13)
-      } else {
-        fine.beam(at(x, 1.371, v), at(x, 0.258, v + 0.222 * s), 0.08, 0x6e749e)
-        box(x, y + 0.229, v + 0.252 * s, 0.445, 0.102, 0.637, 0x51447c)
-      }
-    }
-  }
 }
 
 export function shadeSeats(solid: Batch, fine: Batch, ob: Obstacles) {

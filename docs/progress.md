@@ -575,3 +575,9 @@
 ### M4 · Claude Code 인수인계
 
 사용자 요청으로 새 구현을 멈췄다. [인수인계](handoff.md)에 `5105cc9` 이후 진행 중인 S05와 검수 방법을 남겼다. 초안은 별도 패치로 보존했고 실행 장면에는 적용하지 않았다. V02와 V03은 추후 사용자가 이어서 진행한다.
+
+### M4 · S05 야외 운동기구
+
+- [16곳 122대](street-review.md#s05-야외-운동기구)를 시설 현황과 맞췄다. 음악분수공원 4대와 남부공원 6대의 이전 모델은 새 자료로 교체했다. 복합형의 공용 기둥과 새 기구 여섯 종류를 추가했다.
+- 브라우저 화면에서 남양산역 부속동 문을 막던 배치, 기구를 덮은 나무, 남부공원 포장 위로 나온 예전 모래 바닥을 찾아 고쳤다. 지리·데이터 83개와 모형·시뮬레이션 39개, 보행로와 산책 충돌 검사를 통과했다.
+- `PREFIX=after- MIRROR=1 node tests/facility.mjs gym-yard gym-wol gym-river gym-dabang gym-music gym-cheong gym-nam gym-geumo gym-exit gym-dual gym-raise`로 재현한다. 다음은 S06 주차장 구획선이다.

@@ -11,7 +11,7 @@ import {
   playTerrace,
   redCourt,
 } from './beomeoParks'
-import { exerciseRow } from './fitness'
+import { exerciseRow, type ExerciseRow } from './fitness'
 import { parkCourt, parkFrame } from './parkCourt'
 import { parkSeat, pergola, bikeRack } from './parkSeats'
 import { restHouse, pavilion, coolingWalk, compassPaving } from './seoksanStructures'
@@ -105,7 +105,7 @@ function plaza(k: Kit, x: number, z: number, r: number, kind: string) {
 export function publicParks(k: Kit) {
   for (const site of parks) {
     for (const field of site.courts) parkCourt(k, field)
-    for (const row of site.equipment) exerciseRow(k, row)
+    for (const row of site.equipment as ExerciseRow[]) exerciseRow(k, row)
     for (const item of site.circles) {
       const [kind, x, z, r] = item as [string, number, number, number]
       if (kind === 'roundStone') {
