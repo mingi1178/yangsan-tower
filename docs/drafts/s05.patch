@@ -1,0 +1,397 @@
+diff --git a/data/overrides/public-parks.json b/data/overrides/public-parks.json
+index 32c0613..9e4885b 100644
+--- a/data/overrides/public-parks.json
++++ b/data/overrides/public-parks.json
+@@ -43,13 +43,13 @@
+         "x": 598,
+         "z": -644.1,
+         "deg": 5,
+-        "items": ["invert", "glide", "situp", "pulley", "press"]
++        "items": ["invert", "glide+step", "situp+roller", "pulley", "pull+press"]
+       },
+       {
+         "x": 599.2,
+         "z": -637.4,
+         "deg": 185,
+-        "items": ["bar", "wave", "disc", "parallel"]
++        "items": ["bar", "wave+legs", "wheel+disc", "parallel"]
+       }
+     ],
+     "furniture": [
+@@ -78,7 +78,8 @@
+       [574.36, -578.9, 117],
+       [626.8, -615.53, 94],
+       [637.5, -594.58, 40]
+-    ]
++    ],
++    "gymRef": 207
+   },
+   {
+     "id": "48330-00056",
+@@ -109,13 +110,13 @@
+         "x": 167.1,
+         "z": -578.1,
+         "deg": 5.8,
+-        "items": ["step", "press", "glide", "invert"]
++        "items": ["step", "pull", "glide", "invert"]
+       },
+       {
+         "x": 190,
+         "z": -575.9,
+         "deg": 5.8,
+-        "items": ["pulley", "bar", "parallel", "situp"]
++        "items": ["pulley", "bar", "parallel", "situp+legs"]
+       }
+     ],
+     "furniture": [
+@@ -133,7 +134,8 @@
+       [182.48, -571.38, 7],
+       [206.11, -562.7, 97],
+       [167.19, -547.03, 190]
+-    ]
++    ],
++    "gymRef": 209
+   },
+   {
+     "id": "48330-00085",
+@@ -197,7 +199,8 @@
+       [-4.94, 347.66, -39, 9.6, 31.6],
+       [9.68, 353.32, -39, 17, 11],
+       [25.66, 328.8, -39, 7.6, 26]
+-    ]
++    ],
++    "gymRef": 190
+   },
+   {
+     "id": "48330-00083",
+@@ -258,7 +261,8 @@
+       [-83.76, 881.78, 5.8, 13.5, 40.42],
+       [-45.61, 879.25, 5.8, 4.71, 55.2],
+       [-74.1, 865.75, 5.8, 18.44, 6.18]
+-    ]
++    ],
++    "gymRef": 188
+   },
+   {
+     "id": "48330-00084",
+@@ -331,7 +335,8 @@
+       [351.71, 932.81, -2.2, 12.1, 11.61],
+       [354.68, 939.14, 17.8, 16.85, 10.71],
+       [298.67, 930.44, -5.2, 5.12, 26]
+-    ]
++    ],
++    "gymRef": 189
+   },
+   {
+     "id": "48330-00077",
+@@ -357,13 +362,13 @@
+         "x": 146.521,
+         "z": 687.761,
+         "deg": -38.7,
+-        "items": ["invert", "press", "situp", "bar", "parallel"]
++        "items": ["invert", "press", "situp", "bar", "pushup"]
+       },
+       {
+         "x": 163.434,
+         "z": 683.116,
+         "deg": 123.3,
+-        "items": ["ladder", "parallel", "disc", "stretch"]
++        "items": ["parallel", "raise", "disc", "stretch"]
+       }
+     ],
+     "furniture": [
+@@ -408,7 +413,8 @@
+       [141.329, 599.271, -39.7, 25, 6],
+       [165.885, 635.11, -39.7, 31, 16.4],
+       [151.802, 599.675, -39.7, 12, 19.7]
+-    ]
++    ],
++    "gymRef": 181
+   },
+   {
+     "id": "48330-00098",
+@@ -428,7 +434,7 @@
+         "x": -705.384,
+         "z": 212.785,
+         "deg": 115.5,
+-        "items": ["invert", "glide", "wave"],
++        "items": ["invert", "glide+pulley", "wave+disc"],
+         "pitch": 2.68
+       }
+     ],
+@@ -452,7 +458,8 @@
+       [-691.048, 217.356, 30, 14.5, 8.21]
+     ],
+     "angle": 30,
+-    "pattern": "clay"
++    "pattern": "clay",
++    "gymRef": 168
+   },
+   {
+     "id": "48330-00078",
+@@ -507,7 +514,8 @@
+       [-956.549, -681.968, 46.8, 22.55, 6.87]
+     ],
+     "angle": 46.8,
+-    "pattern": "path"
++    "pattern": "path",
++    "gymRef": 166
+   },
+   {
+     "id": "48330-00080",
+@@ -686,5 +694,222 @@
+     "pattern": "path",
+     "pads": [],
+     "angle": -32
++  },
++  {
++    "id": "gym20",
++    "name": "석산리 886-5",
++    "paths": [
++      [2.26, 627.806, 934.415, 637.761, 935.111]
++    ],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": 633.9,
++        "z": 937.297,
++        "deg": 4,
++        "items": ["glide", "legs"],
++        "pitch": 3.28
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": 4,
++    "gymRef": 20
++  },
++  {
++    "id": "gym21",
++    "name": "월리길 961-9",
++    "paths": [
++      [2.34, 652.468, 821.817, 663.199, 806.705, 663.233, 806.872]
++    ],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": 654.855,
++        "z": 813.033,
++        "deg": 124.7,
++        "items": ["pulley", "wheel", "glide", "legs", "situp", "invert"],
++        "pitch": 3.29
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": 29,
++    "gymRef": 21
++  },
++  {
++    "id": "gym138",
++    "name": "남양산역 둑길",
++    "paths": [
++      [1.18, -414.214, 135.448, -410.779, 103.804]
++    ],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": -414.701,
++        "z": 122.048,
++        "deg": -83.804,
++        "items": ["invert", "step", "wheel", "wave"],
++        "pitch": 2.85
++      },
++      {
++        "x": -413.389,
++        "z": 109.969,
++        "deg": -83.804,
++        "items": ["disc", "situp", "press", "pulley"],
++        "pitch": 2.798
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": -83.804,
++    "gymRef": 138
++  },
++  {
++    "id": "gym139",
++    "name": "남부동 다방천 합류부",
++    "paths": [
++      [2.51, -180.558, -255.317, -168.944, -253.886, -163.762, -253.027, -154.327, -252.842, -140.762, -260.549],
++      [2.4, -181.35, -231.788, -169.835, -232.886, -159.14, -231.383, -146.151, -235.283],
++      [2.61, -169.927, -254.075, -172.578, -232.12],
++      [2.39, -162.551, -253.816, -165.43, -232.469]
++    ],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": -174.58,
++        "z": -245.54,
++        "deg": 98,
++        "items": ["roller", "invert", "pulley", "situp", "disc", "row", "legs", "glide", "parallel"],
++        "pitch": 2.98
++      },
++      {
++        "x": -160.003,
++        "z": -245.864,
++        "deg": -82,
++        "items": ["wave", "press", "step", "pull", "stretch", "wheel", "roller", "glide"],
++        "pitch": 3.17
++      }
++    ],
++    "furniture": [
++      ["seat", -168.07, -238.222, 8],
++      ["seat", -166.349, -249.93, 188]
++    ],
++    "areas": [],
++    "lamps": [],
++    "angle": 8,
++    "gymRef": 139
++  },
++  {
++    "id": "gym150",
++    "name": "음악분수공원 남서쪽",
++    "paths": [],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": -544.937,
++        "z": -94.289,
++        "deg": 4.1,
++        "items": ["invert", "glide+pulley", "press+stretch", "wave+disc"],
++        "pitch": 3.11,
++        "deck": true
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": 4.1,
++    "gymRef": 150
++  },
++  {
++    "id": "gym235",
++    "name": "제29호 완충녹지",
++    "paths": [
++      [1.8, 862.176, -540.91, 868, -536.08, 876.04, -532.96],
++      [1.8, 872.21, -556.35, 883.75, -551.77, 888.74, -547.9]
++    ],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": 871.37,
++        "z": -546.49,
++        "deg": -51.4,
++        "items": ["legs", "situp", "pull", "pulley", "glide", "roller", "ladder"],
++        "pitch": 2.891
++      },
++      {
++        "x": 881.03,
++        "z": -540.13,
++        "deg": 128.6,
++        "items": ["stretch", "parallel", "step", "row", "press", "disc", "invert"],
++        "pitch": 2.857
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": 0,
++    "gymRef": 235
++  },
++  {
++    "id": "gym236",
++    "name": "남부공원 상단",
++    "paths": [],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": -114.492,
++        "z": -624.85,
++        "deg": 96.1,
++        "items": ["bar", "parallel", "situp", "disc", "pushup", "wheel", "pull"],
++        "pitch": 3.029
++      },
++      {
++        "x": -110.281,
++        "z": -624.441,
++        "deg": -83.9,
++        "items": ["invert", "glide", "step", "press", "pulley", "parallel"],
++        "pitch": 3.34
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": 6.1,
++    "gymRef": 236
++  },
++  {
++    "id": "gym238",
++    "name": "금오누리길 이지더원3차 인근",
++    "paths": [
++      [2.11, 473.611, 592.49, 478.752, 592.368, 479.763, 590.679, 481.091, 576.07],
++      [2.01, 479.692, 591.256, 484.54, 591.72, 486.46, 590.432]
++    ],
++    "circles": [],
++    "courts": [],
++    "equipment": [
++      {
++        "x": 483.746,
++        "z": 583.59,
++        "deg": -85,
++        "items": ["pulley", "wave", "disc"],
++        "pitch": 3.189
++      }
++    ],
++    "furniture": [],
++    "areas": [],
++    "lamps": [],
++    "angle": 5,
++    "gymRef": 238
+   }
+ ]
+diff --git a/pipeline/public_parks.py b/pipeline/public_parks.py
+index cf67bf2..5baba19 100644
+--- a/pipeline/public_parks.py
++++ b/pipeline/public_parks.py
+@@ -174,6 +174,9 @@ def paving():
+     """One surface across path junctions. Store each centimetre vertex once."""
+     areas = []
+     for site in PARKS:
++        # The music fountain has its own elevated stone terrace and rubber pads.
++        if any(row.get("deck") for row in site["equipment"]):
++            continue
+         plots_here = list(plots(site))
+         walk = sh.union_all(
+             [
+diff --git a/tests/facility.mjs b/tests/facility.mjs
+index ba0f3f4..c392739 100644
+--- a/tests/facility.mjs
++++ b/tests/facility.mjs
+@@ -21,6 +21,14 @@ const relative = new Set([
+   'aerial',
+ ])
+ const sites = {
++  'gym-yard': [1440,900,627.745,5.13,939.293,1.1769,-0.058068,855],
++  'gym-wol': [1440,900,655.2,4.86,820.828,0.091971,-0.065293,830],
++  'gym-river': [1440,900,-407.768,4.16,98.498,-2.862463,-0.126135,943],
++  'gym-dabang': [1440,900,-163.033,1.86,-253.551,-2.547109,-0.168223,774],
++  'gym-music': [1440,900,-542.361,1.13,-99.318,-2.750259,-0.106463,709],
++  'gym-cheong': [1440,900,866,3.54,-534.7,0.446275,-0.119558,855],
++  'gym-nam': [1440,900,-106.468,1.42,-618.532,-0.723549,-0.063995,788],
++  'gym-geumo': [1440,900,481.375,1.81,595.308,0.210383,-0.060313,946],
+   'beomgu-eastlip': [1440, 900, -613.58, 1.88, 66.157, -1.190456, -0.223085, 794],
+   'beomgu-westlip': [1440, 900, -918.204, 1.19, -148.478, -0.353679, -0.190632, 822],
+   'beomgu-cross': [1440, 900, -635.885, 0.55, 122.865, -1.13347, -0.100182, 861],
