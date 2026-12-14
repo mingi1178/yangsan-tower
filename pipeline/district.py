@@ -17,6 +17,7 @@ from .geo import REGION, load, pieces
 from .ingest import SNAP
 from .ledger import SCHEDULES
 from .survey import surveyed_shape
+from .transit import CUSTOM
 
 # Shared with district.ts. Existing OSM classes take precedence over guesses.
 LOW, HIGH, SHOP, SHED, CIVIC = range(5)
@@ -85,6 +86,25 @@ def exterior_plans():
             continue
         reach = max(abs(x), abs(z))
         shape = original_shape(parts)
+        # The little square on the bend is part of the elevated structure.
+        if (x, z) == (557.5, -1865.5):
+            continue
+        if (x, z) in CUSTOM:
+            plans.append(trim(shape, 0.25))
+            table.append([x, z, w, d, CUSTOM[(x, z)], a, int(source) + 4 * CIVIC + 64])
+            continue
+        if (x, z) in {(980.25, -2233.25), (551.75, -1856.25)}:
+            # Low roadside huts and the eaves set back from the guideway.
+            if x > 900:
+                x, z, w, d, h = 976.5, -2234.75, 34.6, 3.35, 3.11
+            else:
+                x, z, w, d, h = 553.25, -1852, 8.95, 6.2, 7.45
+            shape = rotate(
+                sh.box(x - w * 0.5, z - d * 0.5, x + w * 0.5, z + d * 0.5),
+                a,
+                origin=(x, z),
+                use_radians=True,
+            )
         tolerance = 0.46 if reach < 1380 else 1.08 if reach < 2250 else 2.03
         if int(source) & 1 == 0:
             tolerance *= 0.63
@@ -110,7 +130,7 @@ def exterior_plans():
     # enclosing shell when a smaller outline is fully contained in it.
     index = sh.STRtree(plans)
     order = sorted(
-        range(len(plans)), key=lambda i: (-(table[i][-1] & 35), -plans[i].area, i)
+        range(len(plans)), key=lambda i: (-(table[i][-1] & 99), -plans[i].area, i)
     )
     done = set()
     for i in order:

@@ -15,6 +15,7 @@ from .geo import load, pieces, xz
 from .ingest import RAW, SNAP, fetch, pack, sha
 from .streets import WIDTHS, way_dimensions
 from .terrain import smooth
+from .transit import grove
 
 STAC = (
     "https://stac.overturemaps.org/2026-11-18.0/transportation/segment/00122/00122.json"
@@ -199,6 +200,10 @@ def surroundings(dest: Path, rgb, material, plans):
     image = links()
     footprints = coverage(plans)
     trees = canopy(rgb, material, image, footprints)
+    beds = np.rint(grove(plans) * 10).astype("<i2")
+    occupied = sh.STRtree(sh.points(trees))
+    close = occupied.query(sh.points(beds), predicate="dwithin", distance=35)[0]
+    trees = np.concatenate([trees, np.delete(beds, np.unique(close), axis=0)])
     # Ground-level occlusion decays within a few metres of the walls.
     # Eight-bit red is stored separately from the arterial road raster.
     margin = SIZE // 4

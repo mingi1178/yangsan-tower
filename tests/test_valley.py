@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (16845 + scale - 1) // scale
+        assert len(trees) == (17248 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -60,7 +60,7 @@ def test_exterior_plans_and_roofs():
         gzip.decompress((root / "skyline.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 7) * [0.25, 0.25, 0.1, 0.1, 0.1, 0.001, 1]
     plans = json.loads(gzip.decompress((root / "outlines.json.gz").read_bytes()))
-    assert len(plans) == len(table) == 6448
+    assert len(plans) == len(table) == 6447
     assert set((table[:, 6].astype(int) >> 2) & 7) == set(range(5))
     shapes = []
     areas = []
@@ -92,7 +92,10 @@ def test_exterior_plans_and_roofs():
     # NGII places one corner of Kukdong 105 four metres inside the cut.
     assert len(clipped) == 1 and shapes[clipped[0]].intersection(core).area < 24
     assert table[clipped[0], 6] >= 32 and table[clipped[0], 0] > 1000
-    assert (table[:, 6] >= 32).sum() == 33
+    features = table[:, 6].astype(int)
+    assert np.count_nonzero(features & 32) == 33
+    assert np.count_nonzero(features & 64) == 4
+    assert not np.any(((features & 32) > 0) & ((features & 64) > 0))
     for building in city["buildings"]:
         if "outer" in building:
             plan = sh.Polygon(building["outer"][0])
@@ -106,6 +109,14 @@ def test_exterior_plans_and_roofs():
         * 0.1
     )
     assert not index.query(sh.points(trees), predicate="dwithin", distance=2.0).size
+    network = json.loads(gzip.decompress((root / "regional-rail.json.gz").read_bytes()))
+    for key, routes in network.items():
+        for track in routes:
+            path = LineString(np.asarray(track)[:, ::2])
+            r = 3.2 if key == "central" else 5.0
+            nearby = index.query(path, predicate="dwithin", distance=r)
+            assert np.all(features[nearby] & 64)
+            assert not np.any(sh.dwithin(path, sh.points(trees), r))
     north = np.asarray(city["yangsanLine"]["northern"])
     route = LineString(north[:, ::2])
     assert 875 < route.length < 876
@@ -145,3 +156,31 @@ def test_outer_homes_at_the_cut():
         .query(sh.points(near[:, [0, 2]] * 0.1), predicate="dwithin", distance=0.65)
         .size
     )
+
+
+def test_outer_rail_splices_and_clearance():
+    root = Path("public/scene")
+    rails = json.loads(gzip.decompress((root / "regional-rail.json.gz").read_bytes()))
+    a, b = [
+        r["points"]
+        for r in json.loads(gzip.decompress((root / "alignment.json.gz").read_bytes()))
+        if r["mode"] == "rail"
+    ]
+    # The external points 180 m away are for acceleration only.
+    assert [v[0] for v in rails["north"]] == [a[-2], b[1]]
+    assert [v[0] for v in rails["south"]] == [a[1], b[-2]]
+    main, branch = rails["central"]
+    assert main[0] == branch[0] == city["yangsanLine"]["northern"][0]
+    assert branch[-1] in main
+    for section, paths in rails.items():
+        if section != "central":
+            left, right = map(np.array, paths)
+            gaps = np.linalg.norm(left[:, ::2] - right[:, ::2], axis=1)
+            assert 3.35 < min(gaps) and max(gaps) < 12.7
+        for path in paths:
+            p = np.array(path)
+            spacing = np.linalg.norm(np.diff(p[:, ::2], axis=0), axis=1)
+            assert min(spacing) > 2.7 and max(spacing) < 10.6
+            assert np.all(abs(np.diff(p[:, 1])) / spacing < 0.025)
+            radius = np.abs(p[:, ::2]).max(axis=1)
+            assert radius.min() >= 1000

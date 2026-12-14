@@ -67,3 +67,9 @@
 - 같은 디렉터리에 네 파일을 저장한 뒤 `uv run python -m pipeline.bus_import 디렉터리`로 새로 뽑는다. 전국 자료의 경도가 반올림돼 더 세밀한 시 좌표를 썼다. 가상 정류장 9505·9506을 빼고 51곳이다. 일부 노선명이 날짜 형태라 노선명 판별을 통과하고 두 시 자료에 모두 있는 경우만 썼다. 정류장별 노선 229건과 구역 내 인접 정류장 50쌍을 포함한다.
 - [방향과 도로](overrides/platforms.json)는 정류장 번호를 OSM 선형에 결합하는 설정이다. `chainage`는 도로 시작점부터의 수평 거리, `inset`은 차도 끝부터 대기공간 중심까지의 거리다. `walks`는 정차대에 겹친 보행로를 각 방향 보도로 옮긴다. [터미널 앞 두 곳](overrides/sapnyang-road.json)은 기존 지도 승강장 위치를 따른다.
 - `npm run scene` 후 `uv run python -m pipeline.review`로 [정류장 대장](../docs/review/bus-stops.md)을 갱신한다. 실시간 정보가 아니며 실제 운행을 확인할 때는 [양산시 버스정보시스템](https://bus.yangsan.go.kr/)을 쓴다.
+
+## 원경 도시철도와 종합운동장
+
+- 2026년 12월 14일 [OpenStreetMap의 북쪽 추가 구역](https://api.openstreetmap.org/api/0.6/map.json?bbox=129.0217,35.3339,129.0364,35.3469)에서 2호선과 양산선, 양산역·양산중앙역, 종합운동장·실내체육관과 양주근린공원 일대 도형 19개를 골랐다. [수집 코드](../pipeline/ingest.py)의 `northern_rail`은 원본 ID와 경·위도 좌표만 [고정 자료](snapshot/northern-rail.json.gz)에 저장한다. 북쪽 자료와 최초 2 km 영역의 수집일이 다르므로 [출처 목록](snapshot/sources.json)에 따로 기록했다. © OpenStreetMap contributors · ODbL 1.0.
+- [선형 가공](../pipeline/transit.py)은 두 지도에서 공통으로 이어진 도형을 연결하고 양산역·부산대양산캠퍼스역 사이의 상세 구역만 원래 시뮬레이션에 남긴다. 서쪽·남쪽 선로의 OSM 164775773과 1548519907은 기존 `map.json.gz`에 들어 있다. `regional-rail.json.gz`는 경계에서 양산중앙역까지, 남쪽 부산대양산캠퍼스역 구내까지의 복선과 양산선의 분기·합류를 XYZ m 배열로 전달한다. 건축물 좌표는 고정된 OSM과 Overture 도형에서 읽었다. 사진은 외관 비교에만 사용했다.
+- `skyline.bin.gz`의 마지막 16비트 필드에 0x40이 켜진 네 도형은 원경 전용 건축 모델을 사용한다. 건물 간격과 접지 음영 계산은 원래 평면을 쓴다. 양산역, 부산대양산캠퍼스역, 종합운동장 관중석 지붕, 실내체육관이다. 선로·지붕 고도와 승강장 세부 구조는 추정값이다.

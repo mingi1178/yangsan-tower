@@ -18,6 +18,10 @@ try {
     const t = w.obstacles.sweep(at(991, -124), at(999.9, -124))
     const kind = w.obstacles.last
     return {
+      stadium: w.beyond.group.getObjectByName('양산종합운동장 · 경기장과 트랙')?.isMesh,
+      signage: ['양산역', '양산중앙역', '부산대양산캠퍼스역'].map(
+        (name) => !!w.beyond.group.getObjectByName(name),
+      ),
       shared: !!inner && inner.material === outer?.material,
       t,
       kind,
@@ -26,6 +30,7 @@ try {
   })
   assert.ok(apron.shared && apron.lit > 1800, JSON.stringify(apron))
   assert.ok(apron.kind === 'wall' && apron.t > 0 && apron.t < 0.82, JSON.stringify(apron))
+  assert.ok(apron.stadium && apron.signage.every(Boolean), JSON.stringify(apron))
   console.log('outer homes', apron)
   const rows = {}
   for (const [name, season, hour] of [

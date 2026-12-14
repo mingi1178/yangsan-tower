@@ -13,7 +13,7 @@ export default defineConfig({
             { name: 'simulation', test: /\/src\/(?:sim\/|world\/batch\.ts|model\.ts)/ },
             {
               name: 'scene',
-              test: /\/src\/world\/(?!batch\.ts|district\.ts|edgeways\.ts|municipalApproach\.ts)/,
+              test: /\/src\/world\/(?!batch\.ts|district\.ts|edgeways\.ts|municipalApproach\.ts|municipalStadium\.ts|regionalRail\.ts)/,
             },
           ],
         },

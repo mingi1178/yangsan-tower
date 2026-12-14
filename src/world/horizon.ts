@@ -213,16 +213,18 @@ export function horizon(
         unpack('ridge.bin.gz'),
         unpack('skyline.bin.gz'),
         unpack('edgeways.json.gz'),
+        unpack('regional-rail.json.gz'),
         unpack(low ? 'valley-low.bin.gz' : 'valley.bin.gz'),
         new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'scene/region.webp'),
       ])
         .then(
           ([
-            { district, edgeways, municipalApproach, passage },
+            { district, edgeways, regionalRail, municipalApproach, passage },
             footprints,
             raw,
             blocks,
             links,
+            rail,
             surrounding,
             tex,
           ]) => {
@@ -263,6 +265,7 @@ export function horizon(
             municipalApproach(valley, ground, guide, night)
             district(valley, level, new Int16Array(blocks), footprints, low, night)
             edgeways(valley, ground, links, night)
+            regionalRail(valley, ground, rail, low, night)
             extend(valley, new Int16Array(surrounding, offset), ground)
             outerHomes(valley, ground)
             group.add(valley)

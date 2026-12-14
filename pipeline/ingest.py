@@ -47,6 +47,43 @@ def write_grid(path, grid):
     (SNAP / path).write_bytes(gzip.compress(grid.astype("<i2").tobytes(), mtime=0))
 
 
+def northern_rail():
+    """Small second extract for the transfer, stadium and extension of Line 2."""
+    url = OSM.partition("=")[0] + "=129.0217,35.3339,129.0364,35.3469"
+    raw = fetch(RAW / "north-osm.json", url)
+    elements = json.loads(raw.read_bytes())["elements"]
+    nodes = {e["id"]: [e["lon"], e["lat"]] for e in elements if e["type"] == "node"}
+    ways = {
+        164775422,
+        543010455,
+        810645627,
+        1550491668,
+        1470187753,
+        1575743364,
+        1575743365,
+        1470187732,
+        1470187733,
+        1470187734,
+        1470187752,
+        817989699,
+        1380197709,
+        657287902,
+        621753238,
+        621753239,
+        470204205,
+        488866308,
+        659807942,
+    }
+    records = {
+        str(e["id"]): [nodes[i] for i in e["nodes"]]
+        for e in elements
+        if e["type"] == "way" and e["id"] in ways
+    }
+    assert set(map(int, records)) == ways
+    pack("northern-rail.json.gz", records)
+    return {"url": url, "sha256": sha(raw), "ways": len(records)}
+
+
 def osm():
     raw = fetch(RAW / "osm.json", OSM)
     data = json.loads(raw.read_bytes())
@@ -210,6 +247,7 @@ if __name__ == "__main__":
     meta = {
         "retrievedAt": args.date,
         "osm": osm(),
+        "north": {"retrievedAt": args.date, **northern_rail()},
         "overture": extra(),
         "copernicus": terrain(),
         "sentinel": sentinel(),

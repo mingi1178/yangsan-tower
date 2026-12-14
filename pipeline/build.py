@@ -22,6 +22,7 @@ from .resident import parking_areas
 from .station import RAIL
 from .streets import rail_data, road_line, street_data
 from .terrain import ORIGIN_Y, Terrain
+from .transit import regional_tracks
 from .validate import verify
 from .yangsan_line import guideway
 from .yard import FREIGHT, TRAINING, yard_slots
@@ -227,6 +228,7 @@ def build():
     extended = outer_links(roads)
     emit("edgeways.json.gz", extended)
     tracks = rail_data(d)
+    emit("regional-rail.json.gz", regional_tracks(d, tracks))
     exclusions(roads, tracks)
     stops.attach(roads, t)
     bldgs, shapes = building_data(d, t, roads)
