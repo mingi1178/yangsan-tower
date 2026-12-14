@@ -231,6 +231,8 @@ export function tollGate(
       block(2.89 * k, 2.287, d, 1.09, 0.169, 0.805, 0xad7732)
       block(k * 3.747, 1.087, d, 0.123, 1.454, 0.114, grey)
       block(k * 3.747, 1.874, d, 0.305, 0.389, 0.342, black)
+      obs.add('toll-reader', at(k * 2.345, 0, d), at(k * 3.435, 0, d), 0.805, 0.38, 2.372)
+      obs.add('toll-sensor', at(k * 3.595, 0, d), at(k * 3.899, 0, d), 0.342, 0.36, 2.07)
     }
     obs.add('toll-booth', at(-1.9, 0, d), at(1.9, 0, d), 1.62, 0, 3.41)
   }

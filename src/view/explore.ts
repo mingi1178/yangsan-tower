@@ -7,6 +7,7 @@ import { clamp, lerp } from '../world/batch'
 import type { World } from '../world'
 import type { Follow } from '../sim/path'
 import { Walker } from './walk'
+import { Tether } from './tether'
 import { Chase } from './drive'
 import { Drone, Tour } from './flight'
 
@@ -102,6 +103,9 @@ export class Explorer {
   readonly tour: Tour
   private heading = 0
   private strideYaw = 0
+  private strideEye: Tether
+  private rear = new T.Vector3()
+  private strideTargets = [new T.Vector3(), new T.Vector3()]
   get pedestrian() {
     return this.mode === 'walk' ? this.world.crowd.byId.get(this.tracking) : undefined
   }
@@ -127,6 +131,7 @@ export class Explorer {
     public world: World,
   ) {
     this.walker = new Walker(c.data, world.obstacles)
+    this.strideEye = new Tether(world.obstacles, 0.19)
     this.chase = new Chase(world.obstacles)
     this.drone = new Drone(c.data.height, world.obstacles)
     this.tour = new Tour(world.obstacles)
@@ -382,7 +387,6 @@ export class Explorer {
       ? a
       : this.strideYaw +
         Math.atan2(Math.sin(difference), Math.cos(difference)) * (1 - Math.exp(-6 * dt))
-    this.snap = false
     const yaw = this.strideYaw + this.rotation
     const p = this.c.perspective
     const anchor = this.forward.set(pose.x, pose.y + 1.08 * person.scale, pose.z)
@@ -394,15 +398,14 @@ export class Explorer {
         Math.cos(yaw) * back,
       )
       .add(anchor)
-    const clear = this.world.obstacles.sweep(anchor, eye, 0.19)
-    if (clear < 1) eye.lerpVectors(anchor, eye, Math.max(0, clear - 0.035))
-    if (eye.distanceToSquared(anchor) < 1.24)
-      return this.exit(
-        person.way.cycling
-          ? '자전거가 가려져 디오라마로 돌아왔습니다.'
-          : '보행자가 가려져 디오라마로 돌아왔습니다.',
-      )
-    p.position.copy(eye)
+    this.rear.set(-Math.sin(this.strideYaw), 0, Math.cos(this.strideYaw))
+    this.strideTargets[0].copy(anchor).y += 0.37 * person.scale
+    this.strideTargets[1].copy(anchor).y -= 0.34 * person.scale
+    this.strideEye.update(anchor, eye, this.rear, Math.sqrt(1.24), this.snap, dt, {
+      body: this.strideTargets,
+    })
+    this.snap = false
+    p.position.copy(this.strideEye.eye)
     p.lookAt(anchor)
   }
   private walk() {
@@ -543,10 +546,7 @@ export class Explorer {
       const scale =
         clamp(Math.sqrt(0.86 / p.aspect), 1, 1.49) *
         (1 + (sideways * (v.half > 3 ? 0.31 : 0.12)) / Math.max(0.54, p.aspect))
-      if (!chase.update(v, f, this.rotation, this.tilt, this.distance * scale, this.snap, dt)) {
-        this.exit('가려진 구간을 지나 디오라마로 돌아왔습니다.')
-        return
-      }
+      chase.update(v, f, this.rotation, this.tilt, this.distance * scale, this.snap, dt, p.aspect)
       if (this.phase === 'fly' && this.poseFrom) {
         const from = this.poseFrom,
           eye = from.eye

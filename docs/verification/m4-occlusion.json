@@ -1,0 +1,126 @@
+[
+  {
+    "width": 1440,
+    "height": 900,
+    "holds": [
+      {
+        "name": "wall",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0151,
+        "shift": 0
+      },
+      {
+        "name": "toll",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0096,
+        "shift": 0
+      },
+      {
+        "name": "bus",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0141,
+        "shift": 0
+      },
+      {
+        "name": "signal",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0092,
+        "shift": 0
+      },
+      {
+        "name": "person",
+        "mode": "walk",
+        "id": "person-walk-1381404489-0",
+        "ticks": 430,
+        "offset": 0,
+        "shift": 0
+      },
+      {
+        "name": "cycle",
+        "mode": "walk",
+        "id": "bike-cycle-east-0",
+        "ticks": 430,
+        "offset": 0,
+        "shift": 0
+      }
+    ],
+    "motion": {
+      "sections": 252,
+      "frames": 394400,
+      "covered": 2682,
+      "maxTurnDegrees": 8.52,
+      "maxMotionMetres": 2.871,
+      "collisions": 0
+    }
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "holds": [
+      {
+        "name": "wall",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0077,
+        "shift": 0
+      },
+      {
+        "name": "toll",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0068,
+        "shift": 0
+      },
+      {
+        "name": "bus",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.009,
+        "shift": 0
+      },
+      {
+        "name": "signal",
+        "mode": "drive",
+        "id": "car-71111",
+        "ticks": 430,
+        "offset": 0.0062,
+        "shift": 0
+      },
+      {
+        "name": "person",
+        "mode": "walk",
+        "id": "person-walk-1381404489-0",
+        "ticks": 430,
+        "offset": 0,
+        "shift": 0
+      },
+      {
+        "name": "cycle",
+        "mode": "walk",
+        "id": "bike-cycle-east-0",
+        "ticks": 430,
+        "offset": 0,
+        "shift": 0
+      }
+    ],
+    "motion": {
+      "sections": 252,
+      "frames": 394400,
+      "covered": 4633,
+      "maxTurnDegrees": 14.99,
+      "maxMotionMetres": 4.112,
+      "collisions": 0
+    }
+  }
+]
