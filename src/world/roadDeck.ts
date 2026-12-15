@@ -8,11 +8,13 @@ const amber = 0xe8b432,
   black = 0x2b2f30,
   zinc = 0xbcc4c5,
   pipe = 0xe3e8e6,
-  stone = 0xb3b0a5,
-  /** Height of the pavement on a bridge above the carriageway, as KERB in pipeline/walks.py. */
-  PAVEMENT = 0.2
+  stone = 0xb3b0a5
+/** Height of the pavement on a bridge above the carriageway, as KERB in pipeline/walks.py. */
+export const PAVEMENT = 0.2
+/** Colour of the stone coping and posts, shared with the railing of Sapnyang Bridge. */
+export const STONE = stone
 
-type Kit = { works: Batch; rails: Batch; obstacles: Obstacles }
+export type Kit = { works: Batch; rails: Batch; obstacles: Obstacles }
 
 /** Yellow and black bands along a kerb or a raised strip. They slant across the top. */
 function bands(
@@ -148,31 +150,55 @@ function guardRail(
 }
 
 /** White frame with pale green infill at the outer edge of the pavement. */
-function parapet(k: Kit, f: RoadFrame, a: number, b: number, side: number, rim: (s: number) => number) {
+function parapet(
+  k: Kit,
+  f: RoadFrame,
+  a: number,
+  b: number,
+  side: number,
+  rim: (s: number) => number,
+  drawn = true,
+) {
   const t = (s: number) => rim(s) - side * 0.14
   const at = (s: number, h: number) => f.at(s, t(s), PAVEMENT + h)
-  for (const [h, w] of [
-    [0.16, 0.06],
-    [0.98, 0.06],
-    [1.12, 0.1],
-  ])
-    k.rails.line(at(a, h), at(b, h), w, 0.06, h > 1 ? pipe : 0xd5e3da)
-  const n = Math.max(1, Math.round((b - a) / 0.5))
-  for (let j = 0; j < n; j++) {
-    const s = lerp(a, b, j / n)
-    const post = j % 4 === 0
-    k.rails.beam(at(s, 0.1), at(s, post ? 1.16 : 0.99), post ? 0.1 : 0.035, post ? pipe : 0x9fc6b1)
+  if (drawn) {
+    for (const [h, w] of [
+      [0.16, 0.06],
+      [0.98, 0.06],
+      [1.12, 0.1],
+    ])
+      k.rails.line(at(a, h), at(b, h), w, 0.06, h > 1 ? pipe : 0xd5e3da)
+    const n = Math.max(1, Math.round((b - a) / 0.5))
+    for (let j = 0; j < n; j++) {
+      const s = lerp(a, b, j / n)
+      const post = j % 4 === 0
+      k.rails.beam(at(s, 0.1), at(s, post ? 1.16 : 0.99), post ? 0.1 : 0.035, post ? pipe : 0x9fc6b1)
+    }
   }
   k.obstacles.add('barrier', at(a, -PAVEMENT), at(b, -PAVEMENT), 0.2, 0, 1.35)
 }
 
-/** Medians, kerbs, railings and the pavements on a bridge. */
+/** Stations where the edge of one side is cut: road vertices, changes of kind and railing gaps. */
+export function edgeCuts(f: RoadFrame, side: number) {
+  const gaps = f.marks.gaps?.[f.name(side)] ?? []
+  const turns = (f.marks.sides?.[f.name(side)] ?? []).map(([s]) => s)
+  return [...f.stations, ...turns, ...gaps.flat()]
+    .sort((a, b) => a - b)
+    .filter((s, i, all) => s <= f.end && (!i || s - all[i - 1] > 0.05))
+}
+
+/** A bridge deck carries the road at the distance s: onDeck holds for the segment there. */
+export const carriedAt = (f: RoadFrame, s: number) => onDeck(f.r, f.segment(s))
+
+/** Medians, kerbs, railings and the pavements on a bridge. A bridge that draws its own railing and
+ * deck edge keeps only their collision hulls here. */
 export function furnishRoad(
   works: Batch,
   rails: Batch,
   r: SurveyedRoad,
   height: Height,
   obstacles: Obstacles,
+  ownEdge = false,
 ) {
   const f = roadFrame(r, r.raised ? undefined : height)
   const k = { works, rails, obstacles }
@@ -185,10 +211,7 @@ export function furnishRoad(
   for (const [kind, rows] of medians) median(k, f, kind, rows, free)
   for (const side of [-1, 1]) {
     const gaps = r.marks.gaps?.[f.name(side)] ?? []
-    const turns = (r.marks.sides?.[f.name(side)] ?? []).map(([s]) => s)
-    const cuts = [...f.stations, ...turns, ...gaps.flat()]
-      .sort((a, b) => a - b)
-      .filter((s, i, all) => s <= f.end && (!i || s - all[i - 1] > 0.05))
+    const cuts = edgeCuts(f, side)
     for (let i = 1; i < cuts.length; i++) {
       const a = cuts[i - 1],
         b = cuts[i],
@@ -202,7 +225,7 @@ export function furnishRoad(
         continue
       }
       if (!f.closed(mid, side)) continue
-      const carried = onDeck(r, f.segment(mid))
+      const carried = carriedAt(f, mid)
       // Both ends belong to this stretch, also where the next one differs.
       const edge = f.rim(mid, side),
         rim = (s: number) => (f.kind(s, side) === kind ? f.rim(s, side) : edge),
@@ -228,7 +251,7 @@ export function furnishRoad(
           tone,
         )
         guardRail(k, f, a, b, side, 0.16, 0.25, onBridge)
-        if (!gaps.some(([s, e]) => mid > s && mid < e)) parapet(k, f, a, b, side, rim)
+        if (!gaps.some(([s, e]) => mid > s && mid < e)) parapet(k, f, a, b, side, rim, !ownEdge)
       }
       // A wall holds the bank wherever the ground beside the road is lower.
       const top = kind === 'rail' ? 0.3 : PAVEMENT
@@ -248,7 +271,8 @@ export function furnishRoad(
         return p
       }
       const coping = carried ? 0 : -0.18
-      works.quad(lip(a, coping), outer(a, top), outer(b, top), lip(b, coping), stone, 0.82)
+      if (!(ownEdge && carried))
+        works.quad(lip(a, coping), outer(a, top), outer(b, top), lip(b, coping), stone, 0.82)
       // Close the step to the edge of the next stretch.
       const next = f.kind(b, side)
       if (next !== kind && (next === 'rail' || next === 'deck') && f.closed(b, side)) {

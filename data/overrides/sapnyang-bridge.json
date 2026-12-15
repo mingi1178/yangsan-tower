@@ -1,0 +1,93 @@
+{
+  "note": "Superstructure of Sapnyang Bridge (OSM way 170472153), drawn by src/world/sapnyangBridge.ts, src/world/sapnyangRailing.ts and src/world/sapnyangWall.ts instead of the generic bridge. s is the distance along the surveyed axis of the way in data/overrides/road-lanes.json, t the offset to its right (south; negative is north) and h the height above the carriageway at that place, all in metres. A1, P3 and A2 lie on the expansion joints of road-lanes.json (joints 0, 1 and 2); the other piers follow the skew interpolated between the joints. Read from Kakao road-view pictures (January 2026), the aerial photograph and the national bridge register. Measured: the joints; P5, P4, P3 and P2 by the south tips of their caps (about 1 m); P1 (about 4 m) with the heights of its cap, catwalk and opening (about 0.5 m); the girder depth at Gangbyeon-ro (3.3 to 3.7 m); the fascia (0.5 to 0.65 m); the railing bay and height; the arch stations (about 2 m); the SE end post; the bays of the noise wall. Estimates: P6 (not seen, the middle of A1 and P5); the depth west of P3 (2.8 m at A1 rising to 3.3 m at P3, because the model puts Megi-ro about 1.2 m higher under the bridge than the pictures do; the real girders are about 3.3 m deep throughout); the boxes and the slot (low to moderate confidence); the cap profile and the 3.0 by 2.0 m columns; the catwalks on the east faces of P2 to P6 and the platform of P6; the NE and NW end posts, placed at the north ends of the end joints; the south arches left out at k 25 and 26; the height of the noise wall and its east end (the pictures suggest about s 174); the curves of the railing ornaments; the colours. The register lists 9 spans and 8 piers; no picture supports more than 7 spans.",
+  "way": 170472153,
+  "girders": {
+    "depth": [[165.106, 2.8], [205, 2.8], [364.06, 3.3], [515.416, 3.3]],
+    "boxes": [[-13.75, -10.95], [-8.58, -5.78], [-3.4, -0.6], [1.9, 4.7], [6.13, 8.93], [10.35, 13.15]],
+    "lean": 0.3,
+    "slab": -0.4,
+    "joint": 0.3,
+    "frames": 6.25,
+    "margin": 1.5
+  },
+  "edge": { "fascia": 0.3, "drip": [-0.24, -0.3] },
+  "piers": [
+    { "name": "P6", "s": 214.5, "tip": 1.7 },
+    { "name": "P5", "s": 263.4, "tip": 1.7 },
+    { "name": "P4", "s": 313.1, "tip": 1.7 },
+    { "name": "P3", "joint": 1, "thick": 3.2, "tip": 1.7 },
+    { "name": "P2", "s": 413.7, "tip": 3.0 },
+    { "name": "P1", "s": 464.0, "tip": 0, "color": "#8e918a" }
+  ],
+  "pier": {
+    "thick": 2.4,
+    "deep": 3.8,
+    "outer": 1.3,
+    "inner": 1.7,
+    "north": 0.6,
+    "south": 0.5,
+    "meet": 0.1,
+    "columns": [-7.2, 7.5],
+    "column": [3.0, 2.0, 0.6],
+    "embed": 0.6,
+    "bearing": 0.45,
+    "catwalk": { "drop": 1.15, "width": 1.0, "rails": [0.15, 0.7, 1.4], "post": 1.5, "mesh": 0.1 },
+    "platform": 6.4
+  },
+  "abutments": { "joints": [0, 2], "gap": 0.05, "seat": 0.95, "inset": 0.3, "embed": 0.5 },
+  "railing": {
+    "inset": 0.125,
+    "upstand": [0.25, 0.3],
+    "height": 1.06,
+    "bay": 2.0,
+    "bars": 12,
+    "arch": { "pitch": 12.0, "width": 4.0, "rise": 1.0, "tube": 0.05 },
+    "left": { "first": 190.0, "count": 28, "skip": [] },
+    "right": { "first": 188.2, "count": 27, "skip": [22, 25, 26] }
+  },
+  "stones": [
+    { "name": "SE", "side": 1, "s": 509.4 },
+    { "name": "NE", "side": -1, "joint": 2 },
+    { "name": "NW", "side": -1, "joint": 0 }
+  ],
+  "noiseWall": {
+    "t": -19.5,
+    "from": 100,
+    "to": 165,
+    "bay": 2.3,
+    "curb": 0.45,
+    "base": 1.8,
+    "top": 5.0,
+    "rungs": 0.45,
+    "slats": 7,
+    "motif": 4,
+    "hook": [0.35, 0.35],
+    "embed": 0.3
+  },
+  "colors": {
+    "steel": "#86c4b4",
+    "frame": "#6aa597",
+    "bolts": "#5a8f84",
+    "slab": "#3f4341",
+    "soffit": "#a3a39b",
+    "fascia": "#6b5a52",
+    "drip": "#3a3431",
+    "concrete": "#adada6",
+    "seat": "#77736b",
+    "bearing": "#4f5656",
+    "grating": "#5f6664",
+    "mesh": "#dde2de",
+    "upstand": "#c4c1b7",
+    "white": "#f1f3ef",
+    "ornament": "#eef4f0",
+    "arch": "#86cfc4",
+    "stone": "#cdc6b6",
+    "post": "#d6c069",
+    "bar": "#d9c66f",
+    "panel": "#7a5847",
+    "slat": "#4f3a2f",
+    "curb": "#b9b6ad",
+    "rhombus": "#b48b69",
+    "glass": "#cfe3e0"
+  }
+}

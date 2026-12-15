@@ -22,6 +22,7 @@ import { footbridge, footbridgeWays } from './footbridge'
 import { roadFrame, surveyed } from './surveyedRoad'
 import { paintSurvey } from './roadPaint'
 import { furnishRoad } from './roadDeck'
+import { sapnyangBridge, sapnyangWay } from './sapnyangBridge'
 
 export { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
 
@@ -352,8 +353,11 @@ export function streets(
     if (surveyed(r)) {
       strip(road, p, r.widths, 0, 0, color, ground)
       paintSurvey(paint, r, ground)
-      if (r.raised) bridge(works, r, 1.25, height, obstacles)
-      furnishRoad(works, rails, r, height, obstacles)
+      // Sapnyang Bridge draws its own girders, piers, railing and deck edge.
+      const own = r.id === sapnyangWay
+      if (own) sapnyangBridge(parent, { works, rails, obstacles }, r, height)
+      else if (r.raised) bridge(works, r, 1.25, height, obstacles)
+      furnishRoad(works, rails, r, height, obstacles, own)
       continue
     }
     if (footbridgeWays.has(r.id)) {
