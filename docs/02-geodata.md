@@ -94,6 +94,6 @@ def local(lon, lat, h, base_h):
 
 ## 출처 관리와 배포
 
-지도 기반 화면과 저장 이미지에 © OpenStreetMap contributors 및 [저작권·ODbL 안내](https://www.openstreetmap.org/copyright)를 표시한다. 링크가 없는 이미지에는 주소를 함께 적는다. 가공 데이터베이스를 공개할 때는 [ODbL 원문](https://opendatacommons.org/licenses/odbl/1-0/)에 따라 제공 형식과 공유 조건을 별도로 점검한다. 지도 이미지, 시청 사진, 항공영상은 참조와 재배포 권한을 구분한다. 사용 조건을 확인한 자료만 배포 자산에 넣는다.
+지도 기반 화면과 저장 이미지에 © OpenStreetMap contributors 및 [저작권·ODbL 안내](https://www.openstreetmap.org/copyright)를 표시한다. 링크가 없는 이미지에는 주소를 함께 적는다. 저장소를 공개하면서(2026-12-15) 가공 데이터베이스를 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)으로 제공한다고 [자료 이용 조건](../DATA-NOTICE.md)에 밝혔다. 고친 데이터베이스를 배포하는 사람도 같은 조건을 따른다. 지도 이미지, 시청 사진, 항공영상은 참조와 재배포 권한을 구분한다. 사용 조건을 확인한 자료만 배포 자산에 넣는다.
 
 각 자료의 기록 항목은 `sourceId, url, retrievedAt, acquiredAt, crs, verticalDatum, resolution, license, attribution, sha256`이다. 촬영일이나 수직 기준을 모르면 null을 남긴다. 정보 패널에는 최종 가공일과 원본 관측일을 구분해 보여준다.

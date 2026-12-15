@@ -23,7 +23,7 @@ npm run dev -- --port 5187
 
 ![양산타워 주변의 두 하천, 남양산역과 남양산IC를 표시한 배치도](docs/figures/site-plan.svg)
 
-지도 데이터 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL · [조사 범위와 좌표 기준](docs/02-geodata.md)
+지도 데이터 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL · [자료 이용 조건](DATA-NOTICE.md) · [조사 범위와 좌표 기준](docs/02-geodata.md)
 
 ## 두 가지 시점으로 보는 도시
 
