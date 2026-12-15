@@ -22,7 +22,7 @@ import type { Lamp } from './night'
 import { label, litSurface } from './signs'
 import { drop, express, onDeck } from './roadSurface'
 import { kerbside } from './roadDeck'
-import { surveyed } from './surveyedRoad'
+import { halfWidth, surveyed } from './surveyedRoad'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
 import type { Traffic, Gate } from '../sim/traffic'
@@ -449,6 +449,28 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       mark.tri(at(0, 0), at(1.52, 0.83), at(1.52, -0.83), white)
     }
   }
+  /** Distance from a lane point to the right kerb of the surveyed road under it, less the old inset of the mast. */
+  const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
+  const kerb = (key: string, p: Point, ang: number) => {
+    if (key !== 'north1' && key !== 'south1') return undefined
+    let best:
+      { r: (typeof surveyedRoads)[number]['r']; path: Path; along: number; d: number } | undefined
+    for (const { r, path } of surveyedRoads) {
+      const along = path.project(p[0], p[2]),
+        a = path.at(along)
+      const d = Math.hypot(a[0] - p[0], a[2] - p[2])
+      if (d < 12 && (!best || d < best.d)) best = { r, path, along, d }
+    }
+    // the 5.1 m that stood in here once put the mast on a lane line
+    if (!best)
+      throw new Error(
+        `${key}: no surveyed road within 12 m of the sign board at (${p[0].toFixed(1)}, ${p[2].toFixed(1)})`,
+      )
+    const a = best.path.at(best.along),
+      right = move(p, ang, 0, 0, 1)
+    const lateral = (p[0] - a[0]) * (right[0] - p[0]) + (p[2] - a[2]) * (right[2] - p[2])
+    return halfWidth(best.r, best.along) - lateral - 0.125
+  }
   const boards: [string, number, string, string][] = [
     ['ne1', 699, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
@@ -468,15 +490,15 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       ang = signedYaw(p, lane.at(s + 1)),
       high = key === 'ne1' || key === 'sw1'
     const at = (u: number, h: number, k: number) => move(p, ang, u, h, k)
-    const side = high
+    const fallback = high
       ? 5.19
       : key.startsWith('river')
         ? 2.56
         : key.startsWith('toll') || key.startsWith('exit')
           ? 3.23
-          : key === 'north1' || key === 'south1'
-            ? 5.1
-            : 2.58
+          : 2.58
+    // on a surveyed road the mast stands at the right kerb, not 5.1 m from the lane
+    const side = kerb(key, p, ang) ?? fallback
     const w = high ? 7.75 : 5.82,
       h = high ? 2.84 : 2.04
     const q = at(0, 0, side)
@@ -490,7 +512,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   }
   tollGate(signs, data.city, mark, lights, lamps, obs)
   const updateCrossings = crossings(parent, traffic, mark, poles, curb, obs)
-  screens(data.city, poles, panels, mark, obs)
+  screens(data.city, poles, panels, mark, obs, data.height)
   poles.add(parent, surface(), 'road-hardware')
   lights.add(parent, light, 'road-lights', false)
   park.add(parent, surface(), 'river-benches')

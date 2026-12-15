@@ -479,7 +479,12 @@ def test_city_bus_stops():
     assert sum(item["post"] for item in models.values()) == 7
     assert len([s for s in models.values() if s["bay"]]) == 2
     # 4630 stays at BIS chainage 432.8; the c009 left lamp was moved inside its ±2 m reading to s 428.4 so the stop's step and queue clear it.
-    assert np.median(shifts) < 2.7
+    # The median of the 51 shifts was 2.58 and is 2.84 with the measured 양산대로 kerbs. The old limit was 2.7.
+    # Stops 1429 (c022), 5139 (c033) and 2808 (c021) stand 2.7, 3.7 and 1.7 m further out, beside the measured
+    # kerbs instead of the nominal 10.45 m road: their shifts went 2.88 -> 4.00, 1.70 -> 4.67, 1.16 -> 2.14.
+    # BIS marks 1429 and 5139 on the carriageway, so their shifts grow with the width. For 2808 the BIS point (t 7.36)
+    # lies 0.41 m beyond its kerb (6.95): its shift comes from the platform moving out with the kerb. None is near the 7.0 m limit.
+    assert np.median(shifts) < 2.9
     assert (models[4544]["side"], models[4737]["side"]) == (1, -1)
     assert len(BIS["links"]) == 50
     for u, v, lines_for_link in BIS["links"]:

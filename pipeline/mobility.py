@@ -43,7 +43,7 @@ def build_network(d, rows, rail, height):
     def point(i):
         return np.array(roads[i]["points"])
 
-    def route(ids, offset=0, rest=None):
+    def route(ids, offset=0, rest=None, unhook=False):
         # Positive lateral offset is on the right in the east/south basis.
         # With `rest`, ways without a survey hold `offset` only beside a
         # surveyed way and ease to `rest` (their lane centre) within BLEND.
@@ -52,6 +52,12 @@ def build_network(d, rows, rail, height):
         curves = [point(i)[::k] for i, k in zip(ways, signs, strict=True)]
         if not offset:
             return connect(*curves)
+        # The end of a route can be a survey stub under 2 m that hooks the lane once
+        # it is offset. With `unhook`, drop it so that connect() meets a straight end.
+        if unhook and len(curves[-1]) > 3:
+            last = curves[-1][-1] - curves[-1][-2]
+            if np.hypot(*last[[0, 2]]) < 2:
+                curves[-1] = curves[-1][:-1]
         # The last column is the offset. Surveyed roads know their own lanes.
         for j, (i, k) in enumerate(zip(ways, signs, strict=True)):
             lane = k * road_survey.drive(i, curves[j][:, [0, 2]], k * offset)
@@ -191,8 +197,12 @@ def build_network(d, rows, rail, height):
         entry(key + "-fast", 5.8)
 
     yids = (1500221270, 473814346, 305952962)
-    n = connect(route(NORTH), route(yids, 4.35))
-    s = connect(route(tuple(-i for i in yids[::-1]), 4.35), route(SOUTH))
+    # NORTH and SOUTH have surveyed lanes: any positive offset takes the lane
+    # of `drive.right`, and 0 eases a way without a survey back to its axis.
+    n = connect(route(NORTH, 1, 0), route(yids, 4.35))
+    s = connect(
+        route(tuple(-i for i in yids[::-1]), 4.35, unhook=True), route(SOUTH, 1, 0)
+    )
     tail = project(s, point(892218808)[-1])
     n = village_flow.village(
         d, route, add, entry, zone, n, cut(s, tail), NORTH + yids, yids + SOUTH
@@ -211,10 +221,25 @@ def build_network(d, rows, rail, height):
             entry("south1", 8.8)
 
     # Explicit ramp split references are from shared OSM nodes.
-    def ramp(key, ids, to, start=None, end=None, speed=12):
+    def ramp(key, ids, to, start=None, end=None, speed=12, meet=None, reach=30):
         p = route(ids)
         if start is not None or end is not None:
             p = cut(p, start, end)
+        if meet:
+            # The first point of an exit takes the end of the mainline lane
+            # before it and the last point of a join the start of the lane
+            # after it, so the ramp meets the measured lane exactly at the
+            # cut. It eases onto its own line within `reach` metres.
+            lane, head = meet
+            goal = np.array(lanes[lane]["points"][-1 if head else 0])
+            q = p if head else p[::-1]
+            gap = float(np.hypot(*(goal - q[0])[[0, 2]]))
+            if gap > 8 or chain(q[:, [0, 2]])[-1] < 2 * reach:
+                raise ValueError((key, lane, round(gap, 2)))
+            print("ramp", key, "gap", round(gap, 2), "m")
+            u = np.clip(1 - chain(q[:, [0, 2]]) / reach, 0, 1)
+            q = q + (goal - q[0]) * (u * u * (3 - 2 * u))[:, None]
+            p = q if head else q[::-1]
         add(key, p, ids, speed, to, "남양산 나들목")
 
     ramp("exit-e", (37377948,), ["toll-out"], speed=14)
@@ -226,10 +251,16 @@ def build_network(d, rows, rail, height):
         point(37377948)[-1],
         speed=10,
     )
-    ramp("join-n", (468186412,), ["north3"])
-    ramp("join-s", (892218808,), ["south3"])
-    ramp("exit-n", (37377942,), ["toll-in"], end=point(229395187)[-1])
-    ramp("exit-s", (892218809, 229395187), ["toll-in"])
+    ramp("join-n", (468186412,), ["north3"], meet=("north3", False))
+    ramp("join-s", (892218808,), ["south3"], meet=("south3", False))
+    ramp(
+        "exit-n",
+        (37377942,),
+        ["toll-in"],
+        end=point(229395187)[-1],
+        meet=("north1", True),
+    )
+    ramp("exit-s", (892218809, 229395187), ["toll-in"], meet=("south1", True))
     ramp(
         "toll-in",
         (37377942, 468186415, 468186414),

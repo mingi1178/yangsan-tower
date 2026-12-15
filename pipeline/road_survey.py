@@ -40,6 +40,7 @@ MARKS = (
 )
 SIDES = {-1: "left", 1: "right"}
 PAVEMENT = 0.2  # footway on a bridge above its carriageway, as in roadDeck.ts
+DASH_PERIOD = 1.8  # shortest accepted dash period, in paints
 BLEND = 40.0  # metres over which traffic leaves the measured lane before other roads
 # Kinds that roadDeck.ts and roadPaint.ts draw. Any other would be drawn wrong.
 KINDS = {
@@ -113,6 +114,23 @@ def check(way, row):
                         f"lamp on the {side} at s {s} stands on an open run; move it onto a closed one or list it in OPEN_LAMPS"
                     )
                 used.add(key)
+    if "dash" in row:
+        # dash is [paint, period]: roadPaint.ts starts a new dash every `period` metres,
+        # measured from one paint start to the next. Real lane dashes leave a gap at
+        # least as long as the paint (3-4 m every 6-10 m in town, 8-10 m every 19-21 m
+        # outside), so a period under 1.8 x paint was almost surely written as [paint, gap].
+        dash = row["dash"]
+        if (
+            not isinstance(dash, (list, tuple))
+            or len(dash) != 2
+            or not all(isinstance(v, (int, float)) for v in dash)
+            or not dash[0] > 0
+            or dash[1] < DASH_PERIOD * dash[0]
+        ):
+            fail(
+                f"dash {dash!r} must be [paint, period] with period at least {DASH_PERIOD} x paint "
+                "(period runs from one paint start to the next); was [paint, gap] given?"
+            )
     for mark in row.get("red", []):
         numbers, tint = mark[:4], mark[4:]
         if len(numbers) != 4 or not all(isinstance(v, (int, float)) for v in numbers):
@@ -226,13 +244,21 @@ def footprint(points, width, grow=0.0):
 
 
 def drive(way, points, offset):
-    """Offset of the lane that the traffic uses, to the right of the axis."""
-    lanes = ROADS.get(way, {}).get("drive")
-    if not lanes:
+    """Offset of the lane that the traffic uses, to the right of the axis.
+
+    A surveyed way must give the drive line for the side asked; an unsurveyed one
+    takes the caller's offset.
+    """
+    if way not in ROADS:
+        # Only a way that was never surveyed keeps the even offset its caller asked for.
         return np.full(len(points), float(offset))
-    return np.interp(
-        chainage(way, points), *np.transpose(lanes[SIDES[int(np.sign(offset))]])
-    )
+    side = SIDES[int(np.sign(offset))]
+    lane = ROADS[way].get("drive", {}).get(side)
+    if not lane:
+        raise ValueError(
+            f"road-lanes.json {way}: asked for the {side} drive line but the survey has none"
+        )
+    return np.interp(chainage(way, points), *np.transpose(lane))
 
 
 def blend(curves, ways):

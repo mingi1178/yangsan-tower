@@ -495,9 +495,17 @@ def exclusions(roads, tracks, streets):
             if r["raised"]:
                 # Clear a headstock and both columns, leaving space for long vehicles.
                 centers = sh.points(q[1:])
-                hit = np.flatnonzero(
-                    sh.dwithin(centers, g, widths[j] / 2 + widths[index] * 0.33 + 2.7)
-                )
+                room = widths[index] * 0.33 + 2.7
+                if j < len(roads) and "widths" in roads[j]:
+                    # Beside a surveyed road the pier clears its kerb as measured.
+                    below = np.interp(
+                        sh.line_locate_point(g, centers),
+                        steps[j],
+                        roads[j]["widths"],
+                    )
+                    hit = np.flatnonzero(sh.distance(centers, g) < below / 2 + room)
+                else:
+                    hit = np.flatnonzero(sh.dwithin(centers, g, widths[j] / 2 + room))
                 if len(hit):
                     y = np.interp(
                         sh.line_locate_point(g, centers[hit]), steps[j], paths[j][:, 1]
@@ -533,17 +541,8 @@ def exclusions(roads, tracks, streets):
                         sh.line_locate_point(g, sh.points(m)), steps[j], paths[j][:, 1]
                     )
                     flags[within & (abs(y - sy) < 1.75)] &= ~8
-        # The two Yangsan-daero ways span the IC ramps a few hundred
-        # metres north but are at grade here. Open the median through
-        # the left-turn pocket and both edges of the crossing.
-        if key == 1500221266:
-            flags[(m[:, 1] > 802) & (m[:, 1] < 836)] &= ~1
-        if key == 170417855:
-            flags[(m[:, 1] > 817) & (m[:, 1] < 851)] &= ~3
-        if key in (170417855, 1500221266):
-            # A single crosswalk spans both carriageways and the refuge.
-            distance = (m - [483.8, 858.7]) @ [0.346, -0.938]
-            flags[np.abs(distance) < 6.6] &= ~11
+        # The Yangsan-daero carriageways are surveyed: their `sides` rows open
+        # the kerb at the left-turn pockets and the crossing.
         if key == 664947823:
             # The other carriageway lies beside it, beyond the border.
             flags[m[:, 1] < -840] &= ~1

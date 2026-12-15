@@ -14,6 +14,13 @@ export const PAVEMENT = 0.2
 /** Colour of the stone coping and posts, shared with the railing of Sapnyang Bridge. */
 export const STONE = stone
 
+/** The two carriageways of Yangsan-daero (NORTH and SOUTH in pipeline/profiles.py) face each other
+ * over a flush strip between two yellow lines. Their left side has no kerb, and `screens.ts` draws
+ * the guard rail. */
+export const northWays = [1500204260, 170417855, 661085830, 892218811, 473814347]
+export const southWays = [1500221269, 1500221268, 1500221267, 1500221266, 1500204257]
+export const flushMedian = new Set([...northWays, ...southWays])
+
 export type Kit = { works: Batch; rails: Batch; obstacles: Obstacles }
 
 /** Yellow and black bands along a kerb or a raised strip. They slant across the top. */
@@ -382,6 +389,7 @@ export function kerbside(
         mid = (a + b) / 2
       const kind = f.kind(mid, side)
       if ((kind !== 'walk' && kind !== 'kerb') || !f.closed(mid, side)) continue
+      if (side < 0 && flushMedian.has(r.id)) continue
       curb.line(inner(a, 0.15, -0.35), inner(b, 0.15, -0.35), 0.3, 0.48, 0xb4b1a6)
       curb.quad(
         inner(a, -0.34, 0.012),

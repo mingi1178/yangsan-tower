@@ -41,11 +41,13 @@ export class BusTrip {
       if (a > 70) continue
       // A tangent profile at the stopping line keeps the trailing
       // corner inside the bay while the nose turns out into traffic.
+      // 5139 stands behind the zebra of 1500221266, where the kerb draws in by 1.6 m 20 to 40 m before the
+      // stop; a short turn-out keeps the bus inside it.
       const reach = call.bay
         ? call.bay > 2.5
           ? 48.5
           : 32
-        : call.id === 3411
+        : call.id === 3411 || call.id === 5139
           ? 32
           : Math.min(61, 18 + call.shift * 7.2)
       return call.shift * ease(1 - a / reach)

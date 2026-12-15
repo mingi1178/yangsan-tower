@@ -1,13 +1,21 @@
 import { Path } from '../sim/path'
-import type { City, Point, Street } from '../model'
+import type { City, Height, Point, Street } from '../model'
 import { Batch } from './batch'
 import type { Obstacles } from './collision'
-import { halfWidth } from './surveyedRoad'
+import { northWays, southWays } from './roadDeck'
+import { halfWidth, roadFrame, surveyed } from './surveyedRoad'
 import { length, mix3, move, signedYaw } from './transport'
 
 /** Outer screens turn onto the ramp where the carriageways split. Use
  * drive-edge masks for every side except the divider between parallel ways. */
-export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs: Obstacles) {
+export function screens(
+  city: City,
+  poles: Batch,
+  glass: Batch,
+  mark: Batch,
+  obs: Obstacles,
+  height: Height,
+) {
   const half = (r: Street, k: number) => (r.widths?.[k] ?? r.width) / 2
   const wall = (a: Point, b: Point, h: number, id: number, clear: boolean, green = false) => {
     const angle = signedYaw(a, b),
@@ -78,10 +86,13 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
       wall(offset(p, j), offset(q, j + 1), avenue ? 4.49 : ramp ? 5.84 : 7.93, j, avenue, avenue)
     }
   }
+  const deckWays = new Set([892218811, 1500221268])
   const byId = (id: number) => city.roads.find((r) => r.id === id)!
   // Link the deck edges across the mapped variable-width median. Recomputing
   // its centre from the opposite roadway avoids a constant offset on bends.
-  function divide(west: Street, east: Street, high: boolean) {
+  // A surveyed pair (`rail`) has a flush strip between its two yellow lines with a
+  // steel W-beam guard rail on posts. Only the decks carry a low plinth under it.
+  function divide(west: Joined, east: Joined, high: boolean, rail = false) {
     if (!west || !east) return
     const path = new Path(east.points)
     let prior: Point[] = []
@@ -95,23 +106,43 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
         he = halfWidth(east, along)
       // a surveyed pair has a kerbed median only where the faces are over 1.2 m apart
       // (the painted wedge at the c034 mouth is flush); the expressway pair has no survey
-      const apart = sep - hw - he
-      const fits = west.widths
-        ? apart > 1.2 && apart < 4
-        : sep <= 15.8 && sep >= (west.width + east.width) * 0.46
+      // a surveyed pair runs between the real kerb faces, at the level of both roads
+      const lf = rail ? west.face(west.station[i]) : p,
+        rf = rail ? east.face(along) : q
+      const apart = rail ? Math.hypot(lf[0] - rf[0], lf[2] - rf[2]) : sep - hw - he
+      const fits = rail
+        ? apart > 0.2 && apart < 4 && !west.open(west.station[i]) && !east.open(along)
+        : west.widths
+          ? apart > 1.2 && apart < 4
+          : sep <= 15.8 && sep >= (west.width + east.width) * 0.46
       if (!fits) {
+        // A row may drop out of a surveyed pair only where a run is open; any other gap is a survey slip.
+        if (rail && !west.open(west.station[i]) && !east.open(along))
+          throw new Error(
+            `screens: rail row ${i} at (${p[0].toFixed(1)}, ${p[2].toFixed(1)}) has faces ${apart.toFixed(2)} m apart (0.2 to 4 m allowed)`,
+          )
         prior = []
         continue
       }
-      const l = mix3(p, q, (hw - 0.1) / sep)
-      const r = mix3(q, p, (he - 0.1) / sep)
-      l[1] -= 0.055
-      r[1] -= 0.055
+      const l = rail ? lf : mix3(p, q, (hw - 0.1) / sep)
+      const r = rail ? rf : mix3(q, p, (he - 0.1) / sep)
+      if (rail) {
+        c[0] = (l[0] + r[0]) / 2
+        c[1] = (l[1] + r[1]) / 2
+        c[2] = (l[2] + r[2]) / 2
+      } else {
+        l[1] -= 0.055
+        r[1] -= 0.055
+      }
       if (prior.length) {
-        poles.quad(prior[0], prior[1], r, l, high ? 0x777870 : 0x655e52)
-        if (high && p[0] > -252) wall(prior[2], c, 4.11, i, i % 6 === 2)
+        const plinth = rail && (west.deck(west.station[i]) || east.deck(along))
+        // the median is on the left of the northbound way, so the strip is wound the other way round
+        if (rail) poles.quad(prior[1], prior[0], l, r, 0x747877)
+        else poles.quad(prior[0], prior[1], r, l, high ? 0x777870 : 0x655e52)
+        if (rail) guardRail(prior[2], c, apart, plinth, i)
+        else if (high && p[0] > -252) wall(prior[2], c, 4.11, i, i % 6 === 2)
         else poles.beam(prior[2], c, 0.35, 0xd4d3ca, 0.95)
-        if (!high)
+        if (!high && !rail)
           for (const t of [0.15, 0.46, 0.77]) {
             const d = mix3(prior[2], c, t)
             mark.box(d[0], d[1] + 0.531, d[2], 0.46, 0.051, 0.31, 0xdba334, signedYaw(prior[2], c))
@@ -120,12 +151,86 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
       prior = [l, r, c]
     }
   }
+  /** A galvanised W-beam on both sides of posts every 2 m, with an amber reflector every 4 m. */
+  function guardRail(a: Point, b: Point, apart: number, plinth: boolean, id: number) {
+    const angle = signedYaw(a, b),
+      len = length(a, b)
+    if (len < 0.05) return
+    const foot = plinth ? 0.15 : 0
+    // the beams sit against the posts, close in where the strip is narrow
+    const off = Math.min(0.09, Math.max(0.03, (apart - 0.14) / 2 - 0.04))
+    if (plinth) poles.line(a, b, Math.max(0.3, apart - 0.06), foot, 0x98968c)
+    for (const k of [-1, 1]) {
+      const at = (q: Point, h: number): Point => move(q, angle, 0, foot + h, k * off)
+      poles.beam(at(a, 0.62), at(b, 0.62), 0.07, 0xaab2b1, 0.31)
+      for (const h of [0.52, 0.72]) poles.beam(at(a, h), at(b, h), 0.09, 0x8e9898, 0.05)
+    }
+    const n = Math.max(1, Math.round(len / 2))
+    for (let j = 0; j < n; j++) {
+      const q = mix3(a, b, j / n)
+      poles.box(
+        ...move(q, angle, 0, foot + 0.4, 0),
+        0.1,
+        0.8,
+        Math.min(0.14, off * 2 + 0.04),
+        0x838d8e,
+        angle,
+      )
+      if ((id + j) % 2 === 0)
+        poles.box(...move(q, angle, 0, foot + 0.84, 0), 0.1, 0.05, 0.06, 0xe8b432, angle)
+    }
+    obs.add(
+      'median',
+      move(a, 0, 0, foot, 0),
+      move(b, 0, 0, foot, 0),
+      Math.min(0.4, apart),
+      0,
+      foot + 0.82,
+    )
+  }
+  type Joined = ReturnType<typeof joined>
   function joined(ids: number[]) {
     const parts = ids.map(byId)
-    return { ...parts[0], points: parts.flatMap((q, i) => (i ? q.points.slice(1) : q.points)) }
+    const points = parts.flatMap((q, i) => (i ? q.points.slice(1) : q.points))
+    const widths = parts.every((q) => q.widths)
+      ? parts.flatMap((q, i) => (i ? q.widths!.slice(1) : q.widths!))
+      : undefined
+    // station of every point along the joined chain, and the part that holds a station
+    const station: number[] = [0],
+      start: number[] = []
+    for (const q of parts) {
+      start.push(station[station.length - 1])
+      for (let j = 1; j < q.points.length; j++)
+        station.push(station[station.length - 1] + length(q.points[j - 1], q.points[j]))
+    }
+    const at = (s: number) => {
+      let k = start.length - 1
+      while (k > 0 && start[k] > s) k--
+      return [parts[k], s - start[k]] as const
+    }
+    // a surveyed median side is open where a pocket or a crossing breaks the kerb
+    const open = (s: number) => {
+      const [q, local] = at(s)
+      let kind = 'kerb'
+      for (const [from, v] of q.marks?.sides?.left ?? []) if (from <= local + 0.01) kind = v
+      return kind === 'open'
+    }
+    const deck = (s: number) => deckWays.has(at(s)[0].id)
+    // the kerb face on the median side (`side` -1), at the level of the road there
+    const frames = new Map<Street, ReturnType<typeof roadFrame>>()
+    const face = (s: number): Point => {
+      const [q, local] = at(s)
+      if (!surveyed(q)) throw new Error(`screens: no surveyed kerb on way ${q.id} at s ${s.toFixed(1)}`)
+      if (!frames.has(q)) frames.set(q, roadFrame(q, q.raised ? undefined : height))
+      const f = frames.get(q)!,
+        u = Math.min(Math.max(local, 0), f.end)
+      return f.at(u, -f.half(u), 0)
+    }
+    return { ...parts[0], points, widths, station, open, deck, face }
   }
   const west = joined([275739729, 305952973, 305952970, 305952977])
   west.points = west.points.filter(([x]) => x <= 173)
   divide(west, joined(outer), true)
-  divide(byId(659444609), byId(659444610), false)
+  divide(joined([659444609]), joined([659444610]), false)
+  divide(joined(northWays), joined(southWays), false, true)
 }

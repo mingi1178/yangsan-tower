@@ -66,6 +66,9 @@ def test_survey_refuses_misspelt_marks():
     def arrow(row):
         row["arrows"][0][0] = "SX"
 
+    def dash(row):
+        row["dash"] = [3.0, 3.3]  # [paint, gap] written where [paint, period] is read
+
     bridge, west = 170472153, 130211348
     for way, change in (
         (bridge, kind),
@@ -73,6 +76,7 @@ def test_survey_refuses_misspelt_marks():
         (bridge, median),
         (west, key),
         (west, arrow),
+        (west, dash),
     ):
         row = deepcopy(ROADS[way])
         check(way, row)

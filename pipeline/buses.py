@@ -74,7 +74,7 @@ def locate(axis, rd, stop):
     if rd["id"] == 664947823:
         inset = 1.55
     # Both ends of the bus stay clear of a kerb that draws in.
-    kerb = min(half_width(rd, stop["sM"] + d) for d in (-5, 0, 5)) + stop["bay"]
+    kerb = min(half_width(rd, stop["sM"] + d) for d in range(-6, 7, 2)) + stop["bay"]
     target = centre + side * right * (kerb - inset)
     s = axis.project(sh.Point(target))
     p, u, n = frame(axis, s)

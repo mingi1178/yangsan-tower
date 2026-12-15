@@ -46,14 +46,18 @@ test('service follows the right-hand platform and keeps both ends inside the ker
         [u, , w] = v.direction(call.sM)
       assert.ok(tx * u + tz * w > 0.999)
       assert.ok(Math.abs((x - px) * tx + (z - pz) * tz) < 0.08)
+      // The pipeline keeps both ends of the bus clear of the narrowest kerb within 6 m (window d = -6..6 step 2;
+      // it was 5 m, d = -5/0/5). Where the road widens at a stop the bus then stands that far (the draw) from
+      // the kerb. Before the measured 양산대로 the width was level at every stop, so the door gap stayed below
+      // 0.156 m. Now: 2808 (c021 widens for a right-turn lane) draw 0.777 m, door gaps 0.660-0.804 m (old
+      // window: draw 0.649 m); 5139 (c033 widens) draw 0.369 m, gaps 0.355-0.525 m; 1429 draw 0.137 m,
+      // gap 0.162 m. The limit stays 0.156 m above the draw (largest gap - draw is 0.1555 at 5139; level
+      // stops have draw 0). The draw is capped at 0.8 m so a stop on a wider widening cannot pass.
+      const half = halfWidth(rd, stop.sM)
+      const draw = half - Math.min(...[-6, -4, -2, 0, 2, 4, 6].map((d) => halfWidth(rd, stop.sM + d)))
       for (const door of [-0.571, 3.944]) {
-        const gap =
-          halfWidth(rd, stop.sM) +
-          call.bay +
-          (x + door * u - px) * tz -
-          (z + door * w - pz) * tx -
-          1.463
-        assert.ok(gap >= -0.023 && gap < 0.156, call.id + ' ' + gap)
+        const gap = half + call.bay + (x + door * u - px) * tz - (z + door * w - pz) * tx - 1.463
+        assert.ok(gap >= -0.023 && draw < 0.8 && gap - draw < 0.156, call.id + ' ' + gap)
       }
       for (let d = call.sM - 50; d <= call.sM + 50; d += 0.5) {
         const [x, , z] = v.at(d),

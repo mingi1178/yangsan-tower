@@ -68,6 +68,7 @@ export function paintSurvey(paint: Batch, r: SurveyedRoad, ground?: Height) {
       paint.line(raise(place(j)), raise(place(j + 1)), 0.11, 0, 0x50524f)
     }
   }
+  // dash is [paint, period]: the paint length and the distance from one paint start to the next (not the gap).
   const [dash, period] = marks.dash ?? [3.4, 8]
   // Where one broken line continues another, its rhythm carries on.
   const ends: number[][] = []

@@ -9,6 +9,8 @@ try {
   const results = await page.evaluate(() => {
     const { world, data, c } = ys
     const ob = world.obstacles
+    // Stops whose shelters are tilted against the straight access strip (see the check below).
+    const TILTED = new Set(['1429', '5139'])
     const hits = {}
     const report = { platforms: 0, posts: 0, samples: 0, hits }
     for (const r of data.city.roads) {
@@ -66,9 +68,13 @@ try {
             check('doors', at(u, h, edge(u) - 0.08), at(u, h, edge(u) + 0.587), 0.241)
         }
         if (!stop.post) {
+          const gap = TILTED.has(String(stop.id)) ? 0.05 : 0.011
           for (const u of [-1.99, 0, 1.99]) {
             for (const h of [0.537, 1.748])
-              check('access', at(u, h, edge(u) + 0.188), at(u, h, front(u) - 0.011), 0.188)
+              // The access strip stops 0.011 m short of the shelter front. 1429 and 5139 stand on surveyed kerbs that
+              // draw in along the shelter (0.08 and 0.17 m over its 5.72 m), so their shelters are tilted against the
+              // straight strip and the strip needs 0.05 m.
+              check('access', at(u, h, edge(u) + 0.188), at(u, h, front(u) - gap), 0.188)
           }
         }
       }

@@ -71,7 +71,16 @@ def village(d, route, add, entry, zone, n, s, ids_n, ids_s):
     into = cut(route(DOWN[2:3]), 10.3, 19.4)
     leaving = cut(route(UP[1:2]), 9.7, 19.55)
     link = cut(route(UP[-1:]), 11.87)
-    link[-1] = main[-1]
+    # The link ends on the surveyed north lane, which is up to 6 m to the side
+    # of its own line. Ease onto it over the last 35 m (same smoothstep as the
+    # ramps in mobility.py) so the join is not a kink.
+    gap = main[-1] - link[-1]
+    if np.hypot(gap[0], gap[2]) > 8:
+        raise ValueError(("gok-link join", gap.round(2).tolist()))
+    left = chain(link[:, [0, 2]])
+    u = np.clip(1 - (left[-1] - left) / 35, 0, 1)
+    link = link + gap * (u * u * (3 - 2 * u))[:, None]
+    print("gok-link join gap", round(float(np.hypot(gap[0], gap[2])), 2), "m over 35 m")
     approach = join(join(across, west), into)
     down = soften(join(approach, cut(road, a=5.6)))
     up = join(

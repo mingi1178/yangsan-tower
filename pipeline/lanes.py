@@ -24,13 +24,37 @@ def cut(p, a=None, b=None):
     return np.stack([np.interp(stations, s, c) for c in p.T], axis=1)
 
 
+# Most that a joint reaches for points to drop, so that it leaves no short kink.
+STUB = 1.5
+
+
+def _trim(curve, end, joint, reach):
+    """Drop the points within `reach` metres of the joint from one end of a curve.
+
+    The end itself stays (it is replaced by the joint) and so does one more point.
+    """
+    p = curve if end else curve[::-1]
+    near = np.linalg.norm((p[:-1] - joint)[:, [0, 2]], axis=1) < reach
+    keep = len(p) - 1
+    while keep > 1 and near[keep - 1]:
+        keep -= 1
+    out = np.vstack([p[:keep], p[-1:]])
+    return out if end else out[::-1]
+
+
 def connect(*curves):
     result = [curves[0].copy()]
     for curve in curves[1:]:
         a, b = result[-1][-1], curve[0]
         gap = np.linalg.norm((a - b)[[0, 2]])
         assert gap < 4, (a, b)
-        result[-1][-1] = (a + b) * 0.5
+        # Averaging the two ends moves the joint by up to half the gap, which leaves a
+        # short stub when either curve has a point close to the new joint. Drop those.
+        joint = (a + b) * 0.5
+        reach = min(STUB, gap / 2 + 0.5)
+        result[-1] = _trim(result[-1], True, joint, reach)
+        curve = _trim(curve, False, joint, reach)
+        result[-1][-1] = joint
         result.append(curve[1:].copy())
     return clean(np.vstack(result))
 
