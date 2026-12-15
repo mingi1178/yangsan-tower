@@ -6,7 +6,7 @@ import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
 
-from . import levees, relief, tower_site, walks
+from . import levees, relief, road_survey, tower_site, walks
 from .geo import REGION, pieces
 from .profiles import CYCLEWAYS, TERMINAL, dim, profile_links
 from .station import rail_level
@@ -74,6 +74,7 @@ def way_dimensions(way_id, t):
         n = max(1, round(width / 3.5))
     if kind in WALK:
         n = 0
+    one = one or road_survey.ROADS.get(way_id, {}).get("one", False)
     return *dim(way_id, width, n), one
 
 
@@ -336,6 +337,9 @@ def street_data(d, t):
                 known = street and np.isfinite(street.level(points)).all()
                 if kind not in WALK and len(base) > 2 and not known:
                     y = np.maximum(nd.gaussian_filter1d(y, 1.4, mode="nearest"), y)
+            measured = (
+                road_survey.record(w.id, points) if w.id in road_survey.ROADS else {}
+            )
             roads.append(
                 {
                     "id": w.id,
@@ -347,6 +351,7 @@ def street_data(d, t):
                     "tunnel": tunnel,
                     "name": w.tags.get("name", ""),
                     "points": np.stack([x, y, z], axis=1).round(2).tolist(),
+                    **measured,
                 }
             )
             if surface:
@@ -355,12 +360,49 @@ def street_data(d, t):
                 roads[-1]["over"] = True
             if w.id in relief.WALLS:
                 roads[-1]["walled"] = True
+            if walks.on_deck(w.id):
+                # Drawn with the bridge that carries it.
+                roads[-1]["carried"] = True
+    walks.open_railings(roads)
     profile_links({r["id"]: r for r in roads}, t)
     return roads
 
 
 def road_line(r):
     return sh.LineString(np.asarray(r["points"])[:, [0, 2]])
+
+
+def half_width(r, s):
+    """Half the width between the kerbs at a distance along the road."""
+    if "widths" not in r:
+        return r["width"] / 2
+    line = road_line(r)
+    at = sh.line_locate_point(line, sh.points(line.coords))
+    return float(np.interp(s, at, r["widths"])) / 2
+
+
+def footprint(r, grow=0.0, grounded=False, **options):
+    """Paved area of a road, `grow` metres wider on both sides.
+
+    With `grounded` only the stretches that no bridge carries.
+    """
+    if "widths" not in r:
+        line = ground_line(r) if grounded else road_line(r)
+        return line.buffer(r["width"] * 0.5 + grow, **options)
+    q = np.asarray(r["points"])[:, [0, 2]]
+    free = np.ones(len(q) - 1, dtype=bool)
+    if grounded and r["raised"]:
+        free = np.array(r.get("edge", [0] * len(free))) & 16 > 0
+    runs = np.split(np.arange(len(free)), np.flatnonzero(np.diff(free)) + 1)
+    return sh.union_all(
+        [
+            road_survey.footprint(
+                q[run[0] : run[-1] + 2], r["widths"][run[0] : run[-1] + 2], grow
+            )
+            for run in runs
+            if free[run[0]]
+        ]
+    )
 
 
 def ground_line(r):

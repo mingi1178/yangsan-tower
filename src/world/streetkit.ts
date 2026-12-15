@@ -21,6 +21,8 @@ import { onStairs, stairways } from './leveeStairs'
 import type { Lamp } from './night'
 import { label, litSurface } from './signs'
 import { drop, express, onDeck } from './roadSurface'
+import { kerbside } from './roadDeck'
+import { surveyed } from './surveyedRoad'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
 import type { Traffic, Gate } from '../sim/traffic'
@@ -66,7 +68,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       obs.sweep(new T.Vector3(x, y + 1.22, z), top, 0.13) < 1 ||
       obs.sweep(top, new T.Vector3(...at(0, h, d * side)), 0.28) < 1
     )
-      return
+      return false
     lamps.push({ bulb: at(0, h - (h < 5 ? 0.082 : 0.152), d * side * (h < 5 ? 0.7 : 1)), height: h })
     if (h < 5) {
       poles.cylinder(x, y - 0.28, z, 0.073, h + 0.29, steel, 8, 0.045)
@@ -77,7 +79,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       poles.box(...at(0, h, d * side * 0.7), 0.203, 0.064, 0.608, 0x434f56, ang)
       lights.box(...at(0, h - 0.044, d * side * 0.7), 0.169, 0.034, 0.516, 0xffefce, ang)
       obs.add('park-lamp', at(-0.069, 0, 0), at(0.069, 0, 0), 0.165, -0.1, h)
-      return
+      return true
     }
     poles.cylinder(x, y - 0.45, z, 0.133, h + 0.23, steel, 7, 0.077, false)
     poles.cylinder(x, y - 0.18, z, 0.18, 1.27, steel, 7, 0.155)
@@ -86,6 +88,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     poles.box(...at(0, h, d * side), 0.395, 0.153, 0.978, 0x495357, ang)
     lights.box(...at(0, h - 0.092, d * side), 0.344, 0.062, 0.89, 0xffedce, ang)
     obs.add('post', at(-0.116, 0, 0), at(0.116, 0, 0), 0.25, -0.18, h)
+    return true
   }
   const benches: Point[] = []
   const bench = (p: Point, ang: number) => {
@@ -107,6 +110,11 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const p = r.points,
       w = r.width
     if (footbridgeWays.has(r.id) || stairways.has(r.id)) continue
+    if (surveyed(r)) {
+      if (r.id === 229418558) sideStreet(curb, r, data.height)
+      kerbside(curb, park, poles, r, data.height, lamp)
+      continue
+    }
     if (walks.has(r.id) && r.id !== 471335246) {
       const path = new Path(p)
       if (r.id === 892174895) {
@@ -162,7 +170,6 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       circulatingIsland(curb, mark, r)
       continue
     }
-    if (r.id === 229418558) sideStreet(curb, r, data.height)
     if (r.id === beomgu.way) streetWells(curb, poles, r, obs, beomgu)
     if (r.id === shopRoad) {
       shopWalk(curb, poles, r, data.height, obs, lamp)
@@ -275,6 +282,8 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const schoolArm = lane.id.startsWith('seoksan-') || lane.id === 'geumo15-e'
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
     const zebra = traffic.crossings.find((w) => w.gate === gate)
+    // The survey has painted this stop line, the crossing and the arrows.
+    const painted = gate.kerbM !== undefined
     const [span, centre] = city
       ? [13.56, -5.24]
       : gok
@@ -299,7 +308,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
                         ? [9.43, 3.112]
                         : [6.56, -1.64]
     // The dedicated street models already paint these stop bars.
-    if (!sinju && (!beomeo || gate.zone !== 'beomeo'))
+    if (!sinju && !painted && (!beomeo || gate.zone !== 'beomeo'))
       mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
     if (beomeo && gate.zone === 'beomeo-sap')
       for (let j = -6; j <= 6; j++) {
@@ -313,7 +322,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       for (let i = 0; i < (st ? 14 : 10); i++)
         mark.line(a(2.684, 0.08, left + i * 0.968), a(6.153, 0.08, left + i * 0.968), 0.464, 0, color)
     }
-    if (!eastArm && (gate.zone === 'sapyang' || sap || city)) {
+    if (!eastArm && !painted && (gate.zone === 'sapyang' || sap || city)) {
       const shift = city ? -5.24 : sap ? -2.24 : -4.92,
         reach = city ? 6.54 : sinjuSite ? 9.272 : sap ? 9.733 : span
       for (let k = shift - reach; k < shift + reach - 0.2; k += 0.92)
@@ -331,27 +340,29 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     // The eastbound terminal bay is still tapering at the stop line.
     // The approach from the elevated line runs across the tunnel roof.
     // Mount the head over the far side so the post clears all turning lanes.
-    const u = eastArm
-      ? 14.1
-      : zebra
-        ? zebra.half - zebra.offset + 0.73
-        : beomeo
-          ? 3.18
-          : bank
-            ? 3.25
-            : schoolArm
-              ? 4.604
-              : gate.id === 'terminal-sapa'
-                ? 10.774
-                : local
-                  ? 4.65
-                  : gate.zone === 'yangju-station'
-                    ? 2.37
-                    : shopping
-                      ? 2.38
-                      : commercial
-                        ? 6.086
-                        : centre + span / 2 + 0.65
+    const u = gate.kerbM
+      ? gate.kerbM + 0.65
+      : eastArm
+        ? 14.1
+        : zebra
+          ? zebra.half - zebra.offset + 0.73
+          : beomeo
+            ? 3.18
+            : bank
+              ? 3.25
+              : schoolArm
+                ? 4.604
+                : gate.id === 'terminal-sapa'
+                  ? 10.774
+                  : local
+                    ? 4.65
+                    : gate.zone === 'yangju-station'
+                      ? 2.37
+                      : shopping
+                        ? 2.38
+                        : commercial
+                          ? 6.086
+                          : centre + span / 2 + 0.65
     const stand = eastArm
       ? 16.9
       : commercial ||
@@ -403,7 +414,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         bulbs.push({ gate, phase, pose })
       }
     }
-    if (commercial || beomeo || shopping || sinju || zebra) continue
+    if (commercial || beomeo || shopping || sinju || zebra || painted) continue
     // Arrows run along the gradient of the incoming lane.
     for (const distance of [12, 40]) {
       const x = lane.at(gate.sM - distance),

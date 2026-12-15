@@ -20,7 +20,7 @@ from scipy import ndimage as nd
 from scipy.sparse.linalg import spsolve
 from shapely.ops import substring
 
-from . import toll
+from . import road_survey, toll
 from .ledger import SCHEDULES
 
 LEVELS = {
@@ -146,8 +146,15 @@ def stretches(table, way, line):
 class Street:
     """A mapped line with surveyed levels on one or more stretches."""
 
-    def __init__(self, way, line, runs):
+    def __init__(self, way, line, runs, mapped=None):
         self.way, self.line = way, line
+        # Mapped vertices, where streets meet, and their chainages.
+        self.nodes = np.asarray((mapped or line).coords)
+        if mapped:
+            self.marks = sh.line_locate_point(line, sh.points(self.nodes))
+        else:
+            step = np.hypot(*np.diff(self.nodes, axis=0).T)
+            self.marks = np.r_[0, np.cumsum(step)]
         self.runs = []
         for k, run in enumerate(runs):
             if line.is_ring:
@@ -244,10 +251,8 @@ def join(streets, fixed=()):
     """Give streets one level at each shared junction, eased over 30 m."""
     meet = defaultdict(list)
     for street in streets.values():
-        xy = np.asarray(street.line.coords)
-        s = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
         for k, (at, y) in enumerate(street.runs):
-            for p, c in zip(xy.round(2).tolist(), s, strict=True):
+            for p, c in zip(street.nodes.round(2).tolist(), street.marks, strict=True):
                 if at[0] - 1 < c < at[-1] + 1:
                     level = np.interp(c, at, y)
                     meet[tuple(p)].append(
@@ -297,7 +302,8 @@ def crossroads(streets, centres):
 def network(linear):
     """Surveyed streets that agree with each other at every junction."""
     streets = {
-        way: Street(way, linear[way].shape, runs) for way, runs in LEVELS.items()
+        way: Street(way, linear[way].shape, runs, linear[way].mapped)
+        for way, runs in LEVELS.items()
     }
     centres = STRUCTURES["crossroads"]
     join(streets)
@@ -391,7 +397,8 @@ def fronts(streets, lanes):
             s = np.arange(at[0], at[-1] + 1.5, 3.0)
             s = s[[not any(a - 4 < v < b + 4 for a, b in skip) for v in s]]
             p = sh.get_coordinates(sh.line_interpolate_point(street.line, s))
-            rows.append(np.c_[p, np.interp(s, at, y) - BED, np.full(len(s), width / 2)])
+            half = np.zeros(len(s)) + road_survey.halves(street.way, p, width)
+            rows.append(np.c_[p, np.interp(s, at, y) - BED, half])
     for lane in lanes:
         p = sh.get_coordinates(sh.line_interpolate_point(lane.line, lane.at))
         rows.append(np.c_[p, lane.level, np.full(len(p), lane.core)])

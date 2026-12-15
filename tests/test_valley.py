@@ -19,7 +19,8 @@ def test_valley_at_boundary():
         for x, _, z in r["points"][:: len(r["points"]) - 1]:
             if max(abs(x), abs(z)) >= 999:
                 crossings.append((x, z, r["id"]))
-    assert len(crossings) == 34
+    # The lane north of Samnyang-ro has only one lane.
+    assert len(crossings) == 33
     assert {229543651, 672601505, 170472149, 471832255, 229418544}.issubset(
         way for _, _, way in crossings
     )
@@ -264,7 +265,7 @@ def test_vector_extensions_and_riverside_surfaces():
         and max(abs(n) for p in road["points"] for n in p[::2]) >= 999
     ]
     municipal = {170472141, 664947823, 664947824, 664947825}
-    assert len(major) == 34
+    assert len(major) == 33
     assert {r["id"] for r in major} - endpoints == set(SEAMS) | municipal
     assert {p["seam"] for p in paths if "seam" in p} == set(SEAMS) - {1177509841}
     assert {p["id"] for p in paths if "crossings" in p} == set(CROSSINGS)

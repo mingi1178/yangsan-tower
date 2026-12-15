@@ -11,7 +11,7 @@ import numpy as np
 import shapely as sh
 
 from .stops import BIS, frame
-from .streets import road_line
+from .streets import half_width, road_line
 
 # Line, path IDs (including connecting arcs), signed-direction platform IDs.
 # Terminal names beyond the model boundary are intentionally not inferred.
@@ -73,13 +73,15 @@ def locate(axis, rd, stop):
         inset = 1.57 if stop["side"] < 0 else 1.53
     if rd["id"] == 664947823:
         inset = 1.55
-    target = centre + side * right * (rd["width"] * 0.5 + stop["bay"] - inset)
+    # Both ends of the bus stay clear of a kerb that draws in.
+    kerb = min(half_width(rd, stop["sM"] + d) for d in (-5, 0, 5)) + stop["bay"]
+    target = centre + side * right * (kerb - inset)
     s = axis.project(sh.Point(target))
     p, u, n = frame(axis, s)
     shift = (target - p) @ n
     if (
         tangent @ u * side < 0.985
-        or not -0.35 < shift < 10.0
+        or not -0.35 < shift < 12.6
         or abs((target - p) @ u) > 0.18
     ):
         return None

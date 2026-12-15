@@ -6,6 +6,7 @@ import { Traffic, Vehicle } from '../src/sim/traffic'
 import { boarding, Queue, BusTrip } from '../src/sim/bus'
 import { Path, STEP } from '../src/sim/path'
 import type { Network, Street } from '../src/model'
+import { halfWidth } from '../src/world/surveyedRoad'
 const net: Network = JSON.parse(readFileSync('public/scene/mobility.json', 'utf8'))
 const city = JSON.parse(gunzipSync(readFileSync('public/scene/city.json.gz')).toString())
 const stops = new Map(
@@ -19,7 +20,10 @@ test('service follows the right-hand platform and keeps both ends inside the ker
   const sim = new Traffic(net, 0)
   assert.equal(served.size, stops.size)
   const bands = new Map(
-    (city.roads as Street[]).map((r) => [r.id, { centre: new Path(r.points), width: r.width * 0.5 }]),
+    (city.roads as Street[]).map((r) => [
+      r.id,
+      { centre: new Path(r.points), half: (s: number) => halfWidth(r, s) },
+    ]),
   )
   let samples = 0,
     minimum = Infinity
@@ -44,7 +48,11 @@ test('service follows the right-hand platform and keeps both ends inside the ker
       assert.ok(Math.abs((x - px) * tx + (z - pz) * tz) < 0.08)
       for (const door of [-0.571, 3.944]) {
         const gap =
-          rd.width / 2 + call.bay + (x + door * u - px) * tz - (z + door * w - pz) * tx - 1.463
+          halfWidth(rd, stop.sM) +
+          call.bay +
+          (x + door * u - px) * tz -
+          (z + door * w - pz) * tx -
+          1.463
         assert.ok(gap >= -0.023 && gap < 0.156, call.id + ' ' + gap)
       }
       for (let d = call.sM - 50; d <= call.sM + 50; d += 0.5) {
@@ -59,18 +67,18 @@ test('service follows the right-hand platform and keeps both ends inside the ker
           const terminal = rd.id === 170472141
           const lip =
             call.bay * Math.max(0, Math.min(1, (18 - Math.abs(s - stop.sM)) / (terminal ? 7.75 : 9.88)))
-          const width = terminal ? 5.15 + 5.05 * Math.min(1, s / 27.6) : rd.width * 0.5
-          let gap = width + lip - Math.hypot(cx - rx, cz - rz)
+          let gap = halfWidth(rd, s) + lip - Math.hypot(cx - rx, cz - rz)
           // At a junction the body may still be on the connecting road
           // (e.g. Beomeo-ro before the right turn to Namyangsan Station).
           // Check only the other roads belonging to this directed section.
           if (gap < 0 && Math.abs(d - call.sM) > 9) {
             for (const key of v.itinerary[v.segment(d)].source.sourceWayIds!) {
               if (key === rd.id) continue
-              const { centre, width } = bands.get(key)!
-              const [px, py, pz] = centre.at(centre.project(cx, cz))
+              const { centre, half } = bands.get(key)!
+              const along = centre.project(cx, cz)
+              const [px, py, pz] = centre.at(along)
               if (Math.abs(py - v.at(d)[1]) < 1.1)
-                gap = Math.max(gap, width - Math.hypot(px - cx, pz - cz))
+                gap = Math.max(gap, half(along) - Math.hypot(px - cx, pz - cz))
             }
           }
           samples++

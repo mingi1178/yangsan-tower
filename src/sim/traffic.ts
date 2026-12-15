@@ -83,6 +83,10 @@ export class Vehicle {
       lane = lane.next[lane.next.length === 2 && rand() > keep ? 1 : 0]
     }
     this.speed = this.freeSpeed(first)
+    // The first stop line may lie just inside the map. Arrive slowly enough to brake for it.
+    const gate = this.turns[0]
+    if (gate)
+      this.speed = Math.min(this.speed, Math.sqrt(5.7 * Math.max(0, gate.line - this.half - 1.05)))
   }
   get id() {
     return 'car-' + this.serial

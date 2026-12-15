@@ -5,7 +5,7 @@ import shapely as sh
 
 from . import housing, public_parks, quarters
 from .geo import REGION, pieces
-from .streets import ground_line
+from .streets import footprint
 
 
 def join_landings(walks, streets, obstacles, stops):
@@ -68,11 +68,7 @@ def join_landings(walks, streets, obstacles, stops):
 
 
 def links(roads, buildings):
-    lanes = [
-        ground_line(r).buffer(r["width"] * 0.5, quad_segs=2)
-        for r in roads
-        if not r["tunnel"]
-    ]
+    lanes = [footprint(r, grounded=True, quad_segs=2) for r in roads if not r["tunnel"]]
     paths = [p for p, kind in quarters.paths() if kind == 2]
     drives = [p for p, t in quarters.paths() if t == 1]
     goals = [*paths, *lanes, *drives]

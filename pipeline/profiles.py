@@ -12,7 +12,7 @@ import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
 
-from . import station, walks
+from . import road_survey, station, walks
 from .ledger import SCHEDULES
 
 EAST = (
@@ -128,6 +128,8 @@ DRIVEN = set(EAST + WEST + NORTH + SOUTH + RAMPS + CHEONGUN + RIVER + SAPRYANG +
 
 
 def dim(i, width, n):
+    if i in road_survey.ROADS:
+        return road_survey.nominal(i)
     if i in EAST + WEST:
         return 10.8, 3
     if i in NORTH + SOUTH:
@@ -196,6 +198,8 @@ def carriageways(roads):
         (NORTH, SOUTH, 10.8),
         ((659444609,), (659444610,), 8.6),
     ]:
+        if road_survey.ROADS.keys() & {*left, *right}:
+            continue
         a, b = [
             np.vstack(
                 [roads[i]["points"][:-1] for i in ids]
@@ -392,6 +396,44 @@ def profile_links(roads, t):
         roads[i]["points"] = a.round(3).tolist()
 
 
+def mouth(r, line):
+    """Carriageway that interrupts the kerb of a surveyed road."""
+    if "widths" in r:
+        return road_survey.footprint(sh.get_coordinates(line), r["widths"], -0.1)
+    return line.buffer(r["width"] / 2 + 1.25, cap_style="flat")
+
+
+def enters(line, half, g, gap):
+    """Whether a street runs into a surveyed road, not the road out of it.
+
+    A surveyed road that starts on the street's carriageway, if a little
+    past its centre line, branches from it, and the street keeps its lines.
+    """
+    ends = sh.points(sh.get_coordinates(line)[[0, -1]])
+    starts = sh.points(sh.get_coordinates(g)[[0, -1]])
+    return sh.dwithin(ends, gap, 1.25).any() or not sh.dwithin(starts, line, half).any()
+
+
+def minor(index, roads, lines, paths, steps, tree):
+    """Stop the lines of a minor street at the kerb of a surveyed road."""
+    p = paths[index]
+    q = p[:, [0, 2]]
+    m = sh.points((q[1:] + q[:-1]) * 0.5)
+    sy = (p[:-1, 1] + p[1:, 1]) * 0.5
+    flags = np.full(len(q) - 1, 15, dtype=int)
+    for j in tree.query(lines[index], predicate="dwithin", distance=30):
+        if j == index or j >= len(roads) or "widths" not in roads[j]:
+            continue
+        g = lines[j]
+        gap = mouth(roads[j], g)
+        if not enters(lines[index], roads[index]["width"] / 2, g, gap):
+            continue
+        y = np.interp(sh.line_locate_point(g, m), steps[j], paths[j][:, 1])
+        flags[sh.intersects(m, gap) & (abs(y - sy) < 1.75)] &= ~8
+    if (flags != 15).any():
+        roads[index]["edge"] = flags.tolist()
+
+
 def exclusions(roads, tracks, streets):
     """Mark what each road segment needs, one flag value per segment.
 
@@ -418,18 +460,29 @@ def exclusions(roads, tracks, streets):
             or 660427943 <= key <= 660427947
         ):
             r["course"] = True
-        if key not in DRIVEN and not r["raised"] and not r.get("course"):
+        measured = "widths" in r
+        if (
+            key not in DRIVEN
+            and not r["raised"]
+            and not r.get("course")
+            and not measured
+        ):
+            if motor[index]:
+                minor(index, roads, lines, paths, steps, tree)
             continue
         p = paths[index]
         q = p[:, [0, 2]]
         m = (q[1:] + q[:-1]) * 0.5
         sy = (p[:-1, 1] + p[1:, 1]) * 0.5
-        side = (normal(q)[1:] + normal(q)[:-1]) * (r["width"] * 0.25 - 0.05)
+        half = r["width"] / 2
+        if measured:
+            half = np.convolve(r["widths"], [0.25, 0.25], "valid")[:, None]
+        side = (normal(q)[1:] + normal(q)[:-1]) * (half / 2 - 0.05)
         flags = np.full(len(m), 15, dtype=int)
         if r["raised"] and key in streets:
             flags[~streets[key].on_deck(m)] |= 16
         for j in tree.query(
-            lines[index], predicate="dwithin", distance=widths[index] / 2 + 10
+            lines[index], predicate="dwithin", distance=np.max(half) + 10
         ):
             if j == index:
                 continue
@@ -448,12 +501,33 @@ def exclusions(roads, tracks, streets):
             if motor[index] and motor[j]:
                 for sign, bit in [(-1, 1), (1, 2)]:
                     loc = sh.points(m + sign * side)
-                    hit = np.flatnonzero(sh.dwithin(loc, g, widths[j] / 2 + 1.25))
+                    if measured:
+                        # A kerb stops only where a street runs into it.
+                        near = sh.intersects(loc, mouth(roads[j], g))
+                    elif "widths" in roads[j]:
+                        near = sh.dwithin(loc, mouth(roads[j], g), 1.25)
+                    else:
+                        near = sh.dwithin(loc, g, widths[j] / 2 + 1.25)
+                    hit = np.flatnonzero(near)
                     if len(hit):
                         y = np.interp(
                             sh.line_locate_point(g, loc[hit]), steps[j], paths[j][:, 1]
                         )
-                        flags[hit[abs(y - sy[hit]) < 1.75]] &= ~bit
+                        step = 0.6 if measured and "widths" in roads[j] else 1.75
+                        flags[hit[abs(y - sy[hit]) < step]] &= ~bit
+                gap = mouth(roads[j], g) if "widths" in roads[j] else None
+                if (
+                    gap is not None
+                    and not measured
+                    and enters(lines[index], r["width"] / 2, g, gap)
+                ):
+                    # The survey paints its own crossings and lines where a
+                    # street runs into it.
+                    within = sh.intersects(sh.points(m), gap)
+                    y = np.interp(
+                        sh.line_locate_point(g, sh.points(m)), steps[j], paths[j][:, 1]
+                    )
+                    flags[within & (abs(y - sy) < 1.75)] &= ~8
         # The two Yangsan-daero ways span the IC ramps a few hundred
         # metres north but are at grade here. Open the median through
         # the left-turn pocket and both edges of the crossing.

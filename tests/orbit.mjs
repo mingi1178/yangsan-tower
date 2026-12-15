@@ -18,9 +18,23 @@ try {
       else if (target === 'square') pt.set(-152.1, 58, 174.6)
       else if (target === 'flue' || target === 'occluded') pt.set(-112.59, 58, 154.1)
       else if (target === 'car') {
+        // Follow the centre of the drawn vehicle's box, which the picker
+        // grabs. The traffic decides which car this is.
         const v = w.traffic.choices()[0].car
-        pt.fromArray(v.at(v.sample(w.sim.alpha)))
-        pt.y += 0.84
+        const at = v.at(v.sample(w.sim.alpha))
+        const m = c.active.matrixWorld.clone()
+        let best = Infinity
+        for (const mesh of w.fleet.group.children) {
+          if (!mesh.isInstancedMesh) continue
+          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+          for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, m)
+            const d = Math.hypot(m.elements[12] - at[0], m.elements[14] - at[2])
+            if (d >= best) continue
+            best = d
+            mesh.geometry.boundingBox.getCenter(pt).applyMatrix4(m).applyMatrix4(mesh.matrixWorld)
+          }
+        }
       } else pt.copy(w.landmark.group.position).setY(116)
       a.center.set(pt.x, target === 'crown' ? 0 : 116, pt.z)
       a.pitch = ((target === 'car' ? 50 : target === 'court' ? 25 : 22) * Math.PI) / 180
@@ -70,9 +84,9 @@ try {
       JSON.stringify({ orig, first, after, deg: ((after[2] - first[2]) * 180) / Math.PI }),
     )
     if (!before) {
-      // The nominal car and heart landmarks differ a few cm from the
-      // bounding-box centres used to grab their depth.
-      assert.ok(first[1] < (target === 'car' || target === 'court' ? 0.15 : 0.02))
+      // The nominal heart landmark differs a few cm from the
+      // bounding-box centre used to grab its depth.
+      assert.ok(first[1] < (target === 'court' ? 0.15 : 0.02))
       assert.ok(after[1] < 2)
       assert.ok(after[2] > first[2] && after[2] - first[2] < 0.25)
       assert.equal(after[3], first[3])

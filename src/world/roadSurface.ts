@@ -12,11 +12,11 @@ export function drop(road: Street, i: number, side: number, height: Height, besi
   const a = road.points[i],
     b = road.points[i + 1],
     angle = signedYaw(a, b)
-  const fall = (p: Point) => {
-    const [x, , z] = move(p, angle, 0, 0, side * (road.width / 2 + beside))
+  const fall = (p: Point, w = road.width) => {
+    const [x, , z] = move(p, angle, 0, 0, side * (w / 2 + beside))
     return p[1] - height(x, z)
   }
-  return Math.max(fall(a), fall(b))
+  return Math.max(fall(a, road.widths?.[i]), fall(b, road.widths?.[i + 1]))
 }
 
 export const signedYaw = (a: Point, b: Point) => Math.atan2(b[2] - a[2], b[0] - a[0])
@@ -37,15 +37,19 @@ export function sections(points: Point[]) {
 }
 /** Least height of a paved edge above the ground. */
 export const LIFT = 0.113
+/** One width for the whole line, or the width at each of its points. */
+export type Width = number | number[]
+const widthAt = (width: Width, i: number) => (typeof width === 'number' ? width : width[i])
 // The two crowned kerbs include both the miter and terrain lift.
 // Markings and the asphalt itself must sample identical vertices.
-export function roadEdges(points: Point[], width: number, dy: number, side: number, ground?: Height) {
+export function roadEdges(points: Point[], width: Width, dy: number, side: number, ground?: Height) {
   const offsets = sections(points)
   return (i: number): [Point, Point] => {
     const p = points[i]
     const [ang, k] = offsets[i]
-    const left = move(p, ang, 0, dy, (side - width * 0.5) * k),
-      right = move(p, ang, 0, dy, (side + width * 0.5) * k)
+    const w = widthAt(width, i)
+    const left = move(p, ang, 0, dy, (side - w * 0.5) * k),
+      right = move(p, ang, 0, dy, (side + w * 0.5) * k)
     if (ground) {
       left[1] = Math.max(left[1], ground(left[0], left[2]) + LIFT + dy)
       right[1] = Math.max(right[1], ground(right[0], right[2]) + LIFT + dy)
@@ -56,7 +60,7 @@ export function roadEdges(points: Point[], width: number, dy: number, side: numb
 export function strip(
   batch: Batch,
   points: Point[],
-  width: number,
+  width: Width,
   dy: number,
   side: number,
   color: number | ((segment: number) => number),
@@ -71,7 +75,8 @@ export function strip(
     if (l && r) {
       const step = length(points[i - 1], p)
       const tone = typeof color === 'number' ? color : color(i - 1)
-      batch.quad(l, r, right, left, tone, 1, 1, step, width, along, -width / 2)
+      const w = widthAt(width, i)
+      batch.quad(l, r, right, left, tone, 1, 1, step, w, along, -w / 2)
       along += step
     }
     l = left

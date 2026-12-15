@@ -7,7 +7,17 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely.ops import substring
 
-from . import fountain, levees, playfields, relief, resident, station, toll, walks
+from . import (
+    fountain,
+    levees,
+    playfields,
+    relief,
+    resident,
+    road_survey,
+    station,
+    toll,
+    walks,
+)
 from .geo import CREEK, REGION, RIVER, District, pieces, raster
 from .levees import WATER_Y
 from .profiles import CYCLEWAYS
@@ -165,8 +175,13 @@ class Terrain:
             verge = 1.3 if kind.startswith("motorway") or width < 5 else 3.4
             for line, at, level, ends, walls in street.grounded():
                 level = level - relief.BED
+                # Chainages run past both ends of a stretch between bridges,
+                # and shapely counts a negative one from the far end.
+                inside = np.clip(at, 0, line.length)
+                places = sh.get_coordinates(sh.line_interpolate_point(line, inside))
+                core = road_survey.halves(way.id, places, width)
                 ridges.append(
-                    Ridge(line, at, level, width / 2, verge, ends=ends, walls=walls)
+                    Ridge(line, at, level, core, verge, ends=ends, walls=walls)
                 )
         ground = relief.sheet(relief.samples(open_streets), high)
         bank = nd.map_coordinates(
@@ -286,7 +301,10 @@ class Terrain:
                 q = p[part[0] : part[-1] + 2]
                 line = sh.LineString(q[:, [0, 2]])
                 at = np.r_[0, np.cumsum(np.hypot(*np.diff(q[:, [0, 2]], axis=0).T))]
-                ridges.append(Ridge(line, at, q[:, 1] - 0.09, r["width"] / 2))
+                half = r["width"] / 2
+                if "widths" in r:
+                    half = np.array(r["widths"][part[0] : part[-1] + 2]) / 2
+                ridges.append(Ridge(line, at, q[:, 1] - 0.09, half))
         relief.clear(self.h, x, z, ridges, list(self.mouths(roads)))
         self.h = np.round(levees.dig(self.h, x, z), 2)
         self.h[N // 2, N // 2] = 0
@@ -301,8 +319,9 @@ class Terrain:
         # The tail reaches 4.9 m in. Bilinear ground there reads nodes up to
         # one cell diagonal further, so the floor runs that far as well.
         reach = 4.9 + S * np.sqrt(2)
+        # A surveyed road is as wide at its end as the survey says.
         ends = [
-            (r["points"][k], r["width"] / 2)
+            (r["points"][k], r.get("widths", [r["width"]] * 2)[k] / 2)
             for r in streets
             if not r["tunnel"]
             for k in (0, -1)

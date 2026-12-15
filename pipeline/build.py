@@ -32,7 +32,7 @@ from .outer_streets import street_network
 from .profiles import TERMINAL, exclusions
 from .resident import parking_areas
 from .station import RAIL
-from .streets import ground_line, rail_data, street_data
+from .streets import footprint, rail_data, street_data
 from .terrain import ORIGIN_Y, Terrain, creek_outline
 from .transit import regional_tracks
 from .validate import verify
@@ -87,7 +87,7 @@ def parking(lots, roads, t, shapes):
         + [apron]
         + [p.buffer(0.29) for p in housing.entrance_pads(13, 4.57)]
         + [
-            ground_line(r).buffer(r["width"] * 0.5 + 0.1, quad_segs=2)
+            footprint(r, 0.1, grounded=True, quad_segs=2)
             for r in roads
         ]
     )

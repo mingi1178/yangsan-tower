@@ -10,6 +10,7 @@ from . import (
     fountain,
     public_parks,
     resident,
+    road_survey,
     seoksan_flow,
     sinju_flow,
     tower_site,
@@ -44,10 +45,19 @@ def build_network(d, rows, rail, height):
 
     def route(ids, offset=0):
         # Positive lateral offset is on the right in the east/south basis.
-        p = connect(*(point(abs(i))[:: 1 if i > 0 else -1] for i in ids))
-        if offset:
-            p[:, [0, 2]] += normal(p[:, [0, 2]]) * offset
-        return p
+        signs = [1 if i > 0 else -1 for i in ids]
+        ways = [abs(i) for i in ids]
+        curves = [point(i)[::k] for i, k in zip(ways, signs, strict=True)]
+        if not offset:
+            return connect(*curves)
+        # The last column is the offset. Surveyed roads know their own lanes.
+        for j, (i, k) in enumerate(zip(ways, signs, strict=True)):
+            lane = k * road_survey.drive(i, curves[j][:, [0, 2]], k * offset)
+            curves[j] = np.column_stack([curves[j], lane])
+        road_survey.blend(curves, ways)
+        p = connect(*curves)
+        p[:, [0, 2]] += normal(p[:, [0, 2]]) * p[:, 3:]
+        return p[:, :3]
 
     def add(k, p, ids, speed, next_ids=(), name="", mode="car"):
         p = clean(np.round(p, 3))
@@ -89,12 +99,18 @@ def build_network(d, rows, rail, height):
         items = []
         for lane, start, span, group in moves:
             length = lanes[lane]["sM"][-1]
+            points = np.array(lanes[lane]["points"])
             pos = (
                 length + start
                 if isinstance(start, (int, float))
-                else project(np.array(lanes[lane]["points"]), start)
+                else project(points, start)
             )
             assert 0 < pos < length, (lane, pos, length)
+            painted = road_survey.stop_line(points, lanes[lane]["sourceWayIds"], pos)
+            if painted:
+                # Wait at the real line and clear the same far side.
+                span += pos - painted[0]
+                pos = painted[0]
             items.append(
                 {
                     "id": key + "-" + lane,
@@ -102,6 +118,7 @@ def build_network(d, rows, rail, height):
                     "exit": lanes[lane]["next"] or [lane],
                     "sM": round(pos, 3),
                     "clearM": round(span, 3),
+                    **({"kerbM": round(painted[1], 2)} if painted else {}),
                     "group": group,
                     "conflicts": [
                         key + "-" + other for other, *_, g in moves if g != group

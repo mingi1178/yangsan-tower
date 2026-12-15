@@ -10,6 +10,7 @@ import shapely as sh
 from scipy import ndimage as nd
 from shapely.geometry import LineString, Polygon, box
 
+from . import road_survey
 from .ingest import E0, FWD, N0, SNAP, sha
 
 REGION = box(-1000, -1000, 1000, 1000)
@@ -37,6 +38,7 @@ class Feature:
     tags: dict
     shape: sh.Geometry
     refs: tuple = ()
+    mapped: sh.Geometry | None = None  # source line of a surveyed road
 
 
 def pieces(g, kind="Polygon"):
@@ -117,11 +119,15 @@ class District:
             if not BUFFER.intersects(g) or g.is_empty:
                 continue
             feat = Feature(i, t, g, refs)
+            if i in road_survey.ROADS:
+                feat.shape, feat.mapped = road_survey.axis(i, g), g
             self.ways[i] = feat
             if area:
                 self.areas[i] = feat
             else:
                 self.linear[i] = feat
+        if missing := set(road_survey.ROADS) - set(self.linear):
+            raise ValueError(f"road-lanes.json has no mapped way {sorted(missing)}")
         # Assemble complete multipolygons, including courtyards.
         for r in data["relation"]:
             t = r.get("tags", {})

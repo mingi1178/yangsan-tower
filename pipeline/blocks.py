@@ -8,7 +8,7 @@ import shapely as sh
 from . import toll, tower_site
 from .geo import PLANT, REGION, TOWER, Feature, pieces
 from .resident import FACILITY, ROOF
-from .streets import WALK, road_line
+from .streets import WALK, footprint
 from .survey import apply_survey, read_survey, surveyed_shape
 
 # Nominal roof levels relative to the tower datum, inferred from oblique
@@ -59,7 +59,7 @@ def building_data(d, t, roads):
     existing = []
     roadspace = sh.union_all(
         [
-            road_line(r).buffer(r["width"] * 0.47, quad_segs=2)
+            footprint(r, -0.03 * r["width"], quad_segs=2)
             for r in roads
             if r["kind"] not in WALK and not r["tunnel"]
         ]

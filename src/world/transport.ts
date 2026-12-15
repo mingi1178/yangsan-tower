@@ -19,6 +19,9 @@ import { Batch, clamp, local, surface } from './batch'
 import { drop, express, length, signedYaw, move, mix3, onDeck, sections, strip } from './roadSurface'
 import { parkCrossings, paintParkCrossing } from './roadMarkings'
 import { footbridge, footbridgeWays } from './footbridge'
+import { roadFrame, surveyed } from './surveyedRoad'
+import { paintSurvey } from './roadPaint'
+import { furnishRoad } from './roadDeck'
 
 export { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
 
@@ -68,12 +71,18 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
     w = road.width
   const gangbyeon = road.id === 170472156
   const offsets = sections(p)
+  // The pavements of a surveyed bridge widen its deck on both sides.
+  const frame = surveyed(road) ? roadFrame(road) : undefined
+  const rims = p.map((_, i) =>
+    frame ? [-1, 1].map((side) => frame.rim(frame.stations[i], side)) : [-w / 2, w / 2],
+  )
   let prev: Point[] = []
   let s = 0,
     next = 11
   // A wall closes the embankment below each end of the deck.
-  const abutment = (q: Point, angle: number, toward: number) => {
-    const face = move(q, angle, 0.5 * toward, 0, 0)
+  const abutment = (q: Point, angle: number, toward: number, [near, far]: number[]) => {
+    const w = far - near
+    const face = move(q, angle, 0.5 * toward, 0, (near + far) / 2)
     const low = Math.min(
       ...[-0.5, 0, 0.5].map((f) => {
         const t = move(face, angle, 2.6 * toward, 0, f * w)
@@ -94,8 +103,9 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
   }
   for (const [i, c] of p.entries()) {
     const [a, k] = offsets[i]
-    const l = move(c, a, 0, 0, -w * 0.5 * k),
-      r = move(c, a, 0, 0, w * 0.5 * k)
+    const [near, far] = rims[i]
+    const l = move(c, a, 0, 0, near * k),
+      r = move(c, a, 0, 0, far * k)
     const u = move(l, a, 0, -depth, 0),
       v = move(r, a, 0, -depth, 0)
     if (i && !onDeck(road, i - 1)) {
@@ -103,13 +113,21 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
       if (i < p.length - 1 && onDeck(road, i)) {
         s = 0
         next = 30
-        abutment(c, signedYaw(c, p[i + 1]), 1)
+        abutment(c, signedYaw(c, p[i + 1]), 1, rims[i])
       }
       continue
     }
     if (i) {
-      if (i < p.length - 1 && !onDeck(road, i)) abutment(c, signedYaw(p[i - 1], c), -1)
-      obstacles.add('deck', p[i - 1], c, w, -depth, 0)
+      if (i < p.length - 1 && !onDeck(road, i)) abutment(c, signedYaw(p[i - 1], c), -1, rims[i])
+      const shift = (near + far) / 2
+      obstacles.add(
+        'deck',
+        move(p[i - 1], a, 0, 0, shift),
+        move(c, a, 0, 0, shift),
+        far - near,
+        -depth,
+        0,
+      )
       const face = gangbyeon ? 0x489782 : 0xbcbdb5
       batch.quad(prev[2], prev[0], l, u, face, 0.56)
       batch.quad(v, r, prev[1], prev[3], face, 0.56)
@@ -305,7 +323,7 @@ export function streets(
   for (const r of city.roads.filter((r) => !riverside(r))) {
     const w = r.width,
       p = r.id === rampId ? r.points.slice(0, 4) : r.points
-    if (r.tunnel || stairways.has(r.id)) continue
+    if (r.tunnel || r.carried || stairways.has(r.id)) continue
     const walk = isWalk(r)
     const rangeAccess = r.id >= 663708116 && r.id <= 663708119
     const top = walk && r.id !== 892174895 ? paths : road
@@ -318,7 +336,7 @@ export function streets(
         ? 0x63686b
         : r.course
           ? 0x737879
-          : w < 5
+          : w < 5 && !r.marks
             ? 0x989b97
             : r.kind === 'motorway'
               ? 0x64696b
@@ -329,6 +347,13 @@ export function streets(
     }
     if (r.id === busStreet) {
       terminalStreet(road, paint, works, height, obstacles)
+      continue
+    }
+    if (surveyed(r)) {
+      strip(road, p, r.widths, 0, 0, color, ground)
+      paintSurvey(paint, r, ground)
+      if (r.raised) bridge(works, r, 1.25, height, obstacles)
+      furnishRoad(works, rails, r, height, obstacles)
       continue
     }
     if (footbridgeWays.has(r.id)) {

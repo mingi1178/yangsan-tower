@@ -13,6 +13,7 @@ import numpy as np
 import shapely as sh
 from shapely.ops import substring
 
+from . import road_survey
 from .geo import Feature
 from .ledger import SCHEDULES
 from .relief import ORIGIN_Y, Ridge, chainages
@@ -57,9 +58,27 @@ def ways(linear):
     return [w for w in linear.values() if w.id not in SURVEY["omit"]] + ADDED
 
 
+def on_deck(way):
+    """The footway lies on the deck of a measured bridge."""
+    return "deck" in road_survey.ROADS.get(BESIDE.get(way), {})
+
+
 def route(way, line):
     """Centre line of a path as measured on the aerial picture."""
+    if on_deck(way):
+        return road_survey.pavement(BESIDE[way], line)
     return TRACES.get(way, line)
+
+
+def open_railings(roads):
+    """Interrupt the railing of a bridge where a stair or a ramp meets it."""
+    lines = {r["id"]: sh.LineString([p[::2] for p in r["points"]]) for r in roads}
+    for r in roads:
+        if "deck" in r.get("marks", {}):
+            ends = [
+                lines[way] for way, (street, _) in LINKS.items() if street == r["id"]
+            ]
+            r["marks"] = {**r["marks"], "gaps": road_survey.openings(r["id"], ends)}
 
 
 def paving(way, line, points):
@@ -121,12 +140,14 @@ def deck(way, points, base, streets):
     if way in DECKS:
         return np.interp(s, *levels(line, DECKS[way]))
     if way in BESIDE:
-        level = streets[BESIDE[way]].level(points, reach=40) + KERB
+        kerb = road_survey.PAVEMENT if on_deck(way) else KERB
+        level = streets[BESIDE[way]].level(points, reach=40) + kerb
         return np.where(np.isfinite(level), level, base)
     if way in LINKS:
         # A ramp or a stair between the bridge and the ground.
         street, end = LINKS[way]
-        top = streets[street].level(points[[end]], reach=40)[0] + KERB
+        kerb = road_survey.PAVEMENT if street in road_survey.ROADS else KERB
+        top = streets[street].level(points[[end]], reach=40)[0] + kerb
         part = s / s[-1] if end else 1 - s / s[-1]
         return base + (top - base) * part
     return None

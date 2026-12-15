@@ -3,6 +3,7 @@ import type { cycleSurface } from './cycleway'
 import { litSurface } from './signs'
 import { Batch, ink, surface, TAU } from './batch'
 import { axle, wheel, wheelbase, crank, bikeFrame, helmet, distantBike } from './bicycles'
+import { halfWidth } from './surveyedRoad'
 import { people } from '../sim/walkers'
 import { Path, STEP } from '../sim/path'
 import { boarding } from '../sim/bus'
@@ -164,7 +165,7 @@ export function pedestrians(
       const path = new Path(rd.points)
       const [x, y, z] = path.at(p.sM)
       const [ax, slope, az] = path.tangent(p.sM, 1.25)
-      const lip = rd.width * 0.5 + p.bay
+      const lip = halfWidth(rd, p.sM) + p.bay
       const a = ax * p.side,
         b = az * p.side
       return [{ queue, x: x - b * lip, y, z: z + a * lip, a, b, slope: slope * p.side }]

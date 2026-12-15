@@ -417,7 +417,7 @@ def test_sinju_shopping_street():
 def test_city_bus_stops():
     from pipeline.geo import District
     from pipeline.stops import BIS, DESIGN, frame
-    from pipeline.streets import road_line
+    from pipeline.streets import footprint, half_width, road_line
 
     d = District()
     osm = {
@@ -440,9 +440,7 @@ def test_city_bus_stops():
         ]
     )
     streets = [r for r in city["roads"] if not r["tunnel"] and r["lanes"] > 0]
-    carriageways = sh.STRtree(
-        [road_line(r).buffer(r["width"] * 0.5, quad_segs=2) for r in streets]
-    )
+    carriageways = sh.STRtree([footprint(r, quad_segs=2) for r in streets])
     models = {}
     shifts = []
     for i, r in enumerate(streets):
@@ -461,8 +459,9 @@ def test_city_bus_stops():
             center = p + n * side * record["offset"]
             assert np.dot(np.array(ref["xz"]) - p, n) * side > 0
             shifts.append(np.linalg.norm(ref["xz"] - center))
-            assert shifts[-1] < (18 if code in (3393, 3396) else 7.0)
-            gap = record["offset"] - r["width"] / 2 - record["bay"]
+            # Photographs put the shelter of 4314 10.6 m west of its BIS point.
+            assert shifts[-1] < (18 if code in (3393, 3396, 4314) else 7.0)
+            gap = record["offset"] - half_width(r, s) - record["bay"]
             assert gap > (0.98 if record["post"] else 1.62)
             limit = 0.41 if record["post"] else 2.978
             roof = sh.LineString([center - u * limit, center + u * limit])

@@ -95,9 +95,12 @@ try {
           outside = sample(...b, r)
         return { inside, outside, delta: Math.max(...inside.map((v, i) => Math.abs(v - outside[i]))) }
       }
+      // Open water between Sapyang Bridge and the north edge. At 15:00 in
+      // winter the shadow of its 31 m deck covers all of it.
+      const shaded = ys.day.season === 3
       return {
         south: compare([-400, 960], [-400, 1040], 12),
-        north: compare([-189, -970], [-164, -1030], 6),
+        north: shaded ? null : compare([-183, -985], [-164, -1030], 6),
         east: compare([983, -299], [1020, -333], 2),
       }
     })
@@ -106,6 +109,7 @@ try {
   if (process.env.REPORT) await fs.writeFile(process.env.REPORT, JSON.stringify(rows, null, 2) + '\n')
   for (const edges of Object.values(rows)) {
     for (const [name, site] of Object.entries(edges)) {
+      if (!site) continue
       assert.ok(site.delta <= (name === 'north' ? 32 : 17), JSON.stringify(site))
       assert.ok(site.outside[2] > site.outside[0])
     }

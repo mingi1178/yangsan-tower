@@ -77,7 +77,8 @@ def junctions(d, lanes, zone):
         "beomeo-sap",
         [
             *crossing(d, lanes, sap, ("sap-in", "sap-out"), 15.7, "main"),
-            *crossing(d, lanes, sap, side, 16.8, "side"),
+            # Their crossings lie outside the surveyed kerbs of Sapryang-ro.
+            *crossing(d, lanes, sap, side, 20.9, "side"),
         ],
         [(30, "main"), (3, ""), (20, "side"), (3, "")],
         sap,

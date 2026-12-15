@@ -189,7 +189,9 @@ def entries(roads):
             if max(abs(x), abs(z)) < 999:
                 continue
             d = np.array([x - u, z - v])
-            borders.append(([x, z], d / np.linalg.norm(d), y, r))
+            # The streets beyond the border continue the width found there.
+            wide = r.get("widths", [r["width"]])[0 if direction == 1 else -1]
+            borders.append(([x, z], d / np.linalg.norm(d), y, r | {"width": wide}))
     index = sh.STRtree(sh.points([q[0] for q in borders]))
 
     def match(point, away, is_path):

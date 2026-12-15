@@ -44,3 +44,38 @@ def test_tracks(study):
     for line in d.tracks:
         assert line.is_simple and line.intersection(REGION).length > 2000
         assert line.distance(d.tracks[1]) < 10
+
+
+def test_survey_refuses_misspelt_marks():
+    from copy import deepcopy
+
+    from pipeline.road_survey import ROADS, check
+
+    def kind(row):
+        row["sides"]["left"][1][1] = "Deck"
+
+    def outline(row):
+        del row["deck"]["left"]
+
+    def median(row):
+        row["median"][0][0] = "post"
+
+    def key(row):
+        row["zebar"] = row.pop("zebra")
+
+    def arrow(row):
+        row["arrows"][0][0] = "SX"
+
+    bridge, west = 170472153, 130211348
+    for way, change in (
+        (bridge, kind),
+        (bridge, outline),
+        (bridge, median),
+        (west, key),
+        (west, arrow),
+    ):
+        row = deepcopy(ROADS[way])
+        check(way, row)
+        change(row)
+        with pytest.raises(ValueError, match=str(way)):
+            check(way, row)

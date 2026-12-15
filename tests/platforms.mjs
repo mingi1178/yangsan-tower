@@ -21,6 +21,15 @@ try {
         const i = s.findIndex((n) => n >= u)
         return pts[i - 1].clone().lerp(pts[i], (u - s[i - 1]) / (s[i] - s[i - 1]))
       }
+      // A surveyed street changes width along a stop. Its platform and
+      // shelter keep their distance from the kerb, not from the axis.
+      const kerb = (u) => {
+        if (!r.widths) return r.width / 2
+        const i = s.findIndex((n) => n >= u)
+        if (i < 1) return r.widths[i < 0 ? r.widths.length - 1 : 0] / 2
+        const f = (u - s[i - 1]) / (s[i] - s[i - 1])
+        return (r.widths[i - 1] + (r.widths[i] - r.widths[i - 1]) * f) / 2
+      }
       for (const stop of r.platforms) {
         report.platforms++
         if (stop.post) report.posts++
@@ -42,21 +51,24 @@ try {
             hits[tag] = (hits[tag] || 0) + 1
           }
         }
-        const edge = r.width / 2 + stop.bay
+        const edge = (u) => kerb(sM + u * side) + stop.bay
+        // The shelter is straight between its ends, 2.86 m either side.
+        const ends = [-2.86, 2.86].map((u) => kerb(sM + u * side) - kerb(sM))
+        const front = (u) => stop.offset + ends[0] + ((ends[1] - ends[0]) * (u + 2.86)) / 5.72
         // Footprint of a full-length bus and a clear strip to its right.
         for (const d of [0.326, 1.43, 2.53]) {
           for (const h of [0.4, 1.516, 2.98]) {
-            check('bus', at(-4.856, h, edge - d), at(4.856, h, edge - d), 0.128)
+            check('bus', at(-4.856, h, edge(-4.856) - d), at(4.856, h, edge(4.856) - d), 0.128)
           }
         }
         for (const u of [3.54, -0.674]) {
           for (const h of [0.521, 1.708])
-            check('doors', at(u, h, edge - 0.08), at(u, h, edge + 0.587), 0.241)
+            check('doors', at(u, h, edge(u) - 0.08), at(u, h, edge(u) + 0.587), 0.241)
         }
         if (!stop.post) {
           for (const u of [-1.99, 0, 1.99]) {
             for (const h of [0.537, 1.748])
-              check('access', at(u, h, edge + 0.188), at(u, h, stop.offset - 0.011), 0.188)
+              check('access', at(u, h, edge(u) + 0.188), at(u, h, front(u) - 0.011), 0.188)
           }
         }
       }

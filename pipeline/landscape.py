@@ -17,6 +17,7 @@ from . import (
     playfields,
     public_parks,
     resident,
+    road_survey,
     stops,
     toll,
     tower_site,
@@ -37,6 +38,7 @@ from .profiles import (
 )
 from .station import station_ground
 from .streets import WALK, ground_line, road_line
+from .streets import footprint as road_area
 from .terrain import smooth
 from .walks import COLORS, GROUND, SOIL
 
@@ -296,7 +298,7 @@ def landscape(d, t, roads, buildings, dest, walks):
         value = 2 if r["raised"] else 1
         runs = r.get("surface", [])
         if not runs:
-            dest_list.append((line.buffer(w * 0.5, quad_segs=2), value))
+            dest_list.append((road_area(r, quad_segs=2), value))
         # Keep the paving of a riverside path where its surface occupies less
         # than one pixel. Its verges start inside the soft edge of this band.
         end = len(r["points"])
@@ -310,7 +312,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             end = start + 1
         if r["raised"] and r["lanes"]:
             # Asphalt on the approach banks, shade under the decks.
-            approach = ground_line(r).buffer(w * 0.5, quad_segs=2)
+            approach = road_area(r, grounded=True, quad_segs=2)
             if not approach.is_empty:
                 dest_list.append((approach, 1))
     walkmask = draw_grid(walk, n)
@@ -431,10 +433,11 @@ def landscape(d, t, roads, buildings, dest, walks):
                 continue
             pt = sh.get_coordinates(sh.line_interpolate_point(l, s))
             v = sh.get_coordinates(sh.line_interpolate_point(l, s + 0.4)) - pt
-            q = (
-                pt
-                + side * (r["width"] / 2 + 3.1) * v[:, ::-1] * np.array([-1, 1]) / 0.4
-            )
+            away = r["width"] / 2 + 3.1
+            if "widths" in r:
+                # In the strip of soil between the kerb and the pavement.
+                away = road_survey.halves(r["id"], pt, 0)[:, None] + 2.5
+            q = pt + side * away * v[:, ::-1] * np.array([-1, 1]) / 0.4
             q = (q + 1000).astype(int)
             q = q[((q >= 4) & (q < n - 4)).all(axis=1)]
             trees.extend(q[foliage[q[:, 1], q[:, 0]]])

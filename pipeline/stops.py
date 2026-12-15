@@ -8,7 +8,7 @@ import shapely as sh
 from .ingest import SNAP
 from .ledger import SCHEDULES
 from .profiles import SAP_SITE, chain
-from .streets import road_line
+from .streets import half_width, road_line
 
 BIS = json.loads((SNAP / "bus.json").read_text())
 DESIGN = json.loads((SCHEDULES / "platforms.json").read_text())
@@ -53,7 +53,7 @@ def attach(roads, terrain):
             post = code in DESIGN["post"]
             bay = 2.13 if code in DESIGN["bay"] else 0.0
             inset = DESIGN["inset"].get(key, 1.48 if post else 2.55)
-            offset = road["width"] / 2 + bay + inset
+            offset = half_width(road, s) + bay + inset
             if code in terminal:
                 s, side, offset = terminal[code]
                 bay = SAP_SITE["bayWidth"]
@@ -99,7 +99,7 @@ def attach(roads, terrain):
                 taper = np.clip((34.28 - abs(s - stop["sM"])) / 20.37, 0, 1)
                 if not taper:
                     continue
-                target = index[way]["width"] / 2 + stop["bay"] + 1.052
+                target = half_width(index[way], stop["sM"]) + stop["bay"] + 1.052
                 pt[[0, 2]] += normal * max(0, target - d) * taper
                 pt[1] = terrain.height(pt[0], pt[2]) + 0.11
         index[path]["points"] = points.round(2).tolist()
@@ -117,7 +117,8 @@ def footprints(roads):
                 2.33, quad_segs=3
             )
             # A second, longer exclusion for boarding and recessed bays.
-            curb = p + n * stop["side"] * (road["width"] / 2 + stop["bay"] * 0.76)
+            half = half_width(road, stop["sM"])
+            curb = p + n * stop["side"] * (half + stop["bay"] * 0.76)
             yield sh.LineString((curb - 8.14 * u, curb + 8.14 * u)).buffer(
                 1.286 + stop["bay"] * 0.36, quad_segs=2
             )

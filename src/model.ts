@@ -40,6 +40,37 @@ export interface BusPlatform {
   post: boolean
   bay: number
 }
+type Sides<A> = { left?: A; right?: A }
+export type MedianKind = 'striped' | 'rail' | 'mesh' | 'posts' | 'fence'
+/** Beside the carriageway: a strip of soil, a guard rail, or a pavement on the bridge. */
+/** What lies beside the carriageway: a kerb with a strip of soil or paving, a
+ * kerb alone, a coping with a guard rail, the footway of a bridge, or the
+ * asphalt of the next road. */
+export type SideKind = 'walk' | 'kerb' | 'rail' | 'deck' | 'open'
+/** Paint, kerbs and furniture measured on the aerial picture. Every place is a
+ * distance along the axis of the road and an offset to the right of it. */
+export interface RoadMarks {
+  dash?: [number, number]
+  lines?: ['dash' | 'white' | 'yellow' | 'block', number[][]][]
+  /** Yellow line at the kerb: from, to, its distance to the kerb at both ends, count. */
+  edges?: Sides<number[][]>
+  /** From, to, and the offsets of both ends of the crossing. */
+  zebra?: (number | string)[][]
+  stop?: number[][]
+  red?: number[][]
+  /** Shape, tip and direction of travel. */
+  arrows?: [string, number, number, number][]
+  speed?: number[][]
+  hatch?: number[][][]
+  /** Distance and both edges of the strip between the directions. */
+  median?: [MedianKind, number[][]][]
+  joints?: number[][]
+  lamps?: Sides<number[]>
+  sides?: Sides<[number, SideKind][]>
+  /** Outer edge of the pavement on a bridge, and the openings in its railing. */
+  deck?: Sides<number[][]>
+  gaps?: Sides<number[][]>
+}
 export interface Street {
   platforms?: BusPlatform[]
   id: number
@@ -61,6 +92,11 @@ export interface Street {
   surface?: [number, number, (number | null)?, number?][]
   /** The paving lies over the path in whose side it ends. */
   over?: boolean
+  /** Surveyed distance between the kerbs at every point. */
+  widths?: number[]
+  marks?: RoadMarks
+  /** This footway lies on the deck of a surveyed bridge, which draws it. */
+  carried?: boolean
 }
 export interface Lot {
   xz: XZ
@@ -144,6 +180,8 @@ export interface Movement {
   exit: string[]
   sM: number
   clearM: number
+  /** Distance from the lane to the kerb at a stop line that the survey paints. */
+  kerbM?: number
   group: string
   conflicts: string[]
 }

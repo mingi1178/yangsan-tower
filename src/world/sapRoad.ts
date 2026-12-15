@@ -9,47 +9,55 @@ const white = 0xf2f0df,
   amber = 0xe6b744,
   steel = 0xb9c1be,
   blue = 0x488fbd
-// Finish flaring the road before the bay begins at station 30.6.
-const width = (s: number) => lerp(5.15, site.width / 2, clamp(s / 27.6, 0, 1))
+const half = site.width / 2
+// Two service roads join beside the ramp of the bridge. Their lanes continue
+// as the outermost lane on either side until the first junction.
+const north = { width: 4.3, end: 73 }
+// Chainages where the surfaces of the two service roads end.
+const joined = { north: 55.5, south: 34 }
 const bay = (s: number, side: number) => {
+  if (side < 0 && s < north.end) return north.width
   const stop = site.stops.find(([, , sign]) => side === sign)!
+  if (side > 0 && s < stop[1]) return site.bayWidth
   return clamp((18 - Math.abs(s - stop[1])) / 7.75, 0, 1) * site.bayWidth
 }
-const edge = (s: number, side: number) => width(s) + bay(s, side)
+const edge = (s: number, side: number) => half + bay(s, side)
 const access = (s: number) => s > site.pumpAccess[0] && s < site.pumpAccess[1]
 
-// Beyond the bridge the road fans out from a single lane into three.
-// The traffic paths stay on the inside pair, avoiding a weave at the fork.
 export function paintSap(mark: Batch, road: Batch, rail: Batch, r: Street, obs: Obstacles) {
   const { at, path } = axis(r)
   const cuts = [...path.s]
   for (const [, s] of site.stops) cuts.push(s - 18, s - 10.25, s + 10.25, s + 18)
+  cuts.push(joined.north, joined.south, north.end)
   cuts.sort((a, b) => a - b)
   for (let i = 1; i < cuts.length; i++) {
     const s = cuts[i - 1],
       e = cuts[i]
     if (e - s < 0.002) continue
-    road.quad(
-      at(s, -width(s), 0),
-      at(s, width(s), 0),
-      at(e, width(e), 0),
-      at(e, -width(e), 0),
-      0x747877,
-    )
+    road.quad(at(s, -half, 0), at(s, half, 0), at(e, half, 0), at(e, -half, 0), 0x747877)
     for (const side of [-1, 1]) {
-      if (!bay(s, side) && !bay(e, side)) continue
-      const a = side * width(s),
-        b = side * edge(s, side),
-        c = side * edge(e, side),
-        d = side * width(e)
-      road.quad(at(s, a, 0), at(s, b, 0), at(e, c, 0), at(e, d, 0), 0x757979)
-      for (const [x, z] of [
-        [a, d],
-        [b, c],
-      ])
+      const mid = (s + e) / 2
+      if (!bay(mid, side)) continue
+      const a = side * half
+      if (mid < (side < 0 ? joined.north : joined.south)) {
+        // The service road still has its own surface here.
+        const b = side * (half + 0.8)
+        road.quad(at(s, a, 0), at(s, b, -0.09), at(e, b, -0.09), at(e, a, 0), 0x757979)
+        continue
+      }
+      // Just inside the piece, so the north bay ends square at north.end.
+      const b = side * edge(s, side),
+        c = side * edge(e - 1e-6, side)
+      road.quad(at(s, a, 0), at(s, b, 0), at(e, c, 0), at(e, a, 0), 0x757979)
+      // At the first stop the bay is only marked inside the lane.
+      const within = side > 0
+      const stop = site.stops.find(([, , sign]) => side === sign)!
+      if (Math.abs(mid - stop[1]) > (within ? 10.25 : 18)) continue
+      for (const [x, z] of [within ? [11.4, 11.4] : [a, a], [b, c]])
         mark.line(at(s, x, 0.047), at(e, z, 0.047), 0.139, 0, blue)
     }
   }
+  paintStart(mark, rail, at)
   // Faded red anti-skid surfacing on the two approaches to Yangsanyeok-ro.
   for (const [start, end, side] of [
     [208.43, 233.5, 1],
@@ -88,7 +96,8 @@ export function paintSap(mark: Batch, road: Batch, rail: Batch, r: Street, obs: 
     }
   }
   for (const [start, end] of [
-    [0, 61],
+    [0, 30],
+    [57, 61],
     [99.2, 231],
     [281.51, 493.44],
     [530.8, site.eastCrossing - 2.15],
@@ -96,18 +105,22 @@ export function paintSap(mark: Batch, road: Batch, rail: Batch, r: Street, obs: 
     for (let s = start; s < end; s += 2.927) {
       const e = Math.min(s + 2.927, end)
       for (const side of [-1, 1]) {
-        const t = side * (s < 29 ? 0.156 : 0.711)
+        const t = side * 0.711
         mark.line(at(s, t), at(e, t), 0.126, 0, amber)
-        if (!bay(s, side) && !bay(e, side) && !(side < 0 && (access(s) || s < 48)))
-          mark.line(at(s, (width(s) - 0.19) * side), at(e, (width(e) - 0.19) * side), 0.124, 0, amber)
+        if (!bay(s, side) && !bay(e, side) && !(side < 0 && access(s)))
+          mark.line(at(s, (half - 0.19) * side), at(e, (half - 0.19) * side), 0.124, 0, amber)
       }
     }
-    for (let s = start + 1; s < end; s += 7.487)
-      for (const t of [-6.964, -3.868, 3.868, 6.964]) {
-        if (width(s) < Math.abs(t) + 1.041) continue
-        mark.line(at(s, t), at(Math.min(s + 3.823, end), t), 0.132, 0, white)
-      }
   }
+  for (const [start, end] of [
+    [0, 61],
+    [99.2, 231],
+    [281.51, 493.44],
+    [530.8, site.eastCrossing - 2.15],
+  ])
+    for (let s = start + 1; s < end; s += 7.487)
+      for (const t of [-6.964, -3.868, 3.868, 6.964])
+        mark.line(at(s, t), at(Math.min(s + 3.823, end), t), 0.132, 0, white)
   for (const [start, end] of site.median) {
     for (let s = start; s < end; s += 4.8) {
       const e = Math.min(s + 4.8, end)
@@ -119,8 +132,37 @@ export function paintSap(mark: Batch, road: Batch, rail: Batch, r: Street, obs: 
       rail.cylinder(...at(s, 0, 0.959), 0.103, 0.124, amber, 7)
       obs.add('median', a, b, 0.55, 0, 0.969)
     }
-    for (const s of [start, end]) rail.box(...at(s, 0, 0.411), 0.54, 0.693, 0.746, 0xdd9d34)
+    // The first rail continues the one on the ramp of the bridge.
+    for (const s of [start, end]) if (s > 1) rail.box(...at(s, 0, 0.411), 0.54, 0.693, 0.746, 0xdd9d34)
   }
+}
+
+type Place = ReturnType<typeof axis>['at']
+/** Paint between the end of the bridge and the first junction, as on the aerial picture. */
+function paintStart(mark: Batch, rail: Batch, at: Place) {
+  const line = (a: number, t: number, b: number, u: number, color: number, w = 0.14) =>
+    mark.line(at(a, t), at(b, u), w, 0, color)
+  // White blocks leave the turn to the opposite side open.
+  for (let s = 31.5; s < 55.5; s += 2.1) line(s, 0, s + 1.1, 0, white, 0.35)
+  // A painted island keeps the service road on the north side apart.
+  for (const [a, t, b, u] of [
+    [0, -11.3, 18, -11.2],
+    [18, -11.2, 23.5, -10.2],
+    [0, -9.7, 23.5, -9.75],
+  ])
+    line(a, t, b, u, white)
+  for (let s = 1; s < 21; s += 3) {
+    const t = lerp(-10.5, -10, clamp((s - 17) / 5, 0, 1))
+    rail.cylinder(...at(s, t, 0.02), 0.11, 0.05, 0x2b2f30, 8)
+    rail.cylinder(...at(s, t, 0.05), 0.045, 0.7, 0xd2472c, 7, 0.038)
+    for (const h of [0.45, 0.61]) rail.cylinder(...at(s, t, h), 0.049, 0.075, 0xf4f1e6, 7)
+  }
+  for (let s = 24; s < 59; s += 7.487) line(s, -10.15, s + 3.823, -10.15, white)
+  for (let s = 13; s < 57; s += 7.487) line(s, 10.4, s + 3.823, 10.4, white)
+  // Yellow hatching where the lane on the south side begins.
+  line(0, 10.2, 12.5, 10.4, amber)
+  line(0, 11.6, 12.5, 10.5, amber)
+  for (let s = 1; s < 10; s += 1.7) line(s, lerp(11.5, 10.5, s / 12.5), s + 0.9, 10.25, amber, 0.12)
 }
 
 function pad(r: Street, height: Height) {
@@ -149,7 +191,7 @@ export function sapFootway(
   const runs = [
     [-1, 48, 72],
     [-1, 88.5, 244.34],
-    [1, 24, 244.34],
+    [1, joined.south, 244.34],
   ]
   for (const side of [-1, 1]) runs.push([side, 265.11, 501.9], [side, 517.47, site.eastCrossing + 3.08])
   for (const [side, start, end] of runs) {
@@ -185,7 +227,7 @@ export function sapFootway(
         site.islands.some((row) => row.some((v) => Math.abs(s - v) < 3.96))
       )
         continue
-      lamp(deck(s, (width(s) + 0.74) * side), yaw(s), -side, 1.987, 8.241)
+      lamp(deck(s, (edge(s, side) + 0.74) * side), yaw(s), -side, 1.987, 8.241)
     }
   }
   for (const s of site.beds) {
@@ -211,7 +253,6 @@ export function sideStreet(curb: Batch, r: Street, height: Height) {
       e = s + 1.483
     const tone = i % 4 === 0 ? 0x91a196 : 0x899d92
     curb.quad(surface(s, 4.308), surface(s, 8.399), surface(e, 8.399), surface(e, 4.308), tone)
-    curb.beam(surface(s, 4.34, -0.092), surface(e, 4.34, -0.092), 0.214, 0xaaafab, 0.194)
     curb.line(surface(s, 4.48, 0.02), surface(s, 8.336, 0.02), 0.047, 0, 0x9d9b87)
     if (i % 3 === 1)
       for (const v of [4.936, 6.356, 7.766])

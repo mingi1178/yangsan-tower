@@ -6,6 +6,7 @@ import { type Kit, type Wall, patch, wallAt } from './buildingKit'
 import { busSigns, type BusSigns } from './busSigns'
 import { onDeck } from './roadSurface'
 import { sapMain } from './sapRoad'
+import { halfWidth } from './surveyedRoad'
 
 const dark = 0x233135,
   rim = 0x566365,
@@ -16,7 +17,8 @@ type Frame = ReturnType<typeof axis>
 function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSigns) {
   const { at } = road
   const { sM, side, offset, bay } = stop
-  const wing = r.width / 2
+  const kerb = (u: number) => halfWidth(r, sM + u)
+  const wing = kerb(0)
   const { s: marks } = road.path
   const segment = Math.max(0, marks.findIndex((s) => s > sM) - 1)
   const deck = onDeck(r, segment)
@@ -44,7 +46,7 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
   const extent = (u: number) => (u < 0 ? left : right)
   const recess = (u: number) => bay * clamp((18 - Math.abs(u)) / 9.88, 0, 1)
   const pad = (u: number, v: number, h = 0) => {
-    const width = wing + recess(u)
+    const width = kerb(u) + recess(u)
     // The driving line, not the terrain, determines platform height.
     // Roll the two ends back down to the adjacent walking surface.
     const p = at(sM + u, side * (width + v), 0)
@@ -70,12 +72,12 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
       v = ((j + 1) * extent(j + 1)) / n
     // The two terminal bays already have a shaped sidewalk and approach.
     if (river) {
-      const near = (s: number) => at(sM + s, side * (wing - 0.072), 0.021)
-      const far = (s: number) => at(sM + s, side * (wing + recess(s)), 0.021)
+      const near = (s: number) => at(sM + s, side * (kerb(s) - 0.072), 0.021)
+      const far = (s: number) => at(sM + s, side * (kerb(s) + recess(s)), 0.021)
       curb.quad(near(u), far(u), far(v), near(v), 0x696f71)
       k.detail.line(
-        at(sM + u, side * (wing + recess(u) - 0.208), 0.068),
-        at(sM + v, side * (wing + recess(v) - 0.208), 0.068),
+        at(sM + u, side * (kerb(u) + recess(u) - 0.208), 0.068),
+        at(sM + v, side * (kerb(v) + recess(v) - 0.208), 0.068),
         0.128,
         0,
         0xe9b03f,
@@ -128,7 +130,7 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
     const reach = stop.id === 2808 ? 18.9 : 6.1
     const ramp = (s: number, d: number, h = 0) => {
       const start = pad(s, back)
-      const end = at(sM + s, side * (wing + back + reach))
+      const end = at(sM + s, side * (kerb(s) + back + reach))
       const f = d / reach
       const target = k.height(end[0], end[2]) + 0.136
       return [
@@ -162,7 +164,8 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
     }
   }
   // Driver reads the two painted glyphs along the direction of travel.
-  const tag = (u: number, v: number, h = 0.092) => at(sM + u * side, side * (wing + bay - 1.494 + v), h)
+  const tag = (u: number, v: number, h = 0.092) =>
+    at(sM + u * side, side * (kerb(u * side) + bay - 1.494 + v), h)
   if (r.id !== sapMain || !bay) {
     const start = stop.id === 4413 ? -5.96 : -6.85
     for (const v of [-1.336, 1.332])
