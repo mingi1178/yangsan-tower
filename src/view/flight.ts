@@ -4,11 +4,17 @@ import { clamp } from '../world/batch'
 import type { Obstacles } from '../world/collision'
 import type { Height, Point } from '../model'
 
+/** Vertical field of view; portrait screens widen it to keep the sides in frame. */
+export const droneFov = (aspect: number) => 55 + 10 * clamp((0.8 - aspect) * 3, 0, 1)
+
 export class Drone {
   readonly ceiling = 5000
   readonly floor = 10
+  readonly edge = 980
+  readonly radius = 0.72
   position = new T.Vector3()
   private next = new T.Vector3()
+  private top = new T.Vector3()
   private delta = new T.Vector3()
   private prior = new T.Vector3()
   blocked = false
@@ -26,12 +32,90 @@ export class Drone {
     this.position.set(184, this.height(184, -143) + 80, -143)
     this.blocked = false
   }
+  private within(p: T.Vector3) {
+    return (
+      Math.abs(p.x) <= this.edge &&
+      Math.abs(p.z) <= this.edge &&
+      p.y <= this.height(p.x, p.z) + this.ceiling
+    )
+  }
+  /** Clamp to the airspace the pan and altitude limits allow. */
+  private limit(p: T.Vector3) {
+    p.x = clamp(p.x, -this.edge, this.edge)
+    p.z = clamp(p.z, -this.edge, this.edge)
+    const ground = this.height(p.x, p.z)
+    p.y = clamp(p.y, ground + this.floor, ground + this.ceiling)
+    return p
+  }
+  /** Clear of solids, and not shut in by a roof: walls have no thickness at the centre of a floorplate. */
+  private free(p: T.Vector3) {
+    const o = this.obstacles
+    if (o.sweep(p, p, this.radius) < 1) return false
+    if (p.y >= 216) return true
+    this.top.set(p.x, 216, p.z)
+    return o.sweep(p, this.top, this.radius, true) === 1 || o.last !== 'roof'
+  }
+  /** Slide along the line from `eye` to `subject` to where it enters the airspace. */
+  private approach(eye: T.Vector3, subject: T.Vector3) {
+    const n = 64,
+      at = (s: number) => this.position.lerpVectors(eye, subject, s)
+    let i = 1
+    while (i < n && !this.within(at(i / n))) i++
+    let lo = (i - 1) / n,
+      hi = i / n
+    for (let k = 0; k < 30; k++) {
+      const mid = (lo + hi) / 2
+      if (this.within(at(mid))) hi = mid
+      else lo = mid
+    }
+    at(hi)
+  }
+  /** Look for a free point along `dir` from `from`, in half-metre steps. */
+  private probe(from: T.Vector3, dir: T.Vector3, reach: number, both = false) {
+    for (let s = 0.5; s <= reach; s += 0.5) {
+      if (this.free(this.limit(this.position.copy(from).addScaledVector(dir, s)))) return true
+      if (both && this.free(this.limit(this.position.copy(from).addScaledVector(dir, -s)))) return true
+    }
+    return false
+  }
+  /** Begin at a viewer's eye. With a subject (a diorama pivot), an eye outside the airspace comes in
+   * along the line of sight; a subject past the edge first moves 20 m inside it (the caller's vector is
+   * updated). `forward` is used only without a subject. Inside a solid, look towards the subject or
+   * ahead, then away from the subject, then straight up; without a subject, the nearer of ahead and
+   * behind. Returns false after taking the fixed start. */
+  launch(eye: T.Vector3, forward: T.Vector3, subject?: T.Vector3) {
+    const finite = (v: T.Vector3) => Number.isFinite(v.x + v.y + v.z)
+    if (!finite(eye) || !finite(forward) || (subject && !finite(subject))) {
+      this.place()
+      return false
+    }
+    const p = this.position.copy(eye)
+    this.blocked = false
+    if (subject && !this.within(p)) {
+      const inward = (v: number) => (Math.abs(v) > this.edge - 20 ? Math.sign(v) * (this.edge - 20) : v)
+      subject.set(inward(subject.x), subject.y, inward(subject.z))
+      this.approach(eye, subject)
+    }
+    this.limit(p)
+    if (this.free(p)) return true
+    const from = this.prior.copy(p)
+    const ahead = subject ? this.delta.subVectors(subject, from) : this.delta.copy(forward)
+    const reach = subject ? Math.min(120, 0.75 * ahead.length()) : 60
+    ahead.normalize()
+    if (this.probe(from, ahead, reach, !subject)) return true
+    if (subject && this.probe(from, ahead.negate(), 120)) return true
+    p.copy(from)
+    for (let y = from.y + 1; y <= this.height(from.x, from.z) + this.ceiling; y++) {
+      p.y = y
+      if (this.free(p)) return true
+    }
+    this.place()
+    return false
+  }
   private moveBy(x: number, y: number, z: number) {
     const last = this.position,
-      next = this.next.set(clamp(last.x + x, -980, 980), last.y + y, clamp(last.z + z, -980, 980))
-    const height = this.height(next.x, next.z)
-    next.y = clamp(next.y, height + this.floor, height + this.ceiling)
-    if (this.obstacles.sweep(last, next, 0.72) < 1) return false
+      next = this.limit(this.next.set(last.x + x, last.y + y, last.z + z))
+    if (this.obstacles.sweep(last, next, this.radius) < 1) return false
     last.copy(next)
     return true
   }
@@ -50,7 +134,7 @@ export class Drone {
       if (y) this.moveBy(0, y, 0)
       if (x) this.moveBy(x, 0, 0)
       if (z) this.moveBy(0, 0, z)
-      if (this.obstacles.sweep(this.prior, this.position, 0.72) < 1) {
+      if (this.obstacles.sweep(this.prior, this.position, this.radius) < 1) {
         this.position.copy(this.prior)
         break
       }

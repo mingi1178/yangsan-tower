@@ -1,5 +1,6 @@
 import { launch, open, shot } from './browser.mjs'
 import assert from 'node:assert/strict'
+import site from '../data/overrides/tower.json' with { type: 'json' }
 const browser = await launch()
 async function fly(touch) {
   const { page: p, errors } = await open(browser, touch ? 360 : 1440, touch ? 740 : 900, touch, {
@@ -10,6 +11,8 @@ async function fly(touch) {
   const mode = async (id) =>
     p.waitForFunction((id) => ys.explorer.mode === id && !ys.explorer.switching, id)
   const prefix = touch ? 'mf-' : 'f-'
+  const settle = () =>
+    p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   const enter = async (id) => {
     await hit('#modes')
     await hit('[data-go=' + id + ']')
@@ -31,11 +34,32 @@ async function fly(touch) {
         ys.c.state.width,
       ])
     const before = await pose()
+    // The flight starts where the diorama's eye would be at the same scale.
+    const match = await p.evaluate(() => {
+      const c = ys.c
+      const fov = 55 + 10 * Math.min(1, Math.max(0, (0.8 - c.w / c.h) * 3))
+      const d = (c.state.width * c.h) / c.w / (2 * Math.tan((fov * Math.PI) / 360))
+      const eye = c.ortho.position.clone().sub(c.state.center).setLength(d).add(c.state.center)
+      return { eye: eye.toArray(), quaternion: c.ortho.quaternion.toArray() }
+    })
     await enter('drone')
     const position = () => p.evaluate(() => ys.explorer.drone.position.toArray())
     await wait(325)
     await shot(p, 'drone', prefix)
     const a = await position()
+    assert.ok(Math.hypot(...a.map((v, i) => v - match.eye[i])) < 0.01, JSON.stringify([a, match.eye]))
+    const start = await p.evaluate(() => {
+      const cam = ys.c.perspective
+      cam.updateMatrixWorld()
+      return {
+        quaternion: cam.quaternion.toArray(),
+        centre: Math.hypot(...ys.c.state.center.clone().project(cam).toArray().slice(0, 2)),
+      }
+    })
+    const signed = (u, w) => u.reduce((sum, v, i) => sum + v * w[i], 0)
+    const dot = (u, w) => Math.abs(signed(u, w))
+    assert.ok(dot(start.quaternion, match.quaternion) > 1 - 1e-9, JSON.stringify(start))
+    assert.ok(start.centre < 1e-5, String(start.centre))
     if (touch) {
       const client = await p.context().newCDPSession(p)
       const { x, y, width, height } = await p.locator('#rise').boundingBox()
@@ -57,9 +81,18 @@ async function fly(touch) {
     const stable = await position()
     await wait(135)
     assert.deepEqual(stable, await position())
+    // Choosing the drone again while flying keeps the flight.
+    const flying = () =>
+      p.evaluate(() => [ys.explorer.drone.position.toArray(), ys.c.perspective.quaternion.toArray()])
+    const kept = await flying()
+    await enter('drone')
+    await settle()
+    assert.deepEqual(await flying(), kept)
+    assert.ok(await p.evaluate(() => ys.explorer.autoTilt))
     const [passed, details] = await p.evaluate(() => {
       const e = ys.explorer,
         drone = e.drone
+      drone.place()
       const p = drone.position
       let hit = 0,
         min = 100,
@@ -103,6 +136,22 @@ async function fly(touch) {
     assert.equal(await p.locator('#field-name').innerText(), '입구 광장')
     await enter('walk')
     assert.equal(await p.locator('#field-name').innerText(), '양산천 산책')
+    // From the observation deck the drone starts at the deck's eye (within a few metres), outside the ring box.
+    await enter('deck')
+    await settle()
+    const deck = await p.evaluate(() => {
+      const cam = ys.c.perspective
+      return [cam.position.toArray(), cam.getWorldDirection(new cam.position.constructor()).toArray()]
+    })
+    await enter('drone')
+    await settle()
+    const out = await p.evaluate(() => {
+      const cam = ys.c.perspective
+      return [cam.position.toArray(), cam.getWorldDirection(new cam.position.constructor()).toArray()]
+    })
+    assert.ok(Math.hypot(...out[0].map((v, i) => v - deck[0][i])) < 10, JSON.stringify([deck, out]))
+    assert.ok(signed(out[1], deck[1]) > 1 - 1e-9, JSON.stringify([deck, out]))
+    assert.ok(Math.max(Math.abs(out[0][0] - site.x), Math.abs(out[0][2] - site.z)) > 14.62)
     await hit('#back')
     assert.deepEqual(before, await pose())
     await enter('tour')

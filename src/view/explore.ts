@@ -9,7 +9,9 @@ import type { Follow } from '../sim/path'
 import { Walker } from './walk'
 import { Tether } from './tether'
 import { Chase } from './drive'
-import { Drone, Tour } from './flight'
+import { Drone, Tour, droneFov } from './flight'
+
+const towerAim = new T.Vector3(towerSite.x, 67.4, towerSite.z)
 
 export type Mode = 'diorama' | 'rail' | 'deck' | 'drive' | 'walk' | 'drone' | 'tour'
 /** Bearings in radians east of north. The eye is at the centre of a pane,
@@ -117,6 +119,7 @@ export class Explorer {
   private rotation = 0
   private tilt = 0
   private autoTilt = false
+  private subject = new T.Vector3()
   distance = 1
   private chaseEye = new T.Vector3()
   private poseFrom?: { eye: T.Vector3; rotation: T.Quaternion; reference: T.Vector3 }
@@ -220,17 +223,18 @@ export class Explorer {
     this.world.fleet.select(mode === 'drive' ? target : '')
     if (mode === 'walk' && !person) this.walker.place(choice)
     if (mode === 'deck') this.deckWindow = 'west'
-    if (mode === 'drone') this.drone.place()
     if (mode === 'tour') this.tour.start(reduced())
+    const flying = this.mode === 'drone'
     this.mode = mode
     this.elapsed = 0
     this.snap = true
-    this.recenter()
+    if (mode !== 'drone') this.recenter()
+    else if (!flying) this.takeOff()
     this.phase = 'done'
     const c = this.c,
       p = c.perspective
     p.fov = mode === 'rail' ? 50 : mode === 'walk' ? (this.walker.lobby ? 54.1 : 65) : 60
-    if (mode === 'drone') p.fov = 55
+    if (mode === 'drone') p.fov = droneFov(p.aspect)
     p.near = mode === 'walk' || mode === 'drive' ? 0.14 : mode === 'deck' ? 0.29 : 0.33
     p.updateProjectionMatrix()
     if ((mode === 'rail' || mode === 'drive') && !reduced() && c.onBoard) {
@@ -314,6 +318,7 @@ export class Explorer {
     this.tilt = 0
     this.autoTilt = this.mode === 'drone'
     if (this.autoTilt) {
+      this.subject.copy(towerAim)
       this.heading = this.drone.heading
       this.lookDown()
     }
@@ -323,10 +328,39 @@ export class Explorer {
   }
   private lookDown() {
     const { x, y, z } = this.drone.position
-    // While climbing from the initial position, keep the shaft and crown in frame.
+    // While climbing from the start, keep the start pivot (the tower after align) in frame.
     // A manual pitch takes over until the viewer presses the align button again.
-    const away = Math.hypot(x - towerSite.x, z - towerSite.z)
-    this.tilt = Math.atan2(67.4 - y, Math.max(1, away))
+    const s = this.subject
+    this.tilt = Math.atan2(s.y - y, Math.hypot(x - s.x, z - s.z))
+  }
+  /** Start a flight from the view on screen. A diorama view keeps its pivot centred, at the same scale
+   * where that eye lies in the airspace. */
+  private takeOff() {
+    const c = this.c,
+      v = c.perspective
+    const subject = c.onBoard ? this.subject.copy(c.state.center) : undefined
+    const eye = subject ? c.matchEye(droneFov(c.w / c.h)) : v.position
+    if (!this.drone.launch(eye, v.getWorldDirection(new T.Vector3()), subject)) {
+      this.notice('현재 시점에서 출발할 수 없어 기본 위치에서 시작합니다.')
+      return this.recenter()
+    }
+    this.rotation = 0
+    this.distance = 1
+    this.idle = 0
+    this.autoTilt = !!subject
+    if (subject) {
+      const { x, z } = this.drone.position
+      // Straight above the pivot there is no bearing; keep the view's own.
+      this.heading =
+        Math.hypot(subject.x - x, subject.z - z) > 0.01
+          ? Math.atan2(subject.x - x, z - subject.z)
+          : c.state.yaw + Math.PI
+      this.lookDown()
+    } else {
+      const e = new T.Euler().setFromQuaternion(v.quaternion, 'YXZ')
+      this.heading = -e.y
+      this.tilt = e.x
+    }
   }
   zoom(k: number, x?: number, y?: number) {
     if (this.mode === 'tour') return this.exit()
@@ -688,7 +722,7 @@ export class Explorer {
     else if (this.pedestrian) this.stroll(dt)
     else if (this.mode === 'walk') this.walk()
     else if (this.mode === 'drone') {
-      const fov = 55 + 10 * clamp((0.8 - c.perspective.aspect) * 3, 0, 1)
+      const fov = droneFov(c.perspective.aspect)
       const altitude = this.drone.altitude
       // Bring the near plane out as the city recedes to preserve depth-buffer
       // precision between road decks, markings and the ground at kilometre scale.

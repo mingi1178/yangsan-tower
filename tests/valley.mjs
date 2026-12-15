@@ -7,6 +7,8 @@ try {
   await page.evaluate(async () => {
     const e = ys.explorer
     await e.enter('drone')
+    e.drone.place()
+    e.recenter()
     for (let i = 0; i < 400 && e.drone.altitude < 2800; i++) e.move(0, 0, 1, 0.04, true)
     e.tick(0)
   })

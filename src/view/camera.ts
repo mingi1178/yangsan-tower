@@ -60,17 +60,24 @@ export class Cameras {
     } else this.state.width = clamp(m * w, 24, Math.max(5100, (w / h) * 3600))
     this.apply()
   }
+  /** Eye distance at which a vertical `fov` shows the pivot plane at the diorama's scale. */
+  matchDistance(fov: number) {
+    return (this.state.width * this.h) / this.w / (2 * Math.tan((fov * radians) / 2))
+  }
+  /** That eye on the diorama's line of sight. Writes only `target`. */
+  matchEye(fov: number, target = new T.Vector3()) {
+    const { center } = this.state
+    return target.subVectors(this.ortho.position, center).setLength(this.matchDistance(fov)).add(center)
+  }
   /** Preserve angular scale on the plane through the orbit pivot. */
   matchPerspective(fov = 60) {
-    const { center, width } = this.state
     const p = this.perspective
     p.fov = fov
-    const d = (width * this.h) / this.w / (2 * Math.tan((fov * radians) / 2))
-    p.position.subVectors(this.ortho.position, center).normalize().multiplyScalar(d).add(center)
+    this.matchEye(fov, p.position)
     p.quaternion.copy(this.ortho.quaternion)
     p.updateProjectionMatrix()
     p.updateMatrixWorld()
-    return d
+    return this.matchDistance(fov)
   }
   getPreset(id: string) {
     return this.views.presets.find((p) => p.id === id) || this.views.presets[0]

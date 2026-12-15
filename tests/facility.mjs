@@ -773,6 +773,8 @@ try {
   if (process.env.MIRROR)
     await p.evaluate(async () => {
       await ys.explorer.enter('drone')
+      // The reflection runs only below 550 m, so keep the old low start.
+      ys.explorer.drone.place()
       ys.explorer.tick = () => {}
     })
   if (process.env.TRIAL) {

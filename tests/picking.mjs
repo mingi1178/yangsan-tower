@@ -134,7 +134,13 @@ async function trial(touch) {
       else await p.keyboard.press('Escape')
       assert.deepEqual(await p.evaluate(() => [ys.explorer.mode, ys.c.preset]), ['diorama', id])
     }
-    await p.evaluate(() => ys.explorer.enter('drone'))
+    // The car test needs the old fixed start, not the river view's.
+    await p.evaluate(async () => {
+      const e = ys.explorer
+      await e.enter('drone')
+      e.drone.place()
+      e.recenter()
+    })
     await settle()
     const car = (await inspect('drive'))[0]
     assert.ok(car)
