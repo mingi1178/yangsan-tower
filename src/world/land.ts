@@ -1,7 +1,8 @@
 import * as T from 'three'
 import type { Data, Height, Point } from '../model'
 import { grassFibres } from './meadow'
-import { Batch, TAU, WATER, surface } from './batch'
+import { FLOOR, geologyFaces } from './geology'
+import { Batch, TAU, UNDERSIDE, WATER, surface } from './batch'
 
 export function setMapUV(g: T.BufferGeometry) {
   const p = g.getAttribute('position'),
@@ -12,46 +13,17 @@ export function setMapUV(g: T.BufferGeometry) {
   }
   g.setAttribute('uv', new T.BufferAttribute(uv, 2))
 }
+/** Section of the ground on the four sides, the frame under it and its shadow. */
 function reliefEdges(parent: T.Group, height: Height) {
-  const edge = new Batch()
-  const layers = [
-    [-55, -49, 0x14252d],
-    [-49, -31, 0x263840],
-    [-31, -27, 0x3d5157],
-    [-27, -25, 0x493c36],
-    [-25, -18, 0x775645],
-    [-18, -13, 0x9a7256],
-    [-13, -9, 0xb5926d],
-    [-9, 0, 0xa98761],
-  ]
-  for (let side = 0; side < 4; side++) {
-    const v = (i: number): [number, number] =>
-      [
-        [-1000 + i, -1000],
-        [1000, -1000 + i],
-        [1000 - i, 1000],
-        [-1000, 1000 - i],
-      ][side] as [number, number]
-    for (let i = 0; i < 2000; i += 2.5) {
-      const [x, z] = v(i),
-        [x2, z2] = v(i + 2.5),
-        h = height(x, z),
-        h2 = height(x2, z2)
-      for (const [lo, hi, c] of layers) {
-        if (hi !== 0 && i !== 0) continue
-        const a = hi === 0 ? h : hi,
-          b = hi === 0 ? h2 : hi
-        const [u, vv] = hi === 0 ? [x2, z2] : v(2000)
-        edge.quad([x, lo, z], [x, a, z], [u, b, vv], [u, lo, vv], c, hi === 0 ? 0.84 : 0.93, 1)
-      }
-    }
-  }
-  edge.add(parent, surface(), 'cutaway', false, false)
-  const skirt = new Batch()
+  geologyFaces(parent, height)
+  const skirt = new Batch(),
+    depth = FLOOR - UNDERSIDE
   for (let i = 0; i < 4; i++) {
-    const a = (i * TAU) / 4
-    skirt.box(Math.sin(a) * 999, -47, Math.cos(a) * 999, 2004, 16, 5, 0x26383d, -a)
-    skirt.box(Math.sin(a) * 1001, -38.6, Math.cos(a) * 1001, 2004, 0.8, 1, 0xbd986a, -a)
+    const a = (i * TAU) / 4,
+      x = Math.sin(a),
+      z = Math.cos(a)
+    skirt.box(x * 999, FLOOR - depth / 2, z * 999, 2004, depth, 5, 0x26383d, -a)
+    skirt.box(x * 1001, FLOOR + 0.4, z * 1001, 2004, 0.8, 1, 0xbd986a, -a)
   }
   skirt.add(parent, surface(), 'frame', false, false)
   const mat = new T.ShaderMaterial({
@@ -72,7 +44,7 @@ function reliefEdges(parent: T.Group, height: Height) {
   })
   const shadow = new T.Mesh(new T.PlaneGeometry(3150, 3150), mat)
   shadow.rotation.x = -Math.PI / 2
-  shadow.position.set(19, -55.3, -3)
+  shadow.position.set(19, UNDERSIDE - 0.3, -3)
   shadow.renderOrder = -1
   parent.add(shadow)
 }

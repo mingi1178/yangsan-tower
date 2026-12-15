@@ -1,0 +1,101 @@
+{
+  "note": "Geological section on the four cut faces of the 2 km square. Heights are metres above sea level (EL); model Y is EL minus origin. A row is [place, fill, sand, soft, gravel, evidence]. The place is x on the north and south faces and z on the east and west faces. The four numbers are the bottom of each unit, from the top down; null means that the unit is missing there. Andesite lies below all of them. The terrain of the model is the top of the section and cuts off any bottom that would rise above it. Smooth curves without overshoot join the rows.",
+  "origin": 7.0,
+  "evidence": {
+    "measured": "Bottoms from the log of a boring, see borings.",
+    "mapped": "Contact of alluvium and andesite on the 1:50,000 geological map, where it is itself drawn as inferred; about 50 m either way. Only the place is mapped. The height is the ground of the model, or the ground beside the road bank where the bank covers the contact (z -545 to -467).",
+    "interpolated": "Estimates, several metres either way. No boring is known on the north, west and south faces. The rock falls from the valley sides to EL -34 near x -300 because alluvium along Yangsancheon is reported to be more than 40 m thick. Old ground under the fill of the plain is taken at EL 3, the sand as 5.5 m and the soft unit as up to 14 m thick, near the means of 5.8 m and 15.0 m reported for a site in Yangsan. Between the levees the fill is left out."
+  },
+  "units": [
+    {"id": "fill", "name": "매립·성토층", "en": "fill of the new town, the levees and the road banks", "color": "#b8946a"},
+    {"id": "sand", "name": "상부 모래·자갈층", "en": "upper silty gravel and sand", "color": "#e0c48a"},
+    {"id": "soft", "name": "연약한 점토·실트·모래층", "en": "soft clay and silt or loose silty sand with shells and plant remains", "color": "#8b9294"},
+    {"id": "gravel", "name": "하부 자갈·호박돌층", "en": "lower silty gravel with boulders above the rock", "color": "#b3a188"},
+    {"id": "andesite", "name": "안산암", "en": "dark green, fine-grained Cretaceous andesite", "color": "#6f8074"}
+  ],
+  "faces": {
+    "north": [
+      [-1000, 8.1, 4.2, -2.2, -8.0, "interpolated"],
+      [-800, 4.8, -0.6, -10.3, -17.7, "interpolated"],
+      [-600, 3.0, -2.5, -15.2, -25.8, "interpolated"],
+      [-285, 3.0, -2.5, -16.5, -34.0, "interpolated"],
+      [-237, null, -2.5, -16.5, -33.7, "interpolated"],
+      [-110, null, -2.5, -16.5, -31.9, "interpolated"],
+      [-80, 3.0, -2.5, -16.5, -31.4, "interpolated"],
+      [0, 3.0, -2.5, -16.5, -30.0, "interpolated"],
+      [200, 3.0, -2.5, -15.4, -26.3, "interpolated"],
+      [400, 3.0, -2.5, -13.4, -22.0, "interpolated"],
+      [600, 3.0, -1.9, -10.4, -17.3, "interpolated"],
+      [800, 3.5, -0.5, -7.4, -13.1, "interpolated"],
+      [1000, 3.4, 0.0, -3.1, -10.0, "interpolated"]
+    ],
+    "east": [
+      [-1000, 3.4, 0.0, -3.1, -10.0, "interpolated"],
+      [-800, 3.0, 0.0, -1.4, -8.6, "interpolated"],
+      [-700, 4.2, 1.7, null, -5.9, "interpolated"],
+      [-625, 5.6, 3.6, null, 0.6, "interpolated"],
+      [-545, 7.8, null, null, null, "mapped"],
+      [-467, 9.2, null, null, null, "mapped"],
+      [-366, 6.1, -4.5, -11.7, -14.4, "measured"],
+      [-330, null, -1.2, -10.3, -33.1, "measured"],
+      [-294, null, -1.5, -12.1, -15.6, "measured"],
+      [-263, 6.4, -2.5, -6.4, -12.5, "measured"],
+      [-182, null, null, null, null, "mapped"],
+      [1000, null, null, null, null, "mapped"]
+    ],
+    "south": [
+      [-1000, 3.0, -1.1, -8.2, -14.0, "interpolated"],
+      [-800, 3.0, -2.3, -13.0, -21.2, "interpolated"],
+      [-600, null, -2.5, -16.0, -27.5, "interpolated"],
+      [-520, 2.8, -2.5, -16.5, -29.9, "interpolated"],
+      [-472, null, -2.5, -16.5, -31.3, "interpolated"],
+      [-345, null, -2.5, -16.5, -33.8, "interpolated"],
+      [-290, 3.0, -2.5, -16.5, -34.0, "interpolated"],
+      [0, 3.0, -2.5, -16.5, -30.0, "interpolated"],
+      [200, 3.0, -2.5, -14.6, -24.5, "interpolated"],
+      [300, 3.0, -2.3, -12.3, -20.0, "interpolated"],
+      [450, 3.2, 0.9, null, -5.1, "interpolated"],
+      [505, null, 5.4, null, 2.4, "interpolated"],
+      [625, null, null, null, null, "mapped"],
+      [1000, null, null, null, null, "mapped"]
+    ],
+    "west": [
+      [-1000, 8.1, 4.2, -2.2, -8.0, "interpolated"],
+      [-800, 8.0, 4.0, -2.8, -8.8, "interpolated"],
+      [-600, 5.9, 2.1, -3.3, -9.6, "interpolated"],
+      [-400, 3.0, -0.4, -3.6, -10.4, "interpolated"],
+      [-200, 3.0, -0.6, -4.6, -11.2, "interpolated"],
+      [0, 3.0, -0.8, -5.6, -12.0, "interpolated"],
+      [200, 3.0, -0.9, -7.0, -13.0, "interpolated"],
+      [500, 3.0, -1.1, -8.2, -14.0, "interpolated"],
+      [1000, 3.0, -1.1, -8.2, -14.0, "interpolated"]
+    ]
+  },
+  "borings": {
+    "note": "Seoksan bridge over Dabangcheon, drilled from 28 December 1996 to 6 January 1997. at is the model position converted from the coordinates of the report (EPSG:5176), about 30 m either way against the creek. The holes lie 70 to 81 m inside the east face. place is where the section shows them: the same distance from the middle of the creek, followed along the creek to the face. ground and water are EL; depths are the bottoms in metres below the ground.",
+    "rows": [
+      {"name": "BB-1", "at": [930, -304], "place": -366, "ground": 10.1, "depths": {"fill": 4.0, "sand": 14.6, "soft": 21.8, "gravel": 24.5}, "end": 25.5, "water": 5.8},
+      {"name": "BB-2", "at": [926, -275], "place": -330, "ground": 5.9, "depths": {"fill": null, "sand": 7.1, "soft": 16.2, "gravel": 39.0}, "end": 40.0, "water": 5.7},
+      {"name": "BB-3", "at": [923, -246], "place": -294, "ground": 6.9, "depths": {"fill": null, "sand": 8.4, "soft": 19.0, "gravel": 22.5}, "end": 23.5, "water": 5.8},
+      {"name": "BB-4", "at": [919, -217], "place": -263, "ground": 10.5, "depths": {"fill": 4.1, "sand": 13.0, "soft": 16.9, "gravel": 23.0}, "end": 24.5, "water": 6.3}
+    ]
+  },
+  "fault": {
+    "note": "Hidden fault, probably the Yangsan Fault; the map gives no name. mapped: the x where it crosses the north and south faces on the 1:50,000 map, which draws it as inferred and covered by alluvium. A small-scale figure of another paper puts it 150 to 300 m away. Assumed from the region, not measured here: the dip towards the east in degrees (70 or more) and the width of crushed rock in metres (30 to 100). strike is degrees east of north. Shown in the rock only, since no offset of the young layers is known here.",
+    "north": 291,
+    "south": -273,
+    "strike": 20,
+    "dip": 75,
+    "width": 60,
+    "color": "#817d88"
+  },
+  "sources": [
+    {"title": "한국지질자원연구원 1:50,000 지질도 동래·월내 도폭 (1978)", "url": "https://data.kigam.re.kr/map/", "use": "contacts on the faces and the fault"},
+    {"title": "한국토지공사, 양산물금지구 특수구조물 토질조사 조사설계(2단계) 토질조사보고서(교량 5구간) (1999)", "url": "https://www.codil.or.kr/filebank/original/RK/OTKLRK020129/OTKLRK020129.pdf", "use": "borings BB-1 to BB-4"},
+    {"title": "양산 물금 철광상 지역의 신규 소규모 광맥, 한국광물학회지 25(4), 305-312 (2012)", "url": "https://koreascience.kr/article/JAKO201205759626879.pdf", "use": "alluvium more than 40 m thick along Yangsancheon"},
+    {"title": "이강운 외, 계측사례를 통한 낙동강 하구 점토의 압축특성 재평가 (2005)", "url": "https://koreascience.or.kr/article/CFKO200533239331743.pdf", "use": "mean thickness at a site in Yangsan: sand 5.8 m, clay 15.0 m (4.5 to 20.5)"},
+    {"title": "이달원, 양산-물금 충적점토의 토질특성에 관한 연구, 한국농공학회지 39(1), 102-111 (1997)", "url": "https://koreascience.or.kr/article/JAKO199711919835742.page", "use": "check: clay down to 20 to 30 m at a test site in Mulgeum"},
+    {"title": "한종원 외, 양산시 금산리 일원에서 확인된 양산단층 남단의 제4기 단층활동, 한국지구과학회지 44(5), 482-492 (2023)", "url": "https://koreascience.kr/article/JAKO202332657717727.pdf", "use": "check of the place of the fault"},
+    {"title": "천영범 외, 양산단층 주단층핵 분포와 내부변형의 이해: 연구동향과 과제, 지질학회지 56(5), 619-640 (2020)", "url": "https://jgsk.or.kr/xml/26036/26036.pdf", "use": "dip and width of the fault in the region"}
+  ]
+}

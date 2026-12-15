@@ -22,6 +22,8 @@ export const pick = <A>(list: A[], u: number) => list[Math.floor(u * list.length
 export const TAU = Math.PI * 2
 /** Usual level of Yangsancheon, the same as WATER_Y in pipeline/levees.py. */
 export const WATER = -6.2
+/** Underside of the diorama, where its shadow lies. */
+export const UNDERSIDE = -70
 export const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(n, b))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 export function local(

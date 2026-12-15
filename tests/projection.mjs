@@ -17,7 +17,10 @@ try {
     await page.setViewportSize({ width: w, height: h })
     await page.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [w, h])
     const check = await page.evaluate(() => {
-      const { c, data } = ys
+      const { c, data, world } = ys
+      const frame = world.terrain.base.getObjectByName('frame').geometry
+      frame.computeBoundingBox()
+      const underside = frame.boundingBox.min.y
       const xyz = (x, y, z) => c.state.center.clone().set(x, y, z)
       const screen = (pt, cam) => {
         const p = pt.clone().project(cam)
@@ -30,7 +33,7 @@ try {
         const points = []
         for (const x of [-1002, 1002])
           for (const z of [-1002, 1002]) {
-            for (const y of [-55, data.height(x, z)]) points.push(screen(xyz(x, y, z), c.active))
+            for (const y of [underside, data.height(x, z)]) points.push(screen(xyz(x, y, z), c.active))
           }
         edge[id] = Math.min(...points.flatMap(([x, y]) => [x, y, c.w - x, nav.y - y]))
       }

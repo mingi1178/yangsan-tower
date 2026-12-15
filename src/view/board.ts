@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three'
+import { UNDERSIDE } from '../world/batch'
 import type { Obstacles } from '../world/collision'
 
 /** Pivot-plane width / eye distance. Limit the long side on phones, and
@@ -34,7 +35,7 @@ export function fitBoard(
   for (const x of [-1006, 1006])
     for (const z of [-1006, 1006]) {
       const flat = x * sn - z * cs
-      for (const y of [-60, 145]) {
+      for (const y of [UNDERSIDE - 5, 145]) {
         const dz = k * (flat * c + y * s),
           dy = y * c - flat * s
         span = Math.max(span, Math.abs(x * cs + z * sn) / side + dz)
