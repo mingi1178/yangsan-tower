@@ -673,4 +673,5 @@
 - 가공 데이터베이스를 ODbL 1.0으로 제공한다는 [자료 이용 조건](../DATA-NOTICE.md)을 더하고 README에서 연결했다. 빠져 있던 국토지리정보원 연속수치지형도(공공누리 제1유형)와 Overture 원출처 안내를 [출처 목록](../data/credits.json)에 넣어 앱 안내창의 출처가 17개가 됐다. 건물은 원출처가 OpenStreetMap이나 동아시아 건물인 것만 쓴다는 것을 수집 코드에서 확인했다.
 - `main`에 푸시하면 [Pages 워크플로](../.github/workflows/pages.yml)가 `npm ci`와 `npm run build`로 만든 `dist`(12 MB, 파일 49개)를 GitHub Pages에 올린다. 첫 배포는 빌드 21초, 배포 8초였다. [배포된 첫 화면](verification/m4-deploy-pages.webp)을 데스크톱과 휴대전화 크기로 열어 오류가 없는 것을 확인했다.
 - 도메인 miniyangsan.kr을 Pages에 연결했다. 가비아 DNS 관리툴에 A 레코드 4개와 `www` CNAME을 넣었다. 도메인을 DNS보다 먼저 등록해 인증서 요청이 시작되지 않았으므로, 도메인을 지웠다가 다시 넣자 2분 만에 인증서가 나왔다. HTTPS 강제를 켜서 `http`, `www`, 예전 github.io 주소가 모두 https://miniyangsan.kr/ 로 넘어간다.
+- 링크를 공유할 때 보이는 [미리보기 이미지](../public/og.jpg)(1200×630, 228 KB)와 설명·Open Graph 태그를 [첫 화면](../index.html)에 넣었다. 그림은 처음 열릴 때의 시각(여름 15시) 그대로 중심 (−60, 0, 60), 방위 300°, 내려다보는 각 30°, 폭 1,300 m로 찍고 제목 카드와 OpenStreetMap 출처를 얹었다. 300 px 크기와 2:1·정사각 자르기에서도 제목이 읽히는 것을 확인했다. 사이트 이름은 시의 공식 양산타워 누리집과 헷갈리지 않도록 도메인으로 적었다. 모형이 크게 바뀌면 같은 시점으로 다시 찍는다.
 - 빌드, pytest 84개, sim 89개, 브라우저와 경로 검사 37개를 통과했다.
