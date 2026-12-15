@@ -93,10 +93,10 @@ test('The river and the creek run in sand, not in fill', () => {
   assert.ok(wet.north > 25 && wet.south > 60 && wet.east > 15 && !wet.west, JSON.stringify(wet))
 })
 
-test('All signs lie on the faces between the ground and the frame', () => {
+test('All signs lie on the faces between the ground and the base floor', () => {
   const base = new Group()
   geologyFaces(base, height)
-  assert.ok(FLOOR > UNDERSIDE)
+  assert.equal(FLOOR, UNDERSIDE)
   for (const mesh of base.children) {
     assert.ok(mesh instanceof Mesh)
     const p = mesh.geometry.getAttribute('position')
@@ -105,7 +105,7 @@ test('All signs lie on the faces between the ground and the frame', () => {
       const off = Math.max(Math.abs(x), Math.abs(z)) - HALF
       assert.ok(off >= 0 && off < 0.25, `${mesh.name} ${x}, ${z}`)
       const ground = height(Math.max(-HALF, Math.min(HALF, x)), Math.max(-HALF, Math.min(HALF, z)))
-      assert.ok(y > FLOOR - 1.3 && y < ground + 0.3, `${mesh.name} ${x}, ${y}, ${z} over ${ground}`)
+      assert.ok(y >= FLOOR - 1e-3 && y < ground + 0.3, `${mesh.name} ${x}, ${y}, ${z} over ${ground}`)
     }
   }
 })

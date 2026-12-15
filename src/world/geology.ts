@@ -48,8 +48,10 @@ function signs(batch: Batch, side: Side, layers: (place: number) => number[]) {
     const l = (2 * Math.hypot(b - a, y2 - y)) / width,
       u = (y - y2) / l,
       v = (b - a) / l
-    const [p, q] = [at(a - u, y - v, out), at(a + u, y + v, out)],
-      [r, s] = [at(b + u, y2 + v, out), at(b - u, y2 - v, out)]
+    // Corners are clipped at the floor so no sign hangs below the base.
+    const low = (h: number) => Math.max(FLOOR, h)
+    const [p, q] = [at(a - u, low(y - v), out), at(a + u, low(y + v), out)],
+      [r, s] = [at(b + u, low(y2 + v), out), at(b - u, low(y2 - v), out)]
     batch.quad(p, q, r, s, color, shade, shade)
   }
   /** One mark in each cell of `wide` by `high` metres, clear of the edges. */
