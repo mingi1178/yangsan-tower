@@ -11,21 +11,22 @@ const metal = 0xc6cbc9,
   edge = 0x647278
 export function parks(parent: T.Scene, city: City, height: Height, obs: Obstacles) {
   const b = new Batch()
-  const indoor = yangju(parent, b, city.buildings, obs)
+  const indoor = yangju(parent, city.buildings, obs)
+  // The pitches lie on the floor of a retention basin. Heights below are above it.
+  const floor = height(-2, -245)
   // The line of shade structures at the far edge has distinct solar bays.
   const a = 0.104
   for (let j = 0; j < 4; j++) {
     const x = -62.9 + j * 33.9,
       z = -272.1 + (x + 80) * 0.104
-    const at = (s: number, y: number, d: number) => local(x, y, z, a, s, d)
-    b.box(...at(0, 1.94, 0), 33.33, 0.23, 7.65, edge, a)
-    solar(b, at, a, 33.5, 7.83, 2.11)
+    const at = (s: number, y: number, d: number) => local(x, floor + y, z, a, s, d)
+    b.box(...at(0, 4.14, 0), 33.33, 0.23, 7.65, edge, a)
+    solar(b, at, a, 33.5, 7.83, 4.31)
     for (let n = -2; n <= 2; n++)
-      for (const side of [-1, 1])
-        b.box(...at(n * 7.77, 0.15, side * 2.83), 0.186, 3.58, 0.226, metal, a)
-    obs.add('solar', at(-16.77, 0, 0), at(16.77, 0, 0), 8, -1.46, 2.78)
+      for (const side of [-1, 1]) b.box(...at(n * 7.77, 2.05, side * 2.83), 0.186, 4.2, 0.226, metal, a)
+    obs.add('solar', at(-16.77, 0, 0), at(16.77, 0, 0), 8, -0.2, 4.98)
   }
-  const at = (x: number, y: number, z: number) => local(85.92, y, -256.73, 0.105, x, z)
+  const at = (x: number, y: number, z: number) => local(85.92, floor + 1.5 + y, -256.73, 0.105, x, z)
   for (let j = 0; j < 5; j++) b.box(...at(-8 + 4 * j, 0.26, 1.82), 0.32, 3.64, 0.37, white, 0.105)
   b.box(...at(0, 0.04, 0), 16.8, 3.07, 3.73, white, 0.105)
   b.box(...at(0, 0.49, 1.96), 16, 1.32, 0.12, glass, 0.105)

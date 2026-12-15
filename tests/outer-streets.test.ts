@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { Batch } from '../src/world/batch'
+import { Batch, WATER } from '../src/world/batch'
 import { gridHeight } from '../src/model'
 import { slopes } from '../src/world/valleyGrid'
 import { riverbeds } from '../src/world/riverbeds'
@@ -63,7 +63,7 @@ for (const low of [false, true]) {
             y = at(1),
             z = at(2)
           worst = Math.min(worst, y - ground(x, z))
-          assert(y > -5.35)
+          assert(y > WATER)
         }
       }
       assert(worst > 0, `minimum surface clearance ${worst}`)

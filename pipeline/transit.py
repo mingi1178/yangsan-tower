@@ -1,7 +1,8 @@
 """Static structures around the Line 2 termini in the perspective scene.
 
 The city traffic file, stop chainages and clipping in the detailed square are
-independent of this layer. Track heights in the valley are visual estimates.
+independent of this layer. Line 2 follows the levels of rail-heights.json.
+Heights of the Yangsan line are visual estimates.
 """
 
 import numpy as np
@@ -10,12 +11,13 @@ from scipy.interpolate import CubicSpline
 from shapely.ops import substring
 
 from .geo import load, xz
+from .station import rail_level
 
 # Keep the mapped footprints for overlap tests, contact shadows and trees,
 # but render surveyed structures in place of the generic extrusions.
 CUSTOM = {
     (219.25, -1351): 21.9,  # Yangsan station
-    (-1269, 2014.75): 18.8,  # PNU Yangsan Campus station
+    (-1269, 2014.75): 18.8,  # Jeungsan station
     (798, -1975): 19.6,  # stadium canopy
     (786, -2188): 18.9,  # gymnasium
 }
@@ -38,13 +40,17 @@ def regular(line, gap=6.7):
     return CubicSpline(joint, base, bc_type="natural")(marks)
 
 
-def elevate(coords, controls):
-    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(coords, axis=0), axis=1))]
-    y = np.interp(s, *np.transpose(controls))
+def elevate(coords, controls=None):
+    """Levels by chainage, or the surveyed grade line of Line 2."""
+    if controls is None:
+        y = rail_level(coords[:, 1])
+    else:
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(coords, axis=0), axis=1))]
+        y = np.interp(s, *np.transpose(controls))
     return np.column_stack([coords[:, 0], y, coords[:, 1]]).round(3).tolist()
 
 
-def pair(left, right, seam, levels):
+def pair(left, right, seam):
     # Use nearest positions on the second alignment. The tracks widen to
     # accept the island platform immediately before the transfer concourse.
     a = regular(left)
@@ -55,7 +61,7 @@ def pair(left, right, seam, levels):
     seam = np.asarray(seam)
     assert np.max(np.abs(seam[:, ::2] - [left.coords[0], right.coords[0]])) < 0.03
     a[0], b[0] = seam[:, ::2]
-    return [elevate(q, levels) for q in [a, b]]
+    return [elevate(q) for q in [a, b]]
 
 
 def regional_tracks(d, tracks):
@@ -103,24 +109,8 @@ def regional_tracks(d, tracks):
     loop[-1] = through[len(before) - 1]
     # The single guideway divides on either side of Yangsan Jungang.
     return {
-        "north": pair(
-            *north,
-            [tracks[0]["points"][-2], tracks[1]["points"][1]],
-            [
-                (0, 17.5),
-                (213, 15.73),
-                (344, 15.32),
-                (512, 15.32),
-                (823, 14.14),
-                (1011, 13.69),
-                (1114, 13.68),
-            ],
-        ),
-        "south": pair(
-            *south,
-            [tracks[0]["points"][1], tracks[1]["points"][-2]],
-            [(0, 13.6), (194, 13.33), (504, 11.228), (846, 10.58), (969, 11.1)],
-        ),
+        "north": pair(*north, [tracks[0]["points"][-2], tracks[1]["points"][1]]),
+        "south": pair(*south, [tracks[0]["points"][1], tracks[1]["points"][-2]]),
         "central": [through, loop],
     }
 

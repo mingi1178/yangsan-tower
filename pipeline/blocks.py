@@ -5,9 +5,9 @@ import zlib
 import numpy as np
 import shapely as sh
 
-from . import tower_site
+from . import toll, tower_site
 from .geo import PLANT, REGION, TOWER, Feature, pieces
-from .resident import FACILITY
+from .resident import FACILITY, ROOF
 from .streets import WALK, road_line
 from .survey import apply_survey, read_survey, surveyed_shape
 
@@ -27,7 +27,7 @@ ENERGY_BUILDINGS = {
 
 # Using area membership avoids deriving construction type from storey count.
 PHOTO_HEIGHTS = {
-    FACILITY: (3, 16.02),
+    FACILITY: (3, ROOF),
     # Estate service buildings.
     "56759a92-360f-44df-8503-9c7178532e7a": (2, 7.82),
     "eb4b7abf-3869-48d0-afd3-a8ddfa95b86d": (2, 8.25),
@@ -320,8 +320,8 @@ def building_data(d, t, roads):
     # The western pitches in the original extract predate Yangju Culture
     # and Sports Center. The two halls share a plaza, not the same roof axis.
     for part, cx, cz, w, depth, angle, top in (
-        ("gym", -61.9, -212.6, 50.4, 23.8, 0.101, 13.2),
-        ("stage", -46.95, -172.75, 41.1, 23.4, -0.521, 7.89),
+        ("gym", -61.9, -212.6, 50.4, 23.8, 0.101, 12.77),
+        ("stage", -46.95, -172.75, 41.1, 23.4, -0.521, 7.46),
     ):
         s, c = np.sin(angle), np.cos(angle)
         local = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * (w / 2, depth / 2)
@@ -332,7 +332,7 @@ def building_data(d, t, roads):
                 "use": "sports_centre",
                 "levels": 2 if part == "gym" else 1,
                 "h": top,
-                "base": -2.22,
+                "base": -5.0,
                 "source": "photo",
                 "method": "photo",
                 "name": "양주문화체육센터" if part == "gym" else "소공연장",
@@ -340,22 +340,20 @@ def building_data(d, t, roads):
             }
         )
         existing.append(sh.Polygon(ring))
-    # The narrow pad across the planting strip contains a pale, level roof
-    # next to an open, two-bank canopy. Only the enclosed volume is a building.
-    a = 0.688924
-    s, c = np.sin(a), np.cos(a)
-    office = np.array(
-        [[-17.45, -56.45], [0.2, -56.45], [0.2, -42.05], [-17.45, -42.05]]
+    # The toll office has one storey. Its floor stands a step above the yard
+    # and the parapet of the entrance hall 4.4 m above the floor.
+    ring = np.round(
+        np.column_stack(toll.world(*np.transpose(toll.SURVEY["office"]))), 2
     )
-    ring = np.round(office @ [[c, s], [-s, c]] + [346.92, 333.19], 2)
+    yard = float(np.median(t.height(*ring.T)))
     buildings.append(
         {
             "id": "toll-office",
-            "name": "남양산 요금소 북동쪽 부속동",
+            "name": "한국도로공사서비스 남양산영업소",
             "use": "public",
-            "levels": 2,
-            "h": 7.53,
-            "base": -1.95,
+            "levels": 1,
+            "h": round(yard + 4.95, 2),
+            "base": round(yard - 0.56, 2),
             "source": "photo",
             "method": "photo",
             "rings": [ring.tolist()],

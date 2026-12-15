@@ -1,5 +1,7 @@
 """Create a synthetic surface atlas and tree positions from land use and NDVI."""
 
+import json
+
 import numpy as np
 import shapely as sh
 from PIL import Image
@@ -8,7 +10,18 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely.affinity import affine_transform
 
-from . import civic, fountain, playfields, public_parks, resident, stops, tower_site
+from . import (
+    civic,
+    fountain,
+    levees,
+    playfields,
+    public_parks,
+    resident,
+    stops,
+    toll,
+    tower_site,
+)
+from .ledger import SCHEDULES
 from .profiles import (
     BEOMEO_FIELDS,
     BEOMGU3_SITE,
@@ -23,10 +36,12 @@ from .profiles import (
     YANGJU_SITE,
 )
 from .station import station_ground
-from .streets import WALK, road_line
+from .streets import WALK, ground_line, road_line
 from .terrain import smooth
+from .walks import COLORS, GROUND, SOIL
 
 INLINE_CORE = sh.Polygon([(22, -232.9), (78.4, -227.4), (40, -205.8)])
+CAMPUS_STATION = json.loads((SCHEDULES / "campus-station.json").read_text())
 
 
 def beomeo_facilities(d, x, z, color, growth, available):
@@ -108,7 +123,9 @@ def landscape(d, t, roads, buildings, dest, walks):
     for w in d.areas.values():
         # Exclude earlier pitches now occupied by the Yangju halls and
         # adjacent turf. Only the eastern badminton courts are still visible.
+        # The riverside basketball court lies 8 m west of its mapped outline.
         if w.id in (
+            472059078,
             659441456,
             659651670,
             659651671,
@@ -142,7 +159,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             areas.append((w.shape, mode))
     land = draw_grid(sorted(areas, key=lambda kv: kv[1]), n)
 
-    def noise(step):
+    def noise(step, rng=rng):
         data = rng.normal(0, 1, (step, step)).astype("float32")
         return nd.zoom(data, n / step, order=1)
 
@@ -180,13 +197,15 @@ def landscape(d, t, roads, buildings, dest, walks):
     core = INLINE_CORE
     loop = core.buffer(16.9).difference(core.buffer(12.1))
     turf = sh.Polygon([(-62.8, -266.4), (-4.6, -260.6), (-8.6, -222), (-66.7, -227.8)])
-    paving = sh.Polygon(
-        [(-97, -272), (144, -248), (143, -232), (-98, -97), (-119, -105)]
+    floor = sh.union_all([sh.Polygon(b["outline"]) for b in levees.SURVEY["basins"]])
+    paving = floor.intersection(
+        sh.Polygon([(-97, -272), (144, -248), (143, -232), (-98, -97), (-119, -105)])
     )
     plaza = draw_grid(
         [(apron, 1), (paving, 3), (core.buffer(12.6), 4), (loop, 2), (turf, 5)], n
     )
-    basin = draw_grid([(d.areas[472063100].shape.buffer(-10), 1)], n) > 0
+    # The slopes around the floor of the retention basin keep their planting.
+    basin = draw_grid([(floor, 1)], n) > 0
     color[(plaza == 1) & (land != 7)] = [182, 181, 168]
     color[basin] = [188, 181, 164]
     color[plaza == 3] = [194, 187, 171]
@@ -225,8 +244,17 @@ def landscape(d, t, roads, buildings, dest, walks):
         [(-411, 40), (-417, 91)],
         [(-424, 146), (-426, 168)],
         [(-429, 191), (-433, 229)],
-        [(-111, -99), (-66, -122), (6, -157), (68, -192), (146, -235)],
-        [(-107, -103), (-67, -126), (-6, -156), (56, -190), (148, -242)],
+        # Town side of the Dabangcheon levee, above the retention basin.
+        [
+            (-97, -69),
+            (-58, -92),
+            (-31, -113),
+            (2, -135),
+            (36, -159),
+            (70, -179),
+            (142, -216),
+        ],
+        [(-100, -73), (-64, -97), (-33, -116), (30, -166), (64, -187), (138, -226)],
         [(-83, -281), (5, -273), (154, -258)],
         [(38, 130), (39, 97), (47, 48), (43, 20), (40, 7)],
     ]
@@ -238,35 +266,82 @@ def landscape(d, t, roads, buildings, dest, walks):
     growth[verges | floodplain] = 0.95
     color[verges | floodplain] = grass[verges | floodplain] * [0.87, 0.94, 0.87]
     color[shore < 5] = [145, 155, 119]
+    # Tall growth covers the strip between the mown terrace and the water.
+    rough = draw_grid([(levees.riverward(-2), 1)], n) > 0
+    rough |= (shore < 5) & (draw_grid([(levees.riverward(1).buffer(45), 1)], n) > 0)
+    patches = [(rough, grass * [0.66, 0.79, 0.74], 1)]
+    for patch in GROUND:
+        bare = draw_grid([(sh.Polygon(patch["outline"]).buffer(1.5), 1)], n) > 0
+        patches.append((bare, patch["tone"], 0))
+    ragged = noise(700, np.random.default_rng(573971765)) * 0.12
+    for patch, tone, blades in patches:
+        # Uneven soft edges instead of the steps of the raster.
+        part = nd.gaussian_filter(patch.astype("float32"), 1.8)
+        part = smooth(0.25, 0.75, part + ragged * (part > 0.02))
+        color += (tone - color) * part[..., None]
+        growth += (blades - growth) * part
     # Soft contact occlusion around walls, curb edges, viaducts and canopy roots.
     bmask = draw_grid([(g, 1) for g in buildings], n).astype(bool)
     bdist = nd.distance_transform_edt(~bmask).astype("float32")
     trans = []
     walk = []
+    tones = [tone for tone, *_ in COLORS.values()]
+    tones += SOIL.values()
     for r in roads:
         line = road_line(r)
         if r["tunnel"]:
             continue
         w = r["width"]
         dest_list = walk if r["kind"] in WALK else trans
-        # Keep the same subdued cycleway colour when the real surface
-        # occupies less than one pixel or blends with the edge of a bank.
         value = 2 if r["raised"] else 1
-        if r["kind"] == "cycleway":
-            value = 4 if r["id"] in (573971765, 1381404494) else 3
-        dest_list.append((line.buffer(w * 0.5, quad_segs=2), value))
+        runs = r.get("surface", [])
+        if not runs:
+            dest_list.append((line.buffer(w * 0.5, quad_segs=2), value))
+        # Keep the paving of a riverside path where its surface occupies less
+        # than one pixel. Its verges start inside the soft edge of this band.
+        end = len(r["points"])
+        for start, tone, *more in reversed(runs):
+            half = (more[1] if len(more) > 1 else w) / 2 - 0.3
+            part = sh.LineString(line.coords[start:end])
+            if tone in SOIL:
+                soil = part.buffer(half + 1.1, quad_segs=2)
+                dest_list.append((soil, 3 + tones.index(SOIL[tone])))
+            dest_list.append((part.buffer(half, quad_segs=2), 3 + tones.index(tone)))
+            end = start + 1
+        if r["raised"] and r["lanes"]:
+            # Asphalt on the approach banks, shade under the decks.
+            approach = ground_line(r).buffer(w * 0.5, quad_segs=2)
+            if not approach.is_empty:
+                dest_list.append((approach, 1))
     walkmask = draw_grid(walk, n)
     street = draw_grid(trans, n)
     near = nd.distance_transform_edt(street == 0).astype("float32")
-    sidewalk = (near < 1.7) & (street == 0) & (shore > 1)
+    # Ramps run between grass verges. The other streets have pavements.
+    ramps = [
+        ground_line(r).buffer(r["width"] / 2)
+        for r in roads
+        if r["kind"] == "motorway_link" and not r["tunnel"]
+    ]
+    ramp = draw_grid([(g, 1) for g in ramps if not g.is_empty], n)
+    town = nd.distance_transform_edt((street == 0) | (ramp > 0)).astype("float32")
+    beside = (nd.distance_transform_edt(ramp == 0) < 11) & (street == 0) & (town > 1.7)
+    beside &= (land < 5) & (walkmask == 0) & (bdist > 2.6)
+    growth[beside] = np.maximum(growth[beside], 0.93)
+    color[beside] = grass[beside] * [0.82, 0.91, 0.79]
+    sidewalk = (town < 1.7) & (street == 0) & (shore > 1)
     color[sidewalk] = [209, 201, 179]
     color[street == 1] = [119, 123, 122]
     color[(walkmask == 1) & (street == 0)] = [205, 187, 158]
-    color[(walkmask == 3) & (street == 0)] = [172, 99, 86]
-    color[(walkmask == 4) & (street == 0)] = [91, 127, 128]
+    paved = (walkmask > 2) & (street == 0)
+    tones = np.array([[t >> 16, t >> 8 & 255, t & 255] for t in tones])
+    color[paved] = tones[walkmask[paved] - 3]
     foliage = np.logical_and.reduce(
         (shore > 5, bdist > 3, near > 2.1, walkmask == 0, (land < 5) | (land == 8))
     )
+    # No trees grow on the reed island, see `excluded`. Hold its candidates to
+    # the same few cells, so that the random sequence of all others is unchanged.
+    reeds = draw_grid([(levees.REEDS, 1)], n) > 0
+    foliage[reeds & ((x > -285) | (z > 5))] = False
     # Keep tracks clear even over river banks.
     corridor = draw_grid([(q.buffer(5), 1) for q in d.tracks], n)
     # Upper station walk and open lower bench in front of the platforms.
@@ -285,29 +360,30 @@ def landscape(d, t, roads, buildings, dest, walks):
     foliage[(corridor > 0) | (plaza > 0) | ring_clear] = False
     # Terrain construction yard and paths are not tree nurseries.
     foliage[(x > -152) & (x < 79) & (z > -22) & (z < 214)] = False
-    # Reserve the flared, paved toll approach on both sides of the
-    # mapped roof. The narrow link centrelines do not describe its width.
-    dx, dz = x - 346.92, z - 333.19
-    along = 0.772 * dx + 0.636 * dz
-    side = 0.772 * dz - 0.636 * dx
-    fan = (abs(along) < 105) & (abs(side) < (27.6 - 13.5 * smooth(24, 100, abs(along))))
-    yard = ((along > -39) & (along < 5) & (side < -34) & (side > -59)) | (
-        (along > -15) & (along < -6) & (side < -22) & (side > -36)
+    # The toll plaza is far wider than its mapped lines. An asphalt yard and
+    # a brick walk surround the office behind the planting strip.
+    along, side = toll.local(x, z)
+    fan = draw_grid([(toll.outline(), 1)], n) > 0
+    yard = draw_grid(
+        [(toll.area(toll.SURVEY["yard"]), 1)]
+        + [(toll.area(ring), 2) for ring in toll.SURVEY["brick"]],
+        n,
     )
     toll_verge = (
-        (abs(along) < 85)
-        & (abs(side) < 46)
-        & (abs(side) > 25.6)
+        (abs(along) < 132)
+        & (side < 46)
+        & (side > -62)
         & (near > 1.61)
-        & (bdist > 2.6)
+        & (bdist > 0.8)
         & (walkmask == 0)
-        & ~yard
+        & (land < 5)
+        & (yard == 0)
     )
     growth[toll_verge] = 0.97
     color[toll_verge] = grass[toll_verge] * [0.73, 0.84, 0.75]
-    growth[yard] = 0
-    color[yard] = [135, 134, 126]
-    growth[fan] = 0
+    growth[(yard > 0) | fan] = 0
+    color[yard == 1] = [135, 134, 126]
+    color[yard == 2] = [146, 118, 106]
     color[fan] = [119, 122, 119]
     foliage[floodplain | banks | basin | fan] = False
     # Reserve the two street frontages, west car park and the raised plaza.
@@ -345,6 +421,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             r["kind"] not in ("tertiary", "primary", "secondary")
             or r["raised"]
             or r["tunnel"]
+            or (r["kind"] == "primary" and r["one"])
         ):
             continue
         l = road_line(r)
@@ -495,8 +572,8 @@ def landscape(d, t, roads, buildings, dest, walks):
     color[islands] = grass[islands] * [0.72, 0.77, 0.73]
     growth[academy] = 0.0
     growth[islands] = 0.86
-    keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez) & ~yard[cz, cx]
-    keep &= ~paving[cz, cx] & ~academy[cz, cx]
+    keep = ~facility[cz, cx] & ~clear & ~station_ground(ex, ez)
+    keep &= (yard[cz, cx] == 0) & ~paving[cz, cx] & ~academy[cz, cx]
     from . import downtown, housing, quarters
 
     civic_lots = draw_grid(
@@ -634,20 +711,27 @@ def landscape(d, t, roads, buildings, dest, walks):
         cx, cz = np.r_[cx, a.astype(int)], np.r_[cz, b.astype(int)]
         sizes, kind = np.r_[sizes, y], np.r_[kind, k.astype(int)]
     del spaced, room, pockets
-    # Discontinuous tree screen around the outlying yard and slip roads.
+    # Clipped shrubs stand between the toll plaza and the yard of its office,
+    # and a tree screen behind the noise wall.
     plant = np.random.default_rng(305952938)
-    for v in (-30.2, 28.8, 34.5):
-        for u in np.arange(-75, 78, 4.41):
-            c = int(1346.92 + 0.772 * u - 0.636 * v + plant.uniform(-1.3, 1.3))
-            r = int(1333.19 + 0.636 * u + 0.772 * v + plant.uniform(-1.3, 1.3))
+    for v, start, end, low, high in (
+        (-30.4, -33, 16, 2.2, 3.6),
+        (28.8, -75, 78, 6.8, 10.2),
+        (34.5, -75, 78, 6.8, 10.2),
+    ):
+        loose = 0.5 if high < 4 else 1.3
+        for u in np.arange(start, end, 2.6 if high < 4 else 4.41):
+            east, south = toll.world(u, v) + plant.uniform(-loose, loose, 2)
+            c, r = int(1000 + east), int(1000 + south)
             if not toll_verge[r, c] or near[r, c] < 3.12 or covered[r, c] or fan[r, c]:
                 continue
             cx, cz = np.append(cx, c), np.append(cz, r)
             sizes, kind = (
-                np.append(sizes, plant.uniform(6.8, 10.2)),
-                np.append(kind, plant.integers(3)),
+                np.append(sizes, plant.uniform(low, high)),
+                np.append(kind, plant.integers(3) if high > 4 else 0),
             )
-            covered[r - 2 : r + 3, c - 2 : c + 3] = True
+            gap = 2 if high > 4 else 1
+            covered[r - gap : r + gap + 1, c - gap : c + gap + 1] = True
     # Cluster clipped evergreen mounds on the testing islands. Hold a
     # larger setback around the through streets and all parking outlines.
     covered[cz, cx] = True
@@ -719,6 +803,8 @@ def landscape(d, t, roads, buildings, dest, walks):
         cz = np.r_[cz[clear], int(south + 1000)]
         sizes = np.r_[sizes[clear], 6.53]
         kind = np.r_[kind[clear], 5]
+    works = levees.footprints()
+    growth[draw_grid([(works, 1)], n) > 0] = 0
     # All passes, including hand-placed courtyard trees, keep a margin
     # around marked stalls, school grounds and paths. Check final cell centres.
     excluded = sh.union_all(
@@ -730,6 +816,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             # tunnel. Its roof carries the unplanted Sapnyang-ro junction.
             sh.LineString([(1007.99, -910.26), (975.89, -810.27)]).buffer(8.63),
             sh.Point(GOK["center"][::2]).buffer(19.52),
+            sh.Polygon(CAMPUS_STATION["outline"]).buffer(2.9),
             sh.LineString([(511, 899), (529, 906)]).buffer(3.8),
             sh.LineString([(509.4, 857.2), (494.2, 844.0)]).buffer(4.77),
             # Keep both waiting areas and the view of the crossing signals
@@ -738,6 +825,11 @@ def landscape(d, t, roads, buildings, dest, walks):
             sh.LineString([(-460.7, 50.2), (-444.9, 52.4)]).buffer(3.7),
             walks.buffer(0.87, quad_segs=2),
             *(playfields.outline(f).buffer(1.7) for f in playfields.FIELDS),
+            # The aerial photograph shows open grass from the crest of each
+            # levee to the water. Trees only stand on the town side.
+            levees.riverward(1),
+            levees.REEDS,
+            works.buffer(1.3),
         ]
     )
     # Use the same final exclusions for the base tree layer and park infill.
@@ -837,6 +929,7 @@ def landscape(d, t, roads, buildings, dest, walks):
         (*row, 1) for _, record in quarters.yards() for row in record.get("pines", [])
     ]
     surveyed += [(*row, 0) for row in public_parks.ringed()]
+    surveyed.append((*toll.world(-19, -39.5), 9.6, 2))  # in front of the toll office
     for x, z, h0, species in surveyed:
         radius = np.hypot(planted[:, 0] - x, planted[:, 2] - z)
         planted = np.vstack(

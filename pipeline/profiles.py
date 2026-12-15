@@ -12,7 +12,7 @@ import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
 
-from . import station
+from . import station, walks
 from .ledger import SCHEDULES
 
 EAST = (
@@ -167,6 +167,8 @@ def dim(i, width, n):
         return 12.8, 4
     if i == 892174895:
         return 2.48, 0
+    if i in walks.WIDTHS:
+        return walks.WIDTHS[i], 0
     if i in RIVERSIDE:
         return (4.8 if i == 1381404489 else max(3.2, width)), 0
     return width, n
@@ -215,162 +217,104 @@ def carriageways(roads):
                 k += n - 1
 
 
+def share_levels(roads, ids):
+    """Raise paths to one level where their pavings overlap, as at a fork.
+
+    Paths that cross at different heights, such as below a bridge, keep theirs.
+    """
+    paths = {}
+    for i in ids:
+        p = np.array(roads[i]["points"])
+        runs = roads[i]["surface"]
+        first = np.searchsorted([run[0] for run in runs], range(len(p)), side="right")
+        wide = [run[3] if len(run) > 3 else roads[i]["width"] for run in runs]
+        half = np.array(wide)[np.maximum(first - 1, 0)] / 2
+        paths[i] = p, sh.LineString(p[:, [0, 2]]), chain(p[:, [0, 2]]), half
+    for i in ids:
+        p = paths[i][0].copy()
+        spots = sh.points(p[:, [0, 2]])
+        for j in ids:
+            q, line, s, half = paths[j]
+            if i == j or not line.dwithin(paths[i][1], half.max()):
+                continue
+            at = sh.line_locate_point(line, spots)
+            level = np.interp(at, s, q[:, 1])
+            paved = sh.distance(line, spots) < np.interp(at, s, half)
+            joint = paved & (np.abs(level - p[:, 1]) < 0.5)
+            p[joint, 1] = np.maximum(p[joint, 1], level[joint])
+        roads[i]["points"] = p.round(3).tolist()
+
+
 def profile_links(roads, t):
+    """Join paths and ramps. Streets already carry their surveyed levels."""
     carriageways(roads)
     station.align_approach(roads)
-    for i in DRIVEN.union(RIVERSIDE, {659818714, 1177509835}):
+    for i in dict.fromkeys((*RIVERSIDE, *walks.SURFACES)):
         r = roads[i]
         p = np.array(r["points"])
-        x, y, z = p.T
+        y = p[:, 1]
         q = p[:, [0, 2]]
         s = chain(q)
-        width = r["width"]
-        # Use centre height for the whole driving lane. Avoid a transverse step
-        # at a join caused by two separate height samples in the same section.
-        edges = normal(q) * width * 0.48
+        # Preserve a walkable surface across the whole path section,
+        # even at tight bends and steep terrain grid transitions.
+        edges = normal(q) * r["width"] * 0.48
         clearance = np.maximum.reduce(
-            [t.height(*(q + edges * f).T) for f in [-1, 0, 1]]
+            [t.height(*(q + edges * f).T) for f in [-1, -0.55, 0, 0.55, 1]]
         )
-        if i in NORTH + SOUTH:
-            y[:] = np.maximum(
-                np.interp(
-                    z,
-                    [-165, -54, 80, 165, 255, 344, 427, 466, 604, 683, 778, 890],
-                    [4.3, 4.65, 4.0, 3.95, 4.4, 7.6, 9.65, 9.65, 1.64, 1.1, 0.2, -1.35],
-                ),
-                clearance + 0.2,
+        for f in [0.25, 0.5, 0.75]:
+            qmid = q[:-1] * (1 - f) + q[1:] * f
+            emid = edges[:-1] * (1 - f) + edges[1:] * f
+            mid = np.maximum.reduce(
+                [t.height(*(qmid + emid * k).T) for k in [-0.7, 0, 0.7]]
             )
-            r["raised"] = True
-        if i in (1500221270, 473814346):
-            y[:] = np.interp(
-                z, [-311, -275, -235, -219, -160], [2.18, 4.45, 3.82, 3.4, 4.3]
-            )
-        if i in (892218811, 1500221268):
-            y[:] = 9.65
-        if i in (659444609, 659444610):
-            y[:] = np.interp(
-                x,
-                [-656, -430, -350, -220, -104, -65, 112],
-                [-1.26, 6.12, 6.8, 7.16, 7.22, 6.15, -1.24],
-            )
-        if i == 170472153:
-            y[:] = np.interp(
-                x,
-                [-478, -344, -292, -110, -20, 24, 182],
-                [0.82, 6.4, 7.0, 8.6, 9.6, 8.27, -0.21],
-            )
-        if i in (170472156, 659818714):
-            y[:] = np.interp(
-                z, [-70, 0, 55, 91, 158], [-0.62, 2.62, 4.44, 4.14, -0.65]
-            ) + (0.1 if i == 659818714 else 0)
-        if i == 1381404489:
-            y[:] = np.interp(
-                s,
-                [0, 14, 28, 77, 119, 157, s[-1]],
-                [-1.25, -0.107, 0.42, 0.67, 0.64, -0.13, -1.19],
-            )
-        if i == 892174891:
-            y[:] = np.linspace(-4.3, -3.9, len(p))
-        if i == 37377941:
-            y[:] = np.interp(
-                s,
-                [0, 94, 146, 294, 450, 620, 805, 944],
-                [10.06, 9.43, 6.9, 0.91, 0.93, 0.58, 0.49, 0.3],
-            )
-        if i == 468186414:
-            y[:] = np.interp(
-                s,
-                [0, 139, 357, 445, 553, 665, 719, 772],
-                [0.28, 0.48, 0.64, 1.13, 2.96, 7.92, 9, 9],
-            )
-        if i == 37377948:
-            y[:] = np.interp(s, [0, 49, 190, 303, 376], [9.14, 8.96, 2.73, 0.7, 0.49])
-        if i == 37377943:
-            y[:] = np.interp(
-                s, [0, 46, 102, 232, 304, 392], [0.48, 0.56, 0.9, 6.17, 8.94, 9.13]
-            )
-        if i == 37377942:
-            y[:] = np.interp(
-                s,
-                [0, 19, 100, 220, 356, 475, 583],
-                [8.13, 7.74, 4.74, 3.55, 2.98, 1.05, 0.3],
-            )
-        if i == 468186412:
-            y[:] = np.interp(s, [0, 95, 312, 440, 520], [1.03, 2.93, 3.69, 4.75, 3.95])
-        if i == 892218808:
-            y[:] = np.interp(s, [0, 109, 193, 287, 324], [1.03, 2, 1.81, 0.85, 0.66])
-        if i == 892218809:
-            y[:] = np.interp(s, [0, 106, 206], [4.0, 3.41, 3.23])
-        if i == 229395187:
-            y[:] = np.interp(s, [0, 83, 173, 230], [3.23, 2.98, 1.88, 1.05])
-        if i == 957203199:
-            y[:] = np.interp(s, [0, s[-1]], [0.3, 1.03])
-        if i in (468186413, 468186415, 661085835):
-            y[:] = 0.3
-        pad = 0.135 if i in RIVERSIDE else 0.18
-        if i in RIVERSIDE:
-            # Preserve a walkable surface across the whole path section,
-            # even at tight bends and steep terrain grid transitions.
-            cross = [t.height(*(q + edges * f).T) for f in [-1, -0.55, 0, 0.55, 1]]
-            clearance = np.maximum.reduce(cross)
-            for f in [0.25, 0.5, 0.75]:
-                qmid = q[:-1] * (1 - f) + q[1:] * f
-                emid = edges[:-1] * (1 - f) + edges[1:] * f
-                mid = np.maximum.reduce(
-                    [t.height(*(qmid + emid * k).T) for k in [-0.7, 0, 0.7]]
-                )
-                gap = np.maximum(0, mid - clearance[:-1] * (1 - f) - clearance[1:] * f)
-                clearance[:-1] += gap
-                clearance[1:] += gap
-        y[:] = np.maximum(y, clearance + pad)
+            gap = np.maximum(0, mid - clearance[:-1] * (1 - f) - clearance[1:] * f)
+            clearance[:-1] += gap
+            clearance[1:] += gap
+        y[:] = np.maximum(y, clearance + 0.135)
         if len(y) > 6:
             # Local upper envelope reduces sudden changes from raster cell edges.
             y[:] = np.maximum(
-                nd.gaussian_filter1d(y, 1.3, mode="nearest"), clearance + pad
+                nd.gaussian_filter1d(y, 1.3, mode="nearest"), clearance + 0.135
             )
         if i in CYCLEWAYS:
-            # Hold the slope below 7% on the approaches. The lower bench
-            # at the confluence is narrower than one DEM sample.
+            # No ramp beside the bridges is steeper than 12%.
             for k in (1, -1):
                 a = y[::k]
-                grade = np.r_[0, np.cumsum(np.diff(s)[::k] * 0.068)]
+                grade = np.r_[0, np.cumsum(np.diff(s)[::k] * 0.12)]
                 a[:] = np.maximum.accumulate(a + grade) - grade
         r["points"] = p.round(3).tolist()
 
     # Match the narrow footbridge to the shoulders of the two red paths.
     # The terrain between those shoulders is the stream bed, not the deck.
     south = np.array(roads[490344069]["points"])
-    surface = south[
-        np.argmin(np.linalg.norm(south[:, [0, 2]] - [-142.98, 38.52], axis=1)), 1
-    ]
+
+    def beside(point):
+        gap = np.linalg.norm(south[:, [0, 2]] - [point[0], point[2]], axis=1)
+        return south[gap.argmin(), 1]
+
+    deck = np.array(roads[892174895]["points"])
+    surface = beside(deck[0])
     join = max(roads[i]["points"][0][1] for i in (892174888, 892174898, 892174897))
     for i in (892174888, 892174898, 892174897, 892174899):
         p = np.array(roads[i]["points"])
-        delta = (surface if i == 892174899 else join) - p[0, 1]
+        delta = (beside(p[0]) if i == 892174899 else join) - p[0, 1]
         p[:, 1] += delta * np.clip(1 - chain(p[:, [0, 2]]) / 12, 0, 1)
-        if i == 892174888:
-            p[1, 1] = join
         roads[i]["points"] = p.round(3).tolist()
-    deck = np.array(roads[892174895]["points"])
     length = chain(deck[:, [0, 2]])
     # Ease down onto a level landing at the turn onto the lower path.
     ramp = np.clip((length - 2) / (length[-1] - 6.5), 0, 1)
     deck[:, 1] = surface + (join - surface) * (ramp * ramp * (3 - 2 * ramp))
     roads[892174895]["points"] = deck.round(3).tolist()
-    # The short footbridge over Dabangcheon spans a separate lower
-    # riverside walk. Grade its two approaches on the dry bank.
+    # The suspension bridge over Dabangcheon joins the crests of both levees.
     bridge = np.array(roads[490344068]["points"])
-    s = chain(bridge[:, [0, 2]])
-    bridge[:, 1] = np.interp(s, [0, 12, 25, 58, s[-1]], [0.79, 1.44, 1.66, 1.25, -0.66])
-    roads[490344068]["points"] = bridge.round(3).tolist()
     for k in (490344077, 490344079, 490344070, 490344076):
         p = np.array(roads[k]["points"])
-        for end in [bridge[0], bridge[-1]]:
-            r = np.linalg.norm((p - end)[:, [0, 2]], axis=1)
-            p[:, 1] += (end[1] - p[:, 1]) * np.clip(1 - r / 19, 0, 1)
+        gap = np.linalg.norm((bridge[[0, -1]] - p[0])[:, [0, 2]], axis=1)
+        end = bridge[[0, -1][gap.argmin()]]
+        away = chain(p[:, [0, 2]])
+        p[:, 1] += (end[1] - p[0, 1]) * np.clip(1 - away / 19, 0, 1)
         roads[k]["points"] = p.round(3).tolist()
-    # Split OSM ways and at-grade joins share one elevation, with a short
-    # approach on both sides. Divided streets end at a single two-way section.
+    # Split OSM ways share one elevation at the join.
     for ids in [
         EAST,
         WEST,
@@ -396,28 +340,6 @@ def profile_links(roads, t):
             if np.linalg.norm((np.array(a[-1]) - b[0])[[0, 2]]) > 1:
                 raise ValueError((i, j))
             a[-1][1] = b[0][1] = max(a[-1][1], b[0][1])
-    for i, j, a, b in [
-        (659444610, 659444612, 0, 0),
-        (659444609, 659444612, -1, 0),
-        (473814347, 1500221270, -1, 0),
-        (1500221269, 1500221270, 0, 0),
-    ]:
-        p, q = roads[i]["points"][a], roads[j]["points"][b]
-        p[1] = q[1] = max(p[1], q[1])
-    # Spread the shared abutment elevation across both approaches. Adjusting
-    # just the last vertex left a 0.64 m kink beneath the rear axle of a bus.
-    for i, direction in [
-        (170472136, -1),
-        (1500221270, 1),
-        (1500221269, 1),
-        (305952962, 1),
-    ]:
-        p = np.array(roads[i]["points"])[::direction]
-        s = chain(p[:, [0, 2]])
-        y = p[:, 1]
-        ramp = np.interp(s, [0, 30], [y[0], np.interp(30, s, y)])
-        y[s <= 30] = np.maximum(y, ramp)[s <= 30]
-        roads[i]["points"] = p[::direction].round(3).tolist()
 
     for i, j, a in [
         (37377941, 275739729, 0),
@@ -453,50 +375,7 @@ def profile_links(roads, t):
         p[:, 1] += factor * (dest[:, 1] - p[:, 1])
         roads[i]["points"] = p[:: 1 if a == 0 else -1].round(3).tolist()
 
-    # Align both marked crossings at the Sapyang-ro crossroads and the two
-    # arms meeting Cheongun-ro. Do not apply a planar snap to grade separations.
-    for ids, center in [
-        ([YANGJU[0], 170472136], (-80.99, -623.67)),
-        ([YANGJU[1], 130211214], (398.38, -573.11)),
-        ([YANGJU[1], 170472141], (688.86, -891.83)),
-        ([664947823, 170472141], (979.96, -860.03)),
-        ([672601505, 461217749], tuple(roads[672601505]["points"][-1][::2])),
-        ([672601505, 130211348], (-967.76, -367.97)),
-        ([672601505, 659444612], (-714.71, -97.83)),
-        ([SINJU_SITE["way"], 130211348], (-670.87, -648.69)),
-        ([GEUMO, 279969682], (-220.4, 602.43)),
-        ([1500221266, 170417855, 1181783505], (490.58, 825.18)),
-        ([130211214, 170472141], (435, -920)),
-        (
-            [130211214, 800631677, 800631678, 170417862, 488866617, 275735653],
-            (374, -319),
-        ),
-    ]:
-        group = [np.array(roads[i]["points"]) for i in ids]
-        level = max(
-            p[np.linalg.norm(p[:, [0, 2]] - center, axis=1) < 29, 1].max()
-            for p in group
-        )
-        for i, p in zip(ids, group, strict=True):
-            p[:, 1] += (level - p[:, 1]) * np.clip(
-                (56 - np.linalg.norm(p[:, [0, 2]] - center, axis=1)) / 24, 0, 1
-            )
-            roads[i]["points"] = p.round(3).tolist()
-
-    # Keep the short approaches and the circulating carriageway on a
-    # common plane. Transition from the higher northbound mainline.
-    for i in (*GOK["down"], *GOK["up"], GOK["way"], GOK["slip"], GOK["south"]):
-        p = np.array(roads[i]["points"])
-        f = np.clip(np.minimum((p[:, 2] - 834) / 33, (941 - p[:, 2]) / 27), 0, 1)
-        if i == GOK["way"]:
-            p[:, 1] = GOK["center"][1]
-        elif i == GOK["down"][0]:
-            # Carry the short crossing level beyond the edge of the
-            # northbound carriageway before descending into the circle.
-            p[:, 1] = np.interp(p[:, 2], [844, 864], [p[0, 1], GOK["center"][1]])
-        else:
-            p[:, 1] += (GOK["center"][1] - p[:, 1]) * f
-        roads[i]["points"] = p.round(3).tolist()
+    share_levels(roads, [i for i in walks.SURFACES if i in roads])
 
     # The mapped footway on the Gangbyeon-ro cantilever wandered between
     # 4.2 and 7.1 m from the road centre. Maintain a separate clear width on
@@ -512,20 +391,14 @@ def profile_links(roads, t):
         a += (end - a[0]) * np.clip(1 - s / 32, 0, 1)[:, None]
         roads[i]["points"] = a.round(3).tolist()
 
-    # Blending towards the intersection must not pull a road under
-    # an uphill bank at the outer end of a transition.
-    rd = roads[130211214]
-    p = np.array(rd["points"])
-    q = p[:, [0, 2]]
-    edge = normal(q) * rd["width"] * 0.49
-    top = np.maximum.reduce([t.height(*(q + edge * f).T) for f in (-1, 0, 1)])
-    y = np.maximum(p[:, 1], top + 0.18)
-    p[:, 1] = np.maximum(y, nd.gaussian_filter1d(y, 1.24, mode="nearest"))
-    rd["points"] = p.round(3).tolist()
 
+def exclusions(roads, tracks, streets):
+    """Mark what each road segment needs, one flag value per segment.
 
-def exclusions(roads, tracks):
-    """Mark bridge edges open at slip lanes and omit piers over other corridors."""
+    1 and 2: kerb or railing on the left and the right, closed except at slip
+    lanes. 4: room for a pier below. 8: painted lines. 16: the segment rests on
+    the ground or an embankment although the way also has a bridge.
+    """
     paths = [np.array(r["points"]) for r in roads] + [
         np.array(t["points"]) for t in tracks
     ]
@@ -553,6 +426,8 @@ def exclusions(roads, tracks):
         sy = (p[:-1, 1] + p[1:, 1]) * 0.5
         side = (normal(q)[1:] + normal(q)[:-1]) * (r["width"] * 0.25 - 0.05)
         flags = np.full(len(m), 15, dtype=int)
+        if r["raised"] and key in streets:
+            flags[~streets[key].on_deck(m)] |= 16
         for j in tree.query(
             lines[index], predicate="dwithin", distance=widths[index] / 2 + 10
         ):
@@ -590,6 +465,9 @@ def exclusions(roads, tracks):
             # A single crosswalk spans both carriageways and the refuge.
             distance = (m - [483.8, 858.7]) @ [0.346, -0.938]
             flags[np.abs(distance) < 6.6] &= ~11
+        if key == 664947823:
+            # The other carriageway lies beside it, beyond the border.
+            flags[m[:, 1] < -840] &= ~1
         if key == 461217749:
             u, _ = station.frame(*m.T)
             flags[(u > 63) & (u < 96)] &= ~2

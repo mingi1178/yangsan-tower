@@ -8,7 +8,17 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
-from . import civic, courtwalks, downtown, housing, public_parks, quarters, stops, tower_site
+from . import (
+    civic,
+    courtwalks,
+    downtown,
+    housing,
+    public_parks,
+    quarters,
+    stops,
+    toll,
+    tower_site,
+)
 from .blocks import building_data
 from .edgeways import extend_traffic, outer_links
 from .geo import REGION, District, pieces
@@ -16,13 +26,14 @@ from .glb import terrain_glb, tower_glb
 from .horizon import horizon_assets
 from .ingest import ORIGIN, sha
 from .landscape import INLINE_CORE, landscape
+from .levees import TRODDEN, WATER_Y, ribbon
 from .mobility import build_network
 from .outer_streets import street_network
 from .profiles import TERMINAL, exclusions
 from .resident import parking_areas
 from .station import RAIL
-from .streets import rail_data, road_line, street_data
-from .terrain import ORIGIN_Y, Terrain
+from .streets import ground_line, rail_data, street_data
+from .terrain import ORIGIN_Y, Terrain, creek_outline
 from .transit import regional_tracks
 from .validate import verify
 from .valley import river_profiles
@@ -76,9 +87,8 @@ def parking(lots, roads, t, shapes):
         + [apron]
         + [p.buffer(0.29) for p in housing.entrance_pads(13, 4.57)]
         + [
-            road_line(r).buffer(r["width"] * 0.5 + 0.1, quad_segs=2)
+            ground_line(r).buffer(r["width"] * 0.5 + 0.1, quad_segs=2)
             for r in roads
-            if not r["raised"]
         ]
     )
     special, reserved = yard_slots(lots, t, obstacles)
@@ -169,16 +179,21 @@ def detail_tiles(t, buildings, walks, terrain):
     # Trace the conditioned water level, not a second water polygon.
     from rasterio.features import shapes
     from rasterio.transform import Affine
+    from scipy import ndimage as nd
 
-    from .terrain import WATER_Y, S
+    from .terrain import S
 
+    # Every node carries the level of the nearest water, however far away. Low
+    # ground that does not reach the water is dry, so it has no shore.
+    below, _ = nd.label(t.h < t.level)
+    flooded = np.isin(below, np.unique(below[t.wet]))
     for feature, k in shapes(
-        np.uint8(t.h < WATER_Y),
+        np.uint8(flooded & (below > 0)),
         transform=Affine(S, 0, -1000 - S / 2, 0, S, -1000 - S / 2),
     ):
         if not k:
             continue
-        shore = sh.geometry.shape(feature).boundary
+        shore = sh.geometry.shape(feature).boundary.difference(TRODDEN)
         for path in pieces(shore, "LineString"):
             for s in np.arange(0, path.length, 2.55):
                 x, z = path.interpolate(s).coords[0]
@@ -187,8 +202,11 @@ def detail_tiles(t, buildings, walks, terrain):
                 a = path.interpolate(max(0, s - 3.5))
                 b = path.interpolate(s + 3.5)
                 angle = np.arctan2(b.y - a.y, b.x - a.x)
+                j, i = round((z + 1000) / S), round((x + 1000) / S)
+                level = float(t.level[j, i])
                 tiles[owner(x, z)]["shore"].append(
                     [round(x, 1), round(z, 1), round(float(angle), 2)]
+                    + ([round(level, 2)] if level > WATER_Y + 0.02 else [])
                 )
     manifest = []
     for k, cell in enumerate(tiles):
@@ -221,9 +239,6 @@ def build():
     DEST.mkdir(parents=True, exist_ok=True)
     d = District()
     t = Terrain(d)
-    checks = verify(d, t)
-    terrain = terrain_glb(t, DEST / "overview.glb")
-    triangles = len(terrain[1])
     tower_glb(DEST / "tower.glb")
     profiles = river_profiles(t.water)
     emit("riverbeds.json.gz", profiles)
@@ -235,25 +250,30 @@ def build():
     horizon_assets(DEST, t.water, profiles, streets["paths"])
     tracks = rail_data(d)
     emit("regional-rail.json.gz", regional_tracks(d, tracks))
-    exclusions(roads, tracks)
+    exclusions(roads, tracks, t.streets)
+    t.settle(roads)
+    checks = verify(d, t)
+    terrain = terrain_glb(t, DEST / "overview.glb")
+    triangles = len(terrain[1])
     stops.attach(roads, t)
     bldgs, shapes = building_data(d, t, roads)
     walks = courtwalks.links(roads, shapes)
     trees, fields, lots = landscape(d, t, roads, shapes, DEST, walks)
     bays, freight = parking(lots, roads, t, shapes)
-    toll = {**rectangles([d.areas[305952938]])[0], "kind": "toll"}
+    roof = {**rectangles([d.areas[toll.SURVEY["roof"]]])[0], "kind": "toll"}
     emit(
         "city.json.gz",
         {
             "buildings": bldgs,
             "yangsanLine": guideway(d, t),
+            "creek": ribbon(creek_outline(d)),
             "roads": roads,
             "inlineLoop": np.asarray(
                 INLINE_CORE.buffer(14.5, quad_segs=19).exterior.coords
             )
             .round(2)
             .tolist(),
-            "toll": toll,
+            "toll": toll.site(roof, roads),
             "overhead": [
                 [round(x, 2), round(float(t.height(x, z)), 2), round(z, 2)]
                 for node in d.ways[310281737].refs
@@ -263,7 +283,7 @@ def build():
             "sports": rectangles(fields),
             "parking": rectangles(lots),
             "bays": bays,
-            "parkPaving": public_parks.paving(),
+            "parkPaving": public_parks.paving() + toll.paving(),
             "courts": [
                 [k, round(p.centroid.x, 2), round(p.centroid.y, 2), a]
                 for p, k, a in quarters.furniture()
@@ -288,7 +308,7 @@ def build():
     extend_traffic(network, extended)
     for lane in network["paths"]:
         if lane["id"] in ("toll-in", "toll-out"):
-            lane["plaza"] = toll
+            lane["plaza"] = toll.gate(roof, roads)
     emit("mobility.json", network)
     # Static viaduct and pier clearances survive a missing traffic payload.
     emit(
@@ -303,7 +323,7 @@ def build():
         ("all", "전경", [0, 0, 0], 225, 37, 0),
         ("tower", "양산타워", [tower_site.X, 116, tower_site.Z], 245, 14, 160),
         ("river", "물길", [-231, 0, -48], 205, 50, 830),
-        ("station", "남양산역", [-440, RAIL, 120], 120, 24, 480),
+        ("station", "남양산역", [-437, RAIL, 120], 120, 24, 480),
         ("ic", "남양산IC", [166, 3, 24], 145, 55, 760),
         ("plan", "위에서", [0, 0, 0], 180, 90, 0),
     ]

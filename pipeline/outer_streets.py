@@ -15,6 +15,7 @@ from .edgeways import SEAMS
 from .geo import load, pieces
 from .streets import smoothway
 from .valley import RIVER_DECKS
+from .walks import COLORS
 
 REGIONS = [
     [-1480, -1480, 1480, 1480],
@@ -50,14 +51,30 @@ CITY_HALL = {
     "b2e13f9a",
     "693f10b7",
 }
-# The green west-bank and red east-bank facilities continue over a change
-# in source class from cycleway to footway on the east (w490344069).
+# The west-bank and east-bank paths continue over a change in source class
+# from cycleway to footway on the east (w490344069). Width and pavings, with the
+# distance from the start at which each begins, as seen on the aerial picture.
 BICYCLES = {
-    "80dd3788": (3.3, 5),
-    "fea1fe29": (3.2, 4),
-    "1e0d3912": (3.2, 4),
-    "8e997888": (3.2, 5),
+    "80dd3788": (3.1, 5, {0: "concrete"}),
+    "fea1fe29": (4.9, 4, {0: "pink"}),
+    "1e0d3912": (
+        2.9,
+        4,
+        {
+            0: "sky",
+            8: "maroon",
+            15: "sky",
+            64: "maroon",
+            68: "sky",
+            96: "maroon",
+            104: "sky",
+            126: "maroon",
+        },
+    ),
+    "8e997888": (3.2, 5, {0: "dust"}),
 }
+# The wide path on the west bank runs this far east of its mapped line.
+PINK = 2.54
 # At the stadium the lower red strip is visible west of the line on
 # top of the levee (cd2e6fff). Join the existing OSM path to the start
 # of 88aca143. The curve below the road deck is occluded in the image.
@@ -213,7 +230,7 @@ def channel_correction(p, i, profiles):
 
 def dimensions(i, kind, width):
     if i in BICYCLES:
-        w, t = BICYCLES[i]
+        w, t, _ = BICYCLES[i]
         return t, w, 0
     if kind in ("pedestrian", "footway", "path", "steps"):
         return 3, width, 0
@@ -238,6 +255,8 @@ def street_lines(roads, extended, profiles):
         if i == "8e997888":
             assert sh.Point(line.coords[-1]).distance(sh.Point(726.5, -2245.7)) < 0.1
             line = sh.LineString([*line.coords, *STADIUM_BANK])
+        elif i == "fea1fe29":
+            line = sh.offset_curve(line, -PINK)
         end = ends.get(i)
         if end:
             line = approach(line, np.array(end["points"][-1])[::2])
@@ -277,6 +296,8 @@ def street_lines(roads, extended, profiles):
                 p = smoothway(p)
             p = p.simplify(0.092)
             record = {"id": i, "k": road_type, "w": width, "n": lanes}
+            if i in BICYCLES:
+                record["c"] = [[s, COLORS[c][0]] for s, c in BICYCLES[i][2].items()]
             if start:
                 record["start"] = start
             if finish:

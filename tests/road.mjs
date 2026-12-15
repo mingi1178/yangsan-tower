@@ -22,7 +22,7 @@ try {
     drive: ['exit-w', 264],
     tollOut: ['toll-out', 109],
     tollIn: ['toll-in', 57],
-    tollTruck: ['toll-out', 118, 0.25, 2],
+    tollTruck: ['toll-out', 96, 0.25, 2],
     quarter: ['exit-w', 264, -0.88],
     bus: ['rivera', 1196, 0.85, 3],
     ramp: ['exit-w', 582],

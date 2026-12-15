@@ -6,10 +6,10 @@ import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
 
-from . import tower_site
+from . import levees, relief, tower_site, walks
 from .geo import REGION, pieces
 from .profiles import CYCLEWAYS, TERMINAL, dim, profile_links
-from .station import RAIL
+from .station import rail_level
 
 WIDTHS = {
     "motorway": 11.8,
@@ -64,8 +64,6 @@ def way_dimensions(way_id, t):
         width, n = TERMINAL["streetWidth"], 4
     if way_id == 1381404489:
         width = 4.8
-    if way_id in (892174888, 892174893, 490344069, 1381404493):
-        width = 3.3
     if way_id in (720393908, 720393909, 720393910):
         width, n = 3.58, 1
     if t.get("footway") == "sidewalk":
@@ -107,72 +105,18 @@ def smoothway(line):
     )
 
 
-def profile(w, points, base):
-    """Returns design elevation and whether a superstructure is required."""
-    x, z = points.T
-    kind = w.tags["highway"]
-    i = w.id
-
-    def interp(axis, xs, ys):
-        return np.interp(axis, xs, ys)
-
-    # The trunk is raised over the water and over traffic in the two loops.
-    if kind == "motorway" or i in (
-        1177509853,
-        1177509855,
-        1177509830,
-        1177509831,
-        1177509835,
-    ):
-        y = interp(
-            x,
-            [-920, -630, -500, -145, 110, 350, 490, 620, 720, 910, 1000],
-            [-0.3, 4, 7.3, 9.2, 9, 9, 10, 13.6, 14, 14, 14],
-        )
-        return y, True
-    if kind == "motorway_link":
-        if i in (37377941, 468186414):
-            return interp(
-                x, [200, 330, 375, 490], [0.9, 4, 6.2, 10.0]
-            ) if i == 37377941 and z.max() < 50 else np.where(
-                z < 30,
-                interp(x, [200, 330, 375, 490], [0.8, 4.1, 6.6, 10.1]),
-                interp(z, [30, 120, 240, 330], [0.8, 0.4, 0.35, -0.1]),
-            ), True
-        if i == 37377943:
-            return interp(x, [239, 318, 369], [0.3, 5.9, 9.1]), True
-        if i == 37377948:
-            return interp(x, [-113, 10, 120, 228], [9.4, 4.4, 0.8, 0.35]), True
-        if i in (1177509838, 1177509839, 1177509840, 1177509841):
-            return 14 + 0 * x, True
-        if i in (468186412, 37377942, 229395187, 892218808, 892218809):
-            return interp(x, [410, 500, 544, 630, 690], [0, 1.2, 2.0, 4.8, 4.9]), True
-        return np.full_like(x, 0.06), True
-    if i == 170417861:
-        return interp(
-            x,
-            [-811, -720, -613, -555, -452, -362, -277],
-            [-1.3, 10.3, 24.2, 26.8, 22.1, 14, 6.4],
-        ), True
-    if i in (659444609, 659444610):
-        return interp(
-            x,
-            [-656, -430, -340, -250, -174, -100, 110],
-            [-1.34, 5.6, 6.3, 6.3, 6, 5.4, -1.32],
-        ), True
-    if i == 170472153:
-        return interp(x, [-477, -320, -188, -63, 182], [0.6, 5.1, 5.6, 3, -0.45]), True
-    if i in (170472156, 659818714):
-        return interp(z, [-70, 10, 75, 157], [-0.72, 0.65, 0.74, -0.78]) + (
-            0.14 if i == 659818714 else 0
-        ), True
-    if i == 473814346:
-        return interp(z, [-313, -275, -235, -219], [2.1, 4.45, 3.8, 3.2]), True
-    if i == 1381404489:
-        return np.full_like(z, -0.1), True
-    if i in (490344068, 892174891, 892174895):
-        return np.linspace(base[0], base[-1], len(z)) + 0.35, True
-    if i in (170417856, 275735658, 170417864, 1500204258, 664947821):
+def profile(w, streets, points, base):
+    """Returns design elevation and whether a part of the way is a bridge."""
+    street = streets.get(w.id)
+    if street:
+        level = street.level(points)
+        return np.where(np.isfinite(level), level, base), bool(street.decks)
+    deck = walks.deck(w.id, points, base, streets)
+    if deck is not None:
+        return deck, w.id not in walks.GROUNDED
+    if w.id in (659818714, 892174895):
+        return np.linspace(base[0], base[-1], len(base)) + 0.35, True
+    if w.tags.get("tunnel") == "yes" and w.tags["highway"] in ARTERIAL:
         return np.maximum(-1, base - 2.3), False
     return base, False
 
@@ -213,7 +157,7 @@ def village_alley(i, source, width, lanes):
 
 def street_data(d, t):
     roads = []
-    for w in d.linear.values():
+    for w in walks.ways(d.linear):
         kind = w.tags.get("highway")
         if kind not in WIDTHS or not REGION.intersects(w.shape):
             continue
@@ -222,7 +166,9 @@ def street_data(d, t):
         if w.id == TERMINAL["ramp"]:
             continue
         width, lanes, one = dimensions(w)
-        source = smoothway(w.shape) if kind.startswith("motorway") else w.shape
+        source = walks.route(w.id, w.shape)
+        if kind.startswith("motorway"):
+            source = smoothway(source)
         # Five short courtyard paths end at the residential facade. Stop
         # their end caps at the outer landing after fitting the actual plans.
         if w.id in (672628595, 672628596, 672628597):
@@ -317,36 +263,22 @@ def street_data(d, t):
                     *source.coords[7:],
                 ]
             )
-        if w.id == 490344074:
-            # The walk passes half a metre west of the mapped line beside the
-            # riverside exercise ground. Retain the junctions at both ends and
-            # move the start of the path to the creek crossing along.
+        if w.id == 1011373826:
+            # The straight link runs through the lift at Exit 1 of Namyangsan.
+            # Pass between the lift and the building beside it.
             source = sh.LineString(
                 [
                     source.coords[0],
-                    (-200.4, -18.9),
-                    (-202.3, -24),
-                    (-203.2, -29.5),
-                    (-201.7, -48.63),
-                    (-197.2, -91.32),
-                    *source.coords[5:],
+                    (-470.71, 120.81),
+                    (-473.08, 121.25),
+                    (-476.56, 120.87),
+                    (-478.64, 118.74),
+                    source.coords[-1],
                 ]
             )
-        if w.id == 892174889:
-            source = sh.LineString([(-197.2, -91.32), *source.coords[1:]])
         if w.id == 490342930:
             # End midway between the two rows of exercise machines.
             source = sh.LineString([*source.coords[:-1], (597.35, -600.76)])
-        # Short missing approaches at the creek mouth. The aerial shows the
-        # crossing ending at two paths along the water, under Gangbyeon-ro.
-        # Stop the railing at the edge of the southern cycleway.
-        landing = (-161.74, 3.55)
-        if w.id == 892174895:
-            source = sh.LineString([(-143.87, 36.81), *source.coords, landing])
-        elif w.id == 892174888:
-            source = sh.LineString([landing, (-181.32, 16.33), *source.coords])
-        elif w.id in (892174898, 892174897):
-            source = sh.LineString([landing, *source.coords])
         if w.id == tower_site.ROAD:
             source = tower_site.approach(source.coords[0])
             width, lanes = tower_site.LANE["width"], 1
@@ -381,16 +313,28 @@ def street_data(d, t):
             if w.tags.get("oneway") == "-1":
                 line = line.reverse()
             points = np.asarray(line.segmentize(5 if kind in ARTERIAL else 4).coords)
+            street = t.streets.get(w.id)
+            if street:
+                points = street.abutments(line, points)
+            surface = None
+            if w.id in walks.SURFACES:
+                points, surface = walks.paving(w.id, source, points)
             x, z = points.T
             base = t.height(x, z) + (0.11 if kind in WALK else 0.15)
-            y, raised = profile(w, points, base)
+            y, raised = profile(w, t.streets, points, base)
             tunnel = w.tags.get("tunnel") == "yes" and kind not in WALK
             if not raised and not tunnel:
                 # Keep water crossings above the surface even when the source lacks a bridge tag.
-                if base.min() < -4.7 and line.intersects(t.water):
-                    y = np.maximum(base, -3.5)
+                water = levees.water_level(x, z)
+                over = base - water < 0.65
+                if over.any() and line.intersects(t.water):
+                    near = sh.distance(t.water, sh.points(x, z)) < 8
+                    floor = np.where(near, water + 1.85, -np.inf)
+                    y = np.maximum(base, floor)
                     raised = True
-                if kind not in WALK and len(base) > 2:
+                # Streets surveyed from end to end are smooth already.
+                known = street and np.isfinite(street.level(points)).all()
+                if kind not in WALK and len(base) > 2 and not known:
                     y = np.maximum(nd.gaussian_filter1d(y, 1.4, mode="nearest"), y)
             roads.append(
                 {
@@ -405,12 +349,29 @@ def street_data(d, t):
                     "points": np.stack([x, y, z], axis=1).round(2).tolist(),
                 }
             )
+            if surface:
+                roads[-1]["surface"] = surface
+            if w.id in walks.OVER:
+                roads[-1]["over"] = True
+            if w.id in relief.WALLS:
+                roads[-1]["walled"] = True
     profile_links({r["id"]: r for r in roads}, t)
     return roads
 
 
 def road_line(r):
     return sh.LineString(np.asarray(r["points"])[:, [0, 2]])
+
+
+def ground_line(r):
+    """Centre line without the stretches that bridges carry."""
+    if not r["raised"]:
+        return road_line(r)
+    q = np.asarray(r["points"])[:, [0, 2]]
+    flags = np.array(r.get("edge", [0] * (len(q) - 1)))
+    return sh.line_merge(
+        sh.MultiLineString([q[k : k + 2] for k in np.flatnonzero(flags & 16)])
+    )
 
 
 def rail_data(d):
@@ -428,14 +389,7 @@ def rail_data(d):
             ]
         )
         x, z = pts.T
-        # The two OSM viaducts (layer 3) span Sapryang-ro (layer 1)
-        # near Z=-968. Reserve space for both superstructures. Model heights.
-        y = np.interp(
-            z,
-            [-1200, -973, -720, -320, 0, 210, 490, 650, 750, 1200],
-            [17.5, 17.5, 15.4, 15.8, RAIL, RAIL, 15.4, 14.2, 14.1, 13.2],
-        )
-        points = np.stack([x, y, z], axis=1)
+        points = np.stack([x, rail_level(z), z], axis=1)
         p = sh.LineString(pts)
         station = p.project(sh.Point(d.nodes[355173817]))
         paths.append(

@@ -126,6 +126,15 @@ def exterior_plans():
 
     if matches:
         raise ValueError(f"Missing outer homes: {list(matches)}")
+    # campusStation.ts draws this hall across the edge of the detailed square.
+    hall = sh.Polygon(
+        json.loads((SCHEDULES / "campus-station.json").read_text())["outline"]
+    )
+    hall = hall.difference(REGION.buffer(0.16, join_style="mitre"))
+    west, north, east, south = hall.bounds
+    plans.append(trim(hall, 0.25))
+    centre = [round((west + east) * 2) / 4, round((north + south) * 2) / 4]
+    table.append([*centre, east - west, south - north, 18.4, 0, 4 * CIVIC + 64])
     # Resolve intersections in priority order. On the same source retain the
     # enclosing shell when a smaller outline is fully contained in it.
     index = sh.STRtree(plans)

@@ -29,6 +29,7 @@ from .profiles import (
     chain,
     normal,
 )
+from .walks import narrowest
 
 
 def build_network(d, rows, rail, height):
@@ -52,7 +53,7 @@ def build_network(d, rows, rail, height):
         p = clean(np.round(p, 3))
         s = chain(p[:, [0, 2]]).round(3)
         source = list(dict.fromkeys(abs(i) for i in ids))
-        elevated = [roads[i]["raised"] for i in source]
+        bridges = [roads[i]["raised"] for i in source]
         assert k not in lanes and len(p) > 1
         lanes[k] = {
             "id": k,
@@ -68,8 +69,8 @@ def build_network(d, rows, rail, height):
                 (int(d.ways[i].tags.get("layer", "0")) for i in source), default=0
             ),
             "structure": "bridge"
-            if elevated and all(elevated)
-            else ("mixed" if any(elevated) else "ground"),
+            if bridges and all(bridges)
+            else ("mixed" if any(bridges) else "ground"),
         }
         return lanes[k]
 
@@ -418,7 +419,7 @@ def build_network(d, rows, rail, height):
     for i in WALKS:
         assert d.ways[i].tags.get("access") not in ("no", "private")
         lane = add("walk-" + str(i), point(i), (i,), 1.5, [], "양산천 산책로", "walk")
-        lane["width"] = roads[i]["width"]
+        lane["width"] = narrowest(i, roads[i]["width"])
         lane["next"] = [
             "walk-" + str(j)
             for j in WALKS
@@ -431,7 +432,7 @@ def build_network(d, rows, rail, height):
     for key, (ids, name, speed) in BIKE_ROUTES.items():
         assert all(d.ways[i].tags.get("access") not in ("no", "private") for i in ids)
         bike = add("cycle-" + key, route(ids), ids, speed, [], name, "cycle")
-        bike["width"] = min(roads[i]["width"] for i in ids)
+        bike["width"] = min(narrowest(i, roads[i]["width"]) for i in ids)
 
     # A level strip inside the modelled plaza, clear of the railings and sculpture.
     def plaza_path(name, points, width, links, title):
@@ -513,7 +514,7 @@ def build_network(d, rows, rail, height):
     # The forecourt and glass lobby are raised above the southern reservoir.
     plaza = add(
         "walk-yangju",
-        [[-64.8, 0.48, -192.4], [-95.5, 0.48, -177.26]],
+        [[-64.8, 0.05, -192.4], [-95.5, 0.05, -177.26]],
         (),
         1.5,
         [],

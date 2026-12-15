@@ -17,9 +17,14 @@ export function orbitPivot(w: World, c: Cameras) {
     w.station?.station,
     ...w.railVehicles.map((t) => t.group),
     w.fleet.group,
-    ...['streets', 'paths', 'paired-viaduct', 'namyangsan-gate', 'sports-and-courtyards'].map((name) =>
-      w.scene.getObjectByName(name),
-    ),
+    ...[
+      'streets',
+      'paths',
+      'paired-viaduct',
+      'namyangsan-gate',
+      'sports-and-courtyards',
+      'sports-centre',
+    ].map((name) => w.scene.getObjectByName(name)),
   ].filter((o): o is NonNullable<typeof o> => !!o)
   const photo = w.plant.entry.getObjectByName('visitor-photo-spot')
   photo?.updateWorldMatrix(true, true)

@@ -58,12 +58,15 @@
 
 ### 04 남양산역과 역 뒤 건물
 
-[역사 외관](https://commons.wikimedia.org/wiki/File:Busan-subway-242-Namyangsan-station-building.jpg), [승강장](https://commons.wikimedia.org/wiki/File:Busan-subway-242-Namyangsan-station-platform.jpg), 사용자 제공 2026년 9월 6일 14시 33분 확대 사진과 야경, [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)을 비교했다. 처마와 강둑 사이의 겉보기 높이와 메기로 위 육교 여유를 고려했다. 선로 높이 10.92 m는 디오라마 기준의 근사치다.
+[역사 외관](https://commons.wikimedia.org/wiki/File:Busan-subway-242-Namyangsan-station-building.jpg), [승강장](https://commons.wikimedia.org/wiki/File:Busan-subway-242-Namyangsan-station-platform.jpg), 사용자 제공 2026년 9월 6일 14시 33분 확대 사진과 야경, [항공영상](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9)을 비교했다. 처마와 강둑 사이의 겉보기 높이와 메기로 위 육교 여유를 고려했다. 이후 카카오맵 로드뷰로 처마, 외장, 기둥과 출입구 치수를 다시 읽었다. 승강장 선로는 해발 15.5 m, 디오라마 기준 8.5 m다. 이전 값 10.92 m는 약 2.4 m 높았다.
 
 - [강변 수정 전](verification/m4s-before-station-bank.webp) · [수정 후](verification/m4s-station-bank.webp) · [전망대에서 본 낮](verification/m4s-station-zoom.webp) · [야간](verification/m4s-night-station-zoom.webp). 출입구 아래 빈틈을 막고, 황토색 패널과 가로창, 유리 기둥, 낮은 회색 지붕과 측면 계단을 복원했다. 짧은 띠 조명, 출입문·안내판 세부 형태는 추정이다.
 - [1번 육교](verification/m4s-station-west.webp) · [2번 강변](verification/m4s-station-door.webp) · [3번 북측](verification/m4s-station-north.webp). [OSM 1번](https://www.openstreetmap.org/node/8268752339), [2번](https://www.openstreetmap.org/node/8268752341), [3번](https://www.openstreetmap.org/node/8268752340)으로 방향과 순서를 바로잡았다. 문 위치는 제방과 보도에 맞춰 조정했다. [부산교통공사](https://data.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010802)의 각 34·96·170대 보관 규모를 적용했다. 보관대 간격과 이용 대수는 추정이다.
 - [상공](verification/m4s-station-above.webp) · [역 뒤 상가와 오피스텔](verification/m4s-station-podium.webp). [메기로 377 좌표](https://findby.co.kr/details/50611-483303338021-st-652bedbb4e0223ae18001c31)가 OSM 955220105에 들어간다. 18층 중 하부 약 20.43 m를 어두운 유리 외벽으로 구분했다. 분할 높이와 창 수는 사진 추정이다. 북쪽 9층 건물 955220104는 지도 중정과 꺾인 평면을 유지했고, 지붕 장비와 창 배치를 수정했다. 09 검수 시점에 표제부와 도로명으로 범어로 114 범서미라클임을 확인했다. 높이는 각각 35.7 m와 88.45 m다. [새 높이로 본 두 건물](verification/m4-west-dain.webp) · [현재 강변 입면](verification/m4-west-east.webp).
 - [승강장](verification/m4s-station-platform.webp). 바닥 줄눈, 안전문, 노란 점자블록과 출구 안내판, 벤치와 내부 조명을 추가했다. 지붕 안쪽은 도시철도 추적용 표현이다. 역 내부를 자유롭게 걷는 기능은 없다.
+- 2026년 12월 로드뷰 재조사에서 지붕을 같은 곡률의 다섯 구간과 세 높이로 나눴다. 외장과 창은 1.5 m 간격이고, 가운데 유리벽은 폭 약 41 m에 휘어진 관 22개를 세웠다. 하부 기둥은 육교 북쪽 8.83 m, 남쪽 9.06 m 간격이다. [전망대](verification/m4t-station-zoom.webp) · [야간](verification/m4t-night-station-zoom.webp) · [상공](verification/m4t-station-above.webp) · [강 건너](verification/m4t-station-mid.webp) · [승강장](verification/m4t-station-platform.webp).
+- 1번 출입구는 33단 계단과 메기로 위 유리 육교, 승강기로 이루어진다. 2번은 강둑 쪽 황토색 건물이며 옥상에 흰 철탑이 있고 둑길까지 짧은 다리로 건넌다. 3번은 북쪽 지붕 아래의 휜 유리 로비다. 2번의 문과 다리, 3번 로비의 뒷면은 추정이다. [1번](verification/m4t-station-west.webp) · [2번](verification/m4t-station-door.webp) · [3번](verification/m4t-station-north.webp) · [둑에서](verification/m4t-station-bank.webp). 둑마루를 실측 높이로 올리면서 2번 출입구와 강변 시점은 둑 위 눈높이로 옮겼다.
+- [남부교에서 본 역](verification/m4t-ref-nambu.webp)은 사용자가 보낸 거리뷰와 같은 자리(`ref-nambu`)다. 역과 뒤 건물, 현수 보행교, 갈대섬과 서쪽 둑의 높이가 사진과 맞는다. 남부교 난간과 가로등은 다리 조사에서 고친다.
 
 ### 05 양주문화체육센터와 남부유수지체육공원
 
@@ -71,6 +74,7 @@
 - [사선 전경](verification/m4-yangju-air.webp)에서 두 동 사이 광장, 체육관의 모서리 유리, 공연장 쪽 외부 계단과 옥상, 유리 연결부와 흰 차양을 확인했다. [모바일 광장](verification/m4-yangju-walk-390.webp) · [데스크톱 광장](verification/m4-yangju-walk-1440.webp) · [야간](verification/m4-night-yangju-air.webp). 파란 칸 2면과 일반 3면은 준공 사진, 도로 쪽 나머지 배치는 항공영상 추정이다. 외벽 높이와 광장 단차, 야간 광원과 방문객은 모형 설정이다.
 - [전망대](verification/m4-yangju-deck.webp)에서 짧은 인라인 트랙, 안쪽 배드민턴장 두 면, 옥상과 북쪽 태양광 줄을 대조했다. [지면](verification/m4-yangju-rink.webp)에서 나무가 트랙을 가리지 않도록 다방천 제방 쪽 식재를 물렸다.
 - [남부빗물펌프장](https://www.yangsan.go.kr/water/contents.do?mid=0106030000)은 강변로 320이다. 긴 [지도 평면](https://www.openstreetmap.org/way/659651672)의 위치와 지붕에서 [두 구역의 폭과 패널 방향](verification/m4-yangju-pump.webp)을 반영했다. [13차](#13차-강변로와-남부공원)에 표제부를 대조해 용도와 전체 높이를 확인했다. 창 배치는 추정이다.
+- 2026년 12월 지형 재조사에서 경기장 바닥을 해발 7.05 m로 실측해 도면 기준보다 0.43 m 낮췄다. 남부유수지 바닥은 해발 약 2 m여서 펌프장의 유수지 쪽 벽과 취수 시설은 그 바닥에서 세운다. 취수구 위 스크린은 항공사진의 길이에 맞춰 열 칸으로 늘렸고 개구부는 추정이다. [사선 전경](verification/m4t-yangju-air.webp) · [유수지 바닥](verification/m4t-yangju-rink.webp).
 
 ### 06 남양산IC와 요금소
 
@@ -79,6 +83,7 @@
 - [전망대 수정 전](verification/m4-before-toll-deck.webp) · [수정 후](verification/m4-toll-deck.webp) · [지상](verification/m4-toll-near.webp) · [시내에서 접근](verification/m4-toll-city.webp). 북서쪽은 가로로 긴 유리 통로와 지붕 줄눈, 남동쪽은 하늘색 곡선 처마를 모델링했다. 양쪽 지붕 간판에 남양산과 South Yangsan을 넣었다. 촬영 연도가 다른 사진을 함께 사용해 두 면이 같은 날의 모습인지는 확인되지 않았다.
 - [상공](verification/m4-toll-air.webp)에서 요금소 북동쪽 건물과 옆의 두 줄 차양, 가로수, 접근로를 확인했다. 사무실 용도, 2층 높이, 태양광 패널과 연결 경사로의 형태는 추정이다. [전망대 전경](verification/m4-final-window-southeast.webp)에서 고속도로 외곽과 중앙의 방음벽이 [램프 위](verification/m4-below.webp)에서 끊기지 않도록 연결했다.
 - [화물차 시점](verification/m4-tollTruck.webp) · [야간](verification/m4-night-toll-near.webp). 전광판, 노면 표시와 하이패스 차로의 색을 같은 차로 정보에서 생성한다. 방향별 3·5개 통로와 차로 용도는 사진을 토대로 추정했다. [차종별 통과 결과](verification/m4-toll.json)와 [추적 검사](verification/m4-chase.json)를 남겼다.
+- 2026년 12월 사용자가 요금소가 이상하다고 알려 줘 항공사진과 거리 사진으로 다시 만들었다. 지도에는 방향마다 선이 하나뿐이어서 포장 경계, 중앙분리대, 섬 9개와 차선, 노면 글자(천천히, 하이패스, 4.5t 이상), 전광판 틀 4개와 보행 육교를 [요금소 자료](../data/overrides/toll-plaza.json)에 지붕 중심 기준으로 적었다. 광장은 해발 약 4 m의 평평한 포장 하나로 이어진다. 사무동은 단층이며 어두운 기와 경사지붕 두 동 사이에 흰 평지붕 홀이 있다. 바닥은 요금소 도로보다 약 2 m 높고 마당은 해발 4.2 m에서 5.3 m로 오른다. 앞 항목의 2층 높이는 틀렸다. [전망대](verification/m4t-toll-deck.webp) · [상공](verification/m4t-toll-air.webp) · [지상](verification/m4t-toll-near.webp) · [시내에서 접근](verification/m4t-toll-city.webp) · [화물차 시점](verification/m4t-tollTruck.webp) · [야간](verification/m4t-night-toll-near.webp) · [램프 아래](verification/m4t-below.webp).
 
 ### 07 동쪽 물류·자동차 시설
 
@@ -459,6 +464,7 @@
 - [x] [환승역 공사 전경](https://www.yangsanilbo.com/news/articleView.html?idxno=91718), [북쪽 승강장과 종합운동장](https://www.fnnews.com/news/202408051115068224), [역명](https://www.yangsanilbo.com/news/articleView.html?idxno=112967)과 [역 도형](https://www.openstreetmap.org/way/1380197709)을 대조했다. [기존 고가 끝](verification/m4-before-ys-crossing.webp)에서 긴 2호선 승강장과 짧은 양산선 승강장을 [양산중앙역](verification/m4-ys-crossing.webp)에 연결했다. [모바일](verification/m4-mobile-ys-crossing.webp)과 [밤](verification/m4-night-ys-crossing.webp)에도 확인했다. 승강장 단면, 천창 개수와 고도, 외벽 모듈에는 추정이 포함된다.
 - [x] [경기장 상공](https://www.erc.re.kr/webzine/vol46/sub11.jsp)과 [관중석·실내체육관](https://www.dnews.co.kr/uhtml/view.jsp?idxno=202210111706306810267)을 참고해 [기존](verification/m4-before-ys-stadium.webp) 잔디 자리에 [양산종합운동장](verification/m4-ys-stadium.webp)을 만들었다. [축구장과 육상 트랙](verification/m4-arena-track.webp)의 선은 하나의 표면에서 그려 고도에 따라 겹쳐 보이던 부분을 없앴다. 좌석 색 구역과 지붕은 사진을 따르고 단수·트러스와 조명탑 단면은 추정했다.
 - [x] 항공영상에서 고가교 밑에 따로 보이지 않는 외곽 건물 1개를 빼고 2개의 크기와 위치를 조정했다. 원경 건물 도형은 6,447개다. 그중 아파트 33개와 이번 별도 모델 4곳은 중복해서 그리지 않는다.
+- 2026년 12월 정정: 위 남쪽 원경 역(−1267, 2015)은 부산대양산캠퍼스역이 아니라 [증산역](https://www.openstreetmap.org/node/14102501784)이었다. 두 역 모두 아치형 유리 지붕이어서 1번 출입구 사진으로 만든 모양은 두고 이름과 높이를 증산역에 맞췄다. 실제 부산대양산캠퍼스역은 (−933, 1061)에서 정밀 구역 경계에 걸쳐 있어 빠져 있었으므로 [지도 윤곽과 메기로 거리 사진](../data/README.md#원경-도시철도와-종합운동장)으로 새로 그렸다. 남쪽 z 935부터 선로는 고가가 아니라 옹벽 사이 성토 위를 지나 부산대양산캠퍼스역을 거쳐 증산역으로 이어진다. 아래 16아의 ‘부산대양산캠퍼스역 일대’와 ‘동쪽 순환 램프’도 증산역 일대를 가리킨다.
 
 ### 16바 양산천 새들교·영대교·구름다리
 

@@ -5,6 +5,7 @@ import { Batch, ink, lerp, local } from './batch'
 import { squareFlue, returnOutline } from './plantLayout'
 import { atTower, towerSite, soffitLamps, slotAngle, shaftWindows } from './towerSite'
 import { move, signedYaw } from './transport'
+import { handrail, riverSpan } from './footbridge'
 
 /** Fixed white architectural LEDs, distinct from warm streetlight pools.
  * Small optical haloes are depth tested, including in the river pass. */
@@ -107,18 +108,17 @@ export function illumination(
   }
   dot(atTower(-16.21, 10.51, 13.27), 0xffe7a2, 3.76, 3.41)
   for (const road of city.roads) {
-    if (road.id !== 1381404489) continue
+    if (road.id !== riverSpan) continue
     const path = new Path(road.points)
     for (const s of [-1, 1]) {
       const at = (u: number, h: number) => {
         const p = path.at(u)
-        return move(p, signedYaw(path.at(u - 0.44), path.at(u + 0.44)), 0, h, s * 2.331)
+        return move(p, signedYaw(path.at(u - 0.44), path.at(u + 0.44)), 0, h, s * handrail.side)
       }
       for (let u = 0; u < path.length; u += 2.65) {
-        const light = at(u, 1.051)
+        const light = at(u, handrail.top)
         dot(light, 0xd5dcff, 4.43, 2.56)
-        b.beam(at(u, 0.35), light, 0.092, cool)
-        b.beam(light, at(Math.min(u + 2.65, path.length), 1.051), 0.142, 0xd9d0ff)
+        b.beam(light, at(Math.min(u + 2.65, path.length), handrail.top), 0.076, 0xd9d0ff)
       }
       for (let u = 15; u < path.length; u += 28) dot(at(u, -0.58), 0x9390ff, 5.25, 1.93)
     }

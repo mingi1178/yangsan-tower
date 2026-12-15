@@ -14,6 +14,8 @@ import { lampField } from './night'
 import { meadow } from './meadow'
 import { makeLand } from './land'
 import { forest } from './trees'
+import { waterside } from './reeds'
+import { crestShrubs } from './crestShrubs'
 import { horizon } from './horizon'
 import { detailTiles } from './tiles'
 import { grounds } from './grounds'
@@ -31,6 +33,7 @@ import { pedestrians } from './pedestrians'
 import { cars } from './vehicles'
 import { streetKit } from './streetkit'
 import { Obstacles } from './collision'
+import { leveeWorks } from './leveeWorks'
 import { streets, lots } from './transport'
 
 export function buildWorld(data: Data, low: boolean) {
@@ -56,7 +59,7 @@ export function buildWorld(data: Data, low: boolean) {
   const terrain = makeLand(scene, data)
   const obstacles = new Obstacles(data)
   reservePlaza(data.city)
-  const bikeLights = streets(scene, data.city, data.height, obstacles)
+  const bikeLights = streets(scene, data.city, data.height, obstacles, terrain.ground)
   lots(scene, data.city, data.height)
   const sports = parks(scene, data.city, data.height, obstacles)
   overhead(scene, data.city.overhead, obstacles)
@@ -85,7 +88,9 @@ export function buildWorld(data: Data, low: boolean) {
   stationDistrict(buildings, data, obstacles, facades)
   schoolDistrict(buildings, data, obstacles, facades)
   const outerHomes = residences(buildings, data, obstacles, facades, low)
+  leveeWorks(scene, data, obstacles, terrain.ground)
   const furniture = streetKit(scene, data, traffic, obstacles, low)
+  crestShrubs(scene, data, terrain.seasonMix, furniture, low)
   const fountain = musicPark(scene, data, obstacles, low)
   facades.push(...fountain.materials)
   furniture.lamps.push(...sports.lamps, ...fountain.lamps)
@@ -101,7 +106,7 @@ export function buildWorld(data: Data, low: boolean) {
     // Only a direct selection of the test vehicle may leave Line 2.
     (id ? railVehicles : trains).find((t) => (!id || t.run.id === id) && t.run.canFollow(sim.alpha))
   const landmark = tower(scene, data.tower)
-  const tiles = detailTiles(scene, data, low, terrain.seasonMix)
+  const tiles = detailTiles(scene, data, low)
   const plant = recoveryCentre(scene, data.city.buildings, low, obstacles)
   grounds(scene, data, plant.group, plant.entry)
   const trees = forest(scene, data.trees, low)
@@ -121,6 +126,7 @@ export function buildWorld(data: Data, low: boolean) {
     splash,
     resident: residentFacility(buildings, obstacles),
     meadow: meadow(scene, data, terrain.seasonMix, low),
+    waterside: waterside(scene, data, terrain, low),
     obstacles,
     traffic,
     fleet,

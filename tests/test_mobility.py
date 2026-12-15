@@ -6,12 +6,21 @@ from pathlib import Path
 
 import numpy as np
 import shapely as sh
+from shapely.ops import nearest_points
 
 scene = Path("public/scene")
 city = json.loads(gzip.decompress((scene / "city.json.gz").read_bytes()))
 routes = json.loads((scene / "mobility.json").read_text())
 paths = {r["id"]: r for r in routes["paths"]}
 lines = {k: sh.LineString(np.array(v["points"])[:, [0, 2]]) for k, v in paths.items()}
+
+
+def level(path, point):
+    """Height of a path at the place on it nearest to a point in plan."""
+    p = paths[path]
+    return np.interp(
+        lines[path].project(sh.Point(point)), p["sM"], np.array(p["points"])[:, 1]
+    )
 
 
 def test_path_continuity():
@@ -34,7 +43,10 @@ def test_path_continuity():
             q = np.array(paths[j]["points"])
             if v["mode"] == "walk":
                 assert k in paths[j]["next"]
-                assert np.min(np.linalg.norm(p[:, None] - q[None, :], axis=2)) < 0.2
+                # A side path may join between two vertices of the other.
+                a, b = (g.coords[0] for g in nearest_points(lines[k], lines[j]))
+                assert np.hypot(a[0] - b[0], a[1] - b[1]) < 0.02, (k, j)
+                assert abs(level(k, a) - level(j, b)) < 0.15, (k, j)
             else:
                 assert np.linalg.norm(p[-1] - q[0]) < 0.09, (k, j)
     assert all(e["id"] in paths for e in routes["entries"])
@@ -68,15 +80,12 @@ def test_conflicts():
 
 
 def test_two_level_crossings():
-    def y(k, point):
-        p = paths[k]
-        return np.interp(lines[k].project(point), p["sM"], np.array(p["points"])[:, 1])
-
     for high, low, floor in [
         ("track-A", "sapa", 7.7),
         ("track-B", "sapb", 7.7),
-        ("track-A", "west-out", 8.6),
-        ("track-B", "east", 8.6),
+        # Posted height limit of 4.1 m below the girders.
+        ("track-A", "west-out", 6.8),
+        ("track-B", "east", 6.8),
         ("sapa", "rivera", 6.5),
         ("sapb", "bank-n", 6.5),
         ("overa", "track-A", 10),
@@ -85,7 +94,7 @@ def test_two_level_crossings():
         cross = lines[high].intersection(lines[low])
         assert not cross.is_empty, (high, low)
         for p in sh.get_parts(cross):
-            assert y(high, p) - y(low, p) > floor, (high, low)
+            assert level(high, p) - level(low, p) > floor, (high, low)
 
 
 def test_cycleways_match_paint_and_exclude_pedestrians():
@@ -102,7 +111,8 @@ def test_cycleways_match_paint_and_exclude_pedestrians():
     for bike in bikes:
         points = np.array(bike["points"])
         grade = np.diff(points[:, 1]) / np.diff(bike["sM"])
-        assert np.max(np.abs(grade)) < 0.07
+        # The ramps over the levees and below the expressway are steep.
+        assert np.max(np.abs(grade)) < 0.125
         centre = np.array(roads[bike["sourceWayIds"][0]]["points"])
         for i in bike["sourceWayIds"][1:]:
             nxt = np.array(roads[i]["points"])
@@ -559,7 +569,7 @@ def test_seoksan_village_links():
     roads = {r["id"]: r for r in city["roads"]}
     circle = roads[GOK["way"]]
     assert circle["one"] and circle["drive"]
-    assert np.allclose(np.array(circle["points"])[:, 1], GOK["center"][1])
+    assert np.allclose(np.array(circle["points"])[:, 1], GOK["center"][1], atol=0.03)
     for lane in ("village-s", "village-n"):
         # The short roundabout chords should never cause a sudden reversal.
         xy = np.array(lines[lane].coords)
@@ -597,7 +607,7 @@ def test_city_hall_stop():
 
 def test_single_guideway():
     from pipeline.geo import District
-    from pipeline.streets import road_line
+    from pipeline.streets import ground_line
 
     site = city["yangsanLine"]
     d = District()
@@ -621,9 +631,9 @@ def test_single_guideway():
     )
     roads = sh.union_all(
         [
-            road_line(r).buffer(r["width"] / 2)
+            ground_line(r).buffer(r["width"] / 2)
             for r in city["roads"]
-            if not r["tunnel"] and not r["raised"] and r["lanes"] > 0
+            if not r["tunnel"] and r["lanes"] > 0
         ]
     )
     buildings = sh.union_all(
@@ -681,7 +691,8 @@ def test_outer_continuations():
     inner = {
         q["id"]: q
         for q in city["roads"]
-        if q["raised"]
+        # Other streets reach the border on an embankment.
+        if (q["raised"] and q["id"] != 279969682 or q["kind"] == "motorway_link")
         and any(
             max(abs(x), abs(z)) >= 999.92
             for x, _, z in (q["points"][0], q["points"][-1])

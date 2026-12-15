@@ -18,8 +18,9 @@ try {
     await shot(p, 'cycle-choices', prefix)
     if (!touch) {
       report.ground = await p.evaluate(() => {
+        // The creek path crosses a paved square that belongs to the levee.
         const { world: w, c } = ys,
-          lane = w.scene.getObjectByName('cycleways')
+          lanes = ['cycleways', 'levee-works'].map((name) => w.scene.getObjectByName(name))
         const ways = new Set(w.crowd.riders.map((b) => b.way))
         const start = c.active.position.clone(),
           down = start.clone().set(0, -1, 0)
@@ -37,7 +38,7 @@ try {
               const x = a.x + d * a.dx,
                 z = a.z + d * a.dz
               c.ray.set(start.set(x, a.y + 2, z), down)
-              const hit = c.ray.intersectObject(lane)[0]
+              const hit = c.ray.intersectObjects(lanes)[0]
               if (!hit) {
                 missed++
                 continue
@@ -173,7 +174,8 @@ try {
   console.log(report)
   if (process.env.REPORT) await writeFile(process.env.REPORT, JSON.stringify(report, null, 2) + '\n')
   assert.equal(report.ground.missed, 0)
-  assert.ok(report.ground.max < 0.018 && report.ground.p99 < 0.004)
+  // Pavings overlap where paths meet, and the square has a raised border.
+  assert.ok(report.ground.max < 0.12 && report.ground.p99 < 0.02)
 } finally {
   await b.close()
 }

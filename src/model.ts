@@ -54,6 +54,13 @@ export interface Street {
   drive?: boolean
   course?: boolean
   edge?: number[]
+  /** A retaining wall holds one of its sides. */
+  walled?: boolean
+  /** Runs of one paving: first vertex, colour, sometimes the colour of a border
+   * and a width of its own. */
+  surface?: [number, number, (number | null)?, number?][]
+  /** The paving lies over the path in whose side it ends. */
+  over?: boolean
 }
 export interface Lot {
   xz: XZ
@@ -62,15 +69,41 @@ export interface Lot {
   angle: number
   kind: string
 }
+/** The gate in the frame of its roof: `u` along the lanes, `v` across them. */
+export interface TollGate extends Lot {
+  level: number
+  // Offset across the lanes, then both ends.
+  islands: [number, number, number][]
+  closed: number
+  from: number
+  step: number
+  // Offset of the middle of each lane at every station.
+  lanes: number[][]
+}
+export interface TollSite extends TollGate {
+  concrete: [number, number]
+  // Station, kerbs, edge lines and median, then offset and level of both links.
+  rows: number[][]
+  dashes: [number, number, number, number][]
+  guides: ['blue' | 'red' | 'both', XZ[]][]
+  arrows: [number, number, number, number][]
+  limits: [number, number, number][]
+  words: [number, number, string][]
+  passage: [number, number, number, number]
+  // Station, first lane and number of lanes below each sign portal.
+  gantries: [number, number, number][]
+  screen: XZ[]
+}
 export interface City {
   buildings: Building[]
   roads: Street[]
   bays: Point[]
   parkPaving: [
-    'path' | 'rubber' | 'clay' | 'square' | 'honeycomb' | 'stone' | 'concrete',
+    'path' | 'rubber' | 'clay' | 'square' | 'honeycomb' | 'stone' | 'concrete' | 'brick' | 'asphalt',
     XZ[],
     number[],
     number,
+    number?,
   ][]
   courts: ['play' | 'pergola' | 'art' | 'swing' | 'climb' | 'round', number, number, number][]
   yard: [number, number, number, 0 | 1 | 2, 0 | 1][]
@@ -87,11 +120,13 @@ export interface City {
     siding: Point[]
     origin: number
   }
-  toll: Lot
+  // Surface of Dabangcheon: both ends of each section and its level.
+  creek: [number, number, number, number, number][]
+  toll: TollSite
   inlineLoop: XZ[]
 }
 export interface Route {
-  plaza?: Lot
+  plaza?: TollGate
   id: string
   mode: 'rail' | 'walk' | 'car' | 'cycle'
   points: Point[]

@@ -1,7 +1,7 @@
 import { stationCrossings, type Crossing } from './crossing'
 import { BusTrip, Queue } from './bus'
 import type { BusService, Network, Movement, Point, Route } from '../model'
-import { Plaza, channel } from './toll'
+import { Plaza } from './toll'
 import { Path, STEP, type Follow } from './path'
 
 export const vehicles = [
@@ -118,9 +118,9 @@ export class Vehicle {
       point[0] -= lateral * z
       point[2] += lateral * x
     }
-    return lane.plaza
-      ? lane.plaza.place(point, channel(lane.id === 'toll-in', this.serial, this.kind))
-      : point
+    const { plaza } = lane
+    if (!plaza) return point
+    return plaza.place(point, plaza.channel(lane.id === 'toll-in', this.serial, this.kind))
   }
   direction(d: number): Point {
     const range = this.model.length * 0.43

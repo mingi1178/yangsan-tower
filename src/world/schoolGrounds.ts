@@ -52,7 +52,8 @@ export function schoolGrounds(parent: T.Group, k: Kit) {
   for (const field of fields) {
     const { x, z, degrees, width: w, depth: d, id } = field
     const angle = (degrees * Math.PI) / 180
-    const at = (u: number, y: number, v: number): Point => local(x, field.y + y, z, angle, u, v)
+    const level = k.height(x, z) + 0.081
+    const at = (u: number, y: number, v: number): Point => local(x, level + y, z, angle, u, v)
     const box = (u: number, y: number, v: number, a: number, b: number, c: number, tone: number) =>
       solid.box(...at(u, y, v), a, b, c, tone, angle)
     const stripe = (u: number, v: number, a: number, b: number, th = 0.117, col = 0xeee6d4) =>

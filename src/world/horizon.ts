@@ -3,8 +3,8 @@ import { unpack, type City, type Height, type Point } from '../model'
 import type { makeLand } from './land'
 import type { OuterStreets } from './valleyStreets'
 import type { riverbeds } from './riverbeds'
-import { rings, slopes } from './valleyGrid'
-import { TAU, pick, random } from './batch'
+import { orient, rings, seam, slopes } from './valleyGrid'
+import { pick, random } from './batch'
 
 function skyDome() {
   const u = {
@@ -74,22 +74,35 @@ function backdrop(
   const rnd = random(901)
   const land = rivers.land
   const { count: n, distances } = rings(low)
-  for (let side = 0; side < 4; side++) {
-    const pt = (i: number, r: number): Point => {
-      const a = side * TAU * 0.25,
-        v = ((i * 2) / n - 1) * r
-      const x = v * Math.cos(a) + r * Math.sin(a),
-        z = v * Math.sin(a) - r * Math.cos(a)
-      return [x, height(x, z), z]
-    }
-    let row = Array.from({ length: n + 1 }, (_, i) => pt(i, 1000))
-    for (let i = 0; i < n; i++) {
-      const a = row[i],
-        b = row[i + 1]
+  const [edge, ring, ...outer] = distances
+  const border = seam(height, low)
+  const pt = (side: number, r: number, u: number, y?: number): Point => {
+    const [x, z] = orient(side, r, u * r)
+    return [x, y ?? height(x, z), z]
+  }
+  // Faces of the cut below the border of the inner ground, seen from outside.
+  const cut = land.pos.length / 3
+  for (const [side, lines] of border.entries())
+    for (let i = 1; i < lines.length; i++) {
+      const [a, b] = [lines[i - 1], lines[i]].map(({ u, near }) => pt(side, edge, u, near))
       land.quad([a[0], -12, a[2]], a, b, [b[0], -12, b[2]], 0x666b63)
     }
-    for (const r of distances.slice(1)) {
-      const next = Array.from({ length: n + 1 }, (_, i) => pt(i, r))
+  const apron = land.pos.length / 3
+  for (const [side, lines] of border.entries()) {
+    for (let i = 1; i < lines.length; i++) {
+      const p = lines[i - 1],
+        q = lines[i]
+      const a = pt(side, edge, p.u, p.near),
+        b = pt(side, edge, q.u, q.near)
+      // A narrow hem closes the hair's breadth that the simplified inner
+      // ground may lie below its own nodes.
+      land.quad([b[0], b[1] - 0.4, b[2]], b, a, [a[0], a[1] - 0.4, a[2]], 0xffffff)
+      if (rivers.cut(side, Math.floor((p.u + q.u + 2) * n * 0.25), ring)) continue
+      land.quad(a, b, pt(side, ring, q.u, q.far), pt(side, ring, p.u, p.far), 0xffffff)
+    }
+    let row = Array.from({ length: n + 1 }, (_, i) => pt(side, ring, (i * 2) / n - 1))
+    for (const r of outer) {
+      const next = Array.from({ length: n + 1 }, (_, i) => pt(side, r, (i * 2) / n - 1))
       for (let i = 0; i < n; i++) {
         if (rivers.cut(side, i, r)) continue
         const h = next[i][1]
@@ -110,8 +123,9 @@ function backdrop(
     const x = pos.getX(i),
       z = pos.getZ(i)
     uv.setXY(i, 0.5 + x / 12000, 0.5 - z / 12000)
-    if (Math.max(Math.abs(x), Math.abs(z)) < 1001) continue
-    const h = 33
+    if (i >= cut && i < apron) continue
+    // On the border take the slope between the nodes of the inner ground.
+    const h = Math.max(Math.abs(x), Math.abs(z)) < 1001 ? 2.5 : 33
     nrm.set(height(x - h, z) - height(x + h, z), 2 * h, height(x, z - h) - height(x, z + h)).normalize()
     normal.setXYZ(i, nrm.x, nrm.y, nrm.z)
   }
@@ -316,7 +330,7 @@ export function horizon(
             municipalApproach(valley, ground, guide, night)
             district(valley, ground, new Int16Array(blocks), footprints, low, night)
             edgeways(valley, ground, links, night)
-            const shade = regionalRail(valley, ground, rail, low, night, streets)
+            const shade = regionalRail(valley, ground, rail, low, night, streets, material)
             shade(material)
             extend(valley, new Int16Array(surrounding, offset), ground)
             outerHomes(valley, ground)

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Building, Point } from '../model'
-import { Batch, lerp } from './batch'
+import { Batch, lerp, surface } from './batch'
 import type { Lamp } from './night'
 import type { Obstacles } from './collision'
 import { label, litSurface } from './signs'
@@ -12,18 +12,28 @@ import { curtains, frame, railing, rectangle, segment } from './architecturalKit
 const metal = 0xc6cccc,
   white = 0xe9e8e1,
   stone = 0xa6a9a6,
-  base = 0.48
+  base = 0.48,
+  // The drawings use a court at 0.48. It was surveyed 7.05 m above sea level,
+  // and the retention basin below it lies at about 2 m.
+  sunk = -0.43,
+  floor = -5 - sunk
 type Block = ReturnType<typeof rectangle>
+type Solids = Pick<Obstacles, 'add'>
+/** Columns or a wall between the floor of the basin and a deck. */
+const under = (top: number): [number, number] => [(top + floor - 0.3) / 2, top - floor + 0.3]
 
 function pumpHouse(b: Batch, g: Batch, peak: number) {
-  // Two different-width sections follow the offset in OSM 659651672.
+  // Two different-width sections follow the offset in OSM 659651672. The yard
+  // lies at street level, the side towards the basin stands on its floor.
   const angle = 0.22
   for (const [x, z, w, d, h] of [
     [-112.15, -134.11, 14.02, 43.3, peak - 1.01],
     [-117.32, -98.37, 17.2, 28.55, peak],
   ]) {
     const { at, box } = frame(b, x, z, angle)
-    box(0, (h - 2.6) / 2, 0, w, h + 2.6, d, white)
+    const [middle, tall] = under(h),
+      [rib, long] = under(h - 0.79)
+    box(0, middle, 0, w, tall, d, white)
     box(0, h, 0, w + 0.48, 0.32, d + 0.4, metal)
     box(0, h + 0.16, 0, w - 0.31, 0.13, d - 0.38, 0x8e9d96)
     for (const s of [-1, 1]) {
@@ -39,7 +49,7 @@ function pumpHouse(b: Batch, g: Batch, peak: number) {
         g.box(...at(x + 0.114 * s, h - 3.068, v), 0.065, 2.564, 2.932, 0x38555e, angle)
         for (const u of [-0.481, 0.481]) box(x + 0.16 * s, h - 3.068, v + u, 0.09, 2.631, 0.078, metal)
         box(x + 0.172 * s, h - 2.58, v, 0.061, 0.074, 2.996, metal)
-        box(x, h * 0.5 - 2.1, v - 1.88, 0.316, h + 2.62, 0.426, 0xc5c8c5)
+        box(x, rib, v - 1.88, 0.316, long, 0.426, 0xc5c8c5)
         if (i % 3 === 0) {
           box(x, 2.977, v, 0.138, 1.123, 1.911, 0x687b81)
           for (let j = 0; j < 5; j++)
@@ -69,17 +79,25 @@ function pumpHouse(b: Batch, g: Batch, peak: number) {
         h + 0.43,
       )
   }
-  const { box } = frame(b, -112.15, -134.11, angle)
-  box(9.51, 3.21, 6.28, 4.98, 0.345, 28.3, metal)
-  for (let i = 0; i < 7; i++) {
-    const v = -7.38 + i * 4.36
-    box(11.79, 1.18, v, 0.207, 4.2, 0.23, stone)
+  // The screens over the intake stand on a concrete block beside the basin.
+  // The aerial picture shows their length, the openings are an estimate.
+  const { box } = frame(b, -112.15, -134.11, angle),
+    deck = -0.9,
+    bay = 4.36,
+    [middle, tall] = under(deck)
+  box(9.62, middle, 3.4, 5.24, tall, 9 * bay + 0.7, 0xaeaea6)
+  box(9.51, 3.21, 3.4, 4.98, 0.345, 9 * bay + 0.2, metal)
+  for (let i = 0; i < 10; i++) {
+    const v = 3.4 + (i - 4.5) * bay
+    box(11.79, (deck + 3.2) / 2, v, 0.207, 3.2 - deck, 0.23, stone)
     box(9.51, 3.59, v, 5.33, 0.677, 0.26, white)
+    if (i === 9) continue
     box(7.06, 1.57, v + 1.09, 0.13, 2.49, 1.46, 0x6e7b80)
+    box(12.2, middle - 0.35, v + bay / 2, 0.12, tall - 1.1, 3.3, 0x2f3836)
   }
 }
 
-function mainHall(parent: T.Scene, b: Batch, g: Batch, hall: Block) {
+function mainHall(parent: T.Object3D, b: Batch, g: Batch, hall: Block) {
   const { at, box, d, w, h, angle } = hall
   const end = d / 2,
     right = w / 2,
@@ -87,7 +105,8 @@ function mainHall(parent: T.Scene, b: Batch, g: Batch, hall: Block) {
   box(0, (h + base) / 2, 0, w, h - base, d, white)
   box(0, base - 0.212, 0, w + 0.18, 0.53, d + 0.17, 0xa9aea9)
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 8; i++) box((i - 3.5) * 6.41, -0.86, (end - 1.64) * s, 0.49, 2.79, 0.54, stone)
+    const [y, tall] = under(base)
+    for (let i = 0; i < 8; i++) box((i - 3.5) * 6.41, y, (end - 1.64) * s, 0.49, tall, 0.54, stone)
     box(right * s, h + 0.197, 0, 0.244, 0.414, d + 0.21, white)
     box(0, h + 0.197, end * s, w, 0.418, 0.219, white)
     box(0, h - 0.811, end * s, w, 0.033, 0.056, 0xced0cd)
@@ -139,7 +158,7 @@ function mainHall(parent: T.Scene, b: Batch, g: Batch, hall: Block) {
     )
 }
 
-function auditorium(b: Batch, g: Batch, hall: Block, obs: Obstacles) {
+function auditorium(b: Batch, g: Batch, hall: Block, obs: Solids) {
   const { at, box, w, d, h } = hall
   const l = -w / 2,
     end = d / 2
@@ -151,7 +170,8 @@ function auditorium(b: Batch, g: Batch, hall: Block, obs: Obstacles) {
     box((f * w) / 2, h + 0.37, 0, 0.285, 0.68, d, white)
     railing(b, at(l, h + 0.66, f * end), at(-l, h + 0.66, f * end))
     railing(b, at(f * l, h + 0.66, -end), at(f * l, h + 0.66, end))
-    for (let i = 0; i < 8; i++) box(-19.34 + 5.55 * i, -0.844, f * 10.62, 0.44, 2.85, 0.5, white)
+    const [y, tall] = under(base)
+    for (let i = 0; i < 8; i++) box(-19.34 + 5.55 * i, y, f * 10.62, 0.44, tall, 0.5, white)
   }
   for (let j = 0; j < 2; j++) {
     box(-8.7 + j * 19.04, h + 0.328, 0, 16.87, 0.196, 19.88, 0x887d7c)
@@ -163,7 +183,8 @@ function auditorium(b: Batch, g: Batch, hall: Block, obs: Obstacles) {
   curtains(b, g, at(l + 0.28, base, end + 0.064), at(-l - 0.28, base, end + 0.064), 4.723, 1.34, 3)
   box(0, base - 0.191, end + 1.17, w, 0.377, 2.34, white)
   railing(b, at(l, base, end + 2.32), at(-l, base, end + 2.32))
-  for (let i = 0; i < 8; i++) box(-19.25 + 5.5 * i, -0.844, end + 1.93, 0.306, 2.85, 0.413, white)
+  const [foot, tall] = under(base)
+  for (let i = 0; i < 8; i++) box(-19.25 + 5.5 * i, foot, end + 1.93, 0.306, tall, 0.413, white)
   // Three exterior flights, two landings, and the lift above the north wall.
   const z = -end - 2.29
   let cur = l
@@ -193,7 +214,7 @@ function auditorium(b: Batch, g: Batch, hall: Block, obs: Obstacles) {
   obs.add('lift', at(13.35, 0, z + 0.89), at(18.86, 0, z + 0.89), 6.51, -2, 11.26)
 }
 
-function heartOfHalls(b: Batch, g: Batch, gym: Block, stage: Block, obs: Obstacles) {
+function heartOfHalls(b: Batch, g: Batch, gym: Block, stage: Block, obs: Solids) {
   const h = 5.51
   const a = gym.at(-10.35, base, 15.67),
     d = gym.at(12.52, base, 15.67)
@@ -284,16 +305,26 @@ function heartOfHalls(b: Batch, g: Batch, gym: Block, stage: Block, obs: Obstacl
   obs.add('lobby', lip, f, 0.331, 0, 1.17)
 }
 
-export function yangju(parent: T.Scene, b: Batch, buildings: Building[], obs: Obstacles) {
-  const hall = (id: string) =>
-    rectangle(
+export function yangju(scene: T.Scene, buildings: Building[], solids: Obstacles) {
+  const parent = new T.Group()
+  parent.position.y = sunk
+  scene.add(parent)
+  const b = new Batch()
+  const lift = ([x, y, z]: Point): Point => [x, y + sunk, z]
+  const obs: Solids = {
+    add: (kind, p, q, ...size) => solids.add(kind, lift(p), lift(q), ...size),
+  }
+  const hall = (id: string) => {
+    const plan = rectangle(
       b,
       buildings.find((h) => h.id === id)!,
     )
+    return { ...plan, h: plan.h - sunk }
+  }
   const gym = hall('yangju-gym'),
     stage = hall('yangju-stage')
   const g = new Batch()
-  pumpHouse(b, g, buildings.find((h) => h.id === '659651672')!.h)
+  pumpHouse(b, g, buildings.find((h) => h.id === '659651672')!.h - sunk)
   mainHall(parent, b, g, gym)
   auditorium(b, g, stage, obs)
   heartOfHalls(b, g, gym, stage, obs)
@@ -309,10 +340,11 @@ export function yangju(parent: T.Scene, b: Batch, buildings: Building[], obs: Ob
   }
   const glass = litSurface(0.132)
   g.add(parent, glass, 'yangju-glass', false)
-  return { glass, lamps }
+  b.add(parent, surface(), 'sports-centre')
+  return { glass, lamps: lamps.map((l) => ({ ...l, bulb: lift(l.bulb) })) }
 }
 
-function sportsCourt(parent: T.Scene, b: Batch, stage: Block, obs: Obstacles, lamps: Lamp[]) {
+function sportsCourt(parent: T.Object3D, b: Batch, stage: Block, obs: Solids, lamps: Lamp[]) {
   // The public plaza sits above the floodable playing surface. Its garage
   // apron follows the pump building on the west and the path on the east.
   const polygon = (batch: Batch, ring: number[][], y: number, color: number, deck = false) => {
@@ -327,15 +359,16 @@ function sportsCourt(parent: T.Scene, b: Batch, stage: Block, obs: Obstacles, la
     if (!deck) return
     for (let i = 0; i < ring.length; i++) {
       const next = (i + 1) % ring.length
-      b.quad(p(i, -1.883), p(i, y), p(next, y), p(next, -1.883), 0x989a92)
-      obs.add('apron', p(i, y), p(next, y), 0.41, -2.488, 0.012)
+      b.quad(p(i, floor - 0.3), p(i, y), p(next, y), p(next, floor - 0.3), 0x989a92)
+      obs.add('apron', p(i, y), p(next, y), 0.41, floor - y, 0.012)
     }
   }
   const points = [
     [-114, -174],
     [-109, -178],
-    [-101, -190],
-    [-98, -206],
+    [-101, -183.5],
+    [-90.5, -186],
+    [-88.6, -203.6],
     [-74, -213],
     [-40, -203],
     [-34, -191],
@@ -349,14 +382,15 @@ function sportsCourt(parent: T.Scene, b: Batch, stage: Block, obs: Obstacles, la
   polygon(b, points, base - 0.012, 0xb1afa8, true)
   const tiles = new Batch()
   const plaza = [
-    [-98.1, -199],
+    [-89.2, -201],
     [-72, -207],
     [-43, -200],
     [-46, -193],
     [-74, -174],
     [-80, -173],
     [-90, -179.98],
-    [-100.8, -184],
+    [-98.4, -182.6],
+    [-90.8, -185.6],
   ]
   polygon(tiles, plaza, base, 0xb5b5b2)
   const paving = litSurface(0.028)
@@ -387,8 +421,8 @@ function sportsCourt(parent: T.Scene, b: Batch, stage: Block, obs: Obstacles, la
   }
   tiles.add(parent, paving, 'yangju-court', false)
   const access: Point[] = [
-    [-132.9, -1.275, -174.53],
-    [-122.59, -0.722, -172.32],
+    [-132.9, -0.57, -174.53],
+    [-122.59, -0.13, -172.32],
     [-113.42, base, -170.464],
   ]
   for (let i = 1; i < access.length; i++) {
@@ -399,7 +433,7 @@ function sportsCourt(parent: T.Scene, b: Batch, stage: Block, obs: Obstacles, la
     for (const k of [-1, 1]) b.line(pt(prev, -0.227), pt(next, -0.227), 0.288, 0.374, 0xe1dfd7, k * 4.6)
   }
   for (let i = 0; i < 9; i++) {
-    const p = (t: number): Point => [-122.59 + 9.17 * t, -0.714 + 1.202 * t, -172.32 + 1.856 * t]
+    const p = (t: number): Point => [-122.59 + 9.17 * t, -0.122 + 0.61 * t, -172.32 + 1.856 * t]
     b.line(p(0.31), p(0.751), 0.437, 0.015, white, (i - 4) * 0.916)
   }
   // Guides and blue parking squares beside the auditorium.
@@ -437,12 +471,29 @@ function sportsCourt(parent: T.Scene, b: Batch, stage: Block, obs: Obstacles, la
     b.beam(rails[i - 1], rails[i], 0.34, white, 0.31)
     obs.add('fence', rails[i - 1], rails[i], 0.28, -2.133, 1.14)
   }
-  railing(b, [-100.76, base, -184], [-98, base, -205])
-  railing(b, [-88.44, base, -197.3], [-88.31, base, -203.3])
+  railing(b, [-90.4, base, -186.6], [-88.6, base, -203.3])
+  // The drive beside the hall descends to the pitches in the basin.
+  const drive: Point[] = [
+    [-95.7, base, -183.6],
+    [-94.9, -1.2, -200],
+    [-92.6, floor + 0.05, -229.5],
+  ]
+  for (let i = 1; i < drive.length; i++) {
+    const [p, q] = [drive[i - 1], drive[i]]
+    const side = (c: Point, k: number, y = c[1]): Point => [c[0] + k * 3.4, y, c[2] + k * 0.2]
+    b.quad(side(p, -1), side(p, 1), side(q, 1), side(q, -1), 0xb1afa8)
+    for (const k of [-1, 1]) {
+      const face = [side(p, k, floor - 0.3), side(p, k), side(q, k), side(q, k, floor - 0.3)] as const
+      if (k < 0) b.quad(face[3], face[2], face[1], face[0], 0x989a92)
+      else b.quad(...face, 0x989a92)
+      railing(b, side(p, k), side(q, k))
+    }
+    obs.add('ramp', p, q, 6.8, -1.2, 0.02)
+  }
   for (const [x, z] of [
     [-83, -147.8],
     [-97.1, -152],
-    [-98.47, -197.02],
+    [-89.9, -195],
     [-103.53, -181.3],
     [-77.62, -175.19],
   ]) {

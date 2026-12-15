@@ -176,17 +176,21 @@ export function pumpHouse(k: Kit, b: Building) {
   box(8.72, top + 1.638, 7.751, 12.94, 3.295, 12.385, 0xc0c4bd)
   box(8.72, top + 3.285, 7.751, 13.54, 0.173, 13.089, 0x929e9c)
   box(8.72, top + 3.383, 7.751, 8.291, 0.294, 7.08, 0x475862)
-  // Low service bridge parallel to the basin, with eight narrow bays.
-  const y = -1.626
-  box(-2.549, y - 0.517, 44.19, 7.46, 1.015, 52.29, 0x9d9e95)
-  box(-3.31, y + 0.014, 44.19, 4.53, 0.115, 52.173, 0x73796c)
+  // Intake with eight narrow bays at the edge of the basin. The aerial picture
+  // shows a gap of about seven metres between it and the building.
+  const y = -1.626,
+    u = -9.85,
+    middle = 56.2,
+    ends = [middle - 26.1, middle + 26.1]
+  box(u, y - 0.517, middle, 7.46, 1.015, 52.29, 0x9d9e95)
+  box(u - 0.76, y + 0.014, middle, 4.53, 0.115, 52.173, 0x73796c)
   for (let j = 0; j <= 8; j++) {
-    const v = 18.09 + 6.51 * j
-    box(-3.031, y - 1.508, v, 8.541, 3.059, 0.59, 0xaeaea3)
-    box(-4.171, y + 0.288, v, 1.19, 0.509, 0.861, steel)
-    if (j < 8) box(-4.17, y + 0.075, v + 3.24, 0.76, 0.184, 5.19, 0x3a4d4e)
+    const v = ends[0] + 6.51 * j
+    box(u - 0.48, y - 2.8, v, 8.541, 5.64, 0.59, 0xaeaea3)
+    box(u - 1.62, y + 0.288, v, 1.19, 0.509, 0.861, steel)
+    if (j < 8) box(u - 1.62, y + 0.075, v + 3.24, 0.76, 0.184, 5.19, 0x3a4d4e)
   }
-  railing(detail, at(-6.18, y, 18.06), at(-6.18, y, 70.22))
-  for (const v of [18.06, 70.22]) railing(detail, at(-6.18, y, v), at(0.856, y, v))
-  k.obstacles.add('quay', at(-2.55, y, 18.06), at(-2.55, y, 70.22), 7.5, -2.74, 1.18)
+  for (const side of [u - 3.63, u + 3.4]) railing(detail, at(side, y, ends[0]), at(side, y, ends[1]))
+  for (const v of ends) railing(detail, at(u - 3.63, y, v), at(u + 3.4, y, v))
+  k.obstacles.add('quay', at(u, y, ends[0]), at(u, y, ends[1]), 7.5, -5.6, 1.18)
 }

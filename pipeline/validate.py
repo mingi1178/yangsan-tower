@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from .geo import IC, PARK, PLANT, REGION, STATION, TOWER, UTILITY, District, pieces
-from .terrain import Terrain
+from .terrain import WATER_Y, Terrain
 
 CONTROL = {
     TOWER: (0, 0),
@@ -30,16 +30,16 @@ def verify(d, terrain):
     assert d.ways[TOWER].tags["height"] == "160"
     assert terrain.height(0, 0) == 0
     assert np.isfinite(terrain.h).all()
-    assert abs(terrain.height(-300, 100) + 5.35) < 2
-    # Two distinct surfaces at a genuine mapped plan crossing. Only the heights
-    # and simplified obstacle dimensions are synthetic.
+    assert 0 < WATER_Y - terrain.height(-300, 100) < 2
+    # The walk on the levee passes under Yangju Bridge. Only the dimensions of
+    # the obstacle are simplified.
     path = d.ways[892182613].shape
     overpass = d.ways[659444610].shape
     p = path.intersection(overpass)
     assert p.geom_type == "Point"
     ywalk = float(terrain.height(p.x, p.y)) + 0.1
-    yroad = 6
-    assert yroad - ywalk > 4.5
+    yroad = float(terrain.streets[659444610].level([p.coords[0]])[0])
+    assert 3 < yroad - ywalk < 7.5
 
     def surface(id, kind, y, w):
         return {

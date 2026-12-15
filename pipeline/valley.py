@@ -13,6 +13,7 @@ from shapely.ops import substring
 
 from .geo import load, pieces, xz
 from .ingest import RAW, SNAP, fetch, pack, sha
+from .levees import BEYOND, WATER_Y, water_level
 from .streets import WIDTHS, way_dimensions
 from .terrain import smooth
 from .transit import grove
@@ -223,7 +224,7 @@ def river_exclusion(profiles, xz_points):
     inside = np.zeros(len(x), bool)
     for (r, q), profile in zip([(-z, x), (x, z), (z, -x)], profiles, strict=True):
         marks = 1000 + np.arange(len(profile)) * 5
-        a, b = np.asarray(profile).T * 0.1
+        a, b = np.asarray(profile)[:, :2].T * 0.1
         inside |= (
             (r >= 1000)
             & (r <= marks[-1])
@@ -269,6 +270,7 @@ def surroundings(dest: Path, rgb, material, plans, profiles, streets):
     close = occupied.query(sh.points(beds), predicate="dwithin", distance=35)[0]
     trees = np.concatenate([trees, np.delete(beds, np.unique(close), axis=0)])
     trees = trees[~river_exclusion(profiles, trees * 0.1)]
+    trees = trees[~sh.intersects_xy(BEYOND, trees * 0.1)]
     trees = trim_verges(trees, streets)
     # Ground-level occlusion decays within a few metres of the walls.
     # Eight-bit red is stored separately from the arterial road raster.
@@ -306,7 +308,7 @@ if __name__ == "__main__":
 
 
 def river_profiles(water):
-    """Bank stations in decimetres, ordered along each side of a square ring.
+    """Both banks and the water level in decimetres along each side of a square ring.
 
     The north, east and south channels are continuous across the detailed
     boundary. The west side has no outlet. Where a bend folds back across
@@ -327,5 +329,7 @@ def river_profiles(water):
                 q = -q
             if not len(q) or np.ptp(q) < 5:
                 raise ValueError(f"Missing channel {side=} {r=}")
-            edges[side].append([round(q.min() * 10), round(q.max() * 10)])
+            lo, hi = q.min(), q.max()
+            level = water_level(r, (lo + hi) / 2) if side == 1 else WATER_Y
+            edges[side].append([round(float(v) * 10) for v in (lo, hi, level)])
     return edges

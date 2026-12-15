@@ -1,0 +1,15 @@
+{
+  "note": "Pusan National University Yangsan Campus station. The OpenStreetMap outline crosses the edge of the detailed square, so neither building set contains it. Plan in model metres; heights in metres above sea level read from a road-view picture on Megi-ro (good to about 1.5 m).",
+  "outline": [
+    [-902.5, 1047.9], [-875.3, 992.5], [-885.2, 985.7], [-901.2, 978.6], [-930.2, 1036.2], [-962.0, 1023.2],
+    [-985.3, 1081.7], [-951.6, 1094.5], [-974.5, 1154.6], [-952.2, 1162.1], [-928.9, 1103.9], [-919.3, 1108.2],
+    [-895.8, 1051.1]
+  ],
+  "platforms": [
+    {"axis": [[-888.25, 985.55], [-916.35, 1042.05]], "half": 14.7},
+    {"axis": [[-963.35, 1158.35], [-940.25, 1099.2]], "half": 11.75}
+  ],
+  "hall": [[-962.0, 1023.2], [-985.3, 1081.7], [-919.3, 1108.2], [-895.8, 1051.1]],
+  "roof": [[0, 18.0], [15, 19.0], [20, 20.2], [27, 22.4], [36, 24.4], [42, 25.1], [48.5, 25.4], [57, 24.5], [65, 23.1], [71.5, 21.6]],
+  "bridge": {"line": [[-973.5, 1049.5], [-1001.5, 1038.2]], "foot": [-1017.5, 1031.8], "half": 4.6, "deck": 10.7}
+}

@@ -9,14 +9,14 @@ import { forecourt } from './residentCourt'
 // Metres from the NW vertex of way 471840293. +Z looks towards Gangbyeon-ro.
 // The wing heights, return, stair and gallery are photo estimates.
 const rotation = -0.30716,
-  floor = 1.28
+  floor = 0.76
 const at = (u: number, y: number, v: number) => local(259.68, floor + y, -154.85, rotation, u, v)
 const rim = 0xe7eaeb,
   alloy = 0xb6c4c9,
   seam = 0x708491,
   shadow = 0x233943
-const cap = 16.02 - floor,
-  lowCap = 11.27 - floor
+const cap = 14.74,
+  lowCap = 9.99
 const terrace = 4.68,
   soffit = 3.86,
   head = 13.45

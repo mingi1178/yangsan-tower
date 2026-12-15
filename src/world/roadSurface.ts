@@ -1,5 +1,23 @@
-import type { Height, Point } from '../model'
+import type { Height, Point, Street } from '../model'
 import { type Batch, lerp, local } from './batch'
+
+/** A bridge deck carries this segment. Flag 16 marks the stretches of the
+ * same road that rest on an embankment before and after the abutments. */
+export const onDeck = (road: Street, i: number) => road.raised && !((road.edge?.[i] ?? 0) & 16)
+/** Expressway, ramps and the divided bypass have guard rails, not pavements. */
+export const express = (road: Street) =>
+  road.kind.startsWith('motorway') || (road.kind === 'primary' && road.one)
+/** Height of a road segment above the ground just outside its edge. */
+export function drop(road: Street, i: number, side: number, height: Height, beside = 1.7) {
+  const a = road.points[i],
+    b = road.points[i + 1],
+    angle = signedYaw(a, b)
+  const fall = (p: Point) => {
+    const [x, , z] = move(p, angle, 0, 0, side * (road.width / 2 + beside))
+    return p[1] - height(x, z)
+  }
+  return Math.max(fall(a), fall(b))
+}
 
 export const signedYaw = (a: Point, b: Point) => Math.atan2(b[2] - a[2], b[0] - a[0])
 export const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[2] - a[2])
@@ -17,6 +35,8 @@ export function sections(points: Point[]) {
     return [a + da, 1 / Math.max(0.65, Math.cos(da))]
   })
 }
+/** Least height of a paved edge above the ground. */
+export const LIFT = 0.113
 // The two crowned kerbs include both the miter and terrain lift.
 // Markings and the asphalt itself must sample identical vertices.
 export function roadEdges(points: Point[], width: number, dy: number, side: number, ground?: Height) {
@@ -27,8 +47,8 @@ export function roadEdges(points: Point[], width: number, dy: number, side: numb
     const left = move(p, ang, 0, dy, (side - width * 0.5) * k),
       right = move(p, ang, 0, dy, (side + width * 0.5) * k)
     if (ground) {
-      left[1] = Math.max(left[1], ground(left[0], left[2]) + 0.113 + dy)
-      right[1] = Math.max(right[1], ground(right[0], right[2]) + 0.113 + dy)
+      left[1] = Math.max(left[1], ground(left[0], left[2]) + LIFT + dy)
+      right[1] = Math.max(right[1], ground(right[0], right[2]) + LIFT + dy)
     }
     return [left, right]
   }
@@ -39,9 +59,8 @@ export function strip(
   width: number,
   dy: number,
   side: number,
-  color: number,
+  color: number | ((segment: number) => number),
   ground?: Height,
-  shoulder?: Batch,
 ) {
   const edges = roadEdges(points, width, dy, side, ground)
   let l: Point | undefined,
@@ -51,22 +70,36 @@ export function strip(
     const [left, right] = edges(i)
     if (l && r) {
       const step = length(points[i - 1], p)
-      const span = shoulder ? 2 : width
-      batch.quad(l, r, right, left, color, 1, 1, step, span, along, -span / 2)
-      if (shoulder && ground) {
-        // Tie the slightly raised asphalt back into the floodplain.
-        const toe = (p: Point, q: Point): Point => {
-          const gap = Math.max(0.16, p[1] - ground(p[0], p[2]))
-          const x = p[0] + (p[0] - q[0]) * gap * 0.36
-          const z = p[2] + (p[2] - q[2]) * gap * 0.36
-          return [x, Math.min(p[1] - 0.12, ground(x, z) - 0.19), z]
-        }
-        shoulder.quad(toe(l, r), l, left, toe(left, right), 0x878157, 0.68)
-        shoulder.quad(toe(right, left), right, r, toe(r, l), 0x878157, 0.68)
-      }
+      const tone = typeof color === 'number' ? color : color(i - 1)
+      batch.quad(l, r, right, left, tone, 1, 1, step, width, along, -width / 2)
       along += step
     }
     l = left
     r = right
   })
+}
+/** Tie a raised path back into the floodplain with a grass slope of 1:2. Beside
+ * ground that falls away as steeply, such as the river bank, keep a short verge. */
+export function verges(batch: Batch, points: Point[], width: number, ground: Height) {
+  const edges = roadEdges(points, width, 0, 0, ground)
+  const toe = (p: Point, q: Point): Point => {
+    const at = (d: number) => {
+      const t = d / Math.hypot(p[0] - q[0], p[2] - q[2])
+      return [p[0] + (p[0] - q[0]) * t, p[2] + (p[2] - q[2]) * t] as const
+    }
+    let reach = 0.3
+    while (reach < 9 && p[1] - reach * 0.5 > ground(...at(reach))) reach += 0.3
+    const [x, z] = at(reach < 9 ? reach : 1.8)
+    return [x, Math.min(p[1] - 0.12, ground(x, z) - 0.19), z]
+  }
+  const sides = points.map((_, i) => {
+    const [l, r] = edges(i)
+    return [toe(l, r), l, r, toe(r, l)]
+  })
+  for (let i = 1; i < sides.length; i++) {
+    const [a, l, r, b] = sides[i - 1],
+      [c, left, right, d] = sides[i]
+    batch.quad(a, l, left, c, 0xffffff)
+    batch.quad(d, right, r, b, 0xffffff)
+  }
 }

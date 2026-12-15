@@ -6,6 +6,7 @@ import { riverbeds } from '../src/world/riverbeds'
 import { riverShowTime } from '../src/world/riverside'
 
 const bytes = Uint8Array.from(gunzipSync(readFileSync('public/scene/riverbeds.json.gz')))
+const survey: number[][][] = JSON.parse(new TextDecoder().decode(bytes))
 
 test('The two riverside evening runs are seasonal and end independently', () => {
   for (const [season, starts] of [
@@ -42,14 +43,18 @@ for (const low of [false, true]) {
       worst = Math.max(worst, Math.abs(h - p(1)))
     }
     assert(worst < 1e-7, `max height difference ${worst}`)
-    for (const [x, z] of [
-      [-181, -1030],
-      [434, -1960],
-      [590, -2190],
-      [-411, 1132],
-      [1110, -387],
+    // Each bed lies below the water beside it. The creek in the east runs
+    // higher than the river.
+    for (const [side, x, z] of [
+      [0, -181, -1030],
+      [0, 434, -1960],
+      [0, 590, -2190],
+      [2, -411, 1132],
+      [1, 1110, -387],
     ]) {
-      assert(ground(x, z) < -5.35, `uncovered channel at ${x},${z}`)
+      const r = Math.max(Math.abs(x), Math.abs(z))
+      const water = survey[side][Math.round((r - 1000) / 5)][2] / 10
+      assert(ground(x, z) < water, `uncovered channel at ${x},${z}`)
     }
   })
 }

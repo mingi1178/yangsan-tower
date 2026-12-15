@@ -1,19 +1,24 @@
 import * as T from 'three'
 import type { Height, Point, Route } from '../model'
 import { Batch, surface } from './batch'
-import { mix3, move, signedYaw, strip } from './transport'
+import { move, signedYaw, strip } from './transport'
 import type { Obstacles } from './collision'
 import { Path } from '../sim/path'
 import { CAR_SPAN, COACHES, DOORS } from '../sim/train'
 import { label, litSurface } from './signs'
 import { slidingLeaves } from './metroDoors'
 import { stationAccess, stationDatum } from './stationAccess'
+import { ceiling, stationShell } from './stationShell'
+import { Axis, cladding, messenger, viaduct } from './viaduct'
 
-const concrete = 0xc2c5c1,
-  light = 0xe3e5e0,
-  blue = 0x3c5e6f,
-  inox = 0xb7c3c8,
-  teal = 0x267763,
+/** Where the line runs through Namyangsan, by z. The deck reaches a little way into both gables. */
+function indoors() {
+  const { z, angle, roof } = stationDatum
+  const [north, south] = [roof[roof.length - 1], roof[0]].map((u) => z - u * Math.sin(angle))
+  return [north + 2, south - 2]
+}
+
+const light = 0xe3e5e0,
   brass = 0x785f44,
   slate = 0x6b747a
 export function railway(
@@ -26,54 +31,16 @@ export function railway(
   const group = new T.Group()
   group.name = 'Line 2'
   const way = new Batch(),
+    panels = new Batch(),
     cables = new Batch(),
     hardware = new Batch()
-  // A shared viaduct follows the midpoint of the two independently mapped centre lines.
   const [one, two] = routes.filter((r) => r.mode === 'rail').map((r) => new Path(r.points.slice(1, -1)))
   if (!one || !two) return null
-  const pair = one.points.map((p) => mix3(p, two.at(two.project(p[0], p[2])), 0.5))
-  const mid = new Path(pair)
-  const beam = (w: number, dy: number, k: number, c: number) => strip(way, pair, w, dy, k, c)
-  beam(9.8, -0.27, 0, 0x73726e)
-  beam(7.42, -1.98, 0, 0x9da7a8)
-  for (let i = 1; i < pair.length; i++) {
-    const a = pair[i - 1],
-      b = pair[i]
-    obstacles.add('metro', a, b, 10.2, -2.17, 1.32)
-    obstacles.add('catenary', a, b, 10.85, 1.32, 7.39)
-    if (Math.abs(a[2] - 119) < 88) continue
-    for (const k of [-1, 1]) {
-      way.line(a, b, 0.36, 1.23, light, 4.86 * k)
-      way.line(move(a, 0, 0, -1.02, 0), move(b, 0, 0, -1.02, 0), 1.96, 0.95, concrete, 3.97 * k)
-      way.line(move(a, 0, 0, -2.1, 0), move(b, 0, 0, -2.1, 0), 1.28, 1.26, 0xb4b8b8, 3.29 * k)
-      way.line(move(a, 0, 0, 0.74, 0), move(b, 0, 0, 0.74, 0), 0.12, 0.08, 0x93a998, 5.062 * k)
-    }
-  }
-  const paths = routes
-    .filter((r) => r.mode === 'walk' || r.mode === 'cycle')
-    .map((r) => ({ path: new Path(r.points), radius: (r.width ?? 3) / 2 + 2.08 }))
-  for (let u = 17; u < mid.length; u += 32) {
-    const p = mid.at(u),
-      a = signedYaw(mid.at(u - 0.6), mid.at(u + 0.6))
-    if (
-      Math.abs(p[2] - 119) < 90 ||
-      Math.abs(p[2] + 298) < 22 ||
-      Math.abs(p[2] - 676) < 14 ||
-      Math.abs(p[2] - 594) < 10 ||
-      Math.abs(p[2] + 965) < 16 ||
-      paths.some(({ path, radius }) => {
-        const near = path.at(path.project(p[0], p[2]))
-        return Math.hypot(near[0] - p[0], near[2] - p[2]) < radius
-      })
-    )
-      continue
-    const foot = height(p[0], p[2]) - 0.7
-    obstacles.add('metro-pier', move(p, a, -1.44, 0, 0), move(p, a, 1.44, 0, 0), 2.96, foot - p[1], -2)
-    way.cylinder(p[0], foot, p[2], 1.28, p[1] - foot - 2.86, concrete, 10, 1.46)
-    way.box(...move(p, a, 0, -2.67, 0), 2.31, 1.42, 8.69, concrete, a)
-    for (const f of [-1, 1])
-      way.beam(move(p, a, 0, -4.9, f * 0.66), move(p, a, 0, -2.91, f * 3.55), 1.49, 0xb7bab5, 1.1)
-  }
+  // A shared viaduct follows the middle of the two independently mapped centre lines.
+  const axis = new Axis(one, two),
+    carrier = messenger(axis)
+  strip(way, axis.path.points, 9.8, -0.27, 0, 0x73726e)
+  viaduct({ solid: way, panels, fine: cables, height, obstacles, plain: low }, axis, [indoors()])
   for (const path of [one, two]) {
     const p = path.points
     // Railhead Y is also the reference for bogies, wire height and the tracking controller.
@@ -95,7 +62,7 @@ export function railway(
     for (let s = 0; s <= path.length; s += 4.2) {
       const a = path.at(s),
         l = move(a, 0, 0, 5.17, 0),
-        r = move(a, 0, 0, 5.58 + 0.39 * (0.5 + 0.5 * Math.cos((s / 34) * Math.PI * 2)), 0)
+        r = move(a, 0, 0, carrier(a), 0)
       if (prev && prev2) {
         cables.beam(prev, l, 0.038, 0x444a4a)
         cables.beam(prev2, r, 0.025, 0x49494a)
@@ -115,20 +82,11 @@ export function railway(
         }
     }
   }
-  for (let s = 12; s < mid.length; s += 34) {
-    const p = mid.at(s)
-    if (Math.abs(p[2] - 117) < 95) continue
-    const angle = signedYaw(mid.at(s - 0.7), mid.at(s + 0.7)),
-      support = (z: number, h: number) => move(p, angle, 0, h, z)
-    for (const k of [-1, 1]) {
-      way.box(...support(4.89 * k, 3.49), 0.23, 7.03, 0.24, 0x848f95, angle)
-      cables.beam(support(4.82 * k, 4.68), support(k * 3.21, 6.81), 0.095, 0x96a29f)
-      cables.beam(support(k * 2.1, 5.17), support(k * 2.1, 6.95), 0.068, 0x636a6c)
-      cables.box(...support(k * 2.1, 6.5), 0.15, 0.53, 0.17, 0x436462, angle)
-    }
-    way.beam(support(-5.22, 6.95), support(5.22, 6.95), 0.228, 0x9fa7a7, 0.203)
-  }
-  way.add(group, surface(), 'paired-viaduct')
+  const deck = new T.Group()
+  deck.name = 'paired-viaduct'
+  way.add(deck, surface(), 'viaduct-structure')
+  panels.add(deck, cladding(!low), 'viaduct-panels')
+  group.add(deck)
   hardware.add(group, surface(), 'permanent-way', false)
   cables.add(group, surface(), 'catenary', false)
   parent.add(group)
@@ -148,9 +106,7 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
     frame = new Batch()
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, c: number) =>
     b.box(x, y, z, w, h, d, c)
-  box(9, -1.01, 0, 191, 1.36, 20.47, 0x9ca9ac)
-  box(9, -3.93, 0, 190, 4.69, 18.67, 0xd5d9d7)
-  box(9, -6.52, 0, 190.64, 0.48, 19.87, 0x9ca5a5)
+  stationShell(station, b, frame, glazing, lamp)
   stationAccess(station, b, frame, glazing, lamp, height, obstacles, low)
   const indoor = litSurface(0.19)
   const platform = new Batch()
@@ -166,57 +122,54 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
   const instance = (x: number, y: number, z: number, yaw: number) =>
     new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z)
   for (const f of [-1, 1]) {
-    // The southernmost 13.5 m start on the transition curve. Ease the
+    // The southernmost 13 m start on the transition curve. Ease the
     // platform edge back there while keeping the stop boards on the straight.
-    box(15.75, 0.36, 6.95 * f, 175.5, 1.49, 6.44, 0xc2cacc)
-    box(-78.75, 0.36, 7.01 * f, 13.5, 1.49, 6.32, 0xc2cacc)
+    box(13.95, 0.36, 6.89 * f, 171.9, 1.49, 6.32, 0xc2cacc)
+    box(-78.5, 0.36, 6.95 * f, 13, 1.49, 6.2, 0xc2cacc)
     const nose = (x: number, y: number, z: number): Point => [x, y, f * z]
-    b.tri(nose(-85.5, 1.105, 3.85), nose(-72, 1.105, 3.73), nose(-72, 1.105, 3.85), 0xc2cacc)
+    b.tri(nose(-85, 1.105, 3.85), nose(-72, 1.105, 3.73), nose(-72, 1.105, 3.85), 0xc2cacc)
     b.quad(
-      nose(-85.5, -0.385, 3.85),
+      nose(-85, -0.385, 3.85),
       nose(-72, -0.385, 3.73),
       nose(-72, 1.105, 3.73),
-      nose(-85.5, 1.105, 3.85),
+      nose(-85, 1.105, 3.85),
       0xabb3b5,
     )
     // Narrow falloff of the platform light across the tile floor.
     for (const [left, right, a, d] of [
       [3.86, 6.39, 0.52, 1],
       [6.39, 9, 0.99, 0.83],
-      [9, 10.08, 0.83, 0.47],
+      [9, 10.05, 0.83, 0.47],
     ]) {
       platform.quad(
         [-85, 1.11, left * f],
         [-85, 1.11, right * f],
-        [103, 1.11, right * f],
-        [103, 1.11, left * f],
+        [99.9, 1.11, right * f],
+        [99.9, 1.11, left * f],
         0xc2c7c3,
         a,
         d,
       )
     }
-    platform.box(9, 1.14, 4.46 * f, 188, 0.044, 0.51, 0xe4ba47)
-    glazing.box(9, 3.58, f * 10.17, 188, 4.81, 0.15, 0x3a535a)
-    glazing.box(9, -4.65, f * 9.43, 186, 2.27, 0.11, blue)
-    for (let i = -84; i <= 103; i += 3.38) {
-      box(i, 3.26, 10.27 * f, 0.083, 5.88, 0.15, inox)
-      box(i, -4.32, 9.51 * f, 0.11, 2.48, 0.12, inox)
+    platform.box(7.4, 1.14, 4.46 * f, 184.8, 0.044, 0.51, 0xe4ba47)
+    for (let i = -84; i <= 96; i += 3.38)
       if (Math.abs(i % 10.14) < 1.7) {
-        box(i, 3.43, 8.65 * f, 0.31, 5.51, 0.37, light)
-        box(i, -0.27, 10.32 * f, 0.25, 4.09, 0.3, light)
+        const top = ceiling(i, 8.65 * f)
+        box(i, (0.675 + top) / 2, 8.65 * f, 0.31, top - 0.675, 0.37, light)
       }
-    }
-    for (let i = -83; i < 103; i += 1.69) frame.box(i, 3.58, f * 10.056, 0.068, 4.82, 0.088, 0xb7c7c6)
-    for (let j = 0; j < 5; j++) frame.box(9, 1.65 + j * 1.03, 10.069 * f, 188, 0.062, 0.091, 0xadbdc2)
-    for (let i = -80; i < 104; i += 8.2) {
+    for (let i = -80; i < 96; i += 8.2) {
       const accent = Math.round(i + 80) % 5 === 0
       if (Math.abs(i % 15.9) < 8.7) {
         for (const direction of [-1, 1])
           wayfinding.push(instance(i + direction * 0.067, 3.98, f * 8.59, (direction * Math.PI) / 2))
         frame.box(i, 3.98, f * 8.59, 0.118, 0.666, 2.81, 0x40505a)
-        for (const z of [7.71, 9.49]) frame.box(i, 4.89, z * f, 0.067, 1.84, 0.067, 0x9faaa9)
+        for (const z of [7.71, 9.49]) {
+          const top = Math.min(5.81, ceiling(i, z * f))
+          frame.box(i, (3.97 + top) / 2, z * f, 0.067, top - 3.97, 0.067, 0x9faaa9)
+        }
       }
-      lamp.box(i, 5.71, f * 8.94, 6.26, 0.086, 0.17, accent ? 0xcfd8c9 : 0xf7eacf)
+      const hung = Math.min(5.71, ceiling(i, 8.94 * f) - 0.16)
+      lamp.box(i, hung, f * 8.94, 6.26, 0.086, 0.17, accent ? 0xcfd8c9 : 0xf7eacf)
       if (Math.abs(i) < 18 || Math.abs(i + 52) < 4) continue
       const p = i + 1.12
       frame.box(p, 2.37, 9.91 * f, 0.73, 2.29, 0.24, accent ? 0x415771 : 0x818987)
@@ -226,10 +179,6 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
       for (const d of [-1.12, 1.12]) frame.box(p + d, 1.368, 9.36 * f, 0.113, 0.502, 0.424, 0x97a2a2)
       frame.box(p, 1.85, 9.573 * f, 3.14, 0.39, 0.081, 0x8e9796)
     }
-    for (let i = 0; i < 6; i++) box(9, 0.99 + i * 0.923, 10.29 * f, 189, 0.092, 0.14, inox)
-    for (const y of [-1.53, -0.87, -0.21, 0.45]) box(9, y, 10.15 * f, 190, 0.67, 0.47, 0xd2d7d8)
-    box(9, -0.18, f * 10.418, 190, 0.052, 0.1, 0x667782)
-    box(9, 6.09, f * 10.29, 190, 0.21, 0.3, teal)
     // The 24 pairs on either side share the four door centres of each coach.
     // Segmented glass, narrow silver rails and yellow tactile strips remain
     // readable looking lengthwise down the platform.
@@ -286,13 +235,13 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
     gates.set(f, slide)
     for (let i = -77.73; i < 86; i += 1.48)
       if (Math.abs(i) > 52.5) frame.box(i, 2.62, f * 3.924, 0.1, 2.46, 0.159, 0xe3e6e1)
-    for (let i = -84; i < 103; i += 3.14) {
+    for (let i = -84; i < 99; i += 3.14) {
       frame.box(i, 1.119, 7.12 * f, 0.017, 0.023, 6.11, 0x939e9d)
       if (!low)
-        for (let j = 0; j < 11; j++)
+        for (let j = 0; j < 11 && i + j * 0.285 < 99.8; j++)
           frame.box(i + j * 0.285, 1.179, 4.46 * f, 0.18, 0.018, 0.051, 0xf1cf5f)
     }
-    for (let i = 5.07; i < 10.12; i += 1.43) frame.box(9, 1.119, i * f, 189, 0.023, 0.022, 0x96a2a0)
+    for (let i = 5.07; i < 10.12; i += 1.43) frame.box(7.4, 1.119, i * f, 184.8, 0.023, 0.022, 0x96a2a0)
     for (let i = -70; i < 97; i += 22) {
       if (Math.abs(i) < 68) {
         nameplates.push(instance(i, 3.866, 3.799 * f, f === 1 ? Math.PI : 0))
@@ -300,130 +249,6 @@ function makeStation(parent: T.Group, height: Height, obstacles: Obstacles, low:
       }
       lamp.box(i, 5.57, 6.23 * f, 10.22, 0.13, 0.37, 0xffedc3)
     }
-    for (const z of [10.37, 4.64]) {
-      box(9, 6.08, z * f, 191, 0.18, 0.32, 0xb1b9bd)
-    }
-  }
-  // A high central vault, two shoulders and two low platforms. Each
-  // concave end is closed independently, so no horizontal slab cuts the arch.
-  for (const [left, right, rise, r] of [
-    [-86, -49, 0, 11],
-    [-49, -18, 1.11, 11.48],
-    [-18, 20, 3.03, 14.47],
-    [20, 52, 1.11, 11.48],
-    [52, 105, 0, 11],
-  ]) {
-    const w = right - left,
-      mid = (right + left) * 0.5
-    const crest = (z: number) => 7.92 + rise - 1.75 * (z / r) ** 2
-    const roof = (x: number, i: number, y = 0.0): Point => [x, crest((i * r) / 10) + y, (i * r) / 10]
-    for (let i = -10; i < 10; i++) {
-      b.quad(roof(left, i), roof(left, i + 1), roof(right, i + 1), roof(right, i), 0xd8d7ce)
-      for (const x of [left + 0.034, right - 0.034]) {
-        const q = roof(x, i),
-          p = roof(x, i + 1)
-        b.quad([x, 6, q[2]], q, p, [x, 6, p[2]], 0xc5c6c2)
-        frame.beam(q, p, 0.164, 0x8b969b)
-      }
-    }
-    const n = Math.ceil(w / 1.16)
-    for (let j = 1; j < n; j++) {
-      const x = left + (j * w) / n
-      for (let i = -10; i < 10; i += 2)
-        frame.beam(roof(x, i, 0.031), roof(x, i + 2, 0.031), 0.052, 0xabafad, 0.058)
-      if (j % 4 !== 0) continue
-      frame.beam([x, 5.96, -10.35], [x, 5.96, 10.35], 0.105, 0xbdbfb8)
-      for (let i = -8; i < 8; i += 2)
-        for (const step of [0, 2])
-          frame.beam([x, 5.98, ((i + step) * r) / 10], roof(x, i + 1, -0.069), 0.083, 0xc8c9bd)
-    }
-    for (const side of [-1, 1]) {
-      box(mid, 6.05 + rise * 0.5, side * (r - 0.26), w + 0.08, 0.37 + rise, 0.41, 0x949d9e)
-      box(mid, 6.11 + rise, r * side, w + 0.17, 0.16, 0.47, 0xe3e1d9)
-      if (left === -18) continue
-      // Sandwich panel spandrels above and below two rows of glazing.
-      const pier = (u: number, low: number, high: number, width: number, front: number) => {
-        box(u, (low + high) * 0.5, side * front, width, high - low, 0.22, 0xdcdad2)
-      }
-      const shoulder = rise > 0
-      const p = side * 10.65
-      for (let j = 0; j < 4; j++) pier(mid, -3.27 + j * 0.638, -2.686 + j * 0.638, w - 0.08, 10.548)
-      for (let j = 0; j < 3; j++) pier(mid, -0.75 + j * 0.65, -0.153 + j * 0.65, w - 0.08, 10.552)
-      for (let j = 0; j < (shoulder ? 2 : 3); j++)
-        pier(mid, 5.5 - j * 0.698, 6.13 - j * 0.698, w - 0.08, 10.545)
-      for (const x of [left + 1.27, right - 1.27]) {
-        pier(x, -5.1, 6.15, 2.59, 10.59)
-        const s = x < mid ? 1 : -1
-        b.tri([x + s * 1.26, 1.17, p], [x + s * 1.26, 5.52, p], [x + s * 4.41, 5.52, p], 0xdcdad2)
-      }
-      for (const y of [1.27, 4.73]) box(mid, y, side * 10.46, w - 0.28, 0.126, 0.106, 0x899398)
-      for (let j = 0; j < 4; j++) box(mid, -5.74 + j * 0.64, side * 9.595, w, 0.082, 0.21, 0x9babb3)
-      // Narrow pale eave panels and individual platform lights read as
-      // separate bays in the river reflection.
-      const nlit = Math.round((w - 6.54) / 2.14)
-      const pitch = (w - 6.54) / nlit
-      for (let i = 0; i < nlit; i++) {
-        const x = left + 3.27 + pitch * (i + 0.5)
-        const shade = (i + Math.round(mid)) % 6 === 0
-        const lampCol = shade ? 0x5f786e : i % 7 === 1 ? 0x94bcb8 : 0xd7efda
-        const y = shoulder ? 4.3 : 3.73
-        lamp.box(x, y, side * 10.306, pitch - 0.21, 0.476, 0.107, lampCol)
-        if (shoulder && !shade) lamp.box(x, -3.969, side * 9.512, pitch - 0.3, 0.466, 0.108, 0x718990)
-      }
-      for (let i = 0; i < w; i += 2.1)
-        frame.box(left + i, -0.91, side * 10.678, 0.031, 4.67, 0.067, 0xbbbdb8)
-      frame.box(mid, -3.14, side * 10.749, w, 0.173, 0.339, 0x9ca7a9)
-      frame.box(mid, 5.36, side * 10.71, w, 0.093, 0.19, 0x9ca7a9)
-      if (shoulder) {
-        glazing.box(mid, 6.53, side * 10.86, w - 0.33, 1.01, 0.184, 0x34474c)
-        box(mid, 6.01, side * 11.03, w, 0.21, 0.38, 0xced1cf)
-      }
-    }
-  }
-  // The central curtain wall projects on both sides. Western concourse follows the mapped exit.
-  for (const side of [-1, 1]) {
-    const z = side * 13.48
-    box(1, -3.56, side * 11.92, 33, 6.84, 3.8, light)
-    glazing.box(1, 0.02, z, 32.91, 14.39, 0.98, 0x314d50)
-    for (let j = 0; j < 14; j++) {
-      const x = -14.07 + j * 2.28
-      lamp.box(x, -1.27, side * 14.01, 2.04, 0.29, 0.073, j === 4 || j === 5 ? 0x466b69 : 0xb1d0c3)
-      frame.box(x, 6.72, side * 14.019, 2.15, 0.38, 0.076, 0x273835)
-    }
-    for (const j of [-1, 1]) {
-      for (let i = 0; i < 3; i++)
-        frame.box(1 + j * 17.19, 1.23 + i * 1.72, side * 12.673, 1.02, 0.132, 2.85, inox)
-    }
-    for (let i = -15; i < 18; i += 1.94) box(i, 0, z + side * 0.55, 0.082, 14.38, 0.172, inox)
-    for (let i = -7; i < 8; i += 1.56) box(1, i, z + side * 0.58, 33, 0.086, 0.224, inox)
-    for (const k of [-1, 1]) box(1 + 16.87 * k, -0.61, z - 0.88 * side, 0.69, 15.46, 3.14, 0xb9bdb9)
-    for (const s of [-1, 1])
-      for (const dx of [11.5, 12.83, 14.17, 15.49])
-        frame.box(1 + s * dx, 0.18, side * 14.213, 0.126, 14.48, 0.204, 0xabc1c5)
-    box(1, 7.39, z + 0.446 * side, 34.49, 0.37, 0.59, 0xdee0dc)
-    box(1, 7.99, z + 0.19 * side, 34.43, 1.2, 0.51, 0xb6b8b2)
-    for (let i = 0; i < 5; i++)
-      frame.box(1, 7.46 + i * 0.218, side * 14.033, 34.07, 0.046, 0.115, 0x838787)
-    box(-8.57 * side, 3.88, z + side * 0.92, 1.53, 1.53, 0.242, 0xdba95a)
-    for (const j of [-1, 1])
-      frame.beam(
-        [-8.86 * side, 3.86, side * 14.545],
-        [-8.12 * side, 3.86 + j * 0.42, side * 14.545],
-        0.17,
-        0xf3edd4,
-      )
-    label(
-      station,
-      [-0.33 * side, 3.77, z + side * 0.87],
-      13.47,
-      3.21,
-      side === 1 ? 0 : Math.PI,
-      '남양산역',
-      'Namyangsan  南梁山',
-      '',
-      '#ffffff',
-      1.18,
-    )
   }
   const signsAt = (sign: T.Mesh, matrices: T.Matrix4[]) => {
     const batch = new T.InstancedMesh(sign.geometry, sign.material, matrices.length)

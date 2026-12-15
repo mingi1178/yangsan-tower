@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 
 from .civic import site
 
@@ -63,8 +64,14 @@ def fit(bank, x, z, smooth):
             np.abs(v * c - u * s) - field["depth"] * 0.5,
         )
         weight = 1 - smooth(4.3, 10.9, excess)
-        bank[mask] += (field["y"] - 0.081 - bank[mask]) * weight
+        level = np.median(bank[mask][excess <= 0]).round(2)
+        bank[mask] += (level - bank[mask]) * weight
     return bank
+
+
+def pitches(x, z):
+    """Grid cells on the level fields and the first metres beside them."""
+    return sh.contains_xy(sh.union_all([outline(f) for f in FIELDS]).buffer(3), x, z)
 
 
 def planting():

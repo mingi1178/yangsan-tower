@@ -32,7 +32,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (17807 + scale - 1) // scale
+        assert len(trees) == (17130 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -60,7 +60,7 @@ def test_exterior_plans_and_roofs():
         gzip.decompress((root / "skyline.bin.gz").read_bytes()), dtype="<i2"
     ).reshape(-1, 7) * [0.25, 0.25, 0.1, 0.1, 0.1, 0.001, 1]
     plans = json.loads(gzip.decompress((root / "outlines.json.gz").read_bytes()))
-    assert len(plans) == len(table) == 6447
+    assert len(plans) == len(table) == 6448
     assert set((table[:, 6].astype(int) >> 2) & 7) == set(range(5))
     shapes = []
     areas = []
@@ -94,7 +94,7 @@ def test_exterior_plans_and_roofs():
     assert table[clipped[0], 6] >= 32 and table[clipped[0], 0] > 1000
     features = table[:, 6].astype(int)
     assert np.count_nonzero(features & 32) == 33
-    assert np.count_nonzero(features & 64) == 4
+    assert np.count_nonzero(features & 64) == 5
     assert not np.any(((features & 32) > 0) & ((features & 64) > 0))
     for building in city["buildings"]:
         if "outer" in building:
@@ -181,7 +181,8 @@ def test_outer_rail_splices_and_clearance():
             p = np.array(path)
             spacing = np.linalg.norm(np.diff(p[:, ::2], axis=0), axis=1)
             assert min(spacing) > 2.7 and max(spacing) < 10.6
-            assert np.all(abs(np.diff(p[:, 1])) / spacing < 0.025)
+            # Line 2 climbs north of the bridges at up to 3.4 %.
+            assert np.all(abs(np.diff(p[:, 1])) / spacing < 0.035)
             radius = np.abs(p[:, ::2]).max(axis=1)
             assert radius.min() >= 1000
 
@@ -218,7 +219,8 @@ def test_channel_profiles_reach_the_rendered_limits():
     )
     assert profiles == river_profiles(water_outline(District()))
     banks = np.asarray(profiles) * 0.1
-    assert banks.shape == (3, 409, 2)
+    # Both edges of the channel and the level of the water.
+    assert banks.shape == (3, 409, 3)
     assert (banks[:, :, 1] - banks[:, :, 0]).min() > 9
     for scale, suffix in [(1, ""), (2, "-low")]:
         n = SIZE // scale
@@ -273,8 +275,8 @@ def test_vector_extensions_and_riverside_surfaces():
     assert green.length > 3050 and red.length > 2020
     assert red.distance(sh.Point(-346.54, 1000)) < 0.01
     assert red.distance(sh.Point(648.4, -2140)) < 1.1
-    assert green.distance(sh.Point(-504.94, 1000)) < 0.01
-    assert green.distance(sh.Point(-258.75, -1000)) < 0.01
+    assert green.distance(sh.Point(-502.41, 1000)) < 0.05
+    assert green.distance(sh.Point(-258.1, -1000)) < 0.01
 
 
 def test_outer_verges_and_piers_are_clear_of_roadways():

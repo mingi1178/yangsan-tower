@@ -2,11 +2,14 @@ import { lightPools, type Lamp } from './night'
 import * as T from 'three'
 import type { Height, Point } from '../model'
 import { Batch, TAU, surface, lerp, local } from './batch'
-import { move, signedYaw, mix3, pavers } from './transport'
+import { move, signedYaw, pavers } from './transport'
 import { label } from './signs'
 import { valleyStreets, type OuterStreets } from './valleyStreets'
 import { valleyBridges } from './valleyBridges'
 import { municipalStadium } from './municipalStadium'
+import { Axis, cladding, type Span, viaduct } from './viaduct'
+import { campusStation } from './campusStation'
+import { Path } from '../sim/path'
 
 interface RailContext {
   north: [Point[], Point[]]
@@ -33,10 +36,12 @@ export function regionalRail(
   low: boolean,
   night: { value: number },
   streets: OuterStreets,
+  soil: T.Material,
 ) {
   const data: RailContext = JSON.parse(new TextDecoder().decode(raw))
   const lamps: Lamp[] = []
   const civil = new Batch(),
+    panels = new Batch(),
     trim = new Batch(),
     lit = new Batch(),
     plaza = new Batch()
@@ -54,72 +59,39 @@ export function regionalRail(
       a,
     )
   }
-  function mainline(pair: [Point[], Point[]], north: boolean) {
-    const [a, b] = pair
-    const centre = a.map((p, i) => mix3(p, b[i], 0.5))
-    let step = 12.25
-    const extent = (i: number) => Math.hypot(a[i][0] - b[i][0], a[i][2] - b[i][2]) * 0.5 + 2.846
-    const angle = (i: number) =>
-      signedYaw(centre[Math.max(0, i - 1)], centre[Math.min(i + 1, a.length - 1)])
-    for (let i = 1; i < a.length; i++) {
-      const m = centre[i],
-        q = centre[i - 1]
-      const at = (j: number, y: number, side = 0) => move(centre[j], angle(j), 0, y, side)
-      const ang = angle(i),
-        w = extent(i),
-        v = extent(i - 1)
+  // Outside the square Line 2 keeps the levels of rail-heights.json, the cross
+  // section of the surveyed part and its usual spans. The stations at `gaps`
+  // have platforms of their own.
+  function mainline(tracks: [Point[], Point[]], gaps: Span[]) {
+    const [a, b] = tracks.map((points) => new Path(points))
+    const axis = new Axis(a, b, true),
+      { points, s } = axis.path
+    viaduct({ solid: civil, panels, fine: trim, height: level, plain: true }, axis, gaps)
+    for (let i = 1; i < points.length; i++) {
+      const [from, to] = [s[i - 1], s[i]],
+        [v, w] = [from, to].map((s) => axis.spread(s) + 4.9)
       civil.quad(
-        at(i - 1, -0.267, -v),
-        at(i - 1, -0.267, v),
-        at(i, -0.267, w),
-        at(i, -0.267, -w),
+        axis.at(from, -v, -0.267),
+        axis.at(from, v, -0.267),
+        axis.at(to, w, -0.267),
+        axis.at(to, -w, -0.267),
         0x777973,
       )
-      const station = north ? (m[2] > -1444 && m[2] < -1278) || m[0] > 679 : m[2] > 1925
-      if (!station) {
-        for (const sign of [-1, 1]) {
-          const u = sign * w,
-            p = sign * v
-          const p0 = at(i - 1, -0.265, p),
-            p1 = at(i, -0.265, u)
-          civil.quad(
-            p0,
-            p1,
-            at(i, -1.443, 0.795 * u),
-            at(i - 1, -1.443, 0.795 * p),
-            0x929694,
-            0.97,
-            0.78,
-          )
-          civil.line(at(i - 1, -0.166, p), at(i, -0.166, u), 0.386, 1.177, pearl)
-          civil.line(at(i - 1, -1.38, p * 0.791), at(i, -1.38, u * 0.791), 0.423, 1.36, 0xafb6b1)
-          const side = sign > 0 ? a : b
-          const k = (j: number, h: number, u = 0) => move(side[j], angle(j), 0, h, u)
-          for (const r of [-0.721, 0.721])
-            trim.line(k(i - 1, -0.127, r), k(i, -0.127, r), 0.166, 0.168, metal)
-          // Twin catenary wires form an unbroken line to the station throat.
-          if (!low) trim.line(k(i - 1, 5.461), k(i, 5.461), 0.063, 0.074, 0x424b4a)
-        }
-        civil.line(at(i - 1, -1.776), at(i, -1.776), (v + w) * 0.82, 0.77, concrete)
-      }
-      step += Math.hypot(m[0] - q[0], m[2] - q[2])
-      if (step > 34) {
-        step -= 34
-        if (station) continue
-        // The frame carries the catenary on both approaches.
-        const arms = (h: number, r: number) => at(i, h, r)
-        for (const sign of [-1, 1]) {
-          trim.beam(arms(-0.473, w * sign), arms(7.13, w * sign), 0.178, metal)
-          trim.beam(arms(5.76, w * sign), arms(7.044, (w - 1.57) * sign), 0.123, metal)
-          trim.beam(arms(6.872, (w - 2.845) * sign), arms(5.475, (w - 2.845) * sign), 0.078, metal)
-        }
-        trim.beam(arms(7.083, w), arms(7.083, -w), 0.254, metal)
-        pier(m, ang, w * 1.64, 2.155)
+      if (gaps.some(([north, south]) => points[i][2] > north && points[i][2] < south)) continue
+      for (const side of [-1, 1]) {
+        const at = (s: number, h: number, u = 0) => axis.at(s, side * axis.track(s) + u, h)
+        for (const r of [-0.721, 0.721])
+          trim.line(at(from, -0.127, r), at(to, -0.127, r), 0.166, 0.168, metal)
+        // The contact wires form an unbroken line to the station throat.
+        if (!low) trim.line(at(from, 5.17), at(to, 5.17), 0.063, 0.074, 0x424b4a)
       }
     }
   }
-  mainline(data.north, true)
-  mainline(data.south, false)
+  mainline(data.north, [
+    [-1444, -1278],
+    [-1950, -1890],
+  ])
+  mainline(data.south, [[1925, 2200]])
   const [primary, loop] = data.central
   for (const [k, route] of [primary, loop].entries()) {
     for (let j = 1; j < route.length; j++) {
@@ -151,7 +123,7 @@ export function regionalRail(
     start: number,
     end: number,
     half: number,
-    style: 'busan' | 'campus' | 'city' | 'agt',
+    style: 'busan' | 'jeungsan' | 'city' | 'agt',
   ) {
     const az = (deg * Math.PI) / 180
     const p = (u: number, h: number, v: number) => local(x, y + h, z, az, u, v)
@@ -170,10 +142,10 @@ export function regionalRail(
     const transfer = style === 'agt' || style === 'city'
     const hall = style === 'busan'
     const high = style === 'agt' ? 3.911 : 5.776
-    const fascia = style === 'campus' ? 0x82a0a4 : style === 'agt' ? 0xd6dedc : pearl
+    const fascia = style === 'jeungsan' ? 0x82a0a4 : style === 'agt' ? 0xd6dedc : pearl
     const bays = Math.ceil(span / 4.356)
     const unit = span / bays
-    const under = style === 'campus' ? -4.91 : -5.732
+    const under = style === 'jeungsan' ? -4.91 : -5.732
     box(mid, -1.068, 0, span, 1.753, 2 * half, concrete)
     box(mid, -2.016, 0, span - 0.731, 0.31, 2 * half + 0.089, metal)
     box(mid, (under - 1.83) * 0.5, 0, span - 0.931, -1.83 - under, half * 1.611, glass)
@@ -286,7 +258,7 @@ export function regionalRail(
       return
     }
     // Yangsan: a rectangular glazed hall with a projecting bridge.
-    // Campus: an elliptical skylight and paired stair towers.
+    // Jeungsan: an elliptical skylight and paired stair towers.
     const centre = hall ? 11.49 : 0
     const large = hall ? 19.71 : 15.134,
       outer = hall ? 14.88 : 10.723
@@ -352,9 +324,9 @@ export function regionalRail(
         trim.beam(crown(j, 9.468), p(0, 10.157, 0), 0.123, zinc)
       }
     }
-    const title = hall ? '양산역' : '부산대양산캠퍼스역'
-    const english = hall ? 'Yangsan' : 'Pusan Nat’l Univ. Yangsan Campus'
-    const w = hall ? 11.762 : 18.3
+    const title = hall ? '양산역' : '증산역'
+    const english = hall ? 'Yangsan' : 'Jeungsan'
+    const w = 11.762
     box(centre, 4.058, outer + 2.223, w + 0.64, 2.641, 0.7, pearl)
     label(
       host,
@@ -477,8 +449,9 @@ export function regionalRail(
       trim.box(...mark(4.595), 0.521, 0.251, 0.294, ivory, ang - Math.PI * 0.5)
     }
   }
-  station(197.64, 15.32, -1356.21, -59.39, -86.4, 99.15, 9.694, 'busan')
-  station(-1266.9, 11.1, 2014.78, 109.69, -91.61, 92.14, 9.785, 'campus')
+  station(197.64, 11.37, -1356.21, -59.39, -86.4, 99.15, 9.694, 'busan')
+  station(-1266.9, 4.9, 2014.78, 109.69, -91.61, 92.14, 9.785, 'jeungsan')
+  campusStation(host, civil, trim, lit, level)
   station(768.82, 13.68, -1908.88, -11.5, -89.743, 90.07, 9.421, 'city')
   station(874.7, 16.27, -1954.14, 109.72, -22.62, 23.36, 9.115, 'agt')
   // Shared end of the platforms, above the crossing.
@@ -487,16 +460,19 @@ export function regionalRail(
 
   municipalStadium(host, civil, trim, lit, level, low)
   valleyBridges(civil, trim, lit, level, low, lamps)
-  const { asphalt, bike } = valleyStreets(host, streets, level, low, { civil, trim, lit, lamps })
+  const { asphalt, bike } = valleyStreets(host, streets, level, low, { civil, trim, lit, lamps }, soil)
   const stone = pavers(true),
-    wall = surface()
+    wall = surface(),
+    clad = cladding(false)
   const shade = lightPools(lamps, night, new T.Vector3(-1950, -2520, 4710), low ? 832 : 1536)
   shade(asphalt)
   shade(bike)
   shade(stone)
   shade(wall)
+  shade(clad)
   plaza.add(host, stone, '원경 · 역 광장', false)
   civil.add(host, wall, '원경 · 도시철도와 종합운동장', false)
+  panels.add(host, clad, '원경 · 도시철도 방음벽과 옹벽', false)
   trim.add(host, surface(), '원경 · 전차선과 지붕 트러스', false)
   const glow = surface()
   glow.onBeforeCompile = (s) => {

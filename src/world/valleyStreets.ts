@@ -3,11 +3,11 @@ import type { Point, XZ, Height } from '../model'
 import { Batch, clamp, ink, lerp, surface } from './batch'
 import { cycleSurface } from './cycleway'
 import type { Lamp } from './night'
-import { move, sections, strip } from './transport'
+import { move, sections, strip, verges } from './roadSurface'
 
 type Road = {
   id: string
-  // Residential, arterial, motorway, path, green and red cycle surfaces.
+  // Residential, arterial, motorway, path, riverside paths on the west and the east bank.
   k: 0 | 1 | 2 | 3 | 4 | 5
   w: number
   n: number // negative for a separated carriageway
@@ -19,6 +19,7 @@ type Road = {
   piers?: number[]
   gaps?: XZ[]
   crossings?: number[]
+  c?: XZ[] // pavings of a riverside path: start of each and its colour
 }
 export type OuterStreets = { regions: [number, number, number, number][]; paths: Road[] }
 type Works = { civil: Batch; trim: Batch; lit: Batch; lamps: Lamp[] }
@@ -198,7 +199,7 @@ function sample(road: Road, level: Height, low: boolean) {
   ])
   const breaks = [...(road.piers ?? []), ...(rise?.slice(0, 4) ?? [])]
   for (const [s, w] of road.gaps ?? []) breaks.push(s, s - w - 0.97, s + w + 0.97)
-  breaks.push(...(road.crossings ?? []))
+  breaks.push(...(road.crossings ?? []), ...(road.c ?? []).map(([s]) => s))
   breaks.sort((a, b) => a - b)
   let total = 0
   const add = (x: number, z: number, s: number) => {
@@ -254,13 +255,19 @@ export function valleyStreets(
   level: Height,
   low: boolean,
   works: Works,
+  soil: T.Material,
 ) {
-  const { paving, cycle, margins } = streetMeshes(data, level, low, works)
+  const { paving, cycle, verge, margins } = streetMeshes(data, level, low, works)
   const mat = pavement()
   const mesh = paving.add(host, mat, '원경 · 도로와 보행로', false)
   mesh.geometry.setAttribute('margins', new T.Float32BufferAttribute(margins, 4))
   const bike = cycleSurface().mat
   cycle.add(host, bike, '원경 · 양산천 자전거길', false)
+  // The slopes beside the paths continue the picture of the outer ground.
+  verge.uv = verge.uv.map(
+    (_, i) => 0.5 + (i % 2 ? -verge.pos[i * 1.5 + 0.5] : verge.pos[i * 1.5]) / 12000,
+  )
+  verge.add(host, soil, '원경 · 양산천 둑 비탈', false, false)
   return { asphalt: mat, bike }
 }
 
@@ -268,6 +275,7 @@ export function streetMeshes(data: OuterStreets, level: Height, low: boolean, wo
   const { civil, trim, lit, lamps } = works
   const paving = new Batch(),
     cycle = new Batch(),
+    verge = new Batch(),
     margins: number[] = []
   for (const r of data.paths) {
     const { k, w, n } = r
@@ -276,15 +284,18 @@ export function streetMeshes(data: OuterStreets, level: Height, low: boolean, wo
       // Follow the higher shoulder of the embankment with a level strip.
       // Blend the approaches on either side of a local crest along the path.
       const cross = sections(points)
+      const first = r.start ? 1 : 0
       for (const [j, pt] of points.entries()) {
         const [a, q] = cross[j]
+        // The first section keeps the height of the path inside the square.
+        const clearance = j < first ? 0.02 : 0.114
         for (const side of [-1, 1]) {
           const [x, , z] = move(pt, a, 0, 0, side * w * q * 0.5)
-          pt[1] = Math.max(pt[1], level(x, z) + 0.114)
+          pt[1] = Math.max(pt[1], level(x, z) + clearance)
         }
       }
       for (const dir of [1, -1]) {
-        for (let j = dir > 0 ? 1 : points.length - 2; j >= 0 && j < points.length; j += dir) {
+        for (let j = dir > 0 ? 1 : points.length - 2; j >= first && j < points.length; j += dir) {
           const cap = points[j - dir][1] - 0.079 * Math.abs(distances[j] - distances[j - dir])
           points[j][1] = Math.max(points[j][1], cap)
         }
@@ -322,7 +333,9 @@ export function streetMeshes(data: OuterStreets, level: Height, low: boolean, wo
         lamps.push({ bulb, height: h })
         nextLamp = distances[j] + (low ? 39 : 30)
       }
-      strip(cycle, points, w, 0, 0, k === 4 ? 0x567e83 : 0xb06659, level, civil)
+      const tone = (i: number) => r.c!.filter(([s]) => s < distances[i] + 0.1).at(-1)![1]
+      strip(cycle, points, w, 0, 0, tone, level)
+      verges(verge, points, w, level)
       continue
     }
     const half = w / 2
@@ -428,5 +441,5 @@ export function streetMeshes(data: OuterStreets, level: Height, low: boolean, wo
   }
   conform(paving, level, margins)
   conform(cycle, level, [])
-  return { paving, cycle, margins }
+  return { paving, cycle, verge, margins }
 }

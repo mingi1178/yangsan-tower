@@ -19,7 +19,8 @@ function deck(k: Kit, b: Building) {
     ]),
   )
   k.mass({ ...b, rings: [base], h: y, finish: { ...b.finish!, roof: 'teal' } }, stone, k.detail)
-  const j = 1.93,
+  // The ramp climbs one storey from the street.
+  const j = y - 4.15,
     d = 39.05
   k.detail.quad(at(0, j, 0), at(0, y, d), at(6, y, d), at(6, j, 0), 0x536b67)
   for (const u of [0, 5.948]) {

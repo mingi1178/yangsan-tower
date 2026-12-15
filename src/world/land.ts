@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Data, Height, Point } from '../model'
 import { grassFibres } from './meadow'
-import { Batch, TAU, surface } from './batch'
+import { Batch, TAU, WATER, surface } from './batch'
 
 export function setMapUV(g: T.BufferGeometry) {
   const p = g.getAttribute('position'),
@@ -133,9 +133,10 @@ export function makeLand(parent: T.Scene, data: Data) {
     Object.assign(sh.uniforms, mirror)
     sh.vertexShader =
       'varying vec2 waterUv;varying float riverDepth;varying vec4 mirrorUV;uniform mat4 reflectTransform;\n' +
+      `const float mirrorLevel=${WATER.toFixed(2)};\n` +
       sh.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n vec4 worldWater=modelMatrix*vec4(transformed,1.);waterUv=worldWater.xz*vec2(.0005,-.0005)+.5;riverDepth=uv.y<0.?uv.x:-1.;mirrorUV=reflectTransform*worldWater;',
+        '#include <begin_vertex>\n vec4 worldWater=modelMatrix*vec4(transformed,1.);waterUv=worldWater.xz*vec2(.0005,-.0005)+.5;riverDepth=uv.y<0.?uv.x:-1.;mirrorUV=reflectTransform*vec4(worldWater.x,mirrorLevel,worldWater.z,1.);',
       )
     sh.fragmentShader =
       `
@@ -204,10 +205,20 @@ export function makeLand(parent: T.Scene, data: Data) {
   }
   const plane = new T.Mesh(new T.PlaneGeometry(2000, 2000), water)
   plane.rotation.x = -Math.PI / 2
-  plane.position.y = -5.35
+  plane.position.y = WATER
   plane.receiveShadow = true
   plane.name = 'rivers'
   parent.add(plane)
+  // Dabangcheon falls towards the river, so it has a sloping strip of its own.
+  const creek = data.city.creek,
+    strip = new Batch()
+  for (let k = 1; k < creek.length; k++) {
+    const [a, b, c, d, y] = creek[k - 1],
+      [e, f, g, h, next] = creek[k]
+    strip.quad([a, y, b], [c, y, d], [g, next, h], [e, next, f], 0xffffff)
+  }
+  strip.add(parent, water, 'creek', false, true)
+  const [, north, , south, inflow] = creek[creek.length - 1]
   const slice = new Batch()
   for (let i = -1000; i < 1000; i += 2.5)
     for (const side of [-1000, 1000]) {
@@ -216,10 +227,12 @@ export function makeLand(parent: T.Scene, data: Data) {
           z = axis ? i : side,
           u = x + (axis ? 0 : 2.5),
           v = z + (axis ? 2.5 : 0)
-        if (Math.min(data.height(x, z), data.height(u, v)) >= -5.35) continue
-        const a: Point = [x, -6.87, z],
-          b: Point = [u, -6.87, v]
-        slice.quad(a, [x, -5.35, z], [u, -5.35, v], b, 0x388593, 0.38)
+        const level = x === 1000 && z >= north && v <= south ? inflow : WATER
+        const low = Math.min(data.height(x, z), data.height(u, v))
+        if (low >= level) continue
+        const a: Point = [x, low - 0.07, z],
+          b: Point = [u, low - 0.07, v]
+        slice.quad(a, [x, level, z], [u, level, v], b, 0x388593, 0.38)
       }
     }
   slice.add(base, surface(), 'river-cutaway', false, false)

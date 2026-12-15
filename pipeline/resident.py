@@ -5,7 +5,8 @@ import math
 import shapely as sh
 
 FACILITY = 471840293
-FLOOR = 1.28
+FLOOR = 0.76  # entrance court
+ROOF = FLOOR + 14.74
 X, Z = 259.68, -154.85
 ROTATION = -0.30716
 C, S = math.cos(ROTATION), math.sin(ROTATION)

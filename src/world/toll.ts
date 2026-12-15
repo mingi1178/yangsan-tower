@@ -1,30 +1,40 @@
 import * as T from 'three'
-import type { City } from '../model'
-import { end, fan, islands, mid, Plaza, split, start } from '../sim/toll'
-import { Batch, lerp, surface } from './batch'
+import type { City, XZ } from '../model'
+import { Plaza, split } from '../sim/toll'
+import { Batch, clamp, lerp, surface } from './batch'
 import type { Obstacles } from './collision'
 import type { Lamp } from './night'
-import { canopy, tollOffice } from './tollCanopy'
-import { hiPass, tollSigns } from './tollSigns'
+import { canopy, roofline, tollOffice } from './tollCanopy'
+import { tollSigns } from './tollSigns'
 import { asphalt, mix3 } from './transport'
 
-const outward = [37377941, 468186413, 957203199],
-  inward = [37377942, 468186415, 468186414]
+// Every mapped link with a part inside the plaza.
+const links = [
+  37377941, 468186413, 957203199, 468186412, 37377948, 37377942, 468186415, 468186414, 229395187,
+  37377943,
+]
 const ice = 0xe2e2da,
   yellow = 0xf1b43a,
   grey = 0x8c979b,
   black = 0x2e3536,
-  blue = 0x3b9ec6
+  blue = 0x3b9ec6,
+  red = 0xbb5546,
+  kerb = 0xb8b5a9,
+  concrete = 0xa9a599
 // Remove the original line-width guardrails and painted edges only inside
-// the widened approaches. Preserve the road heights and bridge support mask.
+// the plaza. Preserve the road heights and bridge support mask.
 export function reservePlaza(city: City) {
+  const { rows } = city.toll
   const axes = new Plaza(city.toll)
   for (const road of city.roads) {
-    if (!outward.includes(road.id) && !inward.includes(road.id)) continue
+    if (!links.includes(road.id)) continue
     road.edge = road.points.slice(1).map((next, i) => {
-      const s = axes.along(mix3(road.points[i], next, 0.5))
+      const middle = mix3(road.points[i], next, 0.5)
+      const u = axes.along(middle)
+      const inside =
+        u > rows[0][0] - 1 && u < rows[rows.length - 1][0] + 1 && Math.abs(axes.across(middle)) < 26
       const edge = road.edge?.[i] ?? 15
-      return s >= start - 1 && s <= end + 1 ? edge & 4 : edge
+      return inside ? edge & 20 : edge
     })
   }
 }
@@ -37,143 +47,204 @@ export function tollGate(
   lamps: Lamp[],
   obs: Obstacles,
 ) {
-  const roof = city.toll,
-    p = new Plaza(roof),
-    a = p.angle,
+  const site = city.toll,
+    { rows } = site,
+    p = new Plaza(site),
     b = new Batch(),
     deck = new Batch()
-  const survey = (ids: number[]) => {
-    // The first link loops back toward the city. Only its straight approach
-    // crosses this window. Work in the coordinate frame of the surveyed roof.
-    const q = city.roads
-      .filter((r) => ids.includes(r.id))
-      .flatMap((r) =>
-        r.points.map((v) => ({ s: p.along(v), d: p.across(v), y: v[1], radius: r.width * 0.5 })),
-      )
-      .filter((q) => q.s >= start - 17 && q.s <= end + 17 && Math.abs(q.d) < 24)
-      .sort((a, b) => a.s - b.s)
-    if (q.length < 2 || q[0].s > start || q[q.length - 1].s < end)
-      throw new Error('요금소 연결도로 범위 오류')
-    return (u: number) => {
-      const i = Math.max(
-        1,
-        q.findIndex((v) => v.s >= u),
-      )
-      const l = q[i - 1],
-        r = q[i]
-      const f = (u - l.s) / (r.s - l.s || 1)
-      return { d: lerp(l.d, r.d, f), y: lerp(l.y, r.y, f), radius: lerp(l.radius, r.radius, f) }
+  const first = rows[0][0],
+    last = rows[rows.length - 1][0],
+    pace = rows[1][0] - first
+  // Kerbs, edge lines and median of one surveyed section. The surface joins
+  // the two mapped directions, which keep their own levels.
+  const section = (u: number) => {
+    const f = clamp((u - first) / pace, 0, rows.length - 1)
+    const i = Math.min(Math.floor(f), rows.length - 2)
+    const [, lo, north, insideL, insideR, south, hi, v0, y0, v1, y1] = rows[i].map((v, k) =>
+      lerp(v, rows[i + 1][k], f - i),
+    )
+    const at = (v: number, dy = 0) =>
+      p.position(u, lerp(y0, y1, clamp((v - v0) / (v1 - v0), 0, 1)) + 0.019 + dy, v)
+    return { u, lo, north, insideL, insideR, south, hi, at }
+  }
+  type Section = ReturnType<typeof section>
+  const ground = (u: number, v: number, h = 0) => section(u).at(v, h)
+  const stroke = (path: XZ[], h: number, width: number, color: number, shift = 0) => {
+    for (let i = 1; i < path.length; i++) {
+      const [u0, v0] = path[i - 1],
+        [u1, v1] = path[i]
+      const n = Math.max(1, Math.ceil(Math.abs(u1 - u0) / 4))
+      const at = (k: number) => ground(lerp(u0, u1, k / n), lerp(v0, v1, k / n) + shift, h)
+      for (let k = 0; k < n; k++) mark.line(at(k), at(k + 1), width, 0, color)
     }
   }
-  const neg = survey(inward),
-    pos = survey(outward)
-  const section = (u: number) => {
-    const left = neg(u),
-      right = pos(u),
-      f = fan(u)
-    const lo = lerp(left.d - left.radius, islands[0] - 0.87, f)
-    const hi = lerp(right.d + right.radius, islands[8] + 0.87, f)
-    // Close the central verge gradually before the islands. The outer ends
-    // match both surveyed road edges, including the curved departure.
-    const k = Math.min(1, f * 3.2)
-    const median = lerp((right.d + left.d) * 0.5, islands[split], f)
-    const insideL = lerp(left.d + left.radius, median, k)
-    const insideR = lerp(right.d - right.radius, median, k)
-    const y = (v: number) =>
-      lerp(left.y, right.y, Math.min(1, Math.max(0, (v - left.d) / (right.d - left.d)))) + 0.019
-    const at = (v: number, dy = 0.0) => p.position(u, y(v) + dy, v)
-    const via = (j: number, dy = 0.0) => at(lerp(j < split ? left.d : right.d, mid(j), f), dy)
-    const edge = (k: number, dy = 0.0) => at(lerp(k <= split ? left.d : right.d, islands[k], f), dy)
-    return { lo, hi, divider: insideR, insideL, insideR, at, via, edge }
+  const rail = (l: Section, r: Section, v: number, w: number, h: number) => {
+    for (const y of [h, h - 0.16]) b.beam(l.at(v, y), r.at(w, y), 0.07, 0xb4bbb8, 0.14)
+    if (Math.round(l.u) % 4 === 0) b.cylinder(...l.at(v, -0.1), 0.07, h + 0.12, grey, 6)
   }
-  for (let u = start; u < end; u += 2) {
-    const l = section(u),
-      r = section(u + 2)
-    const across = (d: number, e: number, h: number, w: number, c: number) =>
-      mark.line(l.at(d, h), r.at(e, h), w, 0, c)
-    for (const [v, w, x, z] of [
-      [l.lo, l.insideL, r.lo, r.insideL],
-      [l.insideR, l.hi, r.insideR, r.hi],
+
+  const stations = [...new Set([...rows.map(([u]) => u), ...site.concrete])].sort((a, b) => a - b)
+  const [from, to] = site.islands[split].slice(1)
+  for (let i = 1; i < stations.length; i++) {
+    const l = section(stations[i - 1]),
+      r = section(stations[i])
+    const middle = (l.u + r.u) / 2
+    const slab = middle > site.concrete[0] && middle < site.concrete[1]
+    for (const [v, w, x, z, side] of [
+      [l.lo, l.insideL, r.lo, r.insideL, 0],
+      [l.insideR, l.hi, r.insideR, r.hi, 1],
     ]) {
-      // Subdivide the slab itself across the wheel tracks. Separate nearly
-      // coincident surfaces alias from the gallery, 470 m from the gate.
-      if (Math.abs(u + 1) < 44) {
-        const lo = v === l.lo ? 0 : split
-        const hi = lo === 0 ? split : 8
+      if (slab) {
+        // Subdivide the slab itself across the wheel tracks. Separate nearly
+        // coincident surfaces alias from the gallery, 470 m from the gate.
         let A = l.at(v),
           D = r.at(x),
           shade = 1
         const next = (B: typeof A, C: typeof D, f = 1) => {
-          deck.quad(A, B, C, D, 0x918a81, shade, f)
+          deck.quad(A, B, C, D, 0x9c968c, shade, f)
           A = B
           D = C
           shade = f
         }
-        const tone = 1 - 0.195 * Math.min(1, (44 - Math.abs(u + 1)) / 17)
-        for (let i = lo; i < hi; i++) {
-          const L = p.across(l.via(i)),
-            R = p.across(r.via(i))
+        for (let k = side ? split : 0; k < (side ? 8 : split); k++)
           for (const t of [-0.82, 0.82]) {
-            next(l.at(L + t - 0.51), r.at(R + t - 0.51))
-            next(l.at(L + t), r.at(R + t), tone)
-            next(l.at(L + t + 0.51), r.at(R + t + 0.51))
+            const a = p.lane(k, l.u) + t,
+              c = p.lane(k, r.u) + t
+            next(l.at(a - 0.6), r.at(c - 0.6))
+            next(l.at(a), r.at(c), k === site.closed ? 0.94 : 0.82)
+            next(l.at(a + 0.6), r.at(c + 0.6))
           }
-        }
         next(l.at(w), r.at(z))
-      } else deck.quad(l.at(v), l.at(w), r.at(z), r.at(x), Math.abs(u + 1) < 52 ? 0x877f79 : 0x767675)
+      } else
+        deck.quad(l.at(v), l.at(w), r.at(z), r.at(x), side === 0 && middle < 0 ? 0x65686b : 0x757675)
       obs.add('plaza', l.at(v), l.at(w), 2.16, -0.81, 0.015)
     }
-    for (const side of [-1, 1]) {
-      const x = side < 0 ? l.lo : l.hi,
-        z = side < 0 ? r.lo : r.hi
-      const v = l.at(x),
-        w = r.at(z)
-      b.line(v, w, 0.395, 0.71, 0xb8b5a9)
-      b.beam(l.at(x, 0.79), r.at(z, 0.79), 0.213, 0xa0a7a4, 0.148)
-      obs.add('plaza-edge', v, w, 0.41, 0, 0.92)
-      deck.quad(v, w, r.at(z, -1.78), l.at(x, -1.78), 0xa5aaa3)
-      across(x - 0.51 * side, z - 0.51 * side, 0.033, 0.18, ice)
+    for (const [v, w, side] of [
+      [l.lo, r.lo, -1],
+      [l.hi, r.hi, 1],
+    ]) {
+      // The drive to the office leaves across the northern kerb.
+      if (side > 0 || middle < -44 || middle > -33) b.line(l.at(v), r.at(w), 0.3, 0.17, kerb)
+      deck.quad(l.at(v), r.at(w), r.at(w, -0.66), l.at(v, -0.66), concrete)
+      if (side < 0 && (middle < -62 || middle > 26)) {
+        rail(l, r, v + 0.1, w + 0.1, 0.78)
+        obs.add('plaza-edge', l.at(v), r.at(w), 0.41, 0, 0.92)
+      }
     }
-    for (const side of [-1, 1]) {
-      const d = side < 0 ? l.insideL : l.insideR,
-        e = side < 0 ? r.insideL : r.insideR
-      if (side > 0 || d !== l.insideR || e !== r.insideR) {
-        b.line(l.at(d), r.at(e), 0.52, 0.52, 0xadafa9)
-        b.beam(l.at(d, 0.65), r.at(e, 0.65), 0.23, grey, 0.23)
-        obs.add('divider', l.at(d), r.at(e), 0.69, 0, 0.81)
-        if (d !== l.insideR || e !== r.insideR || l.insideL !== l.insideR || r.insideL !== r.insideR)
-          deck.quad(l.at(d), r.at(e), r.at(e, -1.78), l.at(d, -1.78), 0xa5aaa3)
+    // The median carries a guard rail and widens to a verge towards the
+    // interchange. Painted stripes end it at Yangsan-daero.
+    deck.quad(l.at(l.insideL), l.at(l.insideR), r.at(r.insideR), r.at(r.insideL), 0x8d8a82)
+    if (middle < from - 1 || (middle > to + 11 && middle < 121)) {
+      const wide = middle < -62
+      const c = (l.insideL + l.insideR) / 2,
+        d = (r.insideL + r.insideR) / 2
+      const half = (q: Section) => Math.max(0.16, (q.insideR - q.insideL) / 2 - 0.35)
+      b.quad(
+        l.at(c - half(l), 0.13),
+        l.at(c + half(l), 0.13),
+        r.at(d + half(r), 0.13),
+        r.at(d - half(r), 0.13),
+        wide ? 0x8b6f56 : 0xa7a49a,
+      )
+      for (const s of [-1, 1]) {
+        b.line(l.at(c + s * half(l)), r.at(d + s * half(r)), 0.14, 0.15, kerb)
+        rail(l, r, c + s * 0.12, d + s * 0.12, 0.8)
       }
-      across(d + side * 0.59, e + side * 0.59, 0.04, 0.17, yellow)
+      obs.add('divider', l.at(c), r.at(d), 0.6, 0, 0.86)
     }
-    if (Math.abs(u) < 44 && u % 8 === 0)
-      mark.line(l.at(l.lo + 0.51, 0.022), l.at(l.hi - 0.51, 0.022), 0.043, 0, 0x756f69)
-    if (Math.abs(u) < 66)
-      for (let k = 0; k < 8; k++) {
-        if (!hiPass(k)) continue
-        const w = k === 1 ? 0.26 : 0.314
-        mark.line(l.via(k, 0.026), r.via(k, 0.026), w, 0, blue)
-      }
-    if (Math.abs(u) < 26 && Math.abs(u) > 9)
-      for (const i of [1, 2, 4, 5, 6, 7]) {
-        const edge = islands[i]
-        for (const s of [-1, 1]) across(edge + s * 0.711, edge + s * 0.711, 0.047, 0.112, ice)
-      }
-    if (Math.abs(u) < 57 && Math.abs(u) > 14 && u % 6 !== 0)
-      for (const k of [1, 2, 4, 5, 6, 7]) mark.line(l.edge(k, 0.049), r.edge(k, 0.049), 0.144, 0, ice)
+    if (slab && Math.round(l.u) % 8 === 0)
+      mark.line(l.at(l.lo + 0.3, 0.022), l.at(l.hi - 0.3, 0.022), 0.043, 0, 0x756f69)
   }
-  const at = (u: number, y: number, v: number) => p.position(u, y + 0.32, v)
-  const block = (
-    u: number,
-    y: number,
-    v: number,
-    w: number,
-    h: number,
-    d: number,
-    c: number,
-    set = b,
-  ) => set.box(...at(u, y, v), w, h, d, c, a)
-  canopy(host, p, roof.w, roof.d, b, obs)
+
+  // Lines, dashes and coloured guide lines.
+  const edge = (k: 'north' | 'south' | 'insideL' | 'insideR') =>
+    rows.map(([u]): XZ => [u, section(u)[k]])
+  for (const k of ['north', 'south'] as const) stroke(edge(k), 0.033, 0.18, ice)
+  for (const k of ['insideL', 'insideR'] as const) {
+    const beside = k === 'insideL' ? -0.12 : 0.12
+    stroke(
+      edge(k).filter(([u]) => u < from - 1),
+      0.04,
+      0.17,
+      ice,
+      beside,
+    )
+    stroke(
+      edge(k).filter(([u]) => u > to + 1),
+      0.04,
+      0.17,
+      ice,
+      beside,
+    )
+  }
+  for (const [u0, v0, u1, v1] of site.dashes) {
+    const ends: XZ[] = [
+      [u0, v0],
+      [u1, v1],
+    ]
+    stroke(ends, 0.049, 0.15, ice)
+  }
+  for (const [kind, path] of site.guides) {
+    if (kind === 'both') {
+      stroke(path, 0.026, 0.2, red, -0.1)
+      stroke(path, 0.026, 0.2, blue, 0.1)
+    } else stroke(path, 0.026, 0.34, kind === 'red' ? red : blue)
+  }
+  for (const [u0, v0, u1, v1] of site.arrows) {
+    const s = Math.sign(u1 - u0),
+      neck = u1 - s * 2.1
+    const v = lerp(v0, v1, (neck - u0) / (u1 - u0))
+    mark.line(ground(u0, v0, 0.05), ground(neck, v, 0.05), 0.24, 0, ice)
+    mark.tri(ground(neck, v - 0.5, 0.05), ground(u1, v1, 0.05), ground(neck, v + 0.5, 0.05), ice)
+  }
+  // Striped ends of the median on both sides of the gate.
+  for (let u = to + 1.4; u < to + 10; u += 1.9)
+    for (const s of [-1, 1]) {
+      const { insideL, insideR } = section(u)
+      const c = (insideL + insideR) / 2
+      const half = (s * (insideR - insideL - 0.5)) / 2
+      mark.quad(
+        ground(u, c, 0.04),
+        ground(u - 0.5, c, 0.04),
+        ground(u - 1.3, c + half, 0.04),
+        ground(u - 0.8, c + half, 0.04),
+        ice,
+      )
+    }
+  for (let u = 122; u < last - 1; u += 1.6) {
+    const q = section(u),
+      r = section(u + 1.1)
+    if (q.insideR - q.insideL > 0.7)
+      mark.line(r.at(r.insideL + 0.1, 0.04), q.at(q.insideR - 0.1, 0.04), 0.4, 0, ice)
+  }
+  // Detector loops were cut across the lanes.
+  for (const [u, v0, v1] of [
+    [-23.9, p.islands[3] + 1.3, p.islands[8] - 0.5],
+    [22, p.islands[0] + 0.6, p.islands[2] - 1],
+    [26.8, p.islands[0] + 0.6, p.islands[2] - 1],
+    [28.9, p.islands[0] + 0.6, p.islands[2] - 1],
+    [21.8, p.islands[2] + 1.1, p.islands[3] - 1.2],
+  ])
+    mark.line(ground(u, v0, 0.024), ground(u, v1, 0.024), 0.13, 0, 0x4c4a46)
+
+  // A glazed noise screen on a concrete base shields the apartments.
+  const wall = site.screen
+  for (let i = 1; i < wall.length; i++) {
+    const [u0, v0] = wall[i - 1],
+      [u1, v1] = wall[i]
+    const n = Math.max(1, Math.round(Math.hypot(u1 - u0, v1 - v0) / 4))
+    for (let k = 0; k < n; k++) {
+      const at = (f: number, h: number) => ground(lerp(u0, u1, f / n), lerp(v0, v1, f / n), h - 0.06)
+      b.line(at(k, -0.7), at(k + 1, -0.7), 0.34, 1.52, concrete)
+      b.line(at(k, 0.82), at(k + 1, 0.82), 0.07, 1.02, 0x566a6a)
+      b.line(at(k, 1.84), at(k + 1, 1.84), 0.15, 1.24, k % 2 ? 0xb9bbb6 : 0xb3b6b1)
+      for (const h of [0.84, 1.84, 3.08]) b.beam(at(k, h), at(k + 1, h), 0.11, 0x75818a, 0.2)
+      b.beam(at(k, 0.8), at(k, 3.14), 0.17, 0x75818a, 0.2)
+      obs.add('noise-wall', at(k, 0), at(k + 1, 0), 0.36, -0.6, 3.16)
+    }
+  }
+
+  canopy(host, p, site, b, lights, obs)
   tollOffice(
     city.buildings.find((h) => h.id === 'toll-office')!,
     p,
@@ -181,100 +252,165 @@ export function tollGate(
     lights,
     obs,
   )
-  tollSigns(host, p, b, (u, j) => section(u).via(j))
+  tollSigns(host, p, site, b, (u, v) => ground(u, v, 0.06))
+  islands(p, site, b, mark, obs, ground)
 
-  for (const [i, d] of islands.entries()) {
-    const width = i === split ? 1.44 : 1.19
-    block(0, 0.186, d, 29.68, 0.395, width, 0xbebeb4)
-    obs.add('island', at(-14.86, 0, d), at(14.86, 0, d), width, 0, 0.51)
-    for (const s of [-1, 1]) {
-      block(4.58 * s, 3.32, d, 0.61, 5.86, 0.53, ice)
-      block(4.58 * s, 0.79, d, 0.81, 0.88, 0.83, yellow)
-      obs.add('toll-post', at(s * 4.58 - 0.33, 0, d), at(s * 4.58 + 0.33, 0, d), 0.65, 0, 6.4)
-      block(14.65 * s, 0.84, d, 0.65, 0.958, width - 0.04, 0x252827)
-      for (const dir of [-1, 1])
-        for (let j = 0; j < 2; j++)
-          b.beam(
-            at(15 * s, 1.17 - j * 0.373, d),
-            at(15 * s, 0.74 - j * 0.373, d + dir * 0.52),
-            0.124,
-            yellow,
-            0.105,
-            true,
-          )
-      for (let j = 0; j < 4; j++)
-        block((5.76 + j * 2.61) * s, 0.353, d, 1.14, 0.17, width + 0.035, yellow)
-      block(10.81 * s, 1.58, d, 0.13, 2.61, 0.138, grey)
-      block(10.84 * s, 2.864, d, 0.143, 0.277, 0.892, 0x276ca2)
-      for (let j = 0; j < 2; j++) {
-        const u = (7.63 + 6.11 * j) * s
-        b.cylinder(...at(u, 0.38, d), 0.117, 0.934, yellow, 7)
-        b.cylinder(...at(u, 1.12, d), 0.123, 0.08, black, 7)
-      }
-      block(4.58 * s, 3.4, d, 0.63, 0.126, 0.58, 0xb4b7af)
-      block(4.58 * s, 5.94, d, 0.849, 0.42, 0.701, 0xbec2bf)
-      obs.add('toll-marker', at(10.76 * s, 0, d), at(10.91 * s, 0, d), 0.76, 0, 2.97)
+  // Lamps below the vault light every lane.
+  for (let j = 0; j < 8; j++)
+    for (const u of [-2.6, 2.6]) {
+      const h = roofline.crest - 0.72
+      lights.box(...p.above(u, h, p.mid(j)), 1.7, 0.1, 0.3, 0xf5f2d4, p.angle)
+      lamps.push({ bulb: p.above(u, h - 0.1, p.mid(j)), height: h - 0.1 })
     }
-    if (i === 0 || i === 8) continue
-    block(0, 1.72, d, 3.26, 2.71, 1.28, 0xe9b53a)
-    block(0, 2.18, d, 3.36, 1.29, 1.303, 0x345967)
-    block(0, 3.17, d, 3.73, 0.246, 1.59, ice)
-    for (const k of [-1, 1])
-      for (const s of [-1, 1]) block(k * 1.62, 2.18, d + s * 0.667, 0.114, 1.52, 0.114, ice)
-    for (const k of [-1, 1]) {
-      block(0.32, 2.21, d + k * 0.677, 0.095, 1.43, 0.078, ice)
-      block(0, 1.54, d + k * 0.679, 3.31, 0.124, 0.095, black)
-      block(0, 1.023, d + k * 0.661, 2.91, 0.582, 0.052, 0xd17c29)
-      block(2.89 * k, 1.327, d, 0.983, 1.89, 0.722, 0xe79d31)
-      block(2.89 * k, 1.567, d, 0.997, 0.563, 0.754, 0x31424b)
-      block(2.89 * k, 1.398, d, 1.021, 0.145, 0.788, ice)
-      block(2.89 * k, 2.287, d, 1.09, 0.169, 0.805, 0xad7732)
-      block(k * 3.747, 1.087, d, 0.123, 1.454, 0.114, grey)
-      block(k * 3.747, 1.874, d, 0.305, 0.389, 0.342, black)
-      obs.add('toll-reader', at(k * 2.345, 0, d), at(k * 3.435, 0, d), 0.805, 0.38, 2.372)
-      obs.add('toll-sensor', at(k * 3.595, 0, d), at(k * 3.899, 0, d), 0.342, 0.36, 2.07)
-    }
-    obs.add('toll-booth', at(-1.9, 0, d), at(1.9, 0, d), 1.62, 0, 3.41)
-  }
-  for (let j = 0; j < 8; j++) {
-    const side = j < split ? -1 : 1
-    const v = mid(j)
-    const head = v - 1.393 * side
-    block(-7.154 * side, 6.282, v, 0.654, 0.123, 3.868, ice)
-    for (const dir of [-1, 1]) {
-      block(-6.764 * side, 6.102, v + dir * 1.527, 1.04, 0.132, 0.124, grey)
-      b.beam(
-        at(-7.4 * side, 5.599, head),
-        at(-7.4 * side, 5.877, head + 0.269 * dir),
-        0.113,
-        0x68ef89,
-        0.095,
-        true,
-      )
-      lights.beam(
-        at(-7.407 * side, 5.599, head),
-        at(-7.407 * side, 5.877, head + 0.269 * dir),
-        0.114,
-        0x65ff86,
-        0.104,
-        true,
-      )
-    }
-    block(-7.41 * side, 5.842, head, 0.104, 0.463, 0.108, 0x6bfd87, lights)
-    for (const s of [-1, 1]) {
-      block(3.3 * s, 6.09, v, 1.71, 0.16, 0.33, 0xf5f2d4, lights)
-      lamps.push({ bulb: at(3.3 * s, 5.96, v), height: 5.96 })
-    }
-  }
-  obs.add('toll-signals', at(-7.22, 0, -3.31), at(-7.22, 0, 22.5), 0.57, 5.38, 6.41)
-  obs.add('toll-signals', at(7.22, 0, -22.5), at(7.22, 0, -3.31), 0.57, 5.38, 6.41)
-  for (let j = 0; j < 21; j++) {
-    const u = -16.51 - j * 2.636
-    const q = section(u)
-    const v = q.divider + 0.66
-    b.cylinder(...q.at(v), 0.094, 0.792, 0xe6613e, 7, 0.087)
-    b.cylinder(...q.at(v, 0.542), 0.099, 0.147, ice, 7)
-  }
   deck.add(host, asphalt(), 'toll-paving', false)
   b.add(host, surface(), 'namyangsan-gate')
+  if (last < 108 || first > -110) throw new Error('요금소 연결도로 범위 오류')
+}
+
+/** Concrete parapets, blue kerbs and the machines between the lanes. */
+function islands(
+  p: Plaza,
+  site: City['toll'],
+  b: Batch,
+  mark: Batch,
+  obs: Obstacles,
+  ground: (u: number, v: number, h?: number) => [number, number, number],
+) {
+  const at = (u: number, h: number, v: number) => p.above(u, h, v)
+  const block = (u: number, h: number, v: number, w: number, t: number, d: number, c: number) =>
+    b.box(...at(u, h, v), w, t, d, c, p.angle)
+  const navy = 0x2f62a8,
+    pipe = 0x3a7fbd
+  const post = (u: number, v: number, h: number) => {
+    for (let k = 0; k < 4; k++)
+      b.cylinder(...at(u, 0.1 + (h * k) / 4, v), 0.15, h / 4, k % 2 ? black : yellow, 8, 0.15, k === 3)
+  }
+  const nose = (tip: number, s: number, d: number) => {
+    // Striped block, white wedge and yellow posts face the traffic.
+    block(tip - 0.45 * s, 0.6, d, 0.9, 0.95, 1.5, yellow)
+    for (const dir of [-1, 1])
+      for (const h of [0.45, 0.85])
+        b.beam(
+          at(tip + 0.02 * s, h + 0.2, d),
+          at(tip + 0.02 * s, h - 0.22, d + dir * 0.7),
+          0.07,
+          black,
+          0.17,
+          true,
+        )
+    block(tip - 1.7 * s, 0.45, d, 1.6, 0.66, 1.36, 0xe9e8e1)
+    for (const dir of [-1, 1]) {
+      post(tip - 3 * s, d + 0.5 * dir, 1.35)
+      block(tip - 4 * s, 0.87, d + 0.44 * dir, 0.42, 1.55, 0.42, yellow)
+    }
+    obs.add('toll-nose', at(tip - 4.3 * s, 0, d), at(tip + 0.05 * s, 0, d), 1.5, 0, 1.66)
+  }
+  for (const [i, [d, low, high]] of site.islands.entries()) {
+    if (i === 0 || i === 8) {
+      // Guard rails and movable plastic barriers close the outer lanes.
+      for (let u = low; u < high - 0.5; u += 4) {
+        const next = Math.min(high, u + 4)
+        for (const h of [0.72, 0.56]) b.beam(at(u, h, d), at(next, h, d), 0.07, 0xb4bbb8, 0.14)
+        b.cylinder(...at(u, -0.05, d), 0.07, 0.86, grey, 6)
+      }
+      obs.add('plaza-edge', at(low, 0, d), at(high, 0, d), 0.3, 0, 0.86)
+      const row = i === 0 ? [-9, 13, -0.7] : [-30, -13, 0.7]
+      for (let u = row[0]; u < row[1]; u += 1.55) {
+        const c = i === 0 ? 0xe9b429 : Math.round((u - row[0]) / 1.55) % 2 ? 0xe8e4da : 0xcf4a38
+        block(u, 0.22, d + row[2], 1.45, 0.44, 0.46, c)
+        block(u, 0.62, d + row[2], 1.45, 0.38, 0.24, c)
+      }
+      obs.add('plaza-edge', at(row[0] - 0.7, 0, d + row[2]), at(row[1], 0, d + row[2]), 0.46, 0, 0.85)
+      continue
+    }
+    const middle = (low + high) / 2,
+      long = high - low
+    block(middle, 0.07, d, long, 0.2, 1.62, concrete)
+    obs.add('island', at(low, 0, d), at(high, 0, d), 2.14, 0, 0.9)
+    for (const s of [-1, 1]) {
+      block(middle, 0.08, d + s * 0.94, long, 0.2, 0.26, navy)
+      // Parapets leave room for the booth under the roof.
+      for (const [u0, u1] of [
+        [low + 1, 1.8],
+        [4, high - 1],
+      ]) {
+        if (u1 - u0 < 1) continue
+        block((u0 + u1) / 2, 0.5, d + s * 0.8, u1 - u0, 0.72, 0.18, 0xa39f94)
+        const n = Math.max(1, Math.round((u1 - u0) / 2.6))
+        for (const h of [1.14]) b.beam(at(u0, h, d + s * 0.8), at(u1, h, d + s * 0.8), 0.055, pipe)
+        for (let k = 0; k <= n; k++) {
+          const u = lerp(u0, u1, k / n)
+          b.beam(at(u, 0.84, d + s * 0.8), at(u, 1.14, d + s * 0.8), 0.045, pipe)
+        }
+      }
+      // Edge lines end in a painted point with chevrons beyond both noses.
+      const tip = s < 0 ? low : high
+      const point = tip + s * 5.6
+      for (const dir of [-1, 1]) {
+        mark.line(ground(low, d + dir * 1.32, 0.04), ground(high, d + dir * 1.32, 0.04), 0.13, 0, ice)
+        mark.line(ground(tip, d + dir * 1.32, 0.04), ground(point, d, 0.04), 0.14, 0, ice)
+        for (const k of [0.9, 2.3, 3.7]) {
+          const reach = 1.12 * (1 - k / 5.6)
+          const q = (u: number, v: number) => ground(tip + s * (k + u), d + dir * v, 0.04)
+          mark.quad(q(0.75, 0), q(0.25, 0), q(-0.45, reach), q(0.05, reach), ice)
+        }
+      }
+    }
+    if (i <= split) nose(high, 1, d)
+    if (i >= split) nose(low, -1, d)
+
+    // Booth with dark windows below a rust-coloured band.
+    block(2.9, 0.62, d, 1.9, 0.9, 1.25, 0xd4d5d0)
+    block(2.9, 1.5, d, 1.84, 0.88, 1.19, 0x33434a)
+    for (const u of [1.99, 2.9, 3.81])
+      for (const s of [-1, 1]) block(u, 1.5, d + s * 0.6, 0.08, 0.9, 0.08, 0xd4d5d0)
+    block(2.9, 2.24, d, 1.96, 0.6, 1.31, 0xb5522d)
+    block(2.9, 2.57, d, 2.1, 0.08, 1.45, 0xc9c9c2)
+    obs.add('toll-booth', at(1.9, 0, d), at(3.9, 0, d), 1.5, 0, 2.65)
+    if (i < split) {
+      block(7.5, 0.99, d, 0.8, 1.64, 0.7, 0x2b5f9e)
+      block(7.5, 1.35, d, 0.83, 0.4, 0.5, 0x1d2529)
+      block(8.9, 0.9, d, 0.36, 1.4, 0.36, 0x4c9bc4)
+      obs.add('toll-reader', at(7.1, 0, d), at(9.1, 0, d), 0.76, 0, 1.85)
+    }
+    // Round planters stand on the approach.
+    const s = i < split ? 1 : -1
+    const from = s > 0 ? high : -low
+    for (let u = from - 7.5; u > from - 18 && u > 11; u -= 2.6) {
+      b.cylinder(...at(u * s, 0.17, d), 0.27, 0.5, 0x8d8a82, 9, 0.44)
+      b.cylinder(...at(u * s, 0.62, d), 0.4, 0.26, 0x5c5a39, 8, 0.2)
+    }
+  }
+  // Lane 4 is closed by a striped arm, as in every picture of the gate.
+  const v0 = p.islands[site.closed] + 1,
+    v1 = p.islands[site.closed + 1] - 1
+  for (let k = 0; k < 6; k++)
+    b.beam(
+      at(-21.7, 0.98, lerp(v0, v1, k / 6)),
+      at(-21.7, 0.98, lerp(v0, v1, (k + 1) / 6)),
+      0.07,
+      k % 2 ? ice : 0xc8402f,
+      0.12,
+    )
+  block(-21.7, 0.65, v0 - 0.1, 0.32, 1.1, 0.32, yellow)
+  // Small customer office beyond the gate.
+  block(64.5, 1.3, 21.5, 4.4, 2.6, 2.4, 0xe4e3dc)
+  block(64.5, 1.55, 20.27, 3.2, 1, 0.06, 0x3c5059)
+  for (let k = 0; k < 8; k++)
+    b.quad(
+      at(62.3 + k * 0.55, 2.55, 20.3),
+      at(62.85 + k * 0.55, 2.55, 20.3),
+      at(62.85 + k * 0.55, 2.15, 19.35),
+      at(62.3 + k * 0.55, 2.15, 19.35),
+      k % 2 ? 0xf1eee6 : 0xc8453a,
+    )
+  obs.add('toll-kiosk', at(62.3, 0, 21.5), at(66.7, 0, 21.5), 2.4, 0, 2.65)
+  // Orange posts keep the lanes apart in front of the electronic gates.
+  for (const lane of [4, 5, 7])
+    for (let j = 0; j < 8; j++) {
+      const u = site.islands[lane][1] - 6.4 - j * 2.4
+      const v = p.islands[lane] + 0.1
+      b.cylinder(...ground(u, v), 0.094, 0.79, 0xe6613e, 7, 0.087)
+      b.cylinder(...ground(u, v, 0.54), 0.099, 0.147, ice, 7)
+    }
 }

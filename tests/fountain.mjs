@@ -43,7 +43,7 @@ try {
         fit: name.scrollWidth <= name.clientWidth + 2,
         walkers,
         end,
-        high,
+        rise: high - start.y,
         maxStep,
         park: w.fountain.show.spray.visible,
         clock: w.fountain.show.clock.value,
@@ -54,7 +54,7 @@ try {
     assert.ok(report.fit && report.park && report.walkers === 2)
     assert.equal(report.clock, 0)
     assert.ok(Math.abs(report.eye - 1.7) < 0.001 && report.end > 15.4 && report.end < 15.9)
-    assert.ok(report.maxStep < 0.09 && report.high > -0.47)
+    assert.ok(report.maxStep < 0.09 && report.rise > 0.17)
     await p.evaluate(() => {
       ys.day.minute = 20 * 60 + 9
       ys.day.invalidate()

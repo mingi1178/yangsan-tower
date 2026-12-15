@@ -39,7 +39,7 @@ try {
         flowing &&
         paused,
       stadium: w.beyond.group.getObjectByName('양산종합운동장 · 경기장과 트랙')?.isMesh,
-      signage: ['양산역', '양산중앙역', '부산대양산캠퍼스역'].map(
+      signage: ['양산역', '양산중앙역', '증산역', '부산대양산캠퍼스역'].map(
         (name) => !!w.beyond.group.getObjectByName(name),
       ),
       shared: !!inner && inner.material === outer?.material,
@@ -81,7 +81,7 @@ try {
           for (let z = -radius; z <= radius; z += 2) {
             const pt = cam.position
               .clone()
-              .set(cx + x, -5.35, cz + z)
+              .set(cx + x, ys.world.terrain.plane.position.y, cz + z)
               .project(cam)
             const offset =
               Math.floor(((pt.x + 1) * g.drawingBufferWidth) / 2) +

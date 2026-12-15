@@ -5,10 +5,26 @@ from math import cos, sin
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage as nd
+
+from .geo import LINE_2
+from .relief import ORIGIN_Y
 
 SITE = json.loads(Path("data/overrides/station.json").read_text())
 RAIL = SITE["rail"]
 C, S = cos(SITE["angle"]), sin(SITE["angle"])
+MARKS = np.arange(LINE_2["rail"][0][0], LINE_2["rail"][-1][0], 5.0)
+# The grades meet in vertical curves of about sixty metres.
+LEVELS = nd.gaussian_filter1d(
+    np.interp(MARKS, *np.transpose(LINE_2["rail"])) - ORIGIN_Y, 2.5, mode="nearest"
+)
+# The line is level along the platforms of Namyangsan.
+LEVELS[(MARKS > 10) & (MARKS < 220)] = RAIL
+
+
+def rail_level(z):
+    """Railhead of Line 2, which runs steadily south from Yangsan Jungang."""
+    return np.interp(z, MARKS, LEVELS)
 
 
 def frame(x, z):
@@ -19,15 +35,16 @@ def frame(x, z):
 def station_ground(x, z):
     u, v = frame(x, z)
     return (
-        ((u > -88) & (u < 108) & (v > -16.8) & (v < 13.2))
-        | ((u > -49) & (u < 44) & (v > 8) & (v < 27))
-        | ((u > -4) & (u < 17) & (v > -55) & (v < -16))
-        | ((u > 51) & (u < 99) & (v > -18.5) & (v < -5))
+        ((u > -90) & (u < 105) & (v > -19.7) & (v < 11.5))
+        | ((u > -26) & (u < 16) & (v > 5.1) & (v < 24.1))
+        | ((u > -7) & (u < 15) & (v > -53) & (v < -18.9))
+        | ((u > 51) & (u < 99) & (v > -21.4) & (v < -7.9))
+        | ((u > 95) & (u < 127) & (v > -8.5) & (v < 5.5))
     )
 
 
 def align_approach(roads):
-    """Keep the model's four-lane Megi section clear of the walk at Exit 3.
+    """Run the east kerb of Megi-ro parallel to the walk at Exit 3.
 
     Move only the western road approach, blending back to the mapped
     centreline either side of the plaza. Carry the endpoint of Beomeo-ro with

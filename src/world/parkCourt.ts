@@ -17,17 +17,27 @@ export function parkFrame(k: Pick<Kit, 'height'>, x: number, z: number, deg: num
   return { a, p, flat }
 }
 
+interface Plan {
+  x: number
+  z: number
+  w: number
+  d: number
+  deg: number
+  kind: string
+  /** Colour of the floor, if it differs from the usual one. */
+  tone?: number
+}
 /** Keep the playing lines within the terrain's sample spacing. Vertical
  * members start on the local surface. The two ends of the tape are level. */
 export function parkCourt(
   k: Pick<Kit, 'height' | 'solid' | 'detail'> & { obstacles: Pick<Kit['obstacles'], 'add'> },
-  { x, z, w, d, deg, kind }: { x: number; z: number; w: number; d: number; deg: number; kind: string },
+  { x, z, w, d, deg, kind, tone }: Plan,
 ) {
   const { p, flat, a } = parkFrame(k, x, z, deg)
   const turf = kind === 'turf' || kind === 'mini',
     half = kind === 'half',
     net = kind === 'net'
-  const surface = turf ? 0x57934d : net ? 0x429466 : 0x347e74
+  const surface = tone ?? (turf ? 0x57934d : net ? 0x429466 : 0x347e74)
   const floor = (u: number, v: number, h = 0) => p(u, v, 0.056 + h)
   k.detail.grid(Math.ceil(w / 1.56), Math.ceil(d / 1.56), surface, (u, v) => [
     floor((u - 0.5) * w, (v - 0.5) * d),

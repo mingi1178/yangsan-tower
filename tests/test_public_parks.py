@@ -7,8 +7,9 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 
+from pipeline import toll
 from pipeline.public_parks import GROUND, PARKS, SURFACES, paving, plots
-from pipeline.streets import road_line
+from pipeline.streets import ground_line
 
 scene = Path("public/scene")
 city = json.load(gzip.open(scene / "city.json.gz"))
@@ -21,9 +22,9 @@ def trunks():
 
 def test_park_surfaces():
     """No stale geometry, degenerate triangles or inverted normals after snapping."""
-    assert city["parkPaving"] == paving()
+    assert city["parkPaving"] == paving() + toll.paving()
     for kind, points, faces, angle in city["parkPaving"]:
-        assert kind in SURFACES | {"square", "honeycomb"}
+        assert kind in SURFACES | {"square", "honeycomb", "brick", "asphalt"}
         assert abs(angle) <= 360
         verts = np.array(points)[np.reshape(faces, (-1, 3))]
         assert np.all(np.linalg.det(verts[:, 1:] - verts[:, :1]) < 0)
@@ -31,8 +32,8 @@ def test_park_surfaces():
 
 def test_park_clearances():
     buildings = sh.STRtree([sh.Polygon(v["rings"][0]) for v in city["buildings"]])
-    surface = [r for r in city["roads"] if not (r["raised"] or r["tunnel"])]
-    roads = sh.STRtree([road_line(r).buffer(r["width"] / 2) for r in surface])
+    surface = [r for r in city["roads"] if not r["tunnel"]]
+    roads = sh.STRtree([ground_line(r).buffer(r["width"] / 2) for r in surface])
     trees = sh.STRtree(trunks())
     for park in PARKS:
         shapes = list(plots(park))

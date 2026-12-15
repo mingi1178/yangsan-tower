@@ -4,13 +4,13 @@ import { hasCustomShell } from './plantLayout'
 import { unpack, type Data, type Tile, type Point } from '../model'
 import { Batch, pick, random, surface, local } from './batch'
 import { courtPaving, type Paving } from './courtPaving'
-import { riverbank } from './shore'
+import { riverbank, type Shore } from './shore'
 import { buildingStyle, canvasMap } from './architecture'
 interface Cell {
   id: number
   members: number[]
   paving?: Paving
-  shore: Point[]
+  shore: Shore[]
 }
 
 function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
@@ -154,8 +154,8 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
 }
 
 /** Bound cache of sixteen independently optional detail layers. No tile owns a camera. */
-export function detailTiles(scene: T.Scene, data: Data, low: boolean, season: { value: T.Vector2 }) {
-  const shoreline = riverbank(data, low, season)
+export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
+  const shoreline = riverbank(data, low)
   const pave = courtPaving()
   const cells = new Map<number, T.Group>(),
     loading = new Map<number, Promise<void>>(),

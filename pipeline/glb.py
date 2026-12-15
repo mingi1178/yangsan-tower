@@ -66,7 +66,7 @@ def save_glb(path, meshes):
 
 
 def terrain_glb(terrain, path):
-    mesh = Delatin(terrain.h, max_error=0.035)
+    mesh = Delatin(terrain.h, max_error=0.06)
     ix, iz, elevation = mesh.vertices.T
     xyz = np.stack([ix * S - 1000, elevation, 1000 - iz * S], axis=1)
     save_glb(

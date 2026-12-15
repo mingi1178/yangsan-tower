@@ -129,29 +129,35 @@ export function schoolLinks(k: Kit, obs: Obstacles) {
     north = site(62, -721, 5.96),
     sap = site(465, -635, 6.53),
     nw = site(-783, -907, 46.7)
-  const bridge = (s: Campus, u: number, v: number, end: number, y: number, w = 3.84, h = 3.578) =>
-    glazedBridge(k, obs, wallAt(s.at(u, 0, v), s.at(u, 0, end)), y, w, h)
-  bridge(ge, 22.915, -29.235, -0.493, 3.77, 5.262)
-  bridge(north, 53.81, 30.75, 36.875, 4.789)
-  bridge(north, 56.56, 55.604, 66.915, 4.521)
-  bridge(north, -22.69, -92.954, -81.322, 5.597, 4.521)
-  bridge(sap, -34.782, -30.622, -14.869, 5.534, 4.27)
-  bridge(sap, 11.471, -30.43, -14.682, 5.423, 4.274)
-  bridge(sap, -30.42, 8.07, 14.68, 4.807, 3.659)
-  bridge(nw, -83.454, 34.657, 42.21, 6.68, 4.421)
+  const ground = (s: Campus, u: number, v: number) => {
+    const [x, , z] = s.at(u, 0, v)
+    return height(x, z)
+  }
+  // Second-storey floors, in metres above the yard below each link.
+  const bridge = (s: Campus, u: number, v: number, end: number, up: number, w = 3.84, h = 3.578) =>
+    glazedBridge(k, obs, wallAt(s.at(u, 0, v), s.at(u, 0, end)), ground(s, u, (v + end) / 2) + up, w, h)
+  bridge(ge, 22.915, -29.235, -0.493, 4.316, 5.262)
+  bridge(north, 53.81, 30.75, 36.875, 3.66)
+  bridge(north, 56.56, 55.604, 66.915, 3.66)
+  bridge(north, -22.69, -92.954, -81.322, 3.66, 4.521)
+  bridge(sap, -34.782, -30.622, -14.869, 4.2, 4.27)
+  bridge(sap, 11.471, -30.43, -14.682, 4.1, 4.274)
+  bridge(sap, -30.42, 8.07, 14.68, 3.7, 3.659)
+  bridge(nw, -83.454, 34.657, 42.21, 3.68, 4.421)
 
   // Open trellis in the central courtyard behind the main building.
+  const court = ground(ge, -10.2, -32.7)
   for (let i = 0; i <= 8; i++) {
     const x = -18.76 + i * 2.131
-    ge.box(x, 3.494, -32.746, 0.251, 0.422, 13.731, chalk)
+    ge.box(x, court + 4.066, -32.746, 0.251, 0.422, 13.731, chalk)
     if (i % 4 !== 0) continue
-    for (const v of [-38.73, -26.74]) ge.box(x, 1.231, v, 0.277, 4.414, 0.281, 0x93989b)
+    for (const v of [-38.73, -26.74]) ge.box(x, court + 1.803, v, 0.277, 4.414, 0.281, 0x93989b)
   }
-  for (const v of [-38.73, -26.74]) ge.box(-10.237, 3.079, v, 17.539, 0.35, 0.191, steel)
+  for (const v of [-38.73, -26.74]) ge.box(-10.237, court + 3.651, v, 17.539, 0.35, 0.191, steel)
   for (let j = 0; j < 5; j++)
     ge.box(
       -10.364,
-      0.081 + 0.189 * j,
+      court + 0.17 + 0.189 * j,
       -35.99 - j * 0.636,
       16.667,
       0.339 + 2 * 0.189 * j,
@@ -180,39 +186,40 @@ export function schoolLinks(k: Kit, obs: Obstacles) {
   // Blue and white temporary shelters on the south touchline of
   // Seongsan, in front of the name high on Beomeo's gym.
   const west = site(-550, -391, -43.15)
+  const line = ground(west, 52.4, 4.67) - 0.49
   for (const u of [49.3, 55.48]) {
     const v = 4.67
     for (const s of [-1, 1])
       for (const t of [-1, 1])
         solid.beam(
-          west.at(u + 2.924 * s, -0.059, v + 1.262 * t),
-          west.at(u + 2.924 * s, 2.892, v + 1.262 * t),
+          west.at(u + 2.924 * s, line - 0.059, v + 1.262 * t),
+          west.at(u + 2.924 * s, line + 2.892, v + 1.262 * t),
           0.071,
           steel,
         )
     for (const sign of [-1, 1]) {
       const x = u + 3.027 * sign
       solid.quad(
-        west.at(u - 3.027, 2.875, v + 1.426 * sign),
-        west.at(u - 2.119, 3.915, v),
-        west.at(u + 2.119, 3.915, v),
-        west.at(u + 3.027, 2.875, v + 1.426 * sign),
+        west.at(u - 3.027, line + 2.875, v + 1.426 * sign),
+        west.at(u - 2.119, line + 3.915, v),
+        west.at(u + 2.119, line + 3.915, v),
+        west.at(u + 3.027, line + 2.875, v + 1.426 * sign),
         0x3c78be,
       )
       solid.tri(
-        west.at(x, 2.875, v - 1.426),
-        west.at(x, 2.875, v + 1.426),
-        west.at(u + 2.119 * sign, 3.915, v),
+        west.at(x, line + 2.875, v - 1.426),
+        west.at(x, line + 2.875, v + 1.426),
+        west.at(u + 2.119 * sign, line + 3.915, v),
         chalk,
       )
-      west.box(u, 2.801, v + 1.401 * sign, 6.061, 0.194, 0.04, 0x34588d)
+      west.box(u, line + 2.801, v + 1.401 * sign, 6.061, 0.194, 0.04, 0x34588d)
     }
   }
   for (let i = 0; i < 17; i++) {
     const u = 2.44 + 4.258 * i
-    west.box(u, 2.371, 8.74, 0.097, 4.563, 0.098, 0x40746b)
+    west.box(u, line + 2.371, 8.74, 0.097, 4.563, 0.098, 0x40746b)
     if (i === 0) continue
-    const point = (x: number, h: number) => west.at(x, h, 8.74)
+    const point = (x: number, h: number) => west.at(x, line + h, 8.74)
     k.net.quad(
       point(u - 4.258, 0.648),
       point(u - 4.258, 4.611),
@@ -224,13 +231,22 @@ export function schoolLinks(k: Kit, obs: Obstacles) {
       7.66,
       6.1,
     )
-    for (const h of [0.609, 1.987, 4.618]) west.box(u - 2.129, h, 8.74, 4.313, 0.068, 0.068, 0x40746b)
+    for (const h of [0.609, 1.987, 4.618])
+      west.box(u - 2.129, line + h, 8.74, 4.313, 0.068, 0.068, 0x40746b)
   }
   // Covered walkway and the long solar rack on the west of Nambu.
+  const walk = ground(north, -71.5, 50.6) - 0.56
   for (let i = 0; i <= 9; i++) {
     const v = 27.59 + 5.113 * i
-    for (const x of [-73.14, -69.82]) north.box(x, 1.918, v, 0.182, 5.13, 0.192, steel)
+    for (const x of [-73.14, -69.82]) north.box(x, walk + 1.918, v, 0.182, 5.13, 0.192, steel)
   }
-  north.box(-71.48, 4.372, 50.601, 4.31, 0.433, 46.149, 0xbfcacc)
-  solar(detail, (u, y, v) => north.at(u - 71.48, y, v + 50.601), north.angle, 4.17, 45.817, 4.664)
+  north.box(-71.48, walk + 4.372, 50.601, 4.31, 0.433, 46.149, 0xbfcacc)
+  solar(
+    detail,
+    (u, y, v) => north.at(u - 71.48, y, v + 50.601),
+    north.angle,
+    4.17,
+    45.817,
+    walk + 4.664,
+  )
 }

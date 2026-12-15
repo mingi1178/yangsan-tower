@@ -1,0 +1,67 @@
+{
+  "note": "Line 2 outside Namyangsan Station, drawn by src/world/viaduct.ts. Metres; z runs south from the tower, heights are above the railhead, sideways distances from the middle between the tracks. Read from calibrated road-view pictures, the official base map and the aerial photograph: piers good to about 0.6 m along the track, caps to 0.2 m, levels to 0.4 m, masts to 1 or 2 m. deck: from the middle to the edge of the slab, to the walls, to the edge beside a mast, and to both webs of a box. bays: half the length of the place for a mast, at its front and at the edge. haunches: start, pier, end. piers: kind, x, z. striped: z of a pier and the depth below its top where the black and yellow paint begins. walks: piers without an inspection walk, and with one along the two sides only. fences and frames: from z, to z. ribs: north of this z pale stripes show on the parapet. Estimates: the pier at z -566.5 (1.6 m), the depth of the pier heads (0.4 m), the girders over the river piers (0.3 m), the masts at z 294 and 660.2 (the latter below Geumo Bridge, where only the edge of its place shows), the abutment at z 497 (1.5 m), the rows and columns of the frame over Jebang-ro (0.5 m), colours, and everything beyond z -1000 and 1000, which is a rule and no survey.",
+  "deck": { "half": 5.2, "wall": 5.5, "bay": 6, "box": [1.05, 3.75] },
+  "bays": { "north": [0.65, 1.8], "south": [0.5, 1.1] },
+  "underside": { "north": -3.3, "south": -3.5, "haunch": 3.4 },
+  "haunches": [[-797, -773.6, -751], [-728, -705.4, -683.5], [-659, -636.7, -614.5], [-589, -566.5, -546]],
+  "joints": [-909.2, -829.8, -505.1, -416.5, -219.7, -100.3, 353.4],
+  "paint": { "change": -100.3, "north": "#98cda0", "south": "#86c3b6" },
+  "ribs": 345,
+  "bank": [497, 1926],
+  "piers": [
+    ["A", -24.9, -993], ["A", -55.4, -946.8], ["A", -80.2, -909.2], ["A", -106.4, -869.6], ["A", -132.8, -829.8],
+    ["R", -170, -773.6], ["R", -215.1, -705.4], ["R", -260.4, -636.7], ["R", -302.6, -566.5],
+    ["A", -332.4, -505.1], ["A", -350.1, -461.6], ["A", -364.9, -416.5], ["A", -376.9, -373], ["A", -388, -319.1],
+    ["A", -395.4, -265.2], ["A", -400.2, -219.7], ["A", -404.4, -180], ["A", -408.8, -140],
+    ["B", -413, -100.3], ["B", -417.2, -60.1], ["B", -421.5, -19.7], ["B", -425.7, 20.2],
+    ["C", -445.8, 205.8], ["C", -450.9, 254.3], ["C", -456.1, 304.2], ["C", -462, 353.4], ["C", -470.9, 402.3], ["C", -483.5, 451.2]
+  ],
+  "striped": [[254.3, 3.7], [304.2, 2.67], [353.4, 1.9]],
+  "walks": { "none": [451.2], "sides": [402.3] },
+  "heads": {
+    "A": {
+      "look": "tall hammerhead: oblong column, raised stubs outside the girders, railed platform",
+      "along": 3, "column": [1.85, 1.5], "stub": [3.7, 0.8],
+      "profile": [[4.6, 0], [4.6, 2.6], [3.74, 2.77], [3.15, 3.11], [2.64, 3.62], [2.22, 4.3], [1.98, 4.98], [1.85, 6]]
+    },
+    "B": {
+      "look": "block with half-round ends and upright sides, hollowed from below at both ends, on a round column that stands back a little; railed platform",
+      "along": 3.5, "column": [1.65, 1.65],
+      "profile": [[4.55, 0], [4.55, 1.9], [3.99, 2.02], [3.44, 2.29], [2.88, 2.67], [2.33, 3.14], [1.77, 3.7]]
+    },
+    "C": {
+      "look": "the same block with flat ends and a square platform",
+      "along": 3.5, "column": [1.65, 1.65],
+      "profile": [[4.55, 0], [4.55, 1.9], [3.99, 2.02], [3.44, 2.29], [2.88, 2.67], [2.33, 3.14], [1.77, 3.7]]
+    },
+    "R": {
+      "look": "wide river pier with a smooth flare, railed platform",
+      "along": 3.3, "column": [2.8, 1.5],
+      "profile": [[4.35, 0], [4.35, 1.5], [3.87, 1.69], [3.53, 2.07], [3.24, 2.64], [3.01, 3.4], [2.87, 4.16], [2.8, 5.3]]
+    }
+  },
+  "frames": [
+    { "look": "concrete frame over Jebang-ro: flat slab on rows of five columns", "from": 583.7, "to": 608, "rows": [587.9, 595.2, 603.1], "skew": 0.364, "soffit": -1.4 },
+    { "look": "rule: the same slab over the street before Jeungsan Station", "from": 1822, "to": 1840, "rows": [1831], "skew": 0, "soffit": -1.4 }
+  ],
+  "fences": {
+    "west": [[-1930, -302, "slats", 2.05], [-302, 20, "capped", 2.4], [203, 497, "screen", 1.25], [497, 981, "screen", 1.1], [1160, 1930, "screen", 1.1]],
+    "east": [[-1930, 20, "slats", 2.05], [203, 497, "screen", 1.25], [497, 583.7, "mesh", 1.15], [608, 981, "mesh", 1.15], [1160, 1930, "mesh", 1.15]]
+  },
+  "mast": { "foot": 5.6, "top": 7.85, "feeder": [4.75, 7.55], "beam": [6.45, 7.1] },
+  "masts": [
+    -981.8, -940.2, -898.2, -856.5, -814.7, -773, -731.4, -697.9, -661.7, -624.1, -585.5, -550.1, -513.9, -472, -429.5, -387,
+    -342.5, -299, -258.5, -212.5, -179, -139, -95, -55, -15, 248.3, 294, 338, 378, 407, 446.5, 484,
+    519.9, 555.6, 577.7, 611.3, 635.4, 660.2, 683.5, 711.9, 742.7, 773.7, 804.1, 832.6, 863.9, 896.9, 929.7, 963.3
+  ],
+  "beams": [-898.2, -550.1, -139, -15, 248.3, 555.6, 832.6, 963.3],
+  "twinArms": [-981.8, -940.2, -95, -55, 863.9, 896.9, 929.7],
+  "beyond": {
+    "piers": [{ "from": -1035, "to": -1268, "every": 50 }, { "from": -1456, "to": -1930, "every": 50 }],
+    "masts": [
+      { "from": -1023, "to": -1272, "every": 50, "beam": 6 },
+      { "from": -1449, "to": -1930, "every": 38, "beam": 1 },
+      { "from": 1277, "to": 1920, "every": 50, "beam": 10 }
+    ]
+  }
+}

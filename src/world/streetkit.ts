@@ -12,12 +12,15 @@ import { sinjuWalk, sinjuRoad } from './sinjuRoad'
 import { yangju, yangjuWalk } from './yangjuRoad'
 import { geumoStreet, geumoWalk } from './geumoRoad'
 import { cheongun, cheongunWalk } from './boulevard'
+import { footbridgeWays } from './footbridge'
 import { tollGate } from './toll'
 import { screens } from './screens'
 import * as T from 'three'
-import { Batch, surface, random, pick, ink as lensColor } from './batch'
+import { Batch, surface, random, pick, WATER, ink as lensColor } from './batch'
+import { onStairs, stairways } from './leveeStairs'
 import type { Lamp } from './night'
 import { label, litSurface } from './signs'
+import { drop, express, onDeck } from './roadSurface'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
 import type { Traffic, Gate } from '../sim/traffic'
@@ -33,8 +36,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     lights = new Batch(),
     mark = new Batch(),
     panels = new Batch()
-  const rnd = random(6403),
-    light = litSurface(0.04)
+  const light = litSurface(0.04)
   const lamps: Lamp[] = []
   wolriLights(data.height, poles, lights, lamps)
   const bulbs: { gate: Gate; pose: T.Matrix4; phase: string; tint?: number }[] = []
@@ -45,6 +47,15 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       .filter((p) => p.mode === 'walk' || p.mode === 'cycle')
       .flatMap((p) => p.sourceWayIds),
   )
+  const trails = data.city.roads
+    .filter((r) => walks.has(r.id))
+    .map((r) => ({ path: new Path(r.points), half: r.width / 2 }))
+  /** Whether a lamp beside one path would stand on another that meets it. */
+  const onTrail = ([x, y, z]: Point) =>
+    trails.some(({ path, half }) => {
+      const [u, v, w] = path.at(path.project(x, z))
+      return Math.hypot(u - x, w - z) < half + 0.5 && Math.abs(v - y) < 2
+    })
   const curb = new Batch(),
     park = new Batch()
   const lamp = (p: Point, ang: number, side: number, d = 2.5, h = 8.45) => {
@@ -76,7 +87,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     lights.box(...at(0, h - 0.092, d * side), 0.344, 0.062, 0.89, 0xffedce, ang)
     obs.add('post', at(-0.116, 0, 0), at(0.116, 0, 0), 0.25, -0.18, h)
   }
+  const benches: Point[] = []
   const bench = (p: Point, ang: number) => {
+    benches.push(p)
     for (let i = 0; i < 4; i++)
       park.box(...move(p, ang, 0, 0.493, (i - 1.5) * 0.146), 2.3, 0.077, 0.121, 0xa47550, ang)
     for (let i = 0; i < 3; i++)
@@ -93,6 +106,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   for (const r of data.city.roads) {
     const p = r.points,
       w = r.width
+    if (footbridgeWays.has(r.id) || stairways.has(r.id)) continue
     if (walks.has(r.id) && r.id !== 471335246) {
       const path = new Path(p)
       if (r.id === 892174895) {
@@ -106,43 +120,32 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
             pick([0x97694e, 0x956246, 0xa47555, 0x966950], wood()),
           )
         }
-      } else if (r.id === 1381404489) {
-        for (let i = 0; i < path.length; i += 0.54) {
-          const a = path.at(i),
-            b = path.at(i + 0.472)
-          park.line(a, b, w - 0.42, 0.059, pick([0xaa7856, 0xa37151, 0xab7c58, 0xb67f5a], rnd()))
-        }
-        for (const sign of [-1, 1]) {
-          for (const h of [0.18, 0.52, 0.73, 0.88]) {
-            for (let j = 1; j < p.length; j++)
-              park.line(
-                move(p[j - 1], 0, 0, h, 0),
-                move(p[j], 0, 0, h, 0),
-                0.042,
-                0.043,
-                0x756b61,
-                (w * 0.5 - 0.12) * sign,
-              )
-          }
-        }
-      } else if (r.kind !== 'cycleway' && !r.raised) {
+      } else if (!r.surface && !r.raised) {
         for (const side of [-1, 1])
           strip(curb, p, 0.106, 0.032, side * (w / 2 - 0.087), 0xdcd2b6, data.height)
         strip(curb, p, 0.058, 0.035, 0, 0xf7ecbd, data.height)
       }
       if (path.length < 68) continue
       for (let d = 14; d < path.length - 5; d += 31) {
-        const a = path.at(d),
-          theta = signedYaw(a, path.at(d + 1))
         const side = r.id === 892174888 ? 1 : -1
-        const start = move(a, theta, 0, 0, (w / 2 + (r.raised ? -0.31 : 0.82)) * side)
+        const place = (s: number): [Point, number, Point] => {
+          const a = path.at(s),
+            theta = signedYaw(a, path.at(s + 1))
+          return [a, theta, move(a, theta, 0, 0, (w / 2 + (r.raised ? -0.31 : 0.82)) * side)]
+        }
+        // At a flight of stairs or at another path the lamp moves on.
+        const taken = ([x, y, z]: Point) => onStairs(x, z) || (!r.raised && onTrail([x, y, z]))
+        let s = d
+        while (s < d + 16 && taken(place(s)[2])) s += 0.8
+        const [a, theta, start] = place(s)
+        if (taken(start)) continue
         if (!r.raised) start[1] = data.height(start[0], start[2])
-        if (start[1] < -4.91) continue
+        if (start[1] < WATER + 0.44) continue
         lamp(start, theta, -side, 0.74, 4.04)
         if (!r.raised && r.kind !== 'cycleway' && d % 3 < 1) {
           const q = move(a, theta, 5, 0, w / 2 + 0.93)
           q[1] = data.height(q[0], q[2])
-          if (q[1] > -4.51) bench(q, theta)
+          if (q[1] > WATER + 0.84) bench(q, theta)
         }
       }
       continue
@@ -178,6 +181,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     if (r.id === cheongun) cheongunWalk(curb, poles, r, data.height)
     const hw = r.kind.startsWith('motorway')
     const freeway = r.kind === 'motorway'
+    const fast = express(r)
     let step = 9
     for (let i = 1; i < p.length; i++) {
       const a = p[i - 1],
@@ -187,16 +191,18 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       const len = length(a, b)
       if (r.id === yangju && a[0] >= 229.3 && a[0] < 391.1) continue
       step -= len
+      const deck = onDeck(r, i - 1)
       for (const s of [-1, 1]) {
         const flag = s < 0 ? 1 : 2
         if (!(flag & edge) || !(edge & 8)) continue
         // The westbound crossing spans the full paved roof at the north
         // portal. The outer footway on the apartment side remains.
         if (r.id === 664947823 && s < 0 && a[2] < -805) continue
-        const offset = s * (w / 2 + (r.raised ? -0.11 : 0.213))
+        const offset = s * (w / 2 + (deck || fast ? -0.11 : 0.213))
         const A = move(a, angle, 0, 0, offset),
           B = move(b, angle, 0, 0, offset)
-        if (!r.raised && r.id !== cheongun && !(r.id === geumoStreet && a[2] >= 654 && a[2] <= 774)) {
+        const paved = !deck && !fast && drop(r, i - 1, s, data.height) < 0.9
+        if (paved && r.id !== cheongun && !(r.id === geumoStreet && a[2] >= 654 && a[2] <= 774)) {
           curb.line(move(A, 0, 0, -0.35, 0), move(B, 0, 0, -0.35, 0), 0.324, 0.481, 0xb1afa4)
           const half = w / 2 + 1.36
           const x = move(a, angle, 0, -0.26, half * s),
@@ -241,7 +247,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
           )
           const under = hw && a[0] > 65 && a[0] < 158 && a[2] > 83 && a[2] < 169 && a[1] < 4
           if (safe && !under) {
-            const base = move(A, angle, 0, 0, r.raised ? 0 : s * 0.4)
+            const base = move(A, angle, 0, 0, paved ? s * 0.4 : 0)
             lamp(base, angle, -s, hw ? 2.26 : 1.87, hw ? 8.6 : 7.81)
           }
         }
@@ -495,5 +501,5 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
   }
   update()
-  return { light, bulbs, lamps, update }
+  return { light, bulbs, lamps, benches, update }
 }

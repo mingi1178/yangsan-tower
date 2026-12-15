@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 
 const parkModules =
-  /\/src\/world\/(?:beomeoParks|fitness|parkCourt|parkPaving|parkSeats|playgrounds|playSet|publicParks|riverPlay|seoksanStructures|seoksanWater|smallCourts)\.ts$/
+  /\/src\/world\/(?:beomeoParks|fitness|levee(?:Gates|Paving|Shelters|Stairs|Works)|parkCourt|parkPaving|parkSeats|playgrounds|playSet|publicParks|riverPlay|seoksanStructures|seoksanWater|smallCourts)\.ts$/
 export default defineConfig({
   base: './',
   build: {

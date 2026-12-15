@@ -3,9 +3,11 @@
 import gzip
 import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import shapely as sh
+from scipy import ndimage as nd
 from shapely.geometry import LineString, Polygon, box
 
 from .ingest import E0, FWD, N0, SNAP, sha
@@ -21,6 +23,7 @@ UTILITY = 659270439
 RIVER = 198741462
 CREEK = 473814349
 RAILS = ((164775773, 1548519908), (1470187754, 1548519907))
+LINE_2 = json.loads(Path("data/overrides/rail-heights.json").read_text())
 
 
 def xz(lon, lat):
@@ -44,6 +47,26 @@ def pieces(g, kind="Polygon"):
     elif hasattr(g, "geoms"):
         for sub in g.geoms:
             yield from pieces(sub, kind)
+
+
+def deck_axis(line):
+    """Move a mapped track of Line 2 sideways onto the real deck.
+
+    The bends of the mapped polyline are eased over some forty metres. Both
+    ends stay where the lines beyond the snapshot join them.
+    """
+    s = np.linspace(0, line.length, int(line.length / 4) + 1)
+    raw = sh.get_coordinates(sh.line_interpolate_point(line, s))
+    along = np.gradient(raw, axis=0)
+    east = np.column_stack([-along[:, 1], along[:, 0]]) * -np.sign(along[:, 1:])
+    east /= np.linalg.norm(along, axis=1)[:, None]
+    shift = np.interp(raw[:, 1], *np.transpose(LINE_2["offset"]))
+    points = raw + east * shift[:, None]
+    inside = np.clip(np.minimum(s, line.length - s) / 60, 0, 1)[:, None]
+    smooth = nd.gaussian_filter1d(points, 3, axis=0, mode="nearest")
+    eased = LineString(points + (smooth - points) * inside)
+    n = int(eased.length / 8) + 1
+    return LineString([eased.interpolate(t) for t in np.linspace(0, eased.length, n)])
 
 
 def load(name):
@@ -135,7 +158,9 @@ class District:
             left, right = self.linear[a], self.linear[b]
             assert left.refs[-1] == right.refs[0]
             self.tracks.append(
-                LineString([self.nodes[n] for n in left.refs + right.refs[1:]])
+                deck_axis(
+                    LineString([self.nodes[n] for n in left.refs + right.refs[1:]])
+                )
             )
 
     def select(self, key):
@@ -144,3 +169,14 @@ class District:
             for w in self.ways.values()
             if w.tags.get(key, "no") != "no" and REGION.intersects(w.shape)
         ]
+
+
+def cells(patch):
+    """Corners of a paved area in centimetres and its triangles."""
+    shape = sh.set_precision(patch.simplify(0.04), 0.01).segmentize(1.84)
+    parts = sh.constrained_delaunay_triangles(shape)
+    data = sh.get_coordinates(parts).reshape(-1, 4, 2)[:, :3]
+    points, index = np.unique(
+        np.rint(data.reshape(-1, 2) * 100).astype(int), axis=0, return_inverse=True
+    )
+    return points.tolist(), index.ravel().tolist()

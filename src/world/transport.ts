@@ -11,11 +11,14 @@ import { geumoStreet, paintGeumo } from './geumoRoad'
 import { cheongun, paintCheongun, sideCrossings } from './boulevard'
 import { rampId } from './memorial'
 import { cycleSurface, cycleRuns } from './cycleway'
+import { trails } from './trails'
+import { stairways, uncovered } from './leveeStairs'
 import type { City, Height, Point, Street } from '../model'
 import type { Obstacles } from './collision'
 import { Batch, clamp, local, surface } from './batch'
-import { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
+import { drop, express, length, signedYaw, move, mix3, onDeck, sections, strip } from './roadSurface'
 import { parkCrossings, paintParkCrossing } from './roadMarkings'
+import { footbridge, footbridgeWays } from './footbridge'
 
 export { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
 
@@ -68,13 +71,44 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
   let prev: Point[] = []
   let s = 0,
     next = 11
+  // A wall closes the embankment below each end of the deck.
+  const abutment = (q: Point, angle: number, toward: number) => {
+    const face = move(q, angle, 0.5 * toward, 0, 0)
+    const low = Math.min(
+      ...[-0.5, 0, 0.5].map((f) => {
+        const t = move(face, angle, 2.6 * toward, 0, f * w)
+        return ground(t[0], t[2])
+      }),
+    )
+    const h = q[1] - low + 0.6
+    if (h < 1) return
+    batch.box(face[0], q[1] - h / 2 - 0.05, face[2], 1.1, h, w + 0.5, 0xb3b0a4, angle, 0.62)
+    obstacles.add(
+      'abutment',
+      move(face, angle, 0, 0, -w / 2),
+      move(face, angle, 0, 0, w / 2),
+      1.1,
+      -h,
+      0,
+    )
+  }
   for (const [i, c] of p.entries()) {
     const [a, k] = offsets[i]
     const l = move(c, a, 0, 0, -w * 0.5 * k),
       r = move(c, a, 0, 0, w * 0.5 * k)
     const u = move(l, a, 0, -depth, 0),
       v = move(r, a, 0, -depth, 0)
+    if (i && !onDeck(road, i - 1)) {
+      prev = [l, r, u, v]
+      if (i < p.length - 1 && onDeck(road, i)) {
+        s = 0
+        next = 30
+        abutment(c, signedYaw(c, p[i + 1]), 1)
+      }
+      continue
+    }
     if (i) {
+      if (i < p.length - 1 && !onDeck(road, i)) abutment(c, signedYaw(p[i - 1], c), -1)
       obstacles.add('deck', p[i - 1], c, w, -depth, 0)
       const face = gangbyeon ? 0x489782 : 0xbcbdb5
       batch.quad(prev[2], prev[0], l, u, face, 0.56)
@@ -122,18 +156,10 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
           -depth,
         )
         batch.box(c[0], c[1] - depth - 0.53, c[2], 2.1, 1.1, w * 0.86, 0xbcb9ac, a, 0.65)
-        const footbridge = road.id === 1381404489
-        if (footbridge && foot < -5.06) batch.box(c[0], -5.175, c[2], 3.4, 0.66, 5.94, 0x788177, a)
-        const piers = footbridge
-          ? [-0.31, 0.31]
-          : gangbyeon
-            ? [-0.3, 0.361]
-            : w >= 8
-              ? [-0.26, 0.26]
-              : [0]
+        const piers = gangbyeon ? [-0.3, 0.361] : w >= 8 ? [-0.26, 0.26] : [0]
         for (const f of piers) {
           const q = move(c, a, 0, 0, w * f)
-          const rad = footbridge ? 0.332 : w < 6 ? 0.65 : 0.87
+          const rad = w < 6 ? 0.65 : 0.87
           obstacles.add(
             'pier',
             move(q, a, -rad, 0, 0),
@@ -147,18 +173,7 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
             batch.cylinder(q[0], foot, q[2], 1.09, h - splay, 0xb9b7ab, 16, 1.12, false)
             batch.cylinder(q[0], foot + h - splay, q[2], 1.12, splay, 0xc1bdb0, 16, 2.12, false)
             batch.box(q[0], c[1] - depth - 0.13, q[2], 3.85, 0.32, 4.6, 0x94a29b, a)
-          } else
-            batch.cylinder(
-              q[0],
-              foot,
-              q[2],
-              footbridge ? 0.341 : w < 6 ? 0.53 : 0.84,
-              h,
-              0xb9b7ab,
-              8,
-              footbridge ? 0.36 : 0.87,
-              false,
-            )
+          } else batch.cylinder(q[0], foot, q[2], w < 6 ? 0.53 : 0.84, h, 0xb9b7ab, 8, 0.87, false)
         }
       }
     }
@@ -216,35 +231,89 @@ function gangbyeonWalk(works: Batch, rail: Batch, road: Street, ground: Height, 
   }
   obstacles.add('steps', a, b, 1.6, -0.26, 1.07)
 }
-export function streets(parent: T.Object3D, city: City, height: Height, obstacles: Obstacles) {
+/** Steel rail on the hard shoulder, and a wall where the road stands above
+ * a lower street right beside it. */
+function roadside(works: Batch, rails: Batch, r: Street, height: Height, obstacles: Obstacles) {
+  const p = r.points,
+    w = r.width,
+    fast = express(r)
+  for (let i = 0; i < p.length - 1; i++) {
+    if (onDeck(r, i)) continue
+    const a = p[i],
+      b = p[i + 1],
+      len = length(a, b),
+      angle = signedYaw(a, b)
+    if (len < 0.1) continue
+    for (const side of [-1, 1]) {
+      if (((r.edge?.[i] ?? 15) & (side < 0 ? 1 : 2)) === 0) continue
+      const high = drop(r, i, side, height)
+      const wall = high > 0.9
+      if (wall) {
+        const k = side * (w / 2 + 0.16)
+        const top = (q: Point) => move(q, angle, 0, 0.06, k)
+        const foot = (q: Point): Point => {
+          const [x, , z] = move(q, angle, 0, 0, side * (w / 2 + 1.7))
+          const [u, , v] = top(q)
+          return [u, Math.min(q[1] - 0.3, height(x, z) - 0.5), v]
+        }
+        const face = [foot(a), top(a), top(b), foot(b)] as const
+        if (side > 0) works.quad(face[0], face[1], face[2], face[3], 0xa9a79b, 0.66)
+        else works.quad(face[3], face[2], face[1], face[0], 0xa9a79b, 0.66)
+        works.line(move(a, 0, 0, 0.05, 0), move(b, 0, 0, 0.05, 0), 0.42, 0.3, 0xbdbab0, k)
+      }
+      if (!fast && !wall) continue
+      const k = side * (w / 2 + (fast ? -0.06 : 0.12))
+      const start = move(a, angle, 0, 0, k),
+        end = move(b, angle, 0, 0, k)
+      obstacles.add('barrier', start, end, 0.3, 0, 0.82)
+      rails.line(move(a, 0, 0, 0.6, 0), move(b, 0, 0, 0.6, 0), 0.082, 0.31, 0xb9bfbd, k)
+      rails.line(move(a, 0, 0, 0.6, 0), move(b, 0, 0, 0.6, 0), 0.104, 0.075, 0x8f9896, k)
+      const n = Math.max(1, Math.round(len / 4))
+      for (let j = 0; j < n; j++)
+        rails.box(
+          ...move(mix3(start, end, j / n), angle, 0, 0.32, side * 0.09),
+          0.11,
+          0.9,
+          0.09,
+          0x8c9492,
+          angle,
+        )
+    }
+  }
+}
+export function streets(
+  parent: T.Object3D,
+  city: City,
+  height: Height,
+  obstacles: Obstacles,
+  lawn: T.Material,
+) {
   const road = new Batch(),
     paint = new Batch(),
     works = new Batch(),
     rails = new Batch(),
     cycles = new Batch(),
     paths = new Batch()
-  const roads = city.roads.filter((r) => r.kind !== 'cycleway' || r.raised)
-  for (const r of [...roads, ...cycleRuns(city.roads)]) {
+  const riverside = (r: Street) => r.surface && !r.raised
+  trails(
+    parent,
+    cycles,
+    [...city.roads.filter((r) => riverside(r) && r.kind !== 'cycleway'), ...cycleRuns(city.roads)],
+    height,
+    lawn,
+  )
+  for (const r of city.roads.filter((r) => !riverside(r))) {
     const w = r.width,
       p = r.id === rampId ? r.points.slice(0, 4) : r.points
-    if (r.tunnel) continue
-    const trail = isWalk(r)
-    const cycle = r.kind === 'cycleway'
+    if (r.tunnel || stairways.has(r.id)) continue
+    const walk = isWalk(r)
     const rangeAccess = r.id >= 663708116 && r.id <= 663708119
-    const top = cycle ? cycles : trail && r.id !== 892174895 ? paths : road
+    const top = walk && r.id !== 892174895 ? paths : road
     const ground = r.raised || r.drive ? undefined : height
-    const color = trail
-      ? r.id === 1381404489 || r.id === 892174895
+    const color = walk
+      ? r.id === 892174895
         ? 0x9a7255
-        : cycle
-          ? r.id === 573971765 || r.id === 1381404494
-            ? 0x567e83
-            : r.id === 490344069
-              ? 0xb06659
-              : 0xc17e70
-          : r.id === 490344070 || r.id === 659474501
-            ? 0x508984
-            : 0xc6b599
+        : 0xc6b599
       : driveMarkings[r.id] || wolri.roads.includes(r.id) || rangeAccess
         ? 0x63686b
         : r.course
@@ -262,7 +331,12 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
       terminalStreet(road, paint, works, height, obstacles)
       continue
     }
-    strip(top, p, w, 0, 0, color, ground, cycle ? works : undefined)
+    if (footbridgeWays.has(r.id)) {
+      footbridge(road, works, rails, r, height, obstacles, city.roads)
+      continue
+    }
+    for (const part of walk && !r.raised ? uncovered(p) : [p]) strip(top, part, w, 0, 0, color, ground)
+    if (r.drive || r.walled) roadside(works, rails, r, height, obstacles)
     if (driveMarkings[r.id]) paintDrive(paint, p, height, w, driveMarkings[r.id])
     if (r.id === 229543651 || r.id === 672601505) sideCrossings(paint, r)
     if (r.id === sinjuRoad) {
@@ -286,13 +360,14 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
         gangbyeonWalk(works, rails, r, height, obstacles)
         continue
       }
-      bridge(works, r, r.id === 170472156 ? 1.95 : trail ? 0.48 : 1.25, height, obstacles)
+      bridge(works, r, r.id === 170472156 ? 1.95 : walk ? 0.48 : 1.25, height, obstacles)
       for (let i = 1; i < p.length; i++) {
         const a = p[i - 1],
           b = p[i]
+        if (!onDeck(r, i - 1)) continue
         for (const side of [-1, 1]) {
           const k = side * (w / 2 - 0.12)
-          if (!trail) {
+          if (!walk) {
             if (((r.edge?.[i - 1] ?? 15) & (side < 0 ? 1 : 2)) === 0) continue
             const angle = signedYaw(a, b),
               start = move(a, angle, 0, 0, k),
@@ -365,7 +440,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
       for (const side of [-1, 1]) paintLine(side, 0.124, (w / 2 - 0.33) * side, 0xfff6e5)
       continue
     }
-    if (trail || w < 5) continue
+    if (walk || w < 5) continue
     // No centre stripe between the house forecourts. Keep the yellow
     // centre and edge markings at the south gateway on Beomgu 3-gil.
     if (residentialLane(r.id)) continue
@@ -388,7 +463,7 @@ export function streets(parent: T.Object3D, city: City, height: Height, obstacle
         }
       }
     }
-    if (w > 8 || r.raised) {
+    if (w > 8 || r.raised || express(r)) {
       for (const side of [-1, 1]) paintLine(side, 0.14, (w / 2 - 0.48) * side, 0xfff5eb)
     }
     if (r.id === 659270475) {

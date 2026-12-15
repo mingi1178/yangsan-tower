@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 
 from pipeline.geo import CREEK, REGION, RIVER, District
-from pipeline.terrain import WATER_Y, Terrain
+from pipeline.levees import water_level
+from pipeline.terrain import WATER_Y, Terrain, water_outline
 from pipeline.validate import verify
 
 
@@ -27,9 +28,11 @@ def test_water_mask_orientation(study):
     d, t = study
     # Positive Z is south. Test a non-symmetric location on each waterway.
     for key in (RIVER, CREEK):
-        poly = d.ways[key].shape.intersection(REGION).buffer(-4)
+        # The reed island in the river stays dry.
+        poly = d.ways[key].shape.intersection(water_outline(d)).intersection(REGION)
+        poly = poly.buffer(-4)
         q = poly.representative_point()
-        assert t.height(q.x, q.y) < WATER_Y
+        assert t.height(q.x, q.y) < water_level(q.x, q.y)
     assert t.height(-300, 700) > WATER_Y
     assert t.height(995, 980) > 70
     assert np.max(t.ndvi) <= 1.0

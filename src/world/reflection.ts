@@ -44,6 +44,7 @@ export function riverReflection(
     'streetlight-glow',
     'architectural-light',
     'river-benches',
+    'waterside-green',
   ])
     include(w.scene.getObjectByName(n))
   const last = new T.Matrix4()

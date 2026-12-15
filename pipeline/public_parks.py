@@ -11,6 +11,7 @@ import numpy as np
 import shapely as sh
 
 from .civic import site
+from .geo import cells
 
 PARKS = json.loads(Path("data/overrides/public-parks.json").read_text())
 FLOORS = {
@@ -286,13 +287,5 @@ def paving():
             patch = patch.difference(blocked)
             if patch.is_empty:
                 continue
-            shape = sh.set_precision(patch.simplify(0.04), 0.01).segmentize(1.84)
-            cells = sh.constrained_delaunay_triangles(shape)
-            data = sh.get_coordinates(cells).reshape(-1, 4, 2)[:, :3]
-            points, index = np.unique(
-                np.rint(data.reshape(-1, 2) * 100).astype(int),
-                axis=0,
-                return_inverse=True,
-            )
-            areas.append([name, points.tolist(), index.ravel().tolist(), turn])
+            areas.append([name, *cells(patch), turn])
     return areas

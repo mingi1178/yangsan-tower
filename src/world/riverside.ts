@@ -1,9 +1,8 @@
 import * as T from 'three'
-import { Batch, lerp, local, random, surface, TAU } from './batch'
+import { Batch, lerp, local, random, surface, TAU, WATER } from './batch'
 import { curtains } from './fountainShow'
 import type { Point } from '../model'
 
-const water = -5.35
 type Clock = { value: number }
 
 // Approximate low-water outlines from the winter aerial mosaic. Each row is
@@ -63,7 +62,7 @@ function marsh(host: T.Group, low: boolean, dry: Clock, time: Clock) {
       const station = (s: number, w: number, h: number): Point => {
         const x = lerp(l, u, s),
           z = lerp(a, b, s)
-        return [lerp(x, lerp(r, v, s), w), water + h, -z]
+        return [lerp(x, lerp(r, v, s), w), WATER + h, -z]
       }
       for (const [i, j] of [
         [0, 0.034],
@@ -87,10 +86,10 @@ function marsh(host: T.Group, low: boolean, dry: Clock, time: Clock) {
     }
     for (const [d, l, r] of [bar[0], bar[bar.length - 1]]) {
       bed.quad(
-        [l, water - 0.22, -d],
-        [l, water + 0.628, -d],
-        [r, water + 0.628, -d],
-        [r, water - 0.22, -d],
+        [l, WATER - 0.22, -d],
+        [l, WATER + 0.628, -d],
+        [r, WATER + 0.628, -d],
+        [r, WATER - 0.22, -d],
         0x806c45,
       )
     }
@@ -159,7 +158,7 @@ export function riverside(host: T.Group, low: boolean, time: Clock, night: Clock
     lit = new Batch()
   // OSM w229422011, immediately above the marshes upstream of Saedeul.
   const a = 0.5037
-  const gate = (u: number, h: number, v = 0) => local(114.18, water + h, -1514.64, a, u, v)
+  const gate = (u: number, h: number, v = 0) => local(114.18, WATER + h, -1514.64, a, u, v)
   for (const side of [-1, 1]) {
     trim.box(...gate(53.58 * side, 0.177), 36.302, 1.548, 3.517, 0xabaa9c, a)
     trim.box(...gate(39.879 * side, 0.301), 3.092, 1.611, 20.68, 0x989485, a)
@@ -177,7 +176,7 @@ export function riverside(host: T.Group, low: boolean, time: Clock, night: Clock
   const axis = -0.9796,
     x = 515.85,
     z = -2072.54
-  const here = (u: number, v: number, h: number) => local(x, water + h, z, axis, u, v)
+  const here = (u: number, v: number, h: number) => local(x, WATER + h, z, axis, u, v)
   trim.box(...here(0, 0, 0.009), 81.4, 0.495, 3.2, 0x303838, axis)
   for (const k of [-1, 1]) {
     trim.cylinder(...here(40.7 * k, 0, -0.243), 1.6, 0.491, 0x636764, 12)
@@ -208,7 +207,7 @@ export function riverside(host: T.Group, low: boolean, time: Clock, night: Clock
   const flow = curtains(jets, { showTime: time, darkness: night })
   flow.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 10, 0), 45)
   flow.name = '양산천 · 수상 음악분수'
-  flow.position.set(x, water + 0.353, z)
+  flow.position.set(x, WATER + 0.353, z)
   flow.rotation.y = -axis
   flow.visible = false
   host.add(flow)

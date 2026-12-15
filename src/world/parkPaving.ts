@@ -3,9 +3,9 @@ import type { City, Height, Point } from '../model'
 import { Batch, surface } from './batch'
 
 /** Shared world-space joints avoid stretching a paving pattern across
- * triangulated path intersections. Rubber floors use larger squares, and
- * concrete has only a thin joint between its slabs. */
-export function parkPaving(parent: Group, height: Height, layers: City['parkPaving']) {
+ * triangulated path intersections. Rubber floors use larger squares,
+ * concrete has only a thin joint between its slabs and asphalt has none. */
+export function parkPaving(parent: Group, height: Height, layers: City['parkPaving'], span = 2.94) {
   const b = new Batch()
   const point = (x: number, z: number): Point => [x, height(x, z) + 0.057, z]
   const d = (p: Point, q: Point) => (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2
@@ -13,7 +13,7 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
     const a = d(p, q),
       l = d(q, r),
       m = d(r, p)
-    if (Math.max(a, l, m) > 2.94 ** 2) {
+    if (Math.max(a, l, m) > span ** 2) {
       if (l > a && l >= m) [p, q, r] = [q, r, p]
       else if (m > a && m > l) [p, q, r] = [r, p, q]
       const mid = point((p[0] + q[0]) * 0.5, (p[2] + q[2]) * 0.5)
@@ -29,12 +29,14 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
     honeycomb: 0xba785f,
     stone: 0xc5bfb4,
     concrete: 0xa99c8c,
+    brick: 0x96705f,
+    asphalt: 0x83827c,
   }
-  for (const [type, coords, faces, angle] of layers) {
+  for (const [type, coords, faces, angle, tone] of layers) {
     const at = b.uv.length
     const points = coords.map(([x, z]) => point(x * 0.01, z * 0.01))
     for (let j = 0; j < faces.length; j += 3)
-      tri(points[faces[j]], points[faces[j + 1]], points[faces[j + 2]], palette[type])
+      tri(points[faces[j]], points[faces[j + 1]], points[faces[j + 2]], tone ?? palette[type])
     const pattern = Object.keys(palette).indexOf(type)
     for (let i = at; i < b.uv.length; i += 2) {
       b.uv[i] = (angle * Math.PI) / 180
@@ -75,7 +77,9 @@ export function parkPaving(parent: Group, height: Height, layers: City['parkPavi
     }
     vec2 tile = pt * mix(vec2(1.9), vec2(3.125,6.25), paved);
     float lip=.481;
-    if(parkTile.z>5.5) {tile=pt*.31; paved=0.; lip=.496;}
+    if(parkTile.z>7.5) {tile=pt*.02; paved=0.; lip=1.;}
+    else if(parkTile.z>6.5) tile=pt*vec2(3.125,6.25);
+    else if(parkTile.z>5.5) {tile=pt*.31; paved=0.; lip=.496;}
     else if(parkTile.z>4.5) {tile=pt*1.621; paved=0.;}
     vec2 pixel = max(fwidth(tile), vec2(.001));
     float fade = 1.-smoothstep(.115,.93,max(pixel.x,pixel.y));

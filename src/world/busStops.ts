@@ -4,6 +4,7 @@ import { Batch, clamp, surface, lerp } from './batch'
 import { axis } from './boulevard'
 import { type Kit, type Wall, patch, wallAt } from './buildingKit'
 import { busSigns, type BusSigns } from './busSigns'
+import { onDeck } from './roadSurface'
 import { sapMain } from './sapRoad'
 
 const dark = 0x233135,
@@ -16,6 +17,9 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
   const { at } = road
   const { sM, side, offset, bay } = stop
   const wing = r.width / 2
+  const { s: marks } = road.path
+  const segment = Math.max(0, marks.findIndex((s) => s > sM) - 1)
+  const deck = onDeck(r, segment)
   const river = bay > 0 && r.id !== sapMain
   // Edge flags refer to whole source segments. Join the first remaining
   // pavement on each side, even when those two distances differ by metres.
@@ -28,7 +32,7 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
     let best = Infinity
     for (let j = 0; j < r.edge.length; j++) {
       const flags = r.edge[j]
-      if (!(flags & bit) || (!r.raised && !(flags & 8))) continue
+      if (!(flags & bit) || (!deck && !(flags & 8))) continue
       const distance = (road.path.s[j + (direction < 0 ? 1 : 0)] - sM) * direction
       if (distance > 0) best = Math.min(best, distance)
     }
@@ -46,9 +50,9 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
     const p = at(sM + u, side * (width + v), 0)
     const floor = p[1] + 0.212
     const end = clamp((Math.abs(u) - 5.2) / (extent(u) - 5.2), 0, 1)
-    const blend = r.raised ? 0 : Math.max(clamp((v - 1.51) / 3.19, 0, 1) * 0.43, end * 0.8)
+    const blend = deck ? 0 : Math.max(clamp((v - 1.51) / 3.19, 0, 1) * 0.43, end * 0.8)
     const top = lerp(floor, k.height(p[0], p[2]) + 0.159, blend)
-    p[1] = (r.raised ? floor : lerp(top, p[1] + 0.111, end * end)) + h
+    p[1] = (deck ? floor : lerp(top, p[1] + 0.111, end * end)) + h
     return p
   }
   const back = offset - wing - bay + (stop.post ? 1.07 : 1.203)
@@ -56,7 +60,7 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
   const sign = wallAt(pad(2.86 * side, offset - bay - wing), pad(-2.86 * side, offset - bay - wing))
   const y = pad(0, offset - bay - wing)[1]
   const depthAt = (u: number) => {
-    if (r.raised) return lerp(back, 0.27, clamp((Math.abs(u) - 8.3) / (extent(u) - 8.3), 0, 1))
+    if (deck) return lerp(back, 0.27, clamp((Math.abs(u) - 8.3) / (extent(u) - 8.3), 0, 1))
     const end = clamp((Math.abs(u) - (river ? 8.12 : 5.4)) / (extent(u) - (river ? 8.12 : 5.4)), 0, 1)
     return lerp(back, 2.535, end)
   }
@@ -100,7 +104,7 @@ function landing(k: Kit, r: Street, road: Frame, stop: BusPlatform, art: BusSign
       }
     }
   }
-  if (r.raised) {
+  if (deck) {
     // The existing barrier is interrupted where the bus doors open.
     // Carry its railing along the back of the raised passenger deck.
     for (let j = -5; j < 5; j++) {

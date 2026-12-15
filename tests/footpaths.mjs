@@ -48,15 +48,19 @@ try {
         }
       }
     }
-    for (const way of walker.ways.values())
-      for (const key of way.next) {
+    // Distance between two linked paths, from the vertices of either to the other.
+    const apart = (a, b) =>
+      Math.min(
+        ...a.points.map(([x, y, z]) => {
+          const q = b.at(b.project(x, z))
+          return Math.hypot(q[0] - x, q[1] - y, q[2] - z)
+        }),
+      )
+    for (const { id, path, next } of walker.ways.values())
+      for (const key of next) {
         const dest = walker.ways.get(key).path
-        let nearest = Infinity
-        for (const [x, y, z] of way.path.points) {
-          const q = dest.at(dest.project(x, z))
-          nearest = Math.min(nearest, Math.hypot(q[0] - x, q[1] - y, q[2] - z))
-        }
-        if (nearest > 0.2) gaps.push([way.id, key, nearest])
+        const nearest = Math.min(apart(path, dest), apart(dest, path))
+        if (nearest > 0.2) gaps.push([id, key, nearest])
       }
     const walking = []
     for (const hz of [30, 60, 120]) {

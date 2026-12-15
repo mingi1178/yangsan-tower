@@ -167,7 +167,7 @@ export function parkingFleet(
   for (const { x, z, angle, colour } of sportsSpots)
     if (colour)
       spots.push({
-        matrix: new T.Matrix4().makeRotationY(-angle).setPosition(x, 0.483, z),
+        matrix: new T.Matrix4().makeRotationY(-angle).setPosition(x, 0.053, z),
         color: ink(colour),
         kind: 0,
         x,

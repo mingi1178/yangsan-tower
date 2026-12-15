@@ -40,41 +40,8 @@ export function municipalApproach(
     return ground(x, z)
   }
 
-  // Join the surveyed grades of the two one-way roads over the tunnel.
-  // The DEM is up to 1.3 m below the deck at the stop line.
-  const westY = [
-    [42, -1.14],
-    [45, -1.09],
-    [55, -0.31],
-    [63, 0.251],
-    [68, 0.53],
-    [72, 0.594],
-    [130, 0.594],
-    [140, 0.456],
-    [150, 0.14],
-    [155, 0.01],
-  ]
-  const eastY = [
-    [111, 0.594],
-    [119, 0.676],
-    [124, 0.7],
-    [132, 0.66],
-    [141, 0.54],
-    [150, 0.371],
-    [155, 0.26],
-  ]
-  const top = (u: number, v: number, dy = 0): Point => {
-    let h = level(u, v) + 0.124
-    if (u > 40.25 && v > -15) {
-      const grade = lerp(
-        sample(u, westY),
-        sample(u, eastY),
-        clamp((u - 103) / 12, 0, 1) * clamp((23 - v) / 12, 0, 1),
-      )
-      h = Math.max(h, grade + 0.013)
-    }
-    return p(u, h + dy, v)
-  }
+  // The survey found the streets over the tunnel level with their surroundings.
+  const top = (u: number, v: number, dy = 0): Point => p(u, level(u, v) + 0.124 + dy, v)
   const border = (v: number) => (1000 - x0 + s * v) / c
   const concrete = 0xc6c6be,
     light = 0xe3e2d9,

@@ -73,7 +73,8 @@ def attach(roads, terrain):
             )
             # Keep the boarding edge and tapers clear of kerbs, flyover
             # railings, guideposts and lamps. The other edge is untouched.
-            gap = 19.2 if bay else (12.7 if road["raised"] else 8.77)
+            deck = road["raised"] and not edges[np.argmin(abs(mid - s))] & 16
+            gap = 19.2 if bay else (12.7 if deck else 8.77)
             edges[abs(mid - s) < gap] &= ~(1 if side < 0 else 2)
         road["edge"] = edges.tolist()
     if found != BIS["stops"].keys():

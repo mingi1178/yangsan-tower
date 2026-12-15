@@ -5,7 +5,7 @@ import type { Traffic } from '../sim/traffic'
 import { axis } from './boulevard'
 
 export const gokCircle = site.way
-const [x, y, z] = site.center
+const [x, , z] = site.center
 const r = site.radius
 const tau = 2 * Math.PI
 const white = 0xf8f5e8
@@ -13,6 +13,7 @@ const white = 0xf8f5e8
 // The centre is shared with the lane smoothing and tree exclusion. Use the
 // actual ring elevation, even where the source terrain is a little lower.
 export function circulatingIsland(curb: Batch, mark: Batch, street: Street) {
+  const y = street.points[0][1]
   const polar = (a: number, d: number, h: number): Point => [
     x + Math.cos(a) * d,
     y + h,
