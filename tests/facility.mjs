@@ -754,6 +754,10 @@ const sites = {
   flue: [1280, 900, -207, 38, 121, 1.65, -0.06, 1090],
   cladding: [1280, 900, 85, 38, 123, -0.935, -0.156, 1170],
 }
+if (process.env.PALETTE)
+  throw new Error(
+    'PALETTE는 없어졌다. 타워 야경은 한 가지 배색이다. 이전 청록·주황 화면은 9d21667 이하 커밋에서 재현한다.',
+  )
 const mobile = process.env.MOBILE === '1'
 const b = await launch()
 try {
@@ -827,7 +831,7 @@ try {
     await p.setViewportSize({ width, height })
     await p.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [width, height])
     await p.evaluate(
-      ([x, y, z, yaw, tilt, f, h, hour, near, season, palette, relative, [roll, dy]]) => {
+      ([x, y, z, yaw, tilt, f, h, hour, near, season, relative, [roll, dy]]) => {
         const { day, world: w, c } = ys
         w.landmark.interior.visible = y === 121.6
         w.landmark.trim.visible = !w.landmark.interior.visible
@@ -843,7 +847,6 @@ try {
         cam.updateProjectionMatrix()
         cam.updateMatrixWorld()
         w.beyond.sky.dome.position.copy(cam.position)
-        if (palette) day.towerLights = palette
         day.season = season
         day.minute = hour * 60
         day.invalidate()
@@ -857,7 +860,6 @@ try {
         Number(process.env.HOUR || 14),
         name === 'profile-a' ? 300 : name === 'profile-b' ? 361 : 0.15,
         Number(process.env.SEASON ?? 1),
-        process.env.PALETTE,
         relative.has(name),
         offset[name] || [0, 0],
       ],

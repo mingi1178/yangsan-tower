@@ -17,69 +17,42 @@ try {
       p.evaluate(() => {
         const el = document.querySelector('#sky-panel')
         return {
-          palette: ys.day.towerLights,
-          mode: ys.world.landmark.amber.value,
           clock: ys.day.minute,
           scene: ys.world.landmark.night.value,
-          options: Array.from(
-            el.querySelectorAll('[data-lights][aria-pressed=true]'),
-            (b) => b.dataset.lights,
-          ),
+          choices: document.querySelectorAll('[data-lights], #tower-lights').length,
           overflow: el.scrollWidth - el.clientWidth,
           scroll: el.scrollHeight - el.clientHeight,
         }
       })
     const before = await state()
-    assert.equal(before.palette, 'amber')
-    assert.equal(before.mode, 1)
-    assert.deepEqual(before.options, ['amber'])
+    // There is one night look. The panel offers no tower colour choice.
+    assert.equal(before.choices, 0)
     assert.equal(before.scene, 0)
     assert.ok(before.overflow < 2 && before.scroll < 2)
-    // The night shortcut must show orange without a prior palette click.
     await hit('[data-hour="21"]')
     await p.waitForFunction(() => ys.world.landmark.night.value === 1)
-    const firstNight = await state()
-    assert.deepEqual(firstNight.options, ['amber'])
-    assert.equal(firstNight.palette, 'amber')
-    assert.equal(firstNight.mode, 1)
-    await p.keyboard.press('Escape')
-    await shot(p, 'night-default-' + width)
-    await hit('#climate')
-    await hit('[data-hour="15"]')
-    await hit('[data-lights=amber]')
-    await p.waitForFunction(
-      () => ys.world.landmark.amber.value === 1 && ys.world.landmark.night.value === 1,
-    )
-    const after = await state()
-    assert.equal(after.clock, 1260)
-    assert.equal(after.scene, 1)
-    assert.deepEqual(after.options, ['amber'])
+    const night = await state()
+    assert.equal(night.clock, 1260)
+    assert.equal(night.scene, 1)
+    assert.equal(night.choices, 0)
+    assert.ok(night.overflow < 2 && night.scroll < 2)
+    const widths = await p.evaluate(() => [
+      document.querySelector('#hours').getBoundingClientRect().width,
+      document.querySelector('#hours-list').getBoundingClientRect().width,
+    ])
+    assert.ok(widths[1] > widths[0] * 0.9)
     const x = await p.locator('#sky-close').boundingBox()
     const heading = await p.locator('#sky-title').boundingBox()
     assert.ok(
       x.x > heading.x + 105 && Math.abs(x.y + x.height * 0.5 - heading.y - heading.height * 0.5) < 6,
     )
     await shot(p, 'lighting-' + width)
-    await hit('[data-hour=evening]')
-    const sunset = await state()
-    await hit('[data-lights=cyan]')
-    await p.waitForFunction(() => ys.world.landmark.amber.value === 0)
-    const changed = await state()
-    assert.equal(changed.clock, sunset.clock)
-    assert.deepEqual(changed.options, ['cyan'])
-    await hit('[data-hour="21"]')
     await p.keyboard.press('Escape')
-    await shot(p, 'tower-cyan-' + width)
-    assert.equal((await state()).mode, 0)
-    await hit('#climate')
-    await hit('[data-lights=amber]')
-    await p.keyboard.press('Escape')
-    await shot(p, 'tower-amber-' + width)
+    await shot(p, 'tower-night-' + width)
     await hit('#climate')
     await hit('[data-hour="15"]')
     await p.waitForFunction(() => ys.world.landmark.night.value === 0)
-    assert.equal((await state()).palette, 'amber')
-    console.log(width, after)
+    console.log(width, night)
     assert.deepEqual(errors, [])
     await p.close()
   }

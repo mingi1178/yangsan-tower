@@ -4,17 +4,17 @@ import { Batch, TAU, surface } from './batch'
 import { label, litSurface, polar } from './signs'
 
 /** Long panels and the two rows of inspection windows run continuously up the stack. */
-type Programme = { night: { value: number }; amber: { value: number } }
+type Programme = { night: { value: number } }
 
-function stackMaterial({ night, amber }: Programme) {
+function stackMaterial({ night }: Programme) {
   const mat = new T.MeshPhongMaterial({ color: 0xfffef9, shininess: 16, specular: 0x282929 })
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { night, amber })
+    Object.assign(s.uniforms, { night })
     s.vertexShader =
       'varying vec3 pShell;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npShell=position;')
     s.fragmentShader =
-      'varying vec3 pShell;uniform float night, amber;\n' +
+      'varying vec3 pShell;uniform float night;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -32,7 +32,7 @@ function stackMaterial({ night, amber }: Programme) {
     diffuseColor.rgb*=1.-.41*exp(-abs(h-111.65)*1.97);
     // The balcony hides the amber uplight itself. A short narrow beam
     // falls off into the wider spill under the roof. Above the roof
-    // separate green-white beams graze the cylinder.
+    // white beams graze the cylinder.
     float front=max(0.,cos(theta+.65759948));
     float lobby=(.091+.97*pow(front,2.5))*(1.-smoothstep(31.5,33.1,h));
     float focus=pow(front,15.)*exp(-.22*abs(h-7.9));
@@ -40,12 +40,10 @@ function stackMaterial({ night, amber }: Programme) {
     totalEmissiveRadiance+=(vec3(1.,.294,.008)*scatter+vec3(2.4,1.34,.017)*focus)*night*lobby;
     float stripe=pow(max(0.,cos(5.*theta+1.65)),mix(2.9,.81,smoothstep(33.,84.,h)));
     float flood=(.086+.84*stripe)*(.145+1.26*exp(-max(0.,h-34.)*.052));
-    float spill=(.11+.32*pow(max(0.,cos(10.*(theta+.65759948))),2.))*smoothstep(90.,112.,h);
     float cone=pow(max(0.,cos(theta*6.-1.27)),2.)*(.16+3.*exp(-max(0.,h-33.)*.073));
     float pool=exp(-abs(h-111.5)*.38)*(.28+1.1*pow(max(0.,cos(10.*(theta+.65759948))),1.6));
-    vec3 green=vec3(.72,1.,.55)*flood+vec3(.83,.93,.61)*spill;
     vec3 white=vec3(.82,.97,1.)*(.049+cone+.42*flood+pool);
-    totalEmissiveRadiance+=night*smoothstep(32.88,33.12,h)*mix(green,white,amber);
+    totalEmissiveRadiance+=night*smoothstep(32.88,33.12,h)*white;
     totalEmissiveRadiance*=1.-.088*max(seam.x,seam.y)*(1.-smoothstep(.16,.44,length(pixel)));
    `,
       )
@@ -53,15 +51,15 @@ function stackMaterial({ night, amber }: Programme) {
   return mat
 }
 
-function curtainWall({ night, amber }: Programme) {
+function curtainWall({ night }: Programme) {
   const mat = new T.MeshPhongMaterial({ color: 0x314951, specular: 0x9eafbc, shininess: 66 })
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { night, amber })
+    Object.assign(s.uniforms, { night })
     s.vertexShader =
       'varying vec3 pPane;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npPane=position;')
     s.fragmentShader =
-      'varying vec3 pPane;uniform float night, amber;\n' +
+      'varying vec3 pPane;uniform float night;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -85,9 +83,8 @@ function curtainWall({ night, amber }: Programme) {
      outgoingLight*=1.-.23*smoothstep(.37,.50,mullion);
      outgoingLight+=vec3(.008,.018,.014)*(1.-night)*step(120.,pPane.y)*smoothstep(3.06,4.45,v);
      float upper=step(120.,pPane.y);
-     vec3 blueScene=mix(vec3(.045,.076,.098),vec3(.082,.21,.318),upper);
-     vec3 orangeScene=mix(vec3(1.21,3.16,3.28),vec3(1.,.84,.57)*(.12+step(.54,rnd)*.71),upper);
-     outgoingLight+=night*mix(blueScene,orangeScene,amber)*rooms;
+     vec3 glow=mix(vec3(1.21,3.16,3.28),vec3(.16,.42,.64),upper);
+     outgoingLight+=night*glow*rooms;
      #include <opaque_fragment>
    `,
       )
@@ -95,7 +92,7 @@ function curtainWall({ night, amber }: Programme) {
   return mat
 }
 
-// Match the two photographed colour combinations without a transparent
+// Match the photographed night colours without a transparent
 // shell over the glass. Keep the actual louvres, spaces and railings visible.
 function addWash(mat: T.Material, programme: Programme) {
   mat.onBeforeCompile = (s) => {
@@ -104,7 +101,7 @@ function addWash(mat: T.Material, programme: Programme) {
       'varying vec3 part;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npart=position;')
     s.fragmentShader =
-      'varying vec3 part;uniform float night,amber;\n' +
+      'varying vec3 part;uniform float night;\n' +
       s.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -114,30 +111,28 @@ function addWash(mat: T.Material, programme: Programme) {
     float mast=smoothstep(134.4,136.,h)*(1.-smoothstep(2.,3.6,radial))*(1.-smoothstep(143.,159.,h));
     float rim=exp(-abs(h-119.03)*2.);
     float steel=exp(-abs(h-111.74)*.55)*(.33+.17*cos(10.*(atan(part.z,part.x)+.65759948)));
-    vec3 warm=vec3(1.,.203,.016)*(cap*3.11+mast*(1.64+.52*cos(h*1.75))+rim*.38);
-    vec3 cool=vec3(.83,1.,.94)*steel+vec3(.61,.72,.44)*exp(-abs(h-107.)*.59)*.12;
-    totalEmissiveRadiance+=night*(cool+warm*amber+vec3(.01,.427,.67)*rim*(1.-amber));`,
+    vec3 warm=vec3(1.,.203,.016)*cap*3.11;
+    vec3 cool=vec3(.83,1.,.94)*steel+vec3(.61,.72,.44)*exp(-abs(h-107.)*.59)*.12+vec3(.5,.68,1.)*mast*(.58+.2*cos(h*1.75));
+    totalEmissiveRadiance+=night*(cool+warm+vec3(.01,.427,.67)*rim);`,
       )
   }
 }
-function trimLighting(programme: Programme) {
+function trimLighting() {
   const mat = litSurface()
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, programme)
     s.vertexShader =
       'varying float level;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlevel=position.y;')
     s.fragmentShader =
-      'varying float level;uniform float amber;\n' +
+      'varying float level;\n' +
       s.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
    vec3 lamp=vColor.rgb;
-   if(level<104.)lamp=vec3(.021,.082,1.)*amber;
-   else if(level<107.)lamp=mix(lamp,vec3(.44,.61,.73),amber);
-   else if(level<113.)lamp=mix(vec3(1.8,.93,.35),vec3(.82,1.,1.2),amber);
-   else if(level>118.&&level<120.)lamp=mix(lamp,vec3(.89,.207,.045),amber);
-   else if(level>129.)lamp=mix(lamp*.46,vec3(1.,.305,.057),amber);
+   if(level<104.)lamp=vec3(.021,.082,1.);
+   else if(level<107.)lamp=vec3(.44,.61,.73);
+   else if(level<113.)lamp=vec3(.82,1.,1.2);
+   else if(level>129.)lamp=vec3(1.,.305,.057);
    totalEmissiveRadiance*=lamp;`,
       )
   }
@@ -249,8 +244,7 @@ function makeInterior(parent: T.Group) {
 
 export function tower(parent: T.Object3D, group: T.Group) {
   const night = { value: 0 }
-  const amber = { value: 1 }
-  const programme = { night, amber }
+  const programme = { night }
   const panes = curtainWall(programme),
     concrete = stackMaterial(programme)
   const shell = new T.MeshPhongMaterial({ color: 0x959fa4, specular: 0x839399, shininess: 50 })
@@ -380,7 +374,7 @@ export function tower(parent: T.Object3D, group: T.Group) {
   ])
     lights.cylinder(0, y, 0, r, w, color, 96, r, false)
   lattice(bars, red)
-  const glow = trimLighting(programme),
+  const glow = trimLighting(),
     beacons = litSurface(0.15)
   glow.color.set(0x858f91)
   addWash(shell, programme)
@@ -399,5 +393,5 @@ export function tower(parent: T.Object3D, group: T.Group) {
   red.add(group, beacons, 'clearance-lights', false)
   const interior = makeInterior(group)
   parent.add(group)
-  return { group, trim, panes, interior, glow, beacons, night, amber }
+  return { group, trim, panes, interior, glow, beacons, night }
 }

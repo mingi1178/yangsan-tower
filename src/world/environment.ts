@@ -31,14 +31,6 @@ export class Environment extends Day {
   private gradientElement = document.documentElement
   paper = ['#d9e7eb', '#edf0eb', '#e2e8e7']
   lights = 0
-  private palette: 'amber' | 'cyan' = 'amber'
-  set towerLights(value: 'amber' | 'cyan') {
-    this.palette = value
-    this.invalidate()
-  }
-  get towerLights() {
-    return this.palette
-  }
   sun = solar(this.season, this.minute)
   constructor(
     private w: World,
@@ -88,7 +80,6 @@ export class Environment extends Day {
     gradient(sun.color, 0x94b0ed, 0xff9557, 0xfff1dc, dawn, day)
     sun.intensity = 0.46 * dusk + (2 + 0.99 * Math.sqrt(clamp(a.y, 0, 1))) * ease(h, -1.5, 10)
     landmark.night.value = night
-    landmark.amber.value = this.palette === 'amber' ? 1 : 0
     landmark.glow.emissiveIntensity = night * 1.83
     landmark.beacons.emissiveIntensity = 0.15 + night * 2.5
     plant.sign.emissiveIntensity = 0.08 + night * 2.12

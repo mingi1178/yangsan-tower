@@ -133,7 +133,7 @@ export function buildWorld(data: Data, low: boolean) {
     crowd,
     furniture,
     lamps,
-    illuminate: illumination(scene, data.city, lamps.resolution, lamps.night, landmark.amber),
+    illuminate: illumination(scene, data.city, lamps.resolution, lamps.night),
     tiles,
     beyond,
     scene,
