@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { clamp, lerp } from '../world/batch'
-import { convergence, fitBoard, type boardClearance } from './board'
+import { convergence, fitBoard, margins, type boardClearance } from './board'
 import type { Views, Preset, Data } from '../model'
 
 export const radians = Math.PI / 180
@@ -87,10 +87,8 @@ export class Cameras {
       yaw = p.bearing * radians
     const center = new T.Vector3(...p.pivot)
     const m = this.w / this.h
-    const narrow = this.w < 740,
-      compact = this.h < 540
-    const header = compact ? 18 : narrow ? 95 : 53,
-      footer = compact ? 76 : narrow ? 135 : 135
+    const narrow = this.w < 740
+    const { header, footer } = margins(this.w, this.h)
     const usable = Math.max(0.42, 1 - (header + footer) / this.h)
     let width = p.width
     if (!width) {

@@ -4,6 +4,7 @@
 
 ## 유지할 내용
 
+- 정상 기동 때 시작 그림을 먼저 보인다. 2026-12-16 사용자가 되돌려 달라고 했다(ba65c81이 요청 없이 없앴었다). 3D 첫 프레임과 겹쳐 바뀌므로 `board.ts`의 `fitBoard`·`margins`나 `all` 시점을 바꾸면 `src/ui/poster.ts`의 `OPENING`과 `tests/poster.test.ts`를 함께 보고, 그림은 `tests/poster.mjs --write`로 다시 찍는다.
 - 사용자가 **V02 수림 4개, V03 지도 수목 134개를 나중에 하겠다**고 했다. 두 항목의 개별 배치·검수·체크를 진행하지 않는다. V01 공원 경계 20개는 완료했다.
 - [거리 목록](street-review.md)과 [개별 대장](review/street-sites.md)을 구분한다. 건물은 [별도 기록](building-review.md)에 있다. 추정과 직접 대조한 범위를 구분해 기록한다.
 - 받침대는 지질 단면이 바닥까지 내려가고 그 아래에 틀이나 띠를 두르지 않는다. 사용자가 없애 달라고 했다.
@@ -11,7 +12,7 @@
 - 최초 시각은 낮, 야경은 **주황 기본**(`0734024`)이다. 디오라마는 원근, 평면 지도는 직교다. 추적 중 가려져도 유지한다. 전망대는 북서 포함 8방향이다. UI는 ‘도시철도’를 쓴다.
 - 좌표는 타워 기준 m 단위로 +X 동쪽, +Y 위, +Z 남쪽이다. 자료 파일의 높이는 해발이고 모형 Y는 해발에서 7을 뺀다. 거리 사진으로 높이를 읽는 방법과 오차는 [자료 설명](../data/README.md#지면-높이와-제방)에 있다. 사용자가 보낸 양주교·남부교 사진 자리는 `ref-yangju`, `ref-nambu` 카메라로 다시 비교한다. 기존 설계는 [문서 목차](README.md), [지리 자료](02-geodata.md), [카메라](07-camera-system.md)를 참조한다.
 - 각 단계마다 실제 브라우저에서 스크린샷을 검수하고 docs에 남긴 뒤 해당 파일만 커밋해 `mingi1178/yangsan-tower`의 `dev`에 푸시한다. 2026-12-15 사용자가 개발은 `dev` 가지에서 하라고 했다. `main`은 배포용이라 사용자가 배포를 요청할 때만 `dev`를 합친다.
-- 저장소는 2026-12-15부터 **공개**다. 사용자가 배포 방식으로 골랐다. `main`에 푸시하면 [Pages 워크플로](../.github/workflows/pages.yml)가 `npm ci`와 `npm run build`로 만든 `dist`를 https://miniyangsan.kr/ 에 올린다. 예전 주소 mingi1178.github.io/yangsan-tower/와 `www`, `http`는 이 주소로 넘어간다. 링크 미리보기는 `public/og.jpg`와 `index.html`의 Open Graph 태그이고, 찍은 시점은 진행 기록의 배포 항목에 있다. 공개 전에 GitHub에 있던 커밋 109개 전체를 비밀값, 개인정보, 재배포 조건, 숨은 메타데이터로 훑었고 막을 것은 없었다. 앞으로도 키·토큰, 로컬 경로, 개인정보, 사진·로드뷰·항공영상 원본은 커밋하지 않는다. 가공 자료는 [자료 이용 조건](../DATA-NOTICE.md)에 따라 ODbL 1.0으로 제공하므로 새 출처를 쓰면 그 문서와 [출처 목록](../data/credits.json)에 함께 적는다. 코드에는 아직 라이선스를 붙이지 않았다(사용자 결정 사항). 도메인 miniyangsan.kr(가비아, 2027-12-14까지)은 네임서버가 가비아이고, 가비아 DNS 관리툴에 A 레코드 4개(`@` → 185.199.108~111.153)와 `www` CNAME(`mingi1178.github.io.`)이 들어 있다. HTTPS 강제가 켜져 있고 인증서(Let's Encrypt)는 GitHub이 자동으로 갱신한다. 도메인을 DNS보다 먼저 등록하면 인증서 요청이 시작되지 않으니, 그럴 때는 Pages 설정에서 사용자 도메인을 지웠다가 다시 넣는다.
+- 저장소는 2026-12-15부터 **공개**다. 사용자가 배포 방식으로 골랐다. `main`에 푸시하면 [Pages 워크플로](../.github/workflows/pages.yml)가 `npm ci`와 `npm run build`로 만든 `dist`를 https://miniyangsan.kr/ 에 올린다. 예전 주소 mingi1178.github.io/yangsan-tower/와 `www`, `http`는 이 주소로 넘어간다. 링크 미리보기는 `public/og.jpg`와 `index.html`의 Open Graph 태그이고, 처음 화면에 먼저 보이는 시작 그림(`overview.webp`, `overview-portrait.webp`)과 같은 그림(전경, 여름 15시)이다. 모형의 모습이 바뀌면 ① 5187이 아닌 포트로 개발 서버를 직접 띄우고 ② `APP_URL=… node --import tsx tests/poster.mjs --write [소셜 미리보기 경로]`로 그림을 모두 다시 찍고(`--write`가 없으면 검사만 하고 아무것도 쓰지 않는다) ③ `UV_NO_SYNC=1 npm run scene`으로 manifest를 갱신하고 ④ `APP_URL=… node --import tsx tests/startup.mjs`로 자리를 확인한 뒤 ⑤ GitHub 설정의 소셜 미리보기는 손으로 올린다. 공개 전에 GitHub에 있던 커밋 109개 전체를 비밀값, 개인정보, 재배포 조건, 숨은 메타데이터로 훑었고 막을 것은 없었다. 앞으로도 키·토큰, 로컬 경로, 개인정보, 사진·로드뷰·항공영상 원본은 커밋하지 않는다. 가공 자료는 [자료 이용 조건](../DATA-NOTICE.md)에 따라 ODbL 1.0으로 제공하므로 새 출처를 쓰면 그 문서와 [출처 목록](../data/credits.json)에 함께 적는다. 코드에는 아직 라이선스를 붙이지 않았다(사용자 결정 사항). 도메인 miniyangsan.kr(가비아, 2027-12-14까지)은 네임서버가 가비아이고, 가비아 DNS 관리툴에 A 레코드 4개(`@` → 185.199.108~111.153)와 `www` CNAME(`mingi1178.github.io.`)이 들어 있다. HTTPS 강제가 켜져 있고 인증서(Let's Encrypt)는 GitHub이 자동으로 갱신한다. 도메인을 DNS보다 먼저 등록하면 인증서 요청이 시작되지 않으니, 그럴 때는 Pages 설정에서 사용자 도메인을 지웠다가 다시 넣는다.
 
 ## 다음 작업
 

@@ -25,12 +25,12 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="양산천과 아파트 단지 사이에 양산타워가 서 있는 3D 도시 모형과 왼쪽 아래의 '양산타워 YANGSAN TOWER' 제목 카드"
+      content="남서쪽 위에서 내려다본 양산타워 일대 2 km × 2 km 3D 디오라마 전경이에요. 양산천이 가로지르고 가운데 위쪽에 양산타워가 서 있으며 오른쪽 아래에 OpenStreetMap 출처가 적혀 있어요"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:image:alt"
-      content="양산천과 아파트 단지 사이에 양산타워가 서 있는 3D 도시 모형과 왼쪽 아래의 '양산타워 YANGSAN TOWER' 제목 카드"
+      content="남서쪽 위에서 내려다본 양산타워 일대 2 km × 2 km 3D 디오라마 전경이에요. 양산천이 가로지르고 가운데 위쪽에 양산타워가 서 있으며 오른쪽 아래에 OpenStreetMap 출처가 적혀 있어요"
     />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./src/style.css" />
@@ -47,8 +47,15 @@
         <button id="info" class="round" aria-label="관람 안내와 출처" title="관람 안내와 출처"></button>
       </header>
       <div id="spinner" class="glass" role="status"><i></i><span>장면 정보 확인 중</span></div>
-      <section id="fallback" hidden>
-        <img alt="양산타워와 양산천, 남양산역 일대의 디오라마 전경" />
+      <section id="fallback" class="loading">
+        <picture>
+          <source media="(max-aspect-ratio: 3/4)" srcset="./scene/overview-portrait.webp" />
+          <img
+            src="./scene/overview.webp"
+            alt="양산타워와 양산천, 남양산역 일대의 디오라마 전경"
+            decoding="async"
+          />
+        </picture>
         <article class="glass">
           <h2>양산타워 일대</h2>
           <p>두 물길과 도시철도 사이로 160 m 높이의 양산타워가 솟아 있어요.</p>

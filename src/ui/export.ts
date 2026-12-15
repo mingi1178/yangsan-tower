@@ -25,6 +25,28 @@ async function creditPNG(original: Blob, sources: [string, string][]) {
   return new Blob([original.slice(0, -12), chunk, original.slice(-12)], { type: 'image/png' })
 }
 
+/** The OpenStreetMap credit in a dark pill at the bottom right. */
+export function drawCredit(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  font: number,
+  pad = font * 0.68,
+) {
+  ctx.font = `500 ${font}px -apple-system,system-ui,sans-serif`
+  const x = width - pad,
+    y = height - pad
+  ctx.fillStyle = 'rgba(7,24,33,.72)'
+  const len = Math.min(width - 2 * pad, ctx.measureText(copyright).width + 2 * pad)
+  ctx.beginPath()
+  ctx.roundRect(x - len, y - font * 1.93, len, font * 1.93, font * 0.41)
+  ctx.fill()
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(copyright, x - pad, y - font * 0.91, len - 2 * pad)
+}
+
 export async function saveView(renderer: WebGLRenderer, e: Explorer, day: Environment) {
   const { c, world: w } = e
   if (renderer.getContext().isContextLost()) throw new Error('lost')
@@ -48,19 +70,7 @@ export async function saveView(renderer: WebGLRenderer, e: Explorer, day: Enviro
   renderer.render(w.scene, c.active)
   ctx.drawImage(renderer.domElement, 0, 0)
   const font = Math.max(10, Math.min(width / 38, Math.min(width, height) * 0.013))
-  ctx.font = `500 ${font}px -apple-system,system-ui,sans-serif`
-  const pad = font * 0.68
-  const x = width - pad,
-    y = height - pad
-  ctx.fillStyle = 'rgba(7,24,33,.72)'
-  const len = Math.min(width - 2 * pad, ctx.measureText(copyright).width + 2 * pad)
-  ctx.beginPath()
-  ctx.roundRect(x - len, y - font * 1.93, len, font * 1.93, font * 0.41)
-  ctx.fill()
-  ctx.fillStyle = '#fff'
-  ctx.textAlign = 'right'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(copyright, x - pad, y - font * 0.91, len - 2 * pad)
+  drawCredit(ctx, width, height, font)
   const name = `양산타워-${seasons[day.season].name}-${clockText(day.minute).replace(':', '')}-${e.inside ? e.mode : c.preset}.png`
   const raw = await new Promise<Blob>((resolve, reject) =>
     copy.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG'))), 'image/png'),

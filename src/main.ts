@@ -17,17 +17,33 @@ import { saveView } from './ui/export'
 import { climate } from './ui/climate'
 import { fieldUI } from './ui/field'
 import { chrome, el, guide } from './ui/chrome'
+import { startPoster } from './ui/poster'
 
 const canvas = el<HTMLCanvasElement>('#view')
+const poster = (() => {
+  try {
+    return startPoster(el<HTMLImageElement>('#fallback img'))
+  } catch (e) {
+    console.error('start picture failed to start', e)
+    const section = el('#fallback')
+    return {
+      done() {
+        section.hidden = true
+      },
+      fail() {
+        section.classList.remove('loading')
+        section.hidden = false
+      },
+    }
+  }
+})()
 const note = (s: string) => (el('#spinner span').textContent = s)
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
 function fallback(reason: string) {
   el('#spinner').hidden = true
   el('.hud').hidden = true
   canvas.hidden = true
-  el('#fallback').hidden = false
-  const poster = el<HTMLImageElement>('#fallback img')
-  if (!poster.hasAttribute('src')) poster.src = import.meta.env.BASE_URL + 'scene/overview.webp'
+  poster.fail()
   document.body.removeAttribute('data-ready')
   document.body.toggleAttribute('data-failed', true)
   for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close()
@@ -46,10 +62,10 @@ async function start() {
     resume: (() => void) | undefined
   const recover = () => {
     canvas.hidden = false
-    el('#fallback').hidden = true
     document.body.removeAttribute('data-failed')
     el('.hud').hidden = false
     document.body.dataset.ready = 'true'
+    poster.done()
   }
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault()

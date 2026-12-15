@@ -31,6 +31,8 @@ export async function open(browser, w = 1440, h = 900, touch = false, extra = {}
   })
   await page.goto(url)
   await page.waitForSelector('body[data-ready="true"]', { timeout: 15000 })
+  // The start picture fades out over 0.4 s; keep it out of the first shot.
+  await page.waitForSelector('#fallback', { state: 'hidden', timeout: 5000 })
   await fs.mkdir(dir, { recursive: true })
   return { page, errors }
 }
