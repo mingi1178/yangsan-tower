@@ -12,6 +12,7 @@ import numpy as np
 import shapely as sh
 from scipy.interpolate import PchipInterpolator
 
+from . import road_survey
 from .geo import cells
 from .ledger import SCHEDULES
 
@@ -66,7 +67,9 @@ def crossing(roads, ways, u):
         line = sh.LineString([(x, z) for x, _, z in r["points"]])
         for x, z in sh.get_coordinates(sh.intersection(line, cut)):
             v = float(local(x, z)[1])
-            limits += [v - r["width"] / 2, v + r["width"] / 2]
+            # A surveyed way is as wide here as its kerbs are, not as its median width.
+            half = float(road_survey.halves(r["id"], [[x, z]], r["width"])[0])
+            limits += [v - half, v + half]
     return min(limits), max(limits)
 
 

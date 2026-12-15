@@ -356,6 +356,53 @@ def street_lines(roads, extended, profiles, claims, winners=None):
             yield record, p
 
 
+def clear_piers(network, tree):
+    """Slide the footings of a raised strand out of any other street's carriageway.
+
+    A surveyed road is wider than the mapped one it replaced (the 16 m EAST deck beside
+    two 11.8 m strands), so a footing set by hand may now stand inside it. Each footing
+    moves the least distance, up to 14 m and never nearer than 20 m to its neighbour,
+    to a place 1.5 m clear of every other street; none is dropped.
+    """
+    for i, (r, line) in enumerate(network):
+        piers = r.get("piers")
+        if not piers:
+            continue
+
+        def clear(d):
+            base = line.interpolate(d)
+            return all(
+                k == i or network[k][1].distance(base) > network[k][0]["w"] / 2 + 1.55
+                for k in tree.query(base, predicate="dwithin", distance=20)
+            )
+
+        moved = list(piers)
+        for n, d in enumerate(piers):
+            if clear(d):
+                continue
+            for step in range(1, 15):
+                for e in (d - step, d + step):
+                    near = [moved[m] for m in (n - 1, n + 1) if 0 <= m < len(moved)]
+                    if (
+                        0 <= e <= line.length
+                        and clear(e)
+                        and all(abs(e - q) >= 20 for q in near)
+                    ):
+                        moved[n] = e
+                        break
+                else:
+                    continue
+                break
+            else:
+                raise ValueError(
+                    f"No room for the footing at {d} of outer street {r['id']}"
+                )
+        r["piers"] = moved
+        for before, after in zip(piers, moved, strict=True):
+            if before != after:
+                print(f"Outer street {r['id']}: footing at {before} moved to {after}")
+
+
 class Claims(dict):
     surveyed: dict
     ends: dict
@@ -407,6 +454,7 @@ def street_network(roads, extended, profiles):
             )
     shapes = [line for _, line in network]
     tree = sh.STRtree(shapes)
+    clear_piers(network, tree)
     for j, (r, p) in enumerate(network):
         # Coordinates of all same-grade meetings. The shader interrupts
         # continuous lane paint through these spaces. Exclude overpasses.

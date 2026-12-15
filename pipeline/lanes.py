@@ -42,18 +42,35 @@ def _trim(curve, end, joint, reach):
     return out if end else out[::-1]
 
 
-def connect(*curves):
+def connect(*curves, names=None):
+    """Join curves end to start at the average of the two ends.
+
+    `names` gives one label per curve (a way id, a lane) for the message when a joint fails.
+    """
+    names = names or [f"curve {i}" for i in range(len(curves))]
     result = [curves[0].copy()]
-    for curve in curves[1:]:
+    for k, curve in enumerate(curves[1:], 1):
         a, b = result[-1][-1], curve[0]
         gap = np.linalg.norm((a - b)[[0, 2]])
-        assert gap < 4, (a, b)
+        where = f"{names[k - 1]} and {names[k]}"
+        if not gap < 4:
+            raise ValueError(
+                f"{where} are {gap:.1f} m apart at the joint, at most 4 m allowed"
+            )
         # Averaging the two ends moves the joint by up to half the gap, which leaves a
         # short stub when either curve has a point close to the new joint. Drop those.
         joint = (a + b) * 0.5
         reach = min(STUB, gap / 2 + 0.5)
         result[-1] = _trim(result[-1], True, joint, reach)
         curve = _trim(curve, False, joint, reach)
+        # A step that survives the trim must still run the way its curve ran.
+        before, after = result[-1][-2], curve[1]
+        if np.dot((joint - before)[[0, 2]], (a - before)[[0, 2]]) <= 0 or (
+            np.dot((after - joint)[[0, 2]], (after - b)[[0, 2]]) <= 0
+        ):
+            raise ValueError(
+                f"{where} have a step that points backwards at the joint ({gap:.1f} m gap)"
+            )
         result[-1][-1] = joint
         result.append(curve[1:].copy())
     return clean(np.vstack(result))

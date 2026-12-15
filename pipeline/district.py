@@ -111,8 +111,10 @@ def exterior_plans():
         if reach < 1120:
             shape = shape.difference(REGION.buffer(0.16, join_style="mitre"))
         if (x, z) == (1255.25, -632.5):
-            # Keep the clearance to the parallel slip road at the fork.
-            x, w, d, h = 1257, 32, 21.5, 12.3
+            # Keep the clearance to the parallel slip road at the fork. The surveyed
+            # EAST deck beyond the cut is 16.3 m wide (was 10.8): the north face stands
+            # 5.5 m farther south (8.7 m from the deck centre line).
+            x, z, w, d, h = 1257, -629.75, 32, 16.0, 12.3
             shape = rotate(
                 sh.box(x - w * 0.5, z - d * 0.5, x + w * 0.5, z + d * 0.5),
                 a,

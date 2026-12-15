@@ -65,7 +65,9 @@ export function edgeways(host: T.Group, height: Height, raw: ArrayBuffer, night:
           0x888b85,
         )
       for (const side of [-1, 1]) {
-        if (open[i] === (side > 0 ? 1 : 2) || open[i - 1] === (side > 0 ? 1 : 2)) continue
+        // Bit 1 opens the +side parapet, bit 2 the -side one (a deck inside another opens both).
+        const bit = side > 0 ? 1 : 2
+        if (open[i] & bit || open[i - 1] & bit) continue
         const offset = side * (w / 2 - 0.124)
         const a = at(i - 1, 0, offset),
           b = at(i, 0, offset)

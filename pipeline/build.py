@@ -247,7 +247,7 @@ def build():
     emit("edgeways.json.gz", extended)
     streets = street_network(roads, extended, profiles)
     emit("outer-streets.json.gz", streets)
-    horizon_assets(DEST, t.water, profiles, streets["paths"])
+    horizon_assets(DEST, t.water, profiles, streets["paths"], extended)
     tracks = rail_data(d)
     emit("regional-rail.json.gz", regional_tracks(d, tracks))
     exclusions(roads, tracks, t.streets)

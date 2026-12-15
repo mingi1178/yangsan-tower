@@ -780,3 +780,97 @@ def test_outer_continuations():
             q = sh.Point(x, z)
             assert decks[key].distance(q) + 1.34 < outside[key]["w"] / 2
             assert abs(y - elevation(key, q)) < 0.047
+
+
+# Car lanes must not wobble: inside any 10 m of a path the turns may cancel out by
+# at most this many degrees (sum of |turn| minus |net turn|). Zigzags like this came
+# from joints that left a short stub (c028, south1) and are cheap to catch here.
+ZIGZAG = 15.0
+# Paths that wobble today, with the value measured on the scene of 2026-12-16 (the test
+# allows 0.5 degree more). Lower them when the cause is fixed; the last check below insists.
+ZIGZAG_TODAY = {
+    # The survey axis of 659444610 ends in a hook (0.9 m step, 26 degrees to the road): the end
+    # is snapped to the mapped node. Found with the axis hook scan of 2026-12-16; same cause below.
+    "east": 53.8,  # s 1282 of 청운로 동행 (road_ne)
+    "west-out": 25.1,  # s 247 of 청운로 서행 (road_sw): hook of 659444609's start, 12 degrees
+    "village-s": 19.7,  # s 41 of 석산마을 방면 (village_flow link onto mapped lines)
+    "village-n": 15.6,  # s 100 of 곡리 북행 (same village link, other direction)
+    # Group 3: ramp lanes without a drive line ride the kerb middle of the surveyed ramp (the mainline lanes
+    # follow drive lines since option B and are no longer near the limit):
+    "join-w": 21.6,  # s 56: 468186414 where it takes over c040's lanes; its kerb middle swings 5 m in 25 m
+    "join-n": 16.0,  # s 501: 468186412 last 5 m; its end is snapped to the mapped node (hook) and the
+    # fork blend of profiles.py pulls the end 7 m onto the 양산대로 axis
+}
+
+
+def zigzag(points, window=10.0):
+    q = np.array(points)[:, [0, 2]]
+    step = np.diff(q, axis=0)
+    length = np.linalg.norm(step, axis=1)
+    step, length = step[length > 1e-9], length[length > 1e-9]
+    if len(step) < 3:
+        return 0.0, None
+    turn = np.diff(np.unwrap(np.arctan2(step[:, 1], step[:, 0])))
+    s = np.cumsum(length)[:-1]  # chainage of the vertex that each turn belongs to
+    worst, at, j = 0.0, None, 0
+    for i in range(len(turn)):
+        while s[i] - s[j] > window:
+            j += 1
+        w = turn[j : i + 1]
+        z = np.degrees(np.abs(w).sum() - abs(w.sum()))
+        if z > worst:
+            worst, at = z, s[i]
+    return worst, at
+
+
+def test_car_lane_zigzag():
+    bad = {}
+    for k, v in paths.items():
+        if v["mode"] != "car":
+            continue
+        z, at = zigzag(v["points"])
+        if z >= ZIGZAG and z > ZIGZAG_TODAY.get(k, 0) + 0.5:
+            bad[k] = (round(z, 1), at and round(at, 1))
+    assert not bad, bad
+    for k in ZIGZAG_TODAY:  # an entry that no longer wobbles must leave the list
+        assert zigzag(paths[k]["points"])[0] >= ZIGZAG, k
+
+
+def test_motorway_lanes_keep_off_the_lines():
+    """The mainline lanes follow the drive lines of the one-way carriageways.
+
+    Clearance is the distance to the nearest painted line or kerb of the surveyed way. Where a
+    lane begins or ends beside a gore, a lane moves over a dash line, so only the worst few per
+    cent may come close.
+    """
+    from pipeline import road_survey as survey
+
+    lanes = [f"{k}{i}" for k in ("ne", "sw") for i in (1, 2, 3)] + [
+        "ne-fast",
+        "sw-fast",
+    ]
+    for k in lanes:
+        line = lines[k]
+        pts = sh.get_coordinates(
+            sh.line_interpolate_point(line, np.arange(0, line.length, 2.0))
+        )
+        gaps = []
+        for way in paths[k]["sourceWayIds"]:
+            axis, row = survey.AXES[way], survey.ROADS[way]
+            s = sh.line_locate_point(axis, sh.points(pts))
+            near = (sh.distance(axis, sh.points(pts)) < 12) & (s > 0.5)
+            near &= s < axis.length - 0.5
+            if near.sum() < 5:
+                continue
+            s = s[near]
+            base = survey.spot(way, s, np.zeros(len(s)))
+            right = survey.spot(way, s, np.ones(len(s))) - base
+            t = ((pts[near] - base) * right).sum(axis=1)
+            half = np.interp(s, *np.transpose(row["width"])) / 2
+            marks = [np.transpose(v) for _, v in row.get("lines", [])]
+            for S, T, H in zip(s, t, half):
+                at = [np.interp(S, *v) for v in marks if v[0][0] <= S <= v[0][-1]]
+                gaps.append(min([abs(T - x) for x in at] + [H - abs(T)]))
+        assert gaps, k
+        low, five = min(gaps), np.percentile(gaps, 5)
+        assert low > 0.5 and five > 0.9, (k, round(low, 2), round(float(five), 2))

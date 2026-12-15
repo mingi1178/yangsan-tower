@@ -257,6 +257,8 @@ export function streets(
   lawn: T.Material,
 ) {
   const road = new Batch(),
+    // Motorway ribbons, over the ramp ribbons that end on them at the same level.
+    trunk = new Batch(),
     paint = new Batch(),
     works = new Batch(),
     rails = new Batch(),
@@ -269,6 +271,9 @@ export function streets(
     [...city.roads.filter((r) => riverside(r) && r.kind !== 'cycleway'), ...cycleRuns(city.roads)],
     height,
     lawn,
+  )
+  const mainlines = city.roads.filter(
+    (r) => r.kind === 'motorway' && surveyed(r) && !r.tunnel && !r.carried,
   )
   for (const r of city.roads.filter((r) => !riverside(r))) {
     const w = r.width,
@@ -300,7 +305,7 @@ export function streets(
       continue
     }
     if (surveyed(r)) {
-      strip(road, p, r.widths, 0, 0, color, ground)
+      strip(r.kind === 'motorway' ? trunk : road, sunk(r, p, mainlines), r.widths, 0, 0, color, ground)
       paintSurvey(paint, r, ground)
       // Sapnyang Bridge draws its own girders, piers, railing and deck edge.
       const own = r.id === sapnyangWay
@@ -510,6 +515,9 @@ export function streets(
     }
   }
   road.add(parent, asphalt(), 'streets', false)
+  // A ramp that ends on the mainline lies at its level, and their two greys flickered. A stronger
+  // polygon offset puts the mainline on top wherever they overlap, at any distance.
+  trunk.add(parent, asphalt(-1.5, -2), 'trunk-streets', false)
   const bikeLights = cycleSurface()
   cycles.add(parent, bikeLights.mat, 'cycleways', false)
   paths.add(parent, pavers(), 'paths', false)
@@ -574,8 +582,34 @@ export function lots(parent: T.Object3D, city: City, height: Height) {
   b.add(parent, surface(), 'courts', false)
 }
 
-export function asphalt() {
-  const mat = surface({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+/** A ramp ribbon that lies on a mainline ribbon at the same level, 3 cm lower: the depth buffer
+ * cannot tell the two greys apart from far above (stripes), and the offset of the mainline only
+ * decides where the two differ by under a few millimetres. */
+export function sunk(r: Street, points: Point[], mainlines: Street[]) {
+  if (r.kind !== 'motorway_link' || !r.widths) return points
+  return points.map((p, i): Point => {
+    for (const m of mainlines) {
+      for (let j = 1; j < m.points.length; j++) {
+        const a = m.points[j - 1],
+          b = m.points[j]
+        const dx = b[0] - a[0],
+          dz = b[2] - a[2]
+        const t = Math.min(
+          1,
+          Math.max(0, ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / (dx * dx + dz * dz || 1)),
+        )
+        const away = Math.hypot(p[0] - a[0] - dx * t, p[2] - a[2] - dz * t)
+        const reach = (m.widths![j - 1] * (1 - t) + m.widths![j] * t) / 2 + r.widths![i] / 2
+        if (away < reach - 0.05 && Math.abs(p[1] - (a[1] + (b[1] - a[1]) * t)) < 0.12)
+          return [p[0], p[1] - 0.03, p[2]]
+      }
+    }
+    return p
+  })
+}
+
+export function asphalt(factor = -1, units = -1) {
+  const mat = surface({ polygonOffset: true, polygonOffsetFactor: factor, polygonOffsetUnits: units })
   mat.onBeforeCompile = (s) => {
     s.vertexShader =
       'varying vec3 streetXYZ;\n' +

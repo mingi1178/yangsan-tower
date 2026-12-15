@@ -41,6 +41,7 @@ MARKS = (
 SIDES = {-1: "left", 1: "right"}
 PAVEMENT = 0.2  # footway on a bridge above its carriageway, as in roadDeck.ts
 DASH_PERIOD = 1.8  # shortest accepted dash period, in paints
+DASH_LONGEST = 5.0  # longest accepted dash period, in paints
 BLEND = 40.0  # metres over which traffic leaves the measured lane before other roads
 # Kinds that roadDeck.ts and roadPaint.ts draw. Any other would be drawn wrong.
 KINDS = {
@@ -119,18 +120,28 @@ def check(way, row):
         # measured from one paint start to the next. Real lane dashes leave a gap at
         # least as long as the paint (3-4 m every 6-10 m in town, 8-10 m every 19-21 m
         # outside), so a period under 1.8 x paint was almost surely written as [paint, gap].
+        # A period over 5 x paint is no lane dash either; NaN, infinity and True are no lengths.
         dash = row["dash"]
         if (
             not isinstance(dash, (list, tuple))
             or len(dash) != 2
-            or not all(isinstance(v, (int, float)) for v in dash)
+            or not all(
+                isinstance(v, (int, float))
+                and not isinstance(v, bool)
+                and np.isfinite(v)
+                for v in dash
+            )
             or not dash[0] > 0
-            or dash[1] < DASH_PERIOD * dash[0]
+            or not DASH_PERIOD * dash[0] <= dash[1] <= DASH_LONGEST * dash[0]
         ):
             fail(
-                f"dash {dash!r} must be [paint, period] with period at least {DASH_PERIOD} x paint "
-                "(period runs from one paint start to the next); was [paint, gap] given?"
+                f"dash {dash!r} must be [paint, period] with period from {DASH_PERIOD} to "
+                f"{DASH_LONGEST} x paint (period runs from one paint start to the next); "
+                "was [paint, gap] given?"
             )
+    elif any(kind == "dash" for kind, *_ in row.get("lines", [])):
+        # roadPaint.ts would draw such lines with its own default of [3.4, 8].
+        fail("lines have a dash line but the way has no dash value")
     for mark in row.get("red", []):
         numbers, tint = mark[:4], mark[4:]
         if len(numbers) != 4 or not all(isinstance(v, (int, float)) for v in numbers):
@@ -146,6 +157,15 @@ def check(way, row):
             fail(f"arrow {shape!r}")
     if np.any(np.diff([s for s, _ in row["width"]]) <= 0):
         fail("widths out of order")
+    for side, rows in row.get("drive", {}).items():
+        stations = [s for s, _ in rows]
+        if (
+            not stations
+            or np.any(np.diff(stations) <= 0)
+            or stations[0] < 0
+            or stations[-1] > row["width"][-1][0]
+        ):
+            fail(f"drive rows on the {side} must have increasing s inside the road")
     return used
 
 
@@ -154,6 +174,93 @@ if _stale := OPEN_LAMPS - _used:
     raise ValueError(
         f"OPEN_LAMPS lists lamps that stand on no open run: {sorted(_stale)}"
     )
+
+
+# Faces of twin carriageways may overlap by this much (the survey error of two kerbs, 0.2 to 0.3 m each).
+FACE_OVERLAP = 0.7
+# A deck rim closer to the kerb than this has no pavement (the generator cuts it back to the kerb).
+BARE_RIM = 0.05
+# Two decks are twins where their kerb faces run side by side, this close, for this many metres.
+TWIN_NEAR, TWIN_LENGTH = 3.0, 20.0
+
+
+def _deck_sides(way):
+    """Stations, sides, rim and face points and the direction of the deck sides of a way, every 2 m."""
+    row, found = ROADS[way], []
+    for side, key in SIDES.items():
+        edge = row.get("deck", {}).get(key)
+        if not edge:
+            continue
+        s0 = np.arange(edge[0][0], edge[-1][0], 2.0)
+        runs = row["sides"][key]
+        kind = np.array(
+            [([k for r, k in runs if r <= x + 0.01] or [None])[-1] for x in s0],
+            dtype=object,
+        )
+        s0 = s0[kind == "deck"]
+        if not len(s0):
+            continue
+        t = np.interp(s0, *np.transpose(edge))
+        k = side * widths(way, spot(way, s0, 0)) / 2
+        c = np.clip(s0, 1.0, AXES[way].length - 1.0)
+        ahead = spot(way, c + 0.5, k) - spot(way, c - 0.5, k)
+        u = ahead / np.maximum(np.linalg.norm(ahead, axis=1), 1e-9)[:, None]
+        found.append((s0, side, t, spot(way, s0, t), spot(way, s0, k), u))
+    return found
+
+
+def carriageway(way):
+    """Polygon between the kerbs of a surveyed way."""
+    s = np.r_[np.arange(0, AXES[way].length, 1.0), AXES[way].length]
+    h = widths(way, spot(way, s, 0)) / 2
+    return sh.Polygon([*spot(way, s, -h), *spot(way, s, h)[::-1]]).buffer(0)
+
+
+def twin_overlaps():
+    """Twin carriageways on separate decks must not reach into each other.
+
+    Returns one line for every station where a deck rim that is more than BARE_RIM beyond its own
+    kerb lies inside the other carriageway of a twin, or where the two kerb faces overlap by more
+    than FACE_OVERLAP. The line names both ways and the station.
+    """
+    decked = [w for w, r in ROADS.items() if "deck" in r]
+    sides = {w: _deck_sides(w) for w in decked}
+    area = {w: carriageway(w) for w in decked}
+    near = {}
+    for a in decked:
+        for s0, side, _, _, face, u in sides[a]:
+            for b in decked:
+                if b == a:
+                    continue
+                for _, _, _, _, face2, u2 in sides[b]:
+                    for i in range(len(s0)):
+                        close = np.linalg.norm(face2 - face[i], axis=1) < TWIN_NEAR
+                        if np.any(close & (np.abs(u2 @ u[i]) > 0.96)):
+                            near.setdefault((a, b), []).append((s0[i], side))
+    problems = []
+    for (a, b), found in sorted(near.items()):
+        found = sorted(set(found))
+        if len(found) * 2.0 < TWIN_LENGTH:
+            continue
+        for s0, side, t, rim, face, _ in sides[a]:
+            for i in range(len(s0)):
+                if (s0[i], side) not in found:
+                    continue
+                kerb = sh.Point(face[i])
+                gap = area[b].exterior.distance(kerb) * (
+                    -1 if area[b].contains(kerb) else 1
+                )
+                if gap < -FACE_OVERLAP:
+                    problems.append(
+                        f"road-lanes.json {a} and {b}: kerb faces overlap by {-gap:.2f} m at s {s0[i]:.1f} of {a}"
+                    )
+                reach = abs(t[i]) - np.linalg.norm(face[i] - spot(a, [s0[i]], [0])[0])
+                if reach > BARE_RIM and area[b].contains(sh.Point(rim[i])):
+                    problems.append(
+                        f"road-lanes.json {a} deck outline enters carriageway {b} by "
+                        f"{area[b].exterior.distance(sh.Point(rim[i])):.2f} m at s {s0[i]:.1f} of {a}"
+                    )
+    return problems
 
 
 def axis(way, line):
@@ -337,3 +444,7 @@ def openings(way, links):
                     [round(middle - 1.4, 1), round(middle + 1.4, 1)]
                 )
     return gaps
+
+
+if _twins := twin_overlaps():
+    raise ValueError("; ".join(_twins[:6]))

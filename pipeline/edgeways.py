@@ -24,7 +24,9 @@ SEAMS = {
     1177509841: (
         "b73e29e0",
         556,
-        [(56, 15.1), (129, 16.45), (186, 16.1), (355, 10)],
+        # Raised 0.55 m at 56 and 129 (was 15.1, 16.45): the surveyed WEST deck is wider and eased
+        # farther out, so the two decks cross 23 m nearer the cut, where WEST is higher.
+        [(56, 15.65), (129, 17.0), (186, 16.1), (355, 10)],
     ),
     305952967: ("6ff72ab0", 438, [(105, 2.75), (198, 2.4)]),
     305952968: ("1efee867", 438, [(105, 2.75), (198, 2.4)]),
@@ -97,30 +99,67 @@ def outer_links(roads):
         assert len(lines) == 1
         q, dist, last = deck_trace(lines[0], road, length, controls)
         # Source separation tightens to 9.6 m for two 10.8 m decks.
-        # Preserve the common seam, ease each centre outward by <=0.91 m.
+        # Preserve the common seam, ease each centre outward until the two decks
+        # (mean surveyed width, 0.6 m of parapet) stand 9.6 m centre to centre
+        # again: 0.91 m at 10.8 m, more where the surveyed carriageways are wider.
         if key in (1177509830, 1177509831):
+            both = (lookup[1177509830]["width"] + lookup[1177509831]["width"]) / 2
+            ease = max(0.91, (both + 0.6 - 9.6) / 2)
             tangent = np.gradient(q[:, ::2], axis=0)
             normal = (
                 tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
             )
             side = -1 if key == 1177509830 else 1
-            q[:, ::2] += normal * side * 0.91 * np.clip((dist - 6) / 37, 0, 1)[:, None]
+            q[:, ::2] += normal * side * ease * np.clip((dist - 6) / 37, 0, 1)[:, None]
         links[key] = (q, dist, last)
     spans = []
     for key, (q, dist, last) in links.items():
         road = lookup[key]
         width = road["width"]
         sides = np.zeros(len(dist), dtype=int)
+        fork = None
+        if key in (1177509831, 1177509835):
+            other_key = 1177509831 if key == 1177509835 else 1177509835
+            other = links[other_key][0]
+            tangent = np.gradient(q[:, ::2], axis=0)
+            fork = {
+                "line": sh.LineString(other[:, ::2]),
+                "half": lookup[other_key]["width"] / 2,
+                "normal": tangent[:, ::-1]
+                * [-1, 1]
+                / np.linalg.norm(tangent, axis=1)[:, None],
+                "chain": chain(other[:, ::2]),
+                "y": other[:, 1],
+            }
         supports = []
         pace = 18
         for j, s in enumerate(dist):
-            # A single paved fork, with no parapet across the diverging lane.
-            if key in (1177509831, 1177509835) and s < 54:
-                other = links[1177509831 if key == 1177509835 else 1177509835][0]
-                if sh.LineString(other[:, ::2]).distance(sh.Point(q[j, ::2])) < 9.97:
-                    sides[j] = 1 if key == 1177509831 else 2
-                    if key == 1177509835 and j:
-                        q[j, 1] -= 0.055
+            # A single paved fork, with no parapet across the diverging lane. Open
+            # every parapet of this deck that stands on the other deck's pavement,
+            # wherever the two overlap, and level 1177509835 with 1177509831 there
+            # (the widened 1177509831 carries all of it for the first 40 m).
+            if fork is not None:
+                for bit, side in ((1, 1), (2, -1)):
+                    edge = q[j, ::2] + side * fork["normal"][j] * (width / 2 - 0.124)
+                    if fork["line"].distance(sh.Point(edge)) < fork["half"] + 0.25:
+                        sides[j] |= bit
+                if key == 1177509835 and j:
+                    mid = fork["line"].distance(sh.Point(q[j, ::2]))
+                    # Zero where the decks only touch, one where this one is well inside.
+                    cover = np.clip(((width / 2 + fork["half"]) - mid) / 4, 0, 1)
+                    # Ease in from the seam, where the surveyed ways differ by 0.2 m.
+                    ease = np.clip(s / 12, 0, 1)
+                    mix = (cover * cover * (3 - 2 * cover)) * (
+                        ease * ease * (3 - 2 * ease)
+                    )
+                    q[j, 1] += (
+                        np.interp(
+                            fork["line"].project(sh.Point(q[j, ::2])),
+                            fork["chain"],
+                            fork["y"],
+                        )
+                        - q[j, 1]
+                    ) * mix
             if s < pace or j == len(q) - 1 or s > dist[-1] - 48:
                 continue
             point = sh.Point(q[j, ::2])

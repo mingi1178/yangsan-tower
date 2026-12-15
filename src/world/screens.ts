@@ -69,6 +69,12 @@ export function screens(
   // The aerial shows both rows continuing across the portal. It is an
   // underpass, so a break in the projected road edges is not an opening here.
   const outer = [305952988, 305952974, 305952991, 305952980]
+  // every surveyed way of the two carriageways, in travel order (EAST towards the north-east, WEST back)
+  const eastways = [305952968, ...outer, 275739734, 1177509825, 1177509854, 1177509831]
+  const westways = [
+    1177509830, 1177509855, 1177509853, 275739730, 275739729, 305952973, 305952970, 305952977,
+    305952967,
+  ]
   for (const r of city.roads) {
     const express = outer.includes(r.id),
       ramp = r.id === 37377948,
@@ -80,6 +86,9 @@ export function screens(
       if ((express && (p[0] < -253 || p[0] >= 175)) || (avenue && p[0] < -137) || (ramp && p[0] > 71))
         continue
       if (!((r.edge?.[j] ?? 15) & 2) && !(express && p[0] > 88 && p[0] < 132)) continue
+      // The right kerb of the surveyed EAST is 10.4 m from its axis and then falls to 5.8 m at the c042 exit nose (x -17 to 10): the
+      // exit lane runs through that gore, and the ramp's own screen (37377948) stands on its far side.
+      if (r.id === 305952974 && p[0] > -17 && p[0] < 10) continue
       const theta = signedYaw(p, q)
       // the surveyed kerb, not the nominal width, and the wall ends at x -137 (street views)
       const offset = (v: Point, k: number) => move(v, theta, 0, 0, half(r, k) - 0.124)
@@ -92,10 +101,41 @@ export function screens(
   // its centre from the opposite roadway avoids a constant offset on bends.
   // A surveyed pair (`rail`) has a flush strip between its two yellow lines with a
   // steel W-beam guard rail on posts. Only the decks carry a low plinth under it.
-  function divide(west: Joined, east: Joined, high: boolean, rail = false) {
+  // `concrete` is the expressway median: one concrete barrier on the line between the two left kerb
+  // faces, with a noise wall on it where `concrete(p)` says so. It is not the W-beam of `rail`.
+  function divide(
+    west: Joined,
+    east: Joined,
+    high: boolean,
+    rail = false,
+    concrete?: (p: Point) => boolean,
+  ) {
     if (!west || !east) return
     const path = new Path(east.points)
     let prior: Point[] = []
+    // Expressway faces are 0.4 to 2 m apart and a few overlap by survey noise (0.65 m at most, the error of two
+    // kerbs: road_survey.py refuses more). The carriageways part where the gap passes 4.5 m. The c042 nose has
+    // 4.09 m: the survey axis of 305952974 lies 0.79 m beyond the kerb middle there, so the face is 0.79 m
+    // farther from the other side than the picture shows, and 4 m cut a hole of 9 m out of the wall.
+    const OVERLAP = 0.7,
+      PART = 4.5
+    const faceGap = (i: number) => {
+      const p = west.points[i],
+        along = path.project(p[0], p[2])
+      return length(p, path.at(along)) - half(west, i) - halfWidth(east, along)
+    }
+    if (concrete) {
+      // The wall may end where the carriageways part, but no row inside it may drop out.
+      const ok = west.points.map((_, i) => faceGap(i) > -OVERLAP && faceGap(i) < PART)
+      for (let i = ok.indexOf(true); i < ok.lastIndexOf(true); i++) {
+        const p = west.points[i]
+        if (!ok[i] && concrete(p))
+          throw new Error(
+            `screens: median wall between ways ${west.id} (s ${west.station[i].toFixed(1)}) and ${east.id} (s ${path.project(p[0], p[2]).toFixed(1)}) ` +
+              `has faces ${faceGap(i).toFixed(2)} m apart at (${p[0].toFixed(1)}, ${p[2].toFixed(1)}) (${-OVERLAP} to ${PART} m allowed)`,
+          )
+      }
+    }
     for (const [i, p] of west.points.entries()) {
       const along = path.project(p[0], p[2])
       const q = path.at(along)
@@ -110,11 +150,13 @@ export function screens(
       const lf = rail ? west.face(west.station[i]) : p,
         rf = rail ? east.face(along) : q
       const apart = rail ? Math.hypot(lf[0] - rf[0], lf[2] - rf[2]) : sep - hw - he
-      const fits = rail
-        ? apart > 0.2 && apart < 4 && !west.open(west.station[i]) && !east.open(along)
-        : west.widths
-          ? apart > 1.2 && apart < 4
-          : sep <= 15.8 && sep >= (west.width + east.width) * 0.46
+      const fits = concrete
+        ? apart > -OVERLAP && apart < PART
+        : rail
+          ? apart > 0.2 && apart < 4 && !west.open(west.station[i]) && !east.open(along)
+          : west.widths
+            ? apart > 1.2 && apart < 4
+            : sep <= 15.8 && sep >= (west.width + east.width) * 0.46
       if (!fits) {
         // A row may drop out of a surveyed pair only where a run is open; any other gap is a survey slip.
         if (rail && !west.open(west.station[i]) && !east.open(along))
@@ -124,9 +166,11 @@ export function screens(
         prior = []
         continue
       }
-      const l = rail ? lf : mix3(p, q, (hw - 0.1) / sep)
-      const r = rail ? rf : mix3(q, p, (he - 0.1) / sep)
-      if (rail) {
+      const l = rail ? lf : mix3(p, q, (concrete ? hw : hw - 0.1) / sep)
+      const r = rail ? rf : mix3(q, p, (concrete ? he : he - 0.1) / sep)
+      if (concrete) {
+        for (let k = 0; k < 3; k++) c[k] = (l[k] + r[k]) / 2
+      } else if (rail) {
         c[0] = (l[0] + r[0]) / 2
         c[1] = (l[1] + r[1]) / 2
         c[2] = (l[2] + r[2]) / 2
@@ -138,10 +182,17 @@ export function screens(
         const plinth = rail && (west.deck(west.station[i]) || east.deck(along))
         // the median is on the left of the northbound way, so the strip is wound the other way round
         if (rail) poles.quad(prior[1], prior[0], l, r, 0x747877)
-        else poles.quad(prior[0], prior[1], r, l, high ? 0x777870 : 0x655e52)
+        else if (!concrete || apart > 0.05)
+          poles.quad(prior[0], prior[1], r, l, high ? 0x777870 : 0x655e52)
         if (rail) guardRail(prior[2], c, apart, plinth, i)
-        else if (high && p[0] > -252) wall(prior[2], c, 4.11, i, i % 6 === 2)
-        else poles.beam(prior[2], c, 0.35, 0xd4d3ca, 0.95)
+        else if (concrete?.(p)) wall(prior[2], c, 4.11, i, i % 6 === 2)
+        else if (!(
+          concrete &&
+          apart >= 1.2 &&
+          west.leftKind(west.station[i]) === 'deck' &&
+          east.leftKind(along) === 'deck'
+        ))
+          poles.beam(prior[2], c, 0.35, 0xd4d3ca, 0.95)
         if (!high && !rail)
           for (const t of [0.15, 0.46, 0.77]) {
             const d = mix3(prior[2], c, t)
@@ -209,12 +260,13 @@ export function screens(
       return [parts[k], s - start[k]] as const
     }
     // a surveyed median side is open where a pocket or a crossing breaks the kerb
-    const open = (s: number) => {
+    const leftKind = (s: number) => {
       const [q, local] = at(s)
-      let kind = 'kerb'
-      for (const [from, v] of q.marks?.sides?.left ?? []) if (from <= local + 0.01) kind = v
-      return kind === 'open'
+      let k = 'kerb'
+      for (const [from, v] of q.marks?.sides?.left ?? []) if (from <= local + 0.01) k = v
+      return k
     }
+    const open = (s: number) => leftKind(s) === 'open'
     const deck = (s: number) => deckWays.has(at(s)[0].id)
     // the kerb face on the median side (`side` -1), at the level of the road there
     const frames = new Map<Street, ReturnType<typeof roadFrame>>()
@@ -226,11 +278,11 @@ export function screens(
         u = Math.min(Math.max(local, 0), f.end)
       return f.at(u, -f.half(u), 0)
     }
-    return { ...parts[0], points, widths, station, open, deck, face }
+    return { ...parts[0], points, widths, station, leftKind, open, deck, face }
   }
-  const west = joined([275739729, 305952973, 305952970, 305952977])
-  west.points = west.points.filter(([x]) => x <= 173)
-  divide(west, joined(outer), true)
+  // The median of the expressway: a noise wall on the concrete barrier from the river decks (x -535)
+  // to the viaduct (x 173), a low barrier elsewhere. Both are read from the aerial and street views.
+  divide(joined(westways), joined(eastways), true, false, ([x]) => x > -535 && x <= 173)
   divide(joined([659444609]), joined([659444610]), false)
   divide(joined(northWays), joined(southWays), false, true)
 }

@@ -164,7 +164,8 @@ def street_data(d, t):
             continue
         width, lanes, one = dimensions(w)
         source = walks.route(w.id, w.shape)
-        if kind.startswith("motorway"):
+        # A surveyed axis is already smooth; rounding its corners again only adds short steps.
+        if kind.startswith("motorway") and w.id not in road_survey.ROADS:
             source = smoothway(source)
         # Five short courtyard paths end at the residential facade. Stop
         # their end caps at the outer landing after fitting the actual plans.

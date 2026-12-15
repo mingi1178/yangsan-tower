@@ -4,7 +4,14 @@ import { readFileSync } from 'node:fs'
 // A surveyed lamp that cannot be placed (its pole or arm would hit something) is dropped by
 // streetKit. Every drop is recorded, and this test fails on any drop not listed below.
 // Each entry was looked at: "way side s" is the way id, the side of the road and the station.
-const allowed = new Set([])
+const allowed = new Set([
+  // Both are blocked by a motorway deck. 275739727 right 172.2 (777.1, -350.8) stands beside the EAST viaduct
+  // 275739734 (8.2 m from its axis, half width 7.79, deck y 7.47 over road y -1.12). 279969682 (강변로) right 245
+  // (-191.5, 402.1) stands under the EAST deck 305952988 (deck y 5.28 over road y -1.04). A 9 m pole cannot rise
+  // there, and the lamp that the reader saw is hidden by the deck above. Looked at in top views.
+  '275739727 right 172.2',
+  '279969682 right 245',
+])
 // Every surveyed lamp must be asked for, whichever road the scene skips.
 const lanes = JSON.parse(
   readFileSync(new URL('../data/overrides/road-lanes.json', import.meta.url), 'utf8'),

@@ -1683,6 +1683,11 @@ OPEN_KERB_LAMPS = {
     (659444610, "right", 800.0): "kerb opened by unsurveyed link 659444607",
     # Link 707963317 (not surveyed) opens the kerb over s 202.1-272.6.
     (170417863, "right", 210.0): "kerb opened by unsurveyed link 707963317",
+    # 275739726 (group 3, c055). The mapped continuation 275735653 (not surveyed, 8.25 m) overlaps the first
+    # ~20 m of the carriageway and opens the kerb there; the pole was read at s 15, on the walk beside it.
+    (275739726, "right", 15.1): "kerb opened by unsurveyed continuation 275735653",
+    # Surveyed link 661090808 (c126) joins at s ~205-221 and its mouth opens the kerb; the pole stands at the corner.
+    (275739726, "right", 206.3): "kerb opened by the mouth of link 661090808",
 }
 PLATFORM_REACH = 20.0  # a lamp this near a bus platform on its side stands at the bus bay (measured 8.77-19.2 m)
 

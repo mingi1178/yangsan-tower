@@ -2,7 +2,7 @@ import type { Height, Point } from '../model'
 import { type Batch, lerp } from './batch'
 import type { Obstacles } from './collision'
 import { onDeck } from './roadSurface'
-import { read, type RoadFrame, roadFrame, type SurveyedRoad } from './surveyedRoad'
+import { BARE, read, type RoadFrame, roadFrame, type SurveyedRoad } from './surveyedRoad'
 
 const amber = 0xe8b432,
   black = 0x2b2f30,
@@ -204,6 +204,10 @@ function parapet(
   k.obstacles.add('barrier', at(a, -PAVEMENT), at(b, -PAVEMENT), 0.2, 0, 1.35)
 }
 
+/** The deck outline of this side lies on the kerb: there is nothing to draw beyond it. */
+const bare = (f: RoadFrame, s: number, side: number) =>
+  f.kind(s, side) === 'deck' && Math.abs(f.rim(s, side)) - f.half(s) < BARE
+
 /** Stations where the edge of one side is cut: road vertices, changes of kind and railing gaps. */
 export function edgeCuts(f: RoadFrame, side: number) {
   const gaps = f.marks.gaps?.[f.name(side)] ?? []
@@ -244,6 +248,9 @@ export function furnishRoad(
         mid = (a + b) / 2,
         kind = f.kind(mid, side)
       if (kind === 'walk' || kind === 'kerb') continue
+      // Twin decks less than 0.4 m apart have no pavement or parapet on the median side: the rim
+      // lies on the kerb and the median barrier stands between the two faces (screens.ts).
+      if (kind === 'deck' && bare(f, mid, side)) continue
       const inner = (s: number, v: number, h: number) => f.at(s, side * (f.half(s) + v), h)
       if (kind === 'open') {
         // The asphalt runs on to the lane of the road beside it.
@@ -327,7 +334,7 @@ export function furnishRoad(
     const runs = r.marks.sides?.[f.name(side)] ?? []
     for (const [i, [from, kind]] of runs.entries()) {
       const to = Math.min(f.end, runs[i + 1]?.[0] ?? f.end)
-      if (kind !== 'deck' || to - from < 1) continue
+      if (kind !== 'deck' || to - from < 1 || bare(f, (from + to) / 2, side)) continue
       const face = (s: number) => side * f.half(s),
         back = (s: number) => side * (f.half(s) + 0.42)
       bands(works, f, [from, to], [face, back], 0.25, 0.22, [-1])
@@ -418,7 +425,21 @@ export function kerbside(
       const tip = inner(s, off + 1, foot + 7.7),
         root = inner(s, off, foot + 7.3)
       asked()
-      if (!lamp(base, yaw, -side, 2.1, 9, kind === 'deck' ? [root, tip] : undefined)) {
+      let placed = lamp(base, yaw, -side, 2.1, 9, kind === 'deck' ? [root, tip] : undefined)
+      if (!placed && kind === 'deck') {
+        // The first place is in the railing. Real poles stand on the outer fascia of the bridge deck.
+        const v = side * f.rim(s, side) - f.half(s) + 0.25
+        placed = lamp(inner(s, v, foot), yaw, -side, 2.1, 9, [
+          inner(s, v, foot + 7.3),
+          inner(s, v + 1, foot + 7.7),
+        ])
+        if (placed) {
+          poles.beam(inner(s, v, foot + 7.3), inner(s, v + 1, foot + 7.7), 0.075, 0x6a7479)
+          poles.box(...inner(s, v + 1, foot + 7.7), 0.26, 0.11, 0.55, 0x495357, yaw)
+        }
+        if (placed) continue
+      }
+      if (!placed) {
         dropped(f.name(side), s)
         continue
       }

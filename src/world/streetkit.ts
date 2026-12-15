@@ -120,12 +120,40 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   for (const { lamps } of parks)
     for (const [x, z, yaw] of lamps)
       lamp([x, data.height(x, z), z], (yaw * Math.PI) / 180, 1, 1.03, 4.09)
+  /** The acoustic fence along the outer edge of the expressway: lower courses, posts and blue-green panels. */
+  const noiseFence = (A: Point, B: Point, angle: number, lh: boolean) => {
+    const top = lh ? 5.5 : 4.2
+    obs.add('noise-wall', A, B, 0.212, 0.22, top + 0.08)
+    poles.line(move(A, 0, 0, 0.767, 0), move(B, 0, 0, 0.767, 0), 0.129, 1.51, 0xa2b4ae)
+    for (const k of [0.92, 1.27, 1.63, 1.98, 2.29, 3.22, 4.18, ...(lh ? [4.83, 5.478] : [])])
+      poles.line(move(A, 0, 0, k, 0), move(B, 0, 0, k, 0), 0.17, 0.055, steel)
+    poles.box(...move(A, 0, 0, top * 0.5 + 0.314, 0), 0.122, top - 0.47, 0.22, 0x6d7777, angle)
+    panels.quad(
+      move(A, 0, 0, 2.34, 0),
+      move(A, 0, 0, top, 0),
+      move(B, 0, 0, top, 0),
+      move(B, 0, 0, 2.34, 0),
+      0x699397,
+    )
+  }
   for (const r of data.city.roads) {
     const p = r.points,
       w = r.width
     if (footbridgeWays.has(r.id) || stairways.has(r.id)) continue
     if (surveyed(r)) {
       if (r.id === 229418558) sideStreet(curb, r, data.height)
+      // The expressway fences stood on the nominal edge; they stand on the surveyed right kerb now.
+      if (r.kind === 'motorway')
+        for (let i = 1; i < p.length; i++) {
+          const a = p[i - 1],
+            b = p[i],
+            lh = r.id === 275739730 && a[0] > 546
+          if (!((r.edge?.[i - 1] ?? 15) & 2) || !(a[0] < -592 || lh || (a[0] > 596 && b[0] < a[0])))
+            continue
+          const angle = signedYaw(a, b),
+            at = (q: Point, k: number) => move(q, angle, 0, 0, (r.widths?.[k] ?? w) / 2 - 0.11)
+          noiseFence(at(a, i - 1), at(b, i), angle, lh)
+        }
       kerbside(
         curb,
         park,
@@ -254,21 +282,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         // Stop at the last unbroken segment before the merging lane.
         const lh = r.id === 275739730 && a[0] > 546
         const fence = freeway && s === 1 && (a[0] < -592 || lh || (a[0] > 596 && b[0] < a[0]))
-        if (fence) {
-          const top = lh ? 5.5 : 4.2
-          obs.add('noise-wall', A, B, 0.212, 0.22, top + 0.08)
-          poles.line(move(A, 0, 0, 0.767, 0), move(B, 0, 0, 0.767, 0), 0.129, 1.51, 0xa2b4ae)
-          for (const k of [0.92, 1.27, 1.63, 1.98, 2.29, 3.22, 4.18, ...(lh ? [4.83, 5.478] : [])])
-            poles.line(move(A, 0, 0, k, 0), move(B, 0, 0, k, 0), 0.17, 0.055, steel)
-          poles.box(...move(A, 0, 0, top * 0.5 + 0.314, 0), 0.122, top - 0.47, 0.22, 0x6d7777, angle)
-          panels.quad(
-            move(A, 0, 0, 2.34, 0),
-            move(A, 0, 0, top, 0),
-            move(B, 0, 0, top, 0),
-            move(B, 0, 0, 2.34, 0),
-            0x699397,
-          )
-        }
+        if (fence) noiseFence(A, B, angle, lh)
         if (step <= 0 && (s === 1 || !r.one)) {
           const safe = !(
             Math.abs(a[0] + 448) < 14 ||
@@ -452,7 +466,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   /** Distance from a lane point to the right kerb of the surveyed road under it, less the old inset of the mast. */
   const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
   const kerb = (key: string, p: Point, ang: number) => {
-    if (key !== 'north1' && key !== 'south1') return undefined
+    if (!['north1', 'south1', 'ne1', 'sw1', 'exit-w'].includes(key)) return undefined
     let best:
       { r: (typeof surveyedRoads)[number]['r']; path: Path; along: number; d: number } | undefined
     for (const { r, path } of surveyedRoads) {

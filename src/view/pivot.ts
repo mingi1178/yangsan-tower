@@ -19,6 +19,7 @@ export function orbitPivot(w: World, c: Cameras) {
     w.fleet.group,
     ...[
       'streets',
+      'trunk-streets',
       'paths',
       'paired-viaduct',
       'namyangsan-gate',

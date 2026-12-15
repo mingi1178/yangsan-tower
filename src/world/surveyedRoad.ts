@@ -5,6 +5,9 @@ import { length, mix3, move, roadEdges, sections, signedYaw } from './roadSurfac
 export type SurveyedRoad = Street & { widths: number[]; marks: RoadMarks }
 /** Roads whose kerbs and paint were read on the aerial picture, see
  * `data/overrides/road-lanes.json`. */
+/** A deck rim this close to the kerb (m) is a bare side. Keep it in step with BARE_RIM in road_survey.py. */
+export const BARE = 0.05
+
 export const surveyed = (r: Street): r is SurveyedRoad => !!r.widths && !!r.marks
 
 /** Linear interpolation in rows that start with a distance. */
@@ -86,7 +89,8 @@ export function roadFrame(r: SurveyedRoad, ground?: Height) {
     const deck = marks.deck?.[name(side)]
     if (deck && kind(s, side) === 'deck') {
       const edge = Math.abs(read(deck, s))
-      return side * Math.max(edge, half(s) + 0.5)
+      // A rim on the kerb itself is a bare side (twin decks with no room between them), see roadDeck.ts.
+      return side * (edge < half(s) + BARE ? half(s) : Math.max(edge, half(s) + 0.5))
     }
     return side * (half(s) + (kind(s, side) === 'rail' ? 0.42 : 0))
   }

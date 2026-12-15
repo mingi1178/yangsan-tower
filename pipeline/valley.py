@@ -234,11 +234,18 @@ def river_exclusion(profiles, xz_points):
     return inside
 
 
-def trim_verges(trees, streets):
+def trim_verges(trees, streets, decks=()):
     # Some surveyed carriageways are wider than the source cartography and
     # the stadium cycle route has no corresponding road in the raster mask.
     index = sh.STRtree(sh.points(trees * 0.1))
     remove = np.zeros(len(trees), bool)
+    # The decks beyond the seams (edgeways) leave the mapped line by up to the gap of the
+    # surveyed end and are as wide as that road, so the street lines do not cover them.
+    for deck in decks:
+        line = sh.LineString(np.asarray(deck["points"])[:, ::2])
+        remove[
+            index.query(line, predicate="dwithin", distance=deck["w"] * 0.5 + 1.61)
+        ] = True
     for r in streets:
         padding = 2.23 if r["k"] in (1, 2) else 1.61
         remove[
@@ -260,7 +267,7 @@ def trim_verges(trees, streets):
     return trees[~remove]
 
 
-def surroundings(dest: Path, rgb, material, plans, profiles, streets):
+def surroundings(dest: Path, rgb, material, plans, profiles, streets, decks=()):
     image = links()
     footprints = coverage(plans)
     trees = canopy(rgb, material, image, footprints)
@@ -271,7 +278,7 @@ def surroundings(dest: Path, rgb, material, plans, profiles, streets):
     trees = np.concatenate([trees, np.delete(beds, np.unique(close), axis=0)])
     trees = trees[~river_exclusion(profiles, trees * 0.1)]
     trees = trees[~sh.intersects_xy(BEYOND, trees * 0.1)]
-    trees = trim_verges(trees, streets)
+    trees = trim_verges(trees, streets, decks)
     # Ground-level occlusion decays within a few metres of the walls.
     # Eight-bit red is stored separately from the arterial road raster.
     margin = SIZE // 4

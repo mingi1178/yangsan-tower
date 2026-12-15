@@ -3,6 +3,7 @@ frozen OSM snapshot. Connections are enumerated; a planar crossing is never a jo
 """
 
 import numpy as np
+import shapely as sh
 
 from . import (
     beomeo_flow,
@@ -50,8 +51,9 @@ def build_network(d, rows, rail, height):
         signs = [1 if i > 0 else -1 for i in ids]
         ways = [abs(i) for i in ids]
         curves = [point(i)[::k] for i, k in zip(ways, signs, strict=True)]
+        names = [f"way {i}" for i in ways]
         if not offset:
-            return connect(*curves)
+            return connect(*curves, names=names)
         # The end of a route can be a survey stub under 2 m that hooks the lane once
         # it is offset. With `unhook`, drop it so that connect() meets a straight end.
         if unhook and len(curves[-1]) > 3:
@@ -78,7 +80,7 @@ def build_network(d, rows, rail, height):
                         )
                 near = np.clip(1 - gap / road_survey.BLEND, 0, 1)
                 c[:, 3] = rest + (c[:, 3] - rest) * near
-        p = connect(*curves)
+        p = connect(*curves, names=names)
         p[:, [0, 2]] += normal(p[:, [0, 2]]) * p[:, 3:]
         return p[:, :3]
 
@@ -111,7 +113,9 @@ def build_network(d, rows, rail, height):
         entries.append({"id": k, "interval": interval})
 
     def split(ids, key, off, on, branch, speed, label):
-        p = route(ids)
+        # The one-way carriageways have a drive line for the right lane (any positive
+        # offset), where the exit leaves, and one for the left lane (any negative one).
+        p = route(ids, 1)
         a = project(p, off)
         b = project(p, on)
         add(key + "1", cut(p, b=a), ids, speed, [key + "2", branch], label)
@@ -192,7 +196,15 @@ def build_network(d, rows, rail, height):
         "중앙지선 남서행",
     )
     for key, ids in [("ne", EAST), ("sw", WEST)]:
-        add(key + "-fast", route(ids, -3.37), ids, 26, [], lanes[key + "1"]["name"])
+        # The fast lane is the left drive line of the carriageway.
+        add(
+            key + "-fast",
+            route(ids, -1),
+            ids,
+            26,
+            [],
+            lanes[key + "1"]["name"],
+        )
         entry(key + "1", 6.8)
         entry(key + "-fast", 5.8)
 
@@ -221,10 +233,36 @@ def build_network(d, rows, rail, height):
             entry("south1", 8.8)
 
     # Explicit ramp split references are from shared OSM nodes.
-    def ramp(key, ids, to, start=None, end=None, speed=12, meet=None, reach=30):
+    def hug(p, ref, floor, k=1.5):
+        # Keep a ramp to the right of `floor` metres beside the line `ref` (softly, over about
+        # 3 k). The mapped line of a join crosses the surveyed carriageway towards its left
+        # kerb, where the real ramp lane runs on beside the right one.
+        line = sh.LineString(ref[:, [0, 2]])
+        q = p[:, [0, 2]]
+        at = sh.line_locate_point(line, sh.points(q))
+        base, ahead, behind = (
+            sh.get_coordinates(
+                sh.line_interpolate_point(line, np.clip(at + e, 0, line.length))
+            )
+            for e in (0, 0.5, -0.5)
+        )
+        along = ahead - behind
+        along /= np.linalg.norm(along, axis=1)[:, None]
+        side = np.column_stack([-along[:, 1], along[:, 0]])
+        t = ((q - base) * side).sum(1)
+        t = floor + k * np.logaddexp(0, (t - floor) / k) - t
+        out = p.copy()
+        out[:, [0, 2]] += side * t[:, None]
+        return out
+
+    def ramp(
+        key, ids, to, start=None, end=None, speed=12, meet=None, reach=30, hold=None
+    ):
         p = route(ids)
         if start is not None or end is not None:
             p = cut(p, start, end)
+        if hold:
+            p = hug(p, route(hold[0]), hold[1])
         if meet:
             # The first point of an exit takes the end of the mainline lane
             # before it and the last point of a join the start of the lane
@@ -242,8 +280,15 @@ def build_network(d, rows, rail, height):
             p = q if head else q[::-1]
         add(key, p, ids, speed, to, "남양산 나들목")
 
-    ramp("exit-e", (37377948,), ["toll-out"], speed=14)
-    ramp("exit-w", (37377941,), ["toll-out"], end=point(37377948)[-1], speed=15)
+    ramp("exit-e", (37377948,), ["toll-out"], speed=14, meet=("ne1", True))
+    ramp(
+        "exit-w",
+        (37377941,),
+        ["toll-out"],
+        end=point(37377948)[-1],
+        speed=15,
+        meet=("sw1", True),
+    )
     ramp(
         "toll-out",
         (37377941, 468186413, 957203199),
@@ -269,8 +314,20 @@ def build_network(d, rows, rail, height):
         point(37377943)[0],
         speed=10,
     )
-    ramp("join-e", (37377943,), ["ne3"], speed=14)
-    ramp("join-w", (468186414,), ["sw3"], point(37377943)[0], speed=13)
+    # The mapped line of c040 crosses the surveyed EAST carriageway to its left kerb (4.4 m
+    # left of the axis at its worst); the lane runs 3 m or more to the right of the axis
+    # until the merge and meets ne3 there.
+    ramp(
+        "join-e", (37377943,), ["ne3"], speed=14, meet=("ne3", False), hold=(EAST, 3.0)
+    )
+    ramp(
+        "join-w",
+        (468186414,),
+        ["sw3"],
+        point(37377943)[0],
+        speed=13,
+        meet=("sw3", False),
+    )
 
     # Through corridors. Direction-specific offsets do not change the
     # reference elevation of a bridge or trigger a turn at a projection.

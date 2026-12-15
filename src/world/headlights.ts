@@ -79,7 +79,7 @@ export function headlights(scene: T.Scene, night: { value: number }) {
         )
     }
   }
-  for (const name of ['streets', 'paint', 'directions']) {
+  for (const name of ['streets', 'trunk-streets', 'paint', 'directions']) {
     const mesh = scene.getObjectByName(name)
     if (mesh instanceof T.Mesh) material(mesh.material)
   }

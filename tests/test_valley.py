@@ -20,7 +20,10 @@ def test_valley_at_boundary():
             if max(abs(x), abs(z)) >= 999:
                 crossings.append((x, z, r["id"]))
     # The lane north of Samnyang-ro has only one lane.
-    assert len(crossings) == 33
+    # 33 before the 노포사송로 and 청운로 ramps were surveyed (group 3): 170417852, 915405620 and
+    # 915405641 were mapped 10.6 m wide and are 6.7, 6.5 and 5.7 m between their kerbs, so they fall
+    # under the 8.4 m filter and no longer count as major roads leaving the square.
+    assert len(crossings) == 30
     assert {229543651, 672601505, 170472149, 471832255, 229418544}.issubset(
         way for _, _, way in crossings
     )
@@ -33,7 +36,9 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (17011 + scale - 1) // scale
+        # 17011 before the trees within the width of the edgeways decks were cleared (16 trees: the
+        # surveyed EAST deck beyond the cut is 16.3 m wide, not 10.8 m).
+        assert len(trees) == (16995 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -265,7 +270,8 @@ def test_vector_extensions_and_riverside_surfaces():
         and max(abs(n) for p in road["points"] for n in p[::2]) >= 999
     ]
     municipal = {170472141, 664947823, 664947824, 664947825}
-    assert len(major) == 33
+    # 33 before group 3: 170417852, 915405620 and 915405641 are now 5.7-6.7 m wide (see above).
+    assert len(major) == 30
     assert {r["id"] for r in major} - endpoints == set(SEAMS) | municipal
     assert {p["seam"] for p in paths if "seam" in p} == set(SEAMS) - {1177509841}
     assert {p["id"] for p in paths if "crossings" in p} == set(CROSSINGS)
