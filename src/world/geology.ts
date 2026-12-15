@@ -1,12 +1,12 @@
 import * as T from 'three'
 import section from '../../data/overrides/geology.json'
 import type { Height, Point } from '../model'
-import { Batch, clamp, lerp, pick, random, surface } from './batch'
+import { Batch, UNDERSIDE, clamp, lerp, pick, random, surface } from './batch'
 import { HALF, sides, spot, strata, type Side } from './strata'
 
-/** Lowest rock in sight, about EL -51, where the frame of the base begins. The
- * deepest part of the buried valley ends 17 m above it. */
-export const FLOOR = -58
+/** Bottom of the section, which is the underside of the base (EL -63). The
+ * deepest part of the buried valley ends about 29 m above it. */
+export const FLOOR = UNDERSIDE
 
 const paint = (color: string) => parseInt(color.slice(1), 16)
 const [FILL, SAND, SOFT, GRAVEL, ROCK] = section.units.keys()
@@ -180,11 +180,11 @@ function signs(batch: Batch, side: Side, layers: (place: number) => number[]) {
       return y
     }
     batch.grid(12, 1, color, (u, v) => {
-      const y = v ? top(2 * u - 1) : FLOOR - 1
+      const y = v ? top(2 * u - 1) : FLOOR
       return [at(trace(2 * u - 1, y), y, 0.1), 0.92 + 0.08 * v]
     })
     const dash = (u: number, y: number, l: number, width: number, shade: number) => {
-      const end = Math.max(FLOOR - 1, y - l)
+      const end = Math.max(FLOOR, y - l)
       line([trace(u, y), y], [trace(u, end), end], width, color, shade, 0.15)
     }
     for (const u of [-1, 1]) for (let y = top(u); y > FLOOR; y -= 5) dash(u, y, 3, 0.5, 2)
@@ -227,7 +227,7 @@ export function geologyFaces(parent: T.Group, height: Height) {
       faces.grid(kept.length - 1, 1, color, (u, v) => {
         const i = kept[Math.round(u * (kept.length - 1))],
           [x, z] = spot[side](i * 2.5 - HALF)
-        const low = unit === ROCK ? FLOOR - 1 : all[i][unit + 1]
+        const low = unit === ROCK ? FLOOR : all[i][unit + 1]
         return [[x, v ? all[i][unit] : low, z], 0.92 + 0.08 * v]
       }),
     )

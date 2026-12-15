@@ -1,8 +1,8 @@
 import * as T from 'three'
 import type { Data, Height, Point } from '../model'
 import { grassFibres } from './meadow'
-import { FLOOR, geologyFaces } from './geology'
-import { Batch, TAU, UNDERSIDE, WATER, surface } from './batch'
+import { geologyFaces } from './geology'
+import { Batch, UNDERSIDE, WATER, surface } from './batch'
 
 export function setMapUV(g: T.BufferGeometry) {
   const p = g.getAttribute('position'),
@@ -13,19 +13,9 @@ export function setMapUV(g: T.BufferGeometry) {
   }
   g.setAttribute('uv', new T.BufferAttribute(uv, 2))
 }
-/** Section of the ground on the four sides, the frame under it and its shadow. */
+/** Section of the ground on the four sides and its shadow. */
 function reliefEdges(parent: T.Group, height: Height) {
   geologyFaces(parent, height)
-  const skirt = new Batch(),
-    depth = FLOOR - UNDERSIDE
-  for (let i = 0; i < 4; i++) {
-    const a = (i * TAU) / 4,
-      x = Math.sin(a),
-      z = Math.cos(a)
-    skirt.box(x * 999, FLOOR - depth / 2, z * 999, 2004, depth, 5, 0x26383d, -a)
-    skirt.box(x * 1001, FLOOR + 0.4, z * 1001, 2004, 0.8, 1, 0xbd986a, -a)
-  }
-  skirt.add(parent, surface(), 'frame', false, false)
   const mat = new T.ShaderMaterial({
     vertexShader: `
  varying vec2 vP;

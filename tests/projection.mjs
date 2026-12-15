@@ -18,9 +18,9 @@ try {
     await page.waitForFunction(([w, h]) => ys.c.w === w && ys.c.h === h, [w, h])
     const check = await page.evaluate(() => {
       const { c, data, world } = ys
-      const frame = world.terrain.base.getObjectByName('frame').geometry
-      frame.computeBoundingBox()
-      const underside = frame.boundingBox.min.y
+      const section = world.terrain.base.getObjectByName('cutaway').geometry
+      section.computeBoundingBox()
+      const underside = section.boundingBox.min.y
       const xyz = (x, y, z) => c.state.center.clone().set(x, y, z)
       const screen = (pt, cam) => {
         const p = pt.clone().project(cam)
