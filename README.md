@@ -4,7 +4,7 @@
 
 양산대로 동쪽 고가교에 보이는 청록색 문 2량 편성을 누르면 [양산선 시운전](docs/street-review.md#양산선-시운전)을 따라간다. 일반 도시철도 버튼은 남양산역을 지나는 2호선을 선택한다.
 
-[제작 기록과 진행 단계](docs/progress.md) · [공간자료와 이용 조건](data/README.md)
+[바로 보기](https://miniyangsan.kr) · [제작 기록과 진행 단계](docs/progress.md) · [공간자료와 이용 조건](data/README.md)
 
 ## 실행 방법
 
