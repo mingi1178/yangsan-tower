@@ -7,6 +7,8 @@ type Approach = {
   id: number
   w: number
   lanes: number
+  /** Lanes left of the way out, when the two groups differ. */
+  left?: number
   fade: number
   points: Point[]
   piers: number[]
@@ -20,7 +22,7 @@ export function edgeways(host: T.Group, height: Height, raw: ArrayBuffer, night:
   const civil = new Batch(),
     lines = new Batch(),
     lamps = new Batch()
-  for (const { id, w, lanes, fade, points, piers, open } of routes) {
+  for (const { id, w, lanes, left, fade, points, piers, open } of routes) {
     const south = id === 305952967 || id === 305952968
     const paired = id === 170417861
     const fly = id === 1177509841
@@ -73,7 +75,7 @@ export function edgeways(host: T.Group, height: Height, raw: ArrayBuffer, night:
         lines.line(at(i - 1, 0.042, shoulder), at(i, 0.042, shoulder), 0.143, 0, paint)
       }
       for (let j = 1; j < lanes; j++) {
-        const center = paired && j === 2
+        const center = paired && j === (left ?? lanes / 2)
         if (!center && i % 2 === 0) continue
         const r = (j / lanes - 0.5) * (w - 0.744)
         lines.line(

@@ -41,7 +41,7 @@ export interface BusPlatform {
   bay: number
 }
 type Sides<A> = { left?: A; right?: A }
-export type MedianKind = 'striped' | 'rail' | 'mesh' | 'posts' | 'fence'
+export type MedianKind = 'striped' | 'raised' | 'planted' | 'rail' | 'mesh' | 'posts' | 'fence'
 /** Beside the carriageway: a strip of soil, a guard rail, or a pavement on the bridge. */
 /** What lies beside the carriageway: a kerb with a strip of soil or paving, a
  * kerb alone, a coping with a guard rail, the footway of a bridge, or the
@@ -57,7 +57,8 @@ export interface RoadMarks {
   /** From, to, and the offsets of both ends of the crossing. */
   zebra?: (number | string)[][]
   stop?: number[][]
-  red?: number[][]
+  /** From, to, and the offsets of both ends; an optional colour ('green', 'grey') instead of red. */
+  red?: (number | string)[][]
   /** Shape, tip and direction of travel. */
   arrows?: [string, number, number, number][]
   speed?: number[][]

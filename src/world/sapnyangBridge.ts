@@ -445,16 +445,18 @@ function piers({ f, works, rails, obstacles, sups, ground }: Bridge) {
       }
     }
     // One column under each cap, standing in the ground. Columns are an estimate: none was seen
-    // above the water or the floodplain. P1 has none, its caps end in the paved slope.
+    // above the water or the floodplain. P1 has none: its cap bottom lies at or below the lowest ground
+    // under it, so a column there would be wholly buried and add nothing.
     for (const col of pier.columns) {
       const uc = col * kk
       const spots = [
         Q(uc, 0),
         ...[-1, 1].flatMap((a) => [-1, 1].map((b) => Q(uc + (a * length) / 2, (b * thick) / 2))),
       ]
-      const foot = Math.min(...spots.map(ground)) - pier.embed,
+      const low = Math.min(...spots.map(ground)),
+        foot = low - pier.embed,
         bottom = capTop(uc) - deep
-      if (bottom - foot < 0.2) continue
+      if (bottom <= low) continue
       const ring: [number, number][] = []
       const [cu, cv] = [length / 2 - radius, thick / 2 - radius]
       for (const [q, [x, z]] of [

@@ -2,11 +2,13 @@ import { Path } from '../sim/path'
 import type { City, Point, Street } from '../model'
 import { Batch } from './batch'
 import type { Obstacles } from './collision'
+import { halfWidth } from './surveyedRoad'
 import { length, mix3, move, signedYaw } from './transport'
 
 /** Outer screens turn onto the ramp where the carriageways split. Use
  * drive-edge masks for every side except the divider between parallel ways. */
 export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs: Obstacles) {
+  const half = (r: Street, k: number) => (r.widths?.[k] ?? r.width) / 2
   const wall = (a: Point, b: Point, h: number, id: number, clear: boolean, green = false) => {
     const angle = signedYaw(a, b),
       len = length(a, b)
@@ -67,12 +69,13 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
     for (let j = 0; j < r.points.length - 1; j++) {
       const p = r.points[j],
         q = r.points[j + 1]
-      if ((express && (p[0] < -253 || p[0] >= 175)) || (avenue && p[0] < -112) || (ramp && p[0] > 71))
+      if ((express && (p[0] < -253 || p[0] >= 175)) || (avenue && p[0] < -137) || (ramp && p[0] > 71))
         continue
       if (!((r.edge?.[j] ?? 15) & 2) && !(express && p[0] > 88 && p[0] < 132)) continue
       const theta = signedYaw(p, q)
-      const offset = (v: Point) => move(v, theta, 0, 0, r.width * 0.5 - 0.124)
-      wall(offset(p), offset(q), avenue ? 4.49 : ramp ? 5.84 : 7.93, j, avenue, avenue)
+      // the surveyed kerb, not the nominal width, and the wall ends at x -137 (street views)
+      const offset = (v: Point, k: number) => move(v, theta, 0, 0, half(r, k) - 0.124)
+      wall(offset(p, j), offset(q, j + 1), avenue ? 4.49 : ramp ? 5.84 : 7.93, j, avenue, avenue)
     }
   }
   const byId = (id: number) => city.roads.find((r) => r.id === id)!
@@ -83,25 +86,31 @@ export function screens(city: City, poles: Batch, glass: Batch, mark: Batch, obs
     const path = new Path(east.points)
     let prior: Point[] = []
     for (const [i, p] of west.points.entries()) {
-      const q = path.at(path.project(p[0], p[2]))
+      const along = path.project(p[0], p[2])
+      const q = path.at(along)
       const sep = length(p, q),
         c = mix3(p, q, 0.5)
-      if (sep > (high ? 15.8 : 13.9) || sep < (west.width + east.width) * 0.46) {
+      // the kerb faces of surveyed roads, otherwise the nominal widths
+      const hw = half(west, i),
+        he = halfWidth(east, along)
+      // a surveyed pair has a kerbed median only where the faces are over 1.2 m apart
+      // (the painted wedge at the c034 mouth is flush); the expressway pair has no survey
+      const apart = sep - hw - he
+      const fits = west.widths
+        ? apart > 1.2 && apart < 4
+        : sep <= 15.8 && sep >= (west.width + east.width) * 0.46
+      if (!fits) {
         prior = []
         continue
       }
-      const l = mix3(p, q, (west.width * 0.5 - 0.1) / sep)
-      const r = mix3(q, p, (east.width * 0.5 - 0.1) / sep)
+      const l = mix3(p, q, (hw - 0.1) / sep)
+      const r = mix3(q, p, (he - 0.1) / sep)
       l[1] -= 0.055
       r[1] -= 0.055
       if (prior.length) {
         poles.quad(prior[0], prior[1], r, l, high ? 0x777870 : 0x655e52)
         if (high && p[0] > -252) wall(prior[2], c, 4.11, i, i % 6 === 2)
-        else {
-          poles.beam(prior[2], c, 0.35, 0xd4d3ca, 0.95)
-          if (!high && i % 2 === 1)
-            poles.cylinder(c[0], c[1] + 0.12, c[2], 0.83, 0.86, 0x5a713e, 7, 0.65)
-        }
+        else poles.beam(prior[2], c, 0.35, 0xd4d3ca, 0.95)
         if (!high)
           for (const t of [0.15, 0.46, 0.77]) {
             const d = mix3(prior[2], c, t)

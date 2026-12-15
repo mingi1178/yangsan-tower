@@ -44,13 +44,34 @@ BLEND = 40.0  # metres over which traffic leaves the measured lane before other 
 # Kinds that roadDeck.ts and roadPaint.ts draw. Any other would be drawn wrong.
 KINDS = {
     "sides": {"walk", "kerb", "open", "rail", "deck"},
-    "median": {"striped", "posts", "fence", "rail", "mesh"},
+    "median": {"striped", "raised", "planted", "posts", "fence", "rail", "mesh"},
     "lines": {"white", "yellow", "dash", "block"},
+    "tints": {"green", "grey"},
+}
+
+
+# Surveyed lamps that stand on an `open` run (asphalt that runs on into the road beside), where
+# roadDeck.ts still sets the pole 0.75 m outside the kerb. Looked at in top-down renders; the key
+# is (way, side, s to 0.1 m) as stored in road-lanes.json.
+OPEN_LAMPS = {
+    # Inside slip road 471834058 by 0.74 m (half-width test), no kerb or walk within 12 m to move to. Unresolved.
+    (170472136, "left", 133.1),
+    # Moved from 148.0 to 146.0 (inside the c011 reading of ±3 m): 0.55 m clear of service road 471335248,
+    # which crosses the lamp line at s 150.9; from s 153 to 159 the base would stand in residential road 659270475. Still an open run.
+    (279969682, "left", 146.0),
+    # Inside residential 255562453 by 0.12 m (nominal half-width), the walk ends 11 m before. Unresolved.
+    (279969682, "left", 754.5),
+    # Clear of every other carriageway; the walk ended 2.5 m before, so it stays where it was read.
+    (612148952, "left", 138.5),
 }
 
 
 def check(way, row):
-    """Refuse a misspelt key or kind instead of drawing something else."""
+    """Refuse a misspelt key or kind instead of drawing something else.
+
+    Returns the OPEN_LAMPS keys that this road used.
+    """
+    used = set()
 
     def fail(text):
         raise ValueError(f"road-lanes.json {way}: {text}")
@@ -66,6 +87,38 @@ def check(way, row):
                 fail(f"side kind {kind!r}")
             if kind == "deck" and side not in row.get("deck", {}):
                 fail(f"no deck outline on the {side}")
+    for side, runs in row.get("sides", {}).items():
+        edge = row.get("deck", {}).get(side, [])
+        for k, (s0, kind) in enumerate(runs):
+            s1 = runs[k + 1][0] if k + 1 < len(runs) else row["width"][-1][0]
+            if kind == "deck" and (
+                len(edge) < 2 or edge[0][0] > s0 + 2 or edge[-1][0] < s1 - 2
+            ):
+                fail(f"deck outline on the {side} does not cover s {s0}-{s1}")
+    for side, lamps in row.get("lamps", {}).items():
+        runs = row.get("sides", {}).get(side, [])
+        for s in lamps:
+            if not 0 <= s <= row["width"][-1][0]:
+                fail(
+                    f"lamp on the {side} at s {s} is off the road (0 to {row['width'][-1][0]})"
+                )
+            kind = "walk"
+            for s0, value in runs:
+                if s0 <= s + 0.01:
+                    kind = value
+            if kind == "open":
+                key = (way, side, round(s, 1))
+                if key not in OPEN_LAMPS:
+                    fail(
+                        f"lamp on the {side} at s {s} stands on an open run; move it onto a closed one or list it in OPEN_LAMPS"
+                    )
+                used.add(key)
+    for mark in row.get("red", []):
+        numbers, tint = mark[:4], mark[4:]
+        if len(numbers) != 4 or not all(isinstance(v, (int, float)) for v in numbers):
+            fail(f"red row {mark!r} needs 4 numbers")
+        if tint and (len(tint) > 1 or tint[0] not in KINDS["tints"]):
+            fail(f"red tint {tint!r}")
     for key in ("median", "lines"):
         for kind, _ in row.get(key, []):
             if kind not in KINDS[key]:
@@ -75,10 +128,14 @@ def check(way, row):
             fail(f"arrow {shape!r}")
     if np.any(np.diff([s for s, _ in row["width"]]) <= 0):
         fail("widths out of order")
+    return used
 
 
-for _way, _row in ROADS.items():
-    check(_way, _row)
+_used = set().union(*(check(_way, _row) for _way, _row in ROADS.items()))
+if _stale := OPEN_LAMPS - _used:
+    raise ValueError(
+        f"OPEN_LAMPS lists lamps that stand on no open run: {sorted(_stale)}"
+    )
 
 
 def axis(way, line):
@@ -97,6 +154,25 @@ def nominal(way):
     s, width = np.transpose(ROADS[way]["width"])
     even = np.interp(np.arange(0, s[-1], 2.0), s, width)
     return round(float(np.median(even)), 2), sum(ROADS[way]["lanes"])
+
+
+def lanes_inward(way, points, end):
+    """Lanes on the left hand of someone who walks into a surveyed two-way road from one end.
+
+    `end` is 0 for the first point of `points` and -1 for the last. The survey counts the lanes
+    on its left and its right looking along the chainage. None when the road is not surveyed,
+    is one-way, or has the same number on both sides.
+    """
+    row = ROADS.get(way)
+    if not row or row.get("one") or min(row["lanes"]) == 0:
+        return None
+    left, right = row["lanes"]
+    if left == right:
+        return None
+    first, last = chainage(way, np.asarray(points)[[0, -1]][:, [0, 2]])
+    # The chainage runs into the road from this end when it is the smaller of the two.
+    inward = first < last if end == 0 else last < first
+    return left if inward else right
 
 
 def chainage(way, points):

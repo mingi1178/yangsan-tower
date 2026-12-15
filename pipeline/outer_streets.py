@@ -13,6 +13,7 @@ from shapely.ops import substring
 
 from .edgeways import SEAMS
 from .geo import load, pieces
+from .road_survey import ROADS, lanes_inward
 from .streets import smoothway
 from .valley import RIVER_DECKS
 from .walks import COLORS
@@ -141,6 +142,9 @@ PIERS = {
     "34ce3ba1": [188, 216, 252, 280],
 }
 
+# Surveyed roads may end up to this far from the mapped border node that the outer street starts at.
+BORDER_REACH = 2.0
+
 
 def source():
     pieces_by_id = defaultdict(list)
@@ -191,21 +195,42 @@ def entries(roads):
             d = np.array([x - u, z - v])
             # The streets beyond the border continue the width found there.
             wide = r.get("widths", [r["width"]])[0 if direction == 1 else -1]
-            borders.append(([x, z], d / np.linalg.norm(d), y, r | {"width": wide}))
+            # Lanes on the left hand of someone who walks from the border into the road.
+            inward = lanes_inward(r["id"], r["points"], 0 if direction == 1 else -1)
+            borders.append(
+                (
+                    [x, z],
+                    d / np.linalg.norm(d),
+                    y,
+                    r | {"width": wide, "inward": inward},
+                )
+            )
     index = sh.STRtree(sh.points([q[0] for q in borders]))
 
     def match(point, away, is_path):
         d = away - point
         d = d / np.linalg.norm(d)
         matches = []
-        for j in index.query(sh.Point(point), predicate="dwithin", distance=1.15):
+        for j in index.query(
+            sh.Point(point), predicate="dwithin", distance=BORDER_REACH
+        ):
             pt, v, _y, r = borders[j]
             if bool(r["lanes"]) == is_path or v @ d < 0.71:
                 continue
+            # Only a surveyed road may end this far from the mapped node.
+            if "widths" not in r and np.linalg.norm(point - pt) > 1.15:
+                continue
             matches.append((np.linalg.norm(point - pt) + 1 - v @ d, j))
         if matches:
-            return borders[min(matches)[1]]
+            _, j = min(matches)
+            return *borders[j], j, float(np.linalg.norm(point - borders[j][0]))
 
+    # Every border end as (road way, point), and the surveyed ones, each of which must continue
+    # in exactly one outer street.
+    match.ends = {j: (b[3]["id"], b[0]) for j, b in enumerate(borders)}
+    match.surveyed = {
+        j: match.ends[j] for j, b in enumerate(borders) if "widths" in b[3]
+    }
     return match
 
 
@@ -248,8 +273,12 @@ def dimensions(i, kind, width):
     return 1, width, n
 
 
-def street_lines(roads, extended, profiles):
+def street_lines(roads, extended, profiles, claims, winners=None):
+    """Yield each outer street. `claims` collects, for every border end, who snapped to it and how
+    far its own end was. With `winners` (the claim that stays at each border end), others do not snap."""
     seams = entries(roads)
+    claims.surveyed = seams.surveyed
+    claims.ends = seams.ends
     ends = {SEAMS[e["id"]][0]: e for e in extended}
     for i, kind, width, original in source():
         road_type, width, lanes = dimensions(i, kind, width)
@@ -266,19 +295,23 @@ def street_lines(roads, extended, profiles):
         # A polygon overlay will node even a completely contained loop.
         # Preserve its continuous chainage through the two crossings in plan.
         inside = line if AREA.covers(line) else line.intersection(AREA)
-        for p in pieces(inside, "LineString"):
+        for n, p in enumerate(pieces(inside, "LineString")):
             if p.length < 1.38 and i != "0e54bc57":
                 continue
             if i in ("1e0d3912", "80dd3788"):
                 p = channel_correction(p, i, profiles)
             pts = sh.get_coordinates(p)
-            start, finish = None, None
+            start, finish, left = None, None, None
             for d in (1, -1):
                 span = pts[::d]
                 hit = seams(span[0], span[1], road_type >= 3)
                 if not hit:
                     continue
-                xy, _, y, r = hit
+                xy, _, y, r, border, gap = hit
+                who = (i, n, d)
+                claims.setdefault(border, []).append((gap, who))
+                if winners is not None and winners.get(border) != who:
+                    continue
                 span[0] = xy
                 if d == 1:
                     start = (r["id"], y)
@@ -286,6 +319,9 @@ def street_lines(roads, extended, profiles):
                     finish = (r["id"], y)
                 width = r["width"]
                 lanes = r["lanes"] * (-1 if r["one"] else 1)
+                # Count the lanes left of the path's own direction. The path starts at the
+                # border when d is 1 and walks away from the road, so its left is the road's right.
+                left = r["inward"] and (lanes - r["inward"] if d == 1 else r["inward"])
                 if lanes and width >= 8:
                     road_type = 1
             p = sh.remove_repeated_points(sh.LineString(pts), tolerance=0.16)
@@ -298,6 +334,9 @@ def street_lines(roads, extended, profiles):
                 p = smoothway(p)
             p = p.simplify(0.092)
             record = {"id": i, "k": road_type, "w": width, "n": lanes}
+            # An uneven split puts the centre line between the two groups of lanes, not mid-way.
+            if left and lanes > 0 and left * 2 != lanes:
+                record["l"] = left
             if i in BICYCLES:
                 record["c"] = [[s, COLORS[c][0]] for s, c in BICYCLES[i][2].items()]
             if start:
@@ -317,8 +356,55 @@ def street_lines(roads, extended, profiles):
             yield record, p
 
 
+class Claims(dict):
+    surveyed: dict
+    ends: dict
+
+
 def street_network(roads, extended, profiles):
-    network = list(street_lines(roads, extended, profiles))
+    claims = Claims()
+    network = list(street_lines(roads, extended, profiles, claims))
+    # Only the closest piece stays attached to a border end.
+    winners = {border: min(who)[1] for border, who in claims.items()}
+    if any(len(who) > 1 for who in claims.values()):
+        again = Claims()
+        network = list(street_lines(roads, extended, profiles, again, winners))
+    for border, who in claims.items():
+        way, point = claims.ends[border]
+        for gap, (street, piece, _) in sorted(who)[1:]:
+            print(
+                f"Border end of way {way} at {np.round(point, 2).tolist()}: "
+                f"outer street {street} piece {piece} ({gap:.2f} m away) left unattached"
+            )
+    # The guard checks exactly the surveyed roads that leave the model: a renamed key cannot empty it.
+    # 990, not 999: an end that a survey shortened by a little must not escape the check.
+    leaving = sorted(
+        r["id"]
+        for r in roads
+        if r["id"] in ROADS and not r["tunnel"] and r["id"] not in SEAMS
+        for end in (r["points"][0], r["points"][-1])
+        if max(abs(end[0]), abs(end[2])) >= 990
+    )
+    checked = sorted(way for way, _ in claims.surveyed.values())
+    if not leaving or checked != leaving:
+        raise ValueError(
+            f"Surveyed border ends checked {checked}, but surveyed roads leave at {leaving}"
+        )
+    # Each surveyed border end continues in exactly one outer street, which ends on it.
+    for way, point in claims.surveyed.values():
+        attached = [
+            r["id"]
+            for r, line in network
+            for key, c in (("start", line.coords[0]), ("end", line.coords[-1]))
+            if key in r
+            and r[key][0] == way
+            and np.linalg.norm(np.array(c) - point) < 0.01
+        ]
+        if len(attached) != 1:
+            raise ValueError(
+                f"Surveyed way {way} ends at {np.round(point, 2).tolist()}, "
+                f"where {len(attached)} outer streets attach, not one: {attached}"
+            )
     shapes = [line for _, line in network]
     tree = sh.STRtree(shapes)
     for j, (r, p) in enumerate(network):

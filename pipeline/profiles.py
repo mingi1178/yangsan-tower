@@ -147,8 +147,9 @@ def dim(i, width, n):
         return 12.3, 4
     if i in (461217749, 461217748, 468198769):
         return 13.4, 4
-    if i in RIVER + SAPRYANG:
-        return (10.3 if i in RIVER or i == 170472153 else 9.4), 2
+    if i == 170472141:
+        # The only way of RIVER and SAPRYANG without a survey.
+        return 9.4, 2
     if i in CHEONGUN:
         return 8.25, 2
     if i == 659444612:
@@ -196,7 +197,6 @@ def carriageways(roads):
     for left, right, width in [
         (EAST, WEST, 11.15),
         (NORTH, SOUTH, 10.8),
-        ((659444609,), (659444610,), 8.6),
     ]:
         if road_survey.ROADS.keys() & {*left, *right}:
             continue
@@ -259,6 +259,9 @@ def profile_links(roads, t):
         y = p[:, 1]
         q = p[:, [0, 2]]
         s = chain(q)
+        # The end of a stair or ramp on a bridge keeps the level of the pavement.
+        top = walks.LINKS.get(i, (None, 0))[1]
+        held = y[top]
         # Preserve a walkable surface across the whole path section,
         # even at tight bends and steep terrain grid transitions.
         edges = normal(q) * r["width"] * 0.48
@@ -280,6 +283,8 @@ def profile_links(roads, t):
             y[:] = np.maximum(
                 nd.gaussian_filter1d(y, 1.3, mode="nearest"), clearance + 0.135
             )
+        if i in walks.LINKS and walks.LINKS[i][0] in road_survey.ROADS:
+            y[top] = held
         if i in CYCLEWAYS:
             # No ramp beside the bridges is steeper than 12%.
             for k in (1, -1):
@@ -381,17 +386,17 @@ def profile_links(roads, t):
 
     share_levels(roads, [i for i in walks.SURFACES if i in roads])
 
-    # The mapped footway on the Gangbyeon-ro cantilever wandered between
-    # 4.2 and 7.1 m from the road centre. Maintain a separate clear width on
-    # the outside of the 10.30 m deck and carry both access paths up to it.
-    span = np.array(roads[170472156]["points"])
-    walk = span.copy()
-    walk[:, [0, 2]] += normal(span[:, [0, 2]]) * 6.235
-    walk[:, 1] += 0.12
-    roads[659818714]["points"] = walk.round(3).tolist()
+    # The mapped footway on the Gangbyeon-ro cantilever is not real: the
+    # sidewalks lie inside the surveyed deck, and the road carries it.
+    if not walks.on_deck(659818714):
+        raise ValueError("659818714 must lie on the surveyed deck of 170472156")
+    walk = np.array(roads[659818714]["points"])
     for i, end in [(659818712, walk[0]), (659818715, walk[-1])]:
         a = np.array(roads[i]["points"])
         s = chain(a[:, [0, 2]])
+        if i == 659818715:
+            # It starts where the deck pavement of 279969682 ends, so only the level joins.
+            end = np.array([a[0, 0], end[1], a[0, 2]])
         a += (end - a[0]) * np.clip(1 - s / 32, 0, 1)[:, None]
         roads[i]["points"] = a.round(3).tolist()
 

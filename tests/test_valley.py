@@ -33,7 +33,7 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
-        assert len(trees) == (17130 + scale - 1) // scale
+        assert len(trees) == (17011 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)
@@ -270,6 +270,46 @@ def test_vector_extensions_and_riverside_surfaces():
     assert {p["seam"] for p in paths if "seam" in p} == set(SEAMS) - {1177509841}
     assert {p["id"] for p in paths if "crossings" in p} == set(CROSSINGS)
     assert len(CROSSINGS) == 6
+    # An uneven split of a surveyed road carries on outside the square: the centre line lies
+    # between the groups of lanes, counted to the left of the path's own direction.
+    # 170417863 has 4 + 3 lanes and 612148951 has 1 + 2; both paths end at the border.
+    uneven = {p["id"]: p for p in paths if "l" in p}
+    assert {k: (v["n"], v["l"]) for k, v in uneven.items()} == {
+        "0006f459": (7, 4),
+        "51f0b419": (3, 1),
+    }
+    assert all("end" in p for p in uneven.values())
+    # The split must also lie where the inner road's centre line is: the yellow (or the block
+    # line that stands in for it) a little way in from the border, within 0.6 m of it.
+    from pipeline.road_survey import AXES, ROADS, chainage, spot
+
+    for p in uneven.values():
+        way, _ = p["end"]
+        xz = np.array(p["p"])
+        # Offset of the split to the right of the path's own direction, then as a point.
+        offset = -p["w"] / 2 + p["l"] * p["w"] / p["n"]
+        along = (xz[-1] - xz[-2]) / np.linalg.norm(xz[-1] - xz[-2])
+        right = np.array([-along[1], along[0]])
+        split = xz[-1] + offset * right
+        s = float(chainage(way, xz[-1:])[0])
+        probe = s + 10 if s < AXES[way].length / 2 else s - 10
+        centre = [
+            line
+            for kind, line in ROADS[way]["lines"]
+            if kind in ("yellow", "block") and line[0][0] - 3 < probe < line[-1][0] + 3
+        ]
+        nearest = min(abs(line[0][0] - probe) for line in centre)
+        t = np.mean(
+            [
+                np.interp(probe, *np.transpose(line))
+                for line in centre
+                if abs(line[0][0] - probe) < nearest + 2
+            ]
+        )
+        inner = spot(way, [s], [t])[0]
+        # Compare across the road: the axis may start a little short of the border.
+        gap = float((split - inner) @ right)
+        assert abs(gap) < 0.6, (p["id"], gap)
     green, red = [
         sh.union_all([LineString(p["p"]) for p in paths if p["k"] == k]) for k in (4, 5)
     ]
@@ -308,3 +348,29 @@ def test_outer_verges_and_piers_are_clear_of_roadways():
     trace = LineString(loop["p"])
     assert 650 < trace.length < 653 and hi < trace.length and not trace.is_simple
     assert h > 8 and substring(trace, 0, lo).crosses(substring(trace, a, b))
+
+
+def test_lanes_inward_follows_the_direction_of_the_points():
+    from pipeline.road_survey import AXES, lanes_inward
+
+    # 170417863 carries 4 lanes on the left of its chainage and 3 on the right; 612148951 has 1 and 2.
+    for way, (left, right) in {170417863: (4, 3), 612148951: (1, 2)}.items():
+        xz = sh_coords(AXES[way])
+        forward = np.column_stack([xz[:, 0], np.zeros(len(xz)), xz[:, 1]])
+        # Walking into the road from the first end, the left hand is the survey's left.
+        assert lanes_inward(way, forward, 0) == left
+        assert lanes_inward(way, forward, -1) == right
+        # The same points listed from the other end: the ends swap.
+        assert lanes_inward(way, forward[::-1], 0) == right
+        assert lanes_inward(way, forward[::-1], -1) == left
+    # Even roads (170417861, 3 and 3) and one-way roads (659444610) have no left count, whichever way the points run.
+    for way in (170417861, 659444610):
+        xz = sh_coords(AXES[way])
+        points = np.column_stack([xz[:, 0], np.zeros(len(xz)), xz[:, 1]])
+        for line in (points, points[::-1]):
+            assert lanes_inward(way, line, 0) is None
+            assert lanes_inward(way, line, -1) is None
+
+
+def sh_coords(line):
+    return np.asarray(sh.get_coordinates(line))

@@ -1671,3 +1671,63 @@ def test_icd_warehouse_and_stacks():
     assert len(lorries) == 56 and sum(i[3] == 1 for i in lorries) == 20
     small = [s for s in city["bays"] if yard.contains(sh.Point(s[:2]))]
     assert len(small) == 14
+
+
+# Surveyed lamps on a `walk` or `kerb` run whose kerb bit is clear, so that roadDeck.ts draws no kerb and no
+# walk there. Key (way, side, s to 0.1 m) as stored in road-lanes.json. Each needs a survey of the link
+# that opens the kerb before it can be moved; none was guessed.
+OPEN_KERB_LAMPS = {
+    # Link 659444607 (not surveyed, nominal 5 m) opens the kerb over s 736.4-808.6, to the end of the road.
+    (659444610, "right", 756.0): "kerb opened by unsurveyed link 659444607",
+    (659444610, "right", 778.0): "kerb opened by unsurveyed link 659444607",
+    (659444610, "right", 800.0): "kerb opened by unsurveyed link 659444607",
+    # Link 707963317 (not surveyed) opens the kerb over s 202.1-272.6.
+    (170417863, "right", 210.0): "kerb opened by unsurveyed link 707963317",
+}
+PLATFORM_REACH = 20.0  # a lamp this near a bus platform on its side stands at the bus bay (measured 8.77-19.2 m)
+
+
+def open_kerb_lamps():
+    """Surveyed lamps on `walk`/`kerb` runs whose kerb bit is clear and that are not at a platform."""
+    found = {}
+    for r in city["roads"]:
+        if not (r.get("widths") and r.get("marks")):
+            continue
+        p = np.asarray(r["points"])[:, [0, 2]]
+        stations = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+        edge = r.get("edge") or [15] * (len(stations) - 1)
+        for side, bit, sign in (("left", 1, -1), ("right", 2, 1)):
+            runs = r["marks"].get("sides", {}).get(side, [])
+            for s in r["marks"].get("lamps", {}).get(side, []):
+                kind = "walk"
+                for s0, value in runs:
+                    if s0 <= s + 0.01:
+                        kind = value
+                i = max(
+                    0,
+                    min(
+                        int(np.searchsorted(stations, s, side="right")) - 1,
+                        len(stations) - 2,
+                    ),
+                )
+                if kind not in ("walk", "kerb") or edge[i] & bit:
+                    continue
+                if any(
+                    q["side"] == sign and abs(q["sM"] - s) < PLATFORM_REACH
+                    for q in r.get("platforms", [])
+                ):
+                    continue
+                found[(int(r["id"]), side, round(s, 1))] = kind
+    return found
+
+
+def test_surveyed_lamps_stand_on_a_drawn_kerb():
+    found = open_kerb_lamps()
+    assert not (found.keys() - OPEN_KERB_LAMPS.keys()), (
+        "surveyed lamps on a run whose kerb is open (no kerb or walk is drawn): "
+        f"{sorted(found.keys() - OPEN_KERB_LAMPS.keys())}"
+    )
+    assert not (OPEN_KERB_LAMPS.keys() - found.keys()), (
+        f"OPEN_KERB_LAMPS entries that stand on a drawn kerb or at a platform now: "
+        f"{sorted(OPEN_KERB_LAMPS.keys() - found.keys())}"
+    )

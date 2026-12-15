@@ -10,6 +10,8 @@ import shapely as sh
 from scipy.interpolate import CubicSpline
 
 from .geo import load
+from .profiles import chain
+from .road_survey import lanes_inward
 
 # Length (m), followed by chainage and absolute elevation control points.
 # Road-view pictures give the first 50 m beyond each cut. The decks farther
@@ -29,9 +31,12 @@ SEAMS = {
     170417861: (
         "24a85f18",
         313,
-        [(14, 5.45), (34, 4.6), (65, 3.4), (105, 1.9), (150, 0.4)],
+        [(16, 5.5), (34, 4.6), (65, 3.4), (105, 1.9), (150, 0.4)],
     ),
 }
+
+# Metres over which the continuation returns from a surveyed end to the mapped line.
+EASE = 160
 
 
 def deck_trace(route, road, span, controls):
@@ -46,10 +51,21 @@ def deck_trace(route, road, span, controls):
         coords = coords[::-1]
     route = sh.LineString(coords)
     base = route.project(sh.Point(cut))
+    gap = route.distance(sh.Point(cut))
+    if gap > 2 and "widths" in road:
+        # A surveyed road ends beside the mapped line. Start the continuation
+        # at the surveyed end and ease back onto the mapped one. Any other road must meet it.
+        assert gap < 5
+        print(
+            f"Way {road['id']}: continuation eased over {EASE} m from a gap of {gap:.2f} m"
+        )
+        shift = cut - route.interpolate(base).coords[0]
+        ease = np.clip(1 - (chain(coords) - base) / EASE, 0, 1)
+        coords = coords + shift * (ease * ease * (3 - 2 * ease))[:, None]
+        route = sh.LineString(coords)
+        base = route.project(sh.Point(cut))
     assert route.distance(sh.Point(cut)) < 2
-    cumulative = (
-        np.r_[0, np.cumsum(np.linalg.norm(np.diff(coords, axis=0), axis=1))] - base
-    )
+    cumulative = chain(coords) - base
     span = min(span, cumulative[-1])
     far = cumulative > 10
     spline = CubicSpline(
@@ -132,17 +148,22 @@ def outer_links(roads):
                 continue
             supports.append(j)
             pace = s + 32.3
-        spans.append(
-            {
-                "id": key,
-                "w": width,
-                "lanes": road["lanes"],
-                "fade": round(last / dist[-1], 5),
-                "points": q.round(3).tolist(),
-                "piers": supports,
-                "open": sides.tolist(),
-            }
-        )
+        deck = {
+            "id": key,
+            "w": width,
+            "lanes": road["lanes"],
+            "fade": round(last / dist[-1], 5),
+            "points": q.round(3).tolist(),
+            "piers": supports,
+            "open": sides.tolist(),
+        }
+        # An uneven split of a surveyed two-way road: the lanes left of the way out of the cut.
+        p = np.array(road["points"])
+        end = 0 if np.max(abs(p[0, ::2])) >= np.max(abs(p[-1, ::2])) else -1
+        inward = lanes_inward(key, p, end)
+        if inward:
+            deck["left"] = road["lanes"] - inward
+        spans.append(deck)
     return spans
 
 

@@ -23,6 +23,7 @@ def connect_district(d, route, add, entry, zone, river, after):
     south = d.nodes[2612431972]
     to_bank = route((GEUMO,), 4.72)
     from_bank = route((-GEUMO,), 4.72)
+    # RIVER has surveyed lanes in each direction: 2.44 only picks the right ones.
     river_s = route(RIVER, 2.44)
     # Branch after the stop bar. A movement owns the intersection until
     # the rear of its vehicle clears the far end, including the turn.

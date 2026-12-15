@@ -57,8 +57,6 @@ def way_dimensions(way_id, t):
         width = n * 3.15 + 1.0
     if kind == "secondary" and not one:
         width = 13.2
-    if way_id in (170472153, 170472156, 170472136, 279969682):
-        width = 11.4
     if way_id == TERMINAL["street"]:
         # Two directions and two lane bands each at the terminal crossing.
         width, n = TERMINAL["streetWidth"], 4
@@ -68,8 +66,6 @@ def way_dimensions(way_id, t):
         width, n = 3.58, 1
     if t.get("footway") == "sidewalk":
         width = 1.95
-    if way_id in (659444609, 659444610):
-        width = 10.1
     if not n:
         n = max(1, round(width / 3.5))
     if kind in WALK:
@@ -115,7 +111,7 @@ def profile(w, streets, points, base):
     deck = walks.deck(w.id, points, base, streets)
     if deck is not None:
         return deck, w.id not in walks.GROUNDED
-    if w.id in (659818714, 892174895):
+    if w.id == 892174895:
         return np.linspace(base[0], base[-1], len(base)) + 0.35, True
     if w.tags.get("tunnel") == "yes" and w.tags["highway"] in ARTERIAL:
         return np.maximum(-1, base - 2.3), False

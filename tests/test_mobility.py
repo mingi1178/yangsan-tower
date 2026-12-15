@@ -477,7 +477,8 @@ def test_city_bus_stops():
             models[code] = record
     assert set(models) == set(map(int, BIS["stops"])) and len(models) == 51
     assert sum(item["post"] for item in models.values()) == 7
-    assert len([s for s in models.values() if s["bay"]]) == 6
+    assert len([s for s in models.values() if s["bay"]]) == 2
+    # 4630 stays at BIS chainage 432.8; the c009 left lamp was moved inside its ±2 m reading to s 428.4 so the stop's step and queue clear it.
     assert np.median(shifts) < 2.7
     assert (models[4544]["side"], models[4737]["side"]) == (1, -1)
     assert len(BIS["links"]) == 50
@@ -515,17 +516,33 @@ def test_bus_service_sources():
 
 
 def test_gangbyeon_footway_and_motor_bridge_landings():
+    from pipeline import road_survey
     from pipeline.profiles import chain
 
     roads = {r["id"]: r for r in city["roads"]}
+    # The footway is not a separate cantilever: it lies on the west pavement of the
+    # surveyed deck, between the guard rail (kerb + 0.55 m) and the deck edge.
+    assert roads[659818714]["carried"]
     walk = np.array(roads[659818714]["points"])
     road = np.array(roads[170472156]["points"])
-    offset = np.linalg.norm((walk - road)[:, [0, 2]], axis=1)
-    clear = (roads[659818714]["width"] + roads[170472156]["width"]) / 2
-    assert np.min(offset) > clear and np.max(offset) < clear + 0.15
-    assert np.allclose(walk[:, 1] - road[:, 1], 0.12, atol=0.002)
-    for end, i in [(walk[0], 659818712), (walk[-1], 659818715)]:
-        assert np.linalg.norm(end - roads[i]["points"][0]) < 0.01
+    axis = road_survey.AXES[170472156]
+    s = road_survey.chainage(170472156, walk[:, [0, 2]])
+    p = sh.get_coordinates(sh.line_interpolate_point(axis, s))
+    ahead = road_survey.spot(170472156, s, np.ones(len(s))) - p
+    off = ((walk[:, [0, 2]] - p) * ahead).sum(1)
+    kerb = road_survey.widths(170472156, walk[:, [0, 2]]) / 2
+    edge = np.interp(s, *np.transpose(road_survey.ROADS[170472156]["deck"]["right"]))
+    assert np.all(off > kerb + 0.55) and np.all(off < edge)
+    at = road_survey.chainage(170472156, road[:, [0, 2]])
+    level = np.interp(s, at, road[:, 1])
+    assert np.allclose(walk[:, 1] - level, road_survey.PAVEMENT, atol=0.02)
+    assert np.linalg.norm(walk[0] - roads[659818712]["points"][0]) < 0.01
+    # South of the bridge the footway starts where the deck pavement of 279969682
+    # ends (s >= 15), so it joins the bridge in height only; the first 15 m are
+    # the deck's own pavement and nothing pokes through it.
+    first = np.array(roads[659818715]["points"][0])
+    assert abs(first[1] - walk[-1][1]) < 0.01
+    assert road_survey.chainage(279969682, first[None, [0, 2]])[0] >= 14.9
     for i, direction in [
         (170472136, -1),
         (1500221270, 1),

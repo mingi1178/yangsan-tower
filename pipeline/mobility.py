@@ -43,8 +43,10 @@ def build_network(d, rows, rail, height):
     def point(i):
         return np.array(roads[i]["points"])
 
-    def route(ids, offset=0):
+    def route(ids, offset=0, rest=None):
         # Positive lateral offset is on the right in the east/south basis.
+        # With `rest`, ways without a survey hold `offset` only beside a
+        # surveyed way and ease to `rest` (their lane centre) within BLEND.
         signs = [1 if i > 0 else -1 for i in ids]
         ways = [abs(i) for i in ids]
         curves = [point(i)[::k] for i, k in zip(ways, signs, strict=True)]
@@ -55,6 +57,21 @@ def build_network(d, rows, rail, height):
             lane = k * road_survey.drive(i, curves[j][:, [0, 2]], k * offset)
             curves[j] = np.column_stack([curves[j], lane])
         road_survey.blend(curves, ways)
+        if rest is not None:
+            lengths = [chain(c[:, [0, 2]])[-1] for c in curves]
+            starts = np.r_[0, np.cumsum(lengths)]
+            for j, (i, c) in enumerate(zip(ways, curves, strict=True)):
+                if i in road_survey.ROADS:
+                    continue
+                s = starts[j] + chain(c[:, [0, 2]])
+                gap = np.full(len(c), np.inf)
+                for m, (b, w) in enumerate(zip(ways, curves, strict=True)):
+                    if b in road_survey.ROADS:
+                        gap = np.minimum(
+                            gap, np.maximum(starts[m] - s, s - starts[m + 1]).clip(0)
+                        )
+                near = np.clip(1 - gap / road_survey.BLEND, 0, 1)
+                c[:, 3] = rest + (c[:, 3] - rest) * near
         p = connect(*curves)
         p[:, [0, 2]] += normal(p[:, [0, 2]]) * p[:, 3:]
         return p[:, :3]
@@ -228,12 +245,14 @@ def build_network(d, rows, rail, height):
     # reference elevation of a bridge or trigger a turn at a projection.
     inward = sinju_flow.connect_district(d, route, add, entry, zone)
     over = (170417863, 170417861)
+    # Both ways have surveyed lanes in each direction: ±2.12 only picks the side.
     for key, sign in [("overa", 1), ("overb", -1)]:
         add(key, route(over, sign * 2.12)[::sign], over, 15.6, [], "금오로 고가")
         entry(key, 9.7)
 
     # The two approaches to the tower share the riverside route with
     # the Seoksan school loop. Keep the Yangju fork on the north link.
+    # RIVER has surveyed lanes in each direction: -2.44 only picks the left ones.
     river = route(RIVER, -2.44)[::-1]
     after = cut(river, a=project(river, d.nodes[1816054385]) + 18)
     # Yangju-ro skirts the school, runs behind the arboretum and leaves
@@ -277,8 +296,8 @@ def build_network(d, rows, rail, height):
     entry_sw = (170417862, 800631678, 659444609)
     entry_ne = (659444610, 488866617, 275735653)
     western = 659444612
-    road_sw = connect(route(entry_sw, 1.92), route((western,), 5.82))
-    road_ne = connect(route((-western,), 5.82), route(entry_ne, 1.92))
+    road_sw = connect(route(entry_sw, 0.9, 1.92), route((western,), 5.82))
+    road_ne = connect(route((-western,), 5.82), route(entry_ne, 3.3, 1.92))
     toward = route((branch,), 4.92)
     away = route((-branch,), 4.92)
     a = project(road_sw, d.nodes[2804077693])

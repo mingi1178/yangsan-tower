@@ -69,6 +69,25 @@ function median(k: Kit, f: RoadFrame, kind: string, rows: number[][], free: (s: 
     wall(0.3)
     return
   }
+  if (kind === 'raised' || kind === 'planted') {
+    // A kerbed island: two faces and a flat top, tan concrete or planted soil.
+    const top = 0.2,
+      color = kind === 'planted' ? 0x5f7a45 : 0xb4a58c,
+      face = 0xa89a82
+    const put = (s: number, t: (s: number) => number, h: number) => f.at(s, t(s), h)
+    for (let i = 1; i < cuts.length; i++) {
+      const [a, b] = [cuts[i - 1], cuts[i]]
+      works.quad(put(a, left, top), put(a, right, top), put(b, right, top), put(b, left, top), color)
+      // The two kerb faces mirror each other, so both face outward.
+      for (const [t, s, e] of [
+        [left, a, b],
+        [right, b, a],
+      ] as const)
+        works.quad(put(s, t, -0.05), put(s, t, top), put(e, t, top), put(e, t, -0.05), face, 0.72)
+    }
+    wall(top)
+    return
+  }
   if (kind === 'posts') {
     each(3, (s) => {
       works.cylinder(...at(s, 0), 0.11, 0.05, black, 8)
@@ -320,7 +339,15 @@ export function furnishRoad(
   }
 }
 
-type Lamp = (p: Point, angle: number, side: number, reach?: number, height?: number) => boolean
+type Lamp = (
+  p: Point,
+  angle: number,
+  side: number,
+  reach?: number,
+  height?: number,
+  /** A second arm that is drawn with the lamp; the lamp is refused when it meets something. */
+  second?: [Point, Point],
+) => boolean
 /** Kerbs with the strip of soil or paving behind them, and the street lamps. */
 export function kerbside(
   curb: Batch,
@@ -329,6 +356,10 @@ export function kerbside(
   r: SurveyedRoad,
   height: Height,
   lamp: Lamp,
+  /** Called for each surveyed lamp that `lamp` refused, so that a dropped lamp is never silent. */
+  dropped: (side: string, s: number) => void,
+  /** Called for each surveyed lamp that was asked for. */
+  asked: () => void,
 ) {
   const f = roadFrame(r, r.raised ? undefined : height)
   const { marks } = r
@@ -375,10 +406,16 @@ export function kerbside(
       const [off, foot] = kind === 'rail' ? [0.22, 0.3] : kind === 'deck' ? [0.3, 0.2] : [0.75, 0.1]
       const base = inner(s, off, foot),
         yaw = f.yaw(s)
-      if (!lamp(base, yaw, -side, 2.1, 9) || kind !== 'deck') continue
       // A second, shorter arm lights the pavement.
-      const tip = inner(s, off + 1, foot + 7.7)
-      poles.beam(inner(s, off, foot + 7.3), tip, 0.075, 0x6a7479)
+      const tip = inner(s, off + 1, foot + 7.7),
+        root = inner(s, off, foot + 7.3)
+      asked()
+      if (!lamp(base, yaw, -side, 2.1, 9, kind === 'deck' ? [root, tip] : undefined)) {
+        dropped(f.name(side), s)
+        continue
+      }
+      if (kind !== 'deck') continue
+      poles.beam(root, tip, 0.075, 0x6a7479)
       poles.box(...tip, 0.26, 0.11, 0.55, 0x495357, yaw)
     }
   }

@@ -19,8 +19,8 @@ import {
 } from '../src/world/sapnyangBridge'
 import pierFile from '../data/overrides/sapnyang-bridge.json'
 import { deckPieces, railLayout } from '../src/world/sapnyangRailing'
-import { roadFrame, surveyed, type SurveyedRoad } from '../src/world/surveyedRoad'
-import { gridHeight, type City, type Data, type Point } from '../src/model'
+import { halfWidth, roadFrame, surveyed, type SurveyedRoad } from '../src/world/surveyedRoad'
+import { gridHeight, type City, type Data, type Point, type Street } from '../src/model'
 
 const open = (name: string) => Uint8Array.from(gunzipSync(readFileSync('public/scene/' + name)))
 const read = (name: string) => JSON.parse(new TextDecoder().decode(open(name)))
@@ -105,6 +105,27 @@ const way = (id: number) => {
   assert.ok(w, `way ${id}`)
   return w
 }
+/** Every 0.5 m along a way: the point on its line, the unit normal to its right and the half width.
+ * Pieces of the way that start where `skip` holds give none. */
+function* samples(w: Street, skip: (a: Point) => boolean = () => false) {
+  let along = 0
+  for (let i = 1; i < w.points.length; i++) {
+    const [a, b] = [w.points[i - 1], w.points[i]]
+    const len = Math.hypot(b[0] - a[0], b[2] - a[2])
+    if (!skip(a))
+      for (let d = 0; d < len; d += 0.5) {
+        const u = d / len
+        yield {
+          x: a[0] + (b[0] - a[0]) * u,
+          z: a[2] + (b[2] - a[2]) * u,
+          nx: -(b[2] - a[2]) / len,
+          nz: (b[0] - a[0]) / len,
+          half: halfWidth(w, along + d),
+        }
+      }
+    along += len
+  }
+}
 
 test('The supports stand on the surveyed lines and the girders keep their depth', () => {
   const list = supports(f)
@@ -141,26 +162,21 @@ test('Every way under the girders keeps its clearance', () => {
   for (const [id, limit] of limits) {
     const w = way(id)
     const batch = new Batch()
-    strip(batch, w.points, w.width, 0, 0, 0, w.drive || w.raised ? undefined : height)
+    strip(batch, w.points, w.widths ?? w.width, 0, 0, 0, w.drive || w.raised ? undefined : height)
     const surfaceMesh = new Mesh(batch.geometry(false), surface())
     let low = Infinity
-    for (let i = 1; i < w.points.length; i++) {
-      const [a, b] = [w.points[i - 1], w.points[i]]
-      const len = Math.hypot(b[0] - a[0], b[2] - a[2])
-      for (let d = 0; d < len; d += 0.5)
-        for (const across of [-1, -0.5, 0, 0.5, 1]) {
-          const u = d / len
-          const x = a[0] + (b[0] - a[0]) * u - ((b[2] - a[2]) / len) * across * (w.width / 2) * 0.9,
-            z = a[2] + (b[2] - a[2]) * u + ((b[0] - a[0]) / len) * across * (w.width / 2) * 0.9
-          const at = locate(x, z)
-          if (at.s < K || at.s > K2 || Math.abs(at.t) >= 16) continue
-          const down = cast([surfaceMesh], [x, 200, z], [x, -100, z])
-          if (!down.length) continue
-          const y = down[0].point.y
-          const up = cast([built.works], [x, y + 0.01, z], [x, y + 60, z])
-          if (up.length) low = Math.min(low, up[0].distance)
-        }
-    }
+    for (const p of samples(w))
+      for (const across of [-1, -0.5, 0, 0.5, 1]) {
+        const x = p.x + p.nx * across * p.half * 0.9,
+          z = p.z + p.nz * across * p.half * 0.9
+        const at = locate(x, z)
+        if (at.s < K || at.s > K2 || Math.abs(at.t) >= 16) continue
+        const down = cast([surfaceMesh], [x, 200, z], [x, -100, z])
+        if (!down.length) continue
+        const y = down[0].point.y
+        const up = cast([built.works], [x, y + 0.01, z], [x, y + 60, z])
+        if (up.length) low = Math.min(low, up[0].distance)
+      }
     least[id] = low
     assert.ok(low >= limit, `way ${id}: ${low.toFixed(2)} m under the girders, at least ${limit}`)
   }
@@ -174,25 +190,12 @@ test('The columns stand in the ground, away from every way', () => {
   const caps = built.hulls.filter((h) => h.kind === 'pier' && h.bottom === -pierData.deep)
   assert.equal(columns.length, 10, 'two columns under five of the piers')
   const flats = roads.filter((w) => !w.raised && w.id !== sapnyangWay)
+  // The edges of the ways near the bridge.
+  const far = (a: Point) => Math.abs(a[0] + 190) > 160 || Math.abs(a[2] + 954) > 90
   const near: Point[] = []
-  for (const w of flats) {
-    for (let i = 1; i < w.points.length; i++) {
-      const [a, b] = [w.points[i - 1], w.points[i]]
-      if (Math.abs(a[0] + 190) > 160 || Math.abs(a[2] + 954) > 90) continue
-      const len = Math.hypot(b[0] - a[0], b[2] - a[2])
-      for (let d = 0; d < len; d += 0.5) {
-        const u = d / len,
-          nx = -(b[2] - a[2]) / len,
-          nz = (b[0] - a[0]) / len
-        for (const e of [-1, 1])
-          near.push([
-            a[0] + (b[0] - a[0]) * u + (e * nx * w.width) / 2,
-            0,
-            a[2] + (b[2] - a[2]) * u + (e * nz * w.width) / 2,
-          ])
-      }
-    }
-  }
+  for (const w of flats)
+    for (const p of samples(w, far))
+      for (const e of [-1, 1]) near.push([p.x + e * p.nx * p.half, 0, p.z + e * p.nz * p.half])
   const away = (x: number, z: number) => Math.min(...near.map((p) => Math.hypot(p[0] - x, p[2] - z)))
   let closest = Infinity
   for (const h of columns) {

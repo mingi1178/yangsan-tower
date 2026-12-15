@@ -36,8 +36,24 @@ export function paintSurvey(paint: Batch, r: SurveyedRoad, ground?: Height) {
       if (b - a > 0.01) paint.line(f.at(a, t(a), h), f.at(b, t(b), h), width, 0, color)
     }
   }
-  for (const [a, b, t, u] of marks.red ?? [])
-    paint.quad(f.at(a, t, 0.02), f.at(a, u, 0.02), f.at(b, u, 0.02), f.at(b, t, 0.02), red)
+  const tints: Record<string, number> = { green: 0x4f8a5b, grey: 0x9a9a96 }
+  for (const [a, b, t, u, tint] of (marks.red ?? []) as [number, number, number, number, string?][]) {
+    // On the pavement of a bridge the paint lies on the raised top, like the joints.
+    if (tint && !tints[tint]) throw new Error(`red tint ${tint}`)
+    const h = Math.min(Math.abs(t), Math.abs(u)) > f.half((a + b) / 2) + 0.4 && t * u > 0 ? 0.222 : 0.02
+    const cuts = f.cuts(a, b)
+    for (let i = 1; i < cuts.length; i++) {
+      const [p, q] = [cuts[i - 1], cuts[i]]
+      if (q - p > 0.01)
+        paint.quad(
+          f.at(p, t, h),
+          f.at(p, u, h),
+          f.at(q, u, h),
+          f.at(q, t, h),
+          (tint && tints[tint]) || red,
+        )
+    }
+  }
   for (const [a, t, b, u] of marks.joints ?? []) {
     // The seam of the deck continues up onto both pavements.
     const n = 16

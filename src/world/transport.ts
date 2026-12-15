@@ -67,10 +67,11 @@ function paintDrive(batch: Batch, p: Point[], ground: Height, w: number, [arrows
 
 export const isWalk = (r: Street) =>
   ['footway', 'path', 'steps', 'pedestrian', 'cycleway'].includes(r.kind)
-function bridge(batch: Batch, road: Street, depth: number, ground: Height, obstacles: Obstacles) {
+function bridge(batch: Batch, road: Street, girder: number, ground: Height, obstacles: Obstacles) {
   const p = road.points,
     w = road.width
   const gangbyeon = road.id === 170472156
+  const depth = gangbyeon ? 1.95 : girder
   const offsets = sections(p)
   // The pavements of a surveyed bridge widen its deck on both sides.
   const frame = surveyed(road) ? roadFrame(road) : undefined
@@ -197,58 +198,6 @@ function bridge(batch: Batch, road: Street, depth: number, ground: Height, obsta
       }
     }
   }
-}
-/** OSM represents the footway on the outer cantilever as a second line.
- * Keep the accessible surface but carry it on the common steel girder. */
-function gangbyeonWalk(works: Batch, rail: Batch, road: Street, ground: Height, obstacles: Obstacles) {
-  const deck = road.points,
-    white = 0xd6dfde,
-    green = 0x459783
-  const offsets = sections(deck)
-  const at = (i: number, d: number, h: number) => move(deck[i], offsets[i][0], 0, h, d * offsets[i][1])
-  for (let i = 1; i < deck.length; i++) {
-    const span = (d: number, h: number, w: number, depth: number, color: number, b = works) => {
-      b.beam(at(i - 1, d, h), at(i, d, h), w, color, depth)
-    }
-    obstacles.add('deck', at(i - 1, -0.56, 0), at(i, -0.56, 0), 3.1, -2.09, 0.11)
-    obstacles.add('barrier', at(i - 1, 0.91, 0), at(i, 0.91, 0), 0.17, 0, 1.17)
-    span(-0.96, -0.25, 3.98, 0.49, 0xb8c1ba)
-    span(-1.2, -1.23, 2.96, 1.51, green)
-    for (const h of [-2.02, -0.57]) span(-1.2, h, 3.31, 0.104, 0x337663)
-    span(0.92, 0.092, 0.28, 0.246, 0xc4c4bb)
-    for (const h of [0.3, 0.97, 1.16]) span(0.91, h, 0.098, 0.084, white, rail)
-    const a = at(i - 1, 0.91, 0),
-      b = at(i, 0.91, 0)
-    const n = Math.ceil(length(a, b) / 0.27)
-    for (let j = 0; j < n; j++) {
-      rail.box(
-        ...move(mix3(a, b, j / n), 0, 0, 0.581, 0),
-        j % 8 === 0 ? 0.102 : 0.042,
-        1.01,
-        0.052,
-        white,
-        offsets[i][0],
-      )
-    }
-    works.beam(at(i, 0.321, -0.56), at(i, 0.321, -1.978), 0.085, 0x388876, 0.096)
-  }
-  // Outer maintenance steps descend to the upper grass bank.
-  const k = deck.findIndex((p) => p[2] > 114),
-    a = at(k, 1.75, 0)
-  const b = move(a, offsets[k][0], 7.84, 0, 0)
-  b[1] = ground(b[0], b[2]) + 0.11
-  const count = Math.ceil((a[1] - b[1]) / 0.16)
-  const step = (i: number, z: number, y: number) => move(mix3(a, b, i / count), offsets[k][0], 0, y, z)
-  works.box(a[0], a[1] - 0.1, a[2], 1.72, 0.2, 2.4, 0x849395)
-  for (let j = 0; j < count; j++)
-    works.box(...step(j, 0, -0.069), 7.92 / count, 0.119, 1.54, 0xb7bdbb, offsets[k][0])
-  for (const s of [-0.74, 0.74]) {
-    for (const y of [-0.194, 0.65, 1.04])
-      rail.beam(step(0, s, y), step(count, s, y), 0.087, 0xb6c0bc, y < 0 ? 0.32 : 0.075)
-    for (let j = 0; j < 7; j++)
-      rail.beam(step((j * count) / 6, s, -0.2), step((j * count) / 6, s, 1.04), 0.057, 0xb6c0bc)
-  }
-  obstacles.add('steps', a, b, 1.6, -0.26, 1.07)
 }
 /** Steel rail on the hard shoulder, and a wall where the road stands above
  * a lower street right beside it. */
@@ -385,11 +334,7 @@ export function streets(
       continue
     }
     if (r.raised) {
-      if (r.id === 659818714) {
-        gangbyeonWalk(works, rails, r, height, obstacles)
-        continue
-      }
-      bridge(works, r, r.id === 170472156 ? 1.95 : walk ? 0.48 : 1.25, height, obstacles)
+      bridge(works, r, walk ? 0.48 : 1.25, height, obstacles)
       for (let i = 1; i < p.length; i++) {
         const a = p[i - 1],
           b = p[i]

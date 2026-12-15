@@ -60,7 +60,7 @@ def ways(linear):
 
 def on_deck(way):
     """The footway lies on the deck of a measured bridge."""
-    return "deck" in road_survey.ROADS.get(BESIDE.get(way), {})
+    return way not in GROUNDED and "deck" in road_survey.ROADS.get(BESIDE.get(way), {})
 
 
 def route(way, line):

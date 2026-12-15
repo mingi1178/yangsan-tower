@@ -60,15 +60,26 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     })
   const curb = new Batch(),
     park = new Batch()
-  const lamp = (p: Point, ang: number, side: number, d = 2.5, h = 8.45) => {
+  /** What stopped the last lamp that was refused: the pole or the arm, and the kind of hull it hit. */
+  let refused = ''
+  /** `second` is an extra arm that is drawn after the lamp (from, to); it is swept like the main one. */
+  const lamp = (p: Point, ang: number, side: number, d = 2.5, h = 8.45, second?: [Point, Point]) => {
     const [x, y, z] = p
+    refused = ''
     const at = (i: number, j: number, k: number) => move(p, ang, i, j, k)
     const top = new T.Vector3(x, y + h + 0.21, z)
-    if (
-      obs.sweep(new T.Vector3(x, y + 1.22, z), top, 0.13) < 1 ||
-      obs.sweep(top, new T.Vector3(...at(0, h, d * side)), 0.28) < 1
-    )
+    if (obs.sweep(new T.Vector3(x, y + 1.22, z), top, 0.13) < 1) {
+      refused = `pole: ${obs.last}`
       return false
+    }
+    if (obs.sweep(top, new T.Vector3(...at(0, h, d * side)), 0.28) < 1) {
+      refused = `arm: ${obs.last}`
+      return false
+    }
+    if (second && obs.sweep(new T.Vector3(...second[0]), new T.Vector3(...second[1]), 0.28) < 1) {
+      refused = `arm2: ${obs.last}`
+      return false
+    }
     lamps.push({ bulb: at(0, h - (h < 5 ? 0.082 : 0.152), d * side * (h < 5 ? 0.7 : 1)), height: h })
     if (h < 5) {
       poles.cylinder(x, y - 0.28, z, 0.073, h + 0.29, steel, 8, 0.045)
@@ -91,6 +102,9 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     return true
   }
   const benches: Point[] = []
+  /** The surveyed lamps that `lamp` refused (way, side, station, and what hit the pole or the arm). */
+  const dropped: { way: number; side: string; s: number; reason: string }[] = []
+  const surveyedLamps = { count: 0 }
   const bench = (p: Point, ang: number) => {
     benches.push(p)
     for (let i = 0; i < 4; i++)
@@ -112,7 +126,16 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     if (footbridgeWays.has(r.id) || stairways.has(r.id)) continue
     if (surveyed(r)) {
       if (r.id === 229418558) sideStreet(curb, r, data.height)
-      kerbside(curb, park, poles, r, data.height, lamp)
+      kerbside(
+        curb,
+        park,
+        poles,
+        r,
+        data.height,
+        lamp,
+        (side, s) => dropped.push({ way: r.id, side, s, reason: refused }),
+        () => void surveyedLamps.count++,
+      )
       continue
     }
     if (walks.has(r.id) && r.id !== 471335246) {
@@ -512,5 +535,5 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
   }
   update()
-  return { light, bulbs, lamps, benches, update }
+  return { light, bulbs, lamps, benches, update, dropped, surveyedLamps }
 }

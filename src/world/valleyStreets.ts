@@ -11,6 +11,7 @@ type Road = {
   k: 0 | 1 | 2 | 3 | 4 | 5
   w: number
   n: number // negative for a separated carriageway
+  l?: number // lanes left of the path's direction, only where they differ from the right
   p: XZ[]
   start?: [number, number]
   end?: [number, number]
@@ -52,16 +53,20 @@ function pavement() {
         #include <color_fragment>
         vec2 stepSize=fwidth(metre)+.0001;
         float edge=road.x-abs(metre.y);
-        float lanes=abs(road.y);
+        // The fraction of the lane count holds the lanes on the left, in sixteenths. Zero is an even split.
+        float lanes=floor(abs(road.y)+.25);
+        float left=(abs(road.y)-lanes)*16.;
         float worn=sin(.48*metre.x+.3*metre.y)*.026+sin(.15*metre.x)*.049;
         diffuseColor.rgb*=.945+worn+.055*smoothstep(0.,.48,edge);
         if(lanes>.5){
           float width=road.x*2./max(1.,lanes);
           float y=metre.y;
-          float centre=enamel(y,.083,stepSize.y);
+          // The centre line lies between the two groups of lanes, in the middle when the split is even.
+          float split=left>.5?left*width-road.x:0.;
+          float centre=enamel(y-split,.083,stepSize.y);
           float limit=enamel(edge-min(.379,width*.095),.083,stepSize.y);
           float stripe=mod(edge+width*.5,width)-width*.5;
-          float dividers=enamel(stripe,.071,stepSize.y)*step(1.2,edge);
+          float dividers=enamel(stripe,.071,stepSize.y)*step(1.2,edge)*(left>.5&&road.y>1.5?1.-step(abs(y-split),.2):1.);
           float mark=1.-smoothstep(.34,2.7,stepSize.y);
           float cycle=lanes>2.5?12.:8.;
           float dash=1.-smoothstep(cycle*.194-stepSize.x*.5,cycle*.194+stepSize.x*.5,abs(mod(metre.x,cycle)-cycle*.5));
@@ -386,7 +391,7 @@ export function streetMeshes(data: OuterStreets, level: Height, low: boolean, wo
         paving.pos.push(...p)
         paving.col.push(colour.r, colour.g, colour.b)
         paving.uv.push(s, v)
-        margins.push(half, road ? n : 0, gap, crossing)
+        margins.push(half, road ? n + (Math.sign(n) * (r.l ?? 0)) / 16 : 0, gap, crossing)
         if (!j || !b) continue
         const i = along + b - 1,
           t = i - spans - 1
