@@ -34,7 +34,7 @@
 
 - 양쪽 사이의 통로는 폭 6 m, 일반 칸 폭 2.5 m, 넓은 칸 3.65 m로 설정했다. 양산시 [관광 안내](https://yangsan.go.kr/tour/spot/view.do?idx=204&mid=0201020000)와 사용자 제공 사진을 함께 참고했다. 수량, 넓은 칸의 정확한 용도와 치수, 주차 차량 조합, 나무별 위치, 안내 기둥과 경사로 상부의 연결 방식은 추정이다. [주차 구획](../verification/m4site-parking-kerb.webp) · [강변로 쪽 표지](../verification/m4site-parking-board.webp)
 - [정면](../verification/m4site-court-day.webp)에서는 하트, 자전거 거치대와 계단을, [측면](../verification/m4site-oblique.webp)에서는 하부 원통 옆으로 꺾여 들어가는 곡면과 얇은 문틀을 확인한다. 겨울에 가까이 다가가면 가지가 갈라지는 입체 나무를 인스턴싱한다. 전망대 아래는 가까운 쪽에 등 다섯 개가 보이는 사진을 기준으로 원주에 10개를 추정 배치했다.
-- **탐색 → 타워 주차장**에서 [통로](../verification/m4site-parking-walk-390.webp)를 따라 걷다가 왼쪽으로 돌면 광장과 경사로에 닿는다. [경사로 위](../verification/m4site-ramp-1440.webp)에서 왼쪽으로 돌면 외부 유리문 앞이다. 계단을 통해 다시 광장으로 내려갈 수 있다. 실내 이동과 주차장 차량의 출차는 구현 범위에 포함되지 않았다.
+- 타워 주차장 보행 시작점에서 [통로](../verification/m4site-parking-walk-390.webp)를 따라 걷다가 왼쪽으로 돌면 광장과 경사로에 닿는다. [경사로 위](../verification/m4site-ramp-1440.webp)에서 왼쪽으로 돌면 외부 유리문 앞이다. 계단을 통해 다시 광장으로 내려갈 수 있다. 실내 이동과 주차장 차량의 출차는 구현 범위에 포함되지 않았다.
 
 ## 재검사
 

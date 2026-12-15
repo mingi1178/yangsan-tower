@@ -15,7 +15,10 @@ try {
     const hit = (selector) => (touch ? p.tap(selector) : p.click(selector))
     await hit('#modes')
     await p.waitForSelector('#voyages[open]')
-    await hit('[data-go=parking]')
+    assert.equal(await p.locator('[data-go=parking]').count(), 0, 'explore menu has no parking entry')
+    await p.evaluate(() => ys.explorer.enter('walk', 'parking'))
+    await hit('#voyage-close')
+    await p.waitForSelector('#voyages:not([open])', { state: 'attached' })
     await p.waitForFunction(
       () => ys.explorer.mode === 'walk' && !ys.explorer.switching && ys.explorer.walker.parking,
     )
