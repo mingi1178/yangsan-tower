@@ -76,6 +76,48 @@ def connect(*curves, names=None):
     return clean(np.vstack(result))
 
 
+# A route that changes carriageway may start this far (plan) from the lane that it follows, and is
+# eased over this run (smoothstep). The Y at 청운로 meets at 4 to 5 m.
+EASE_GAP, EASE_REACH = 8.0, 35.0
+
+
+def ease(curve, goal, end, name, reach=EASE_REACH):
+    """Move one end of a curve to `goal` and let the shift fade to nothing over `reach` metres.
+
+    `end` is True for the last point. The curve keeps its own shape beyond `reach`. A short hook
+    at the end (the survey snaps its axis to the mapped node) is dropped, and so is any part of
+    the curve that already lies beyond the goal, so that the lane never doubles back.
+    """
+    p = np.array(curve if end else curve[::-1], dtype=float)
+    while len(p) > 3:
+        before, after = p[-2] - p[-3], p[-1] - p[-2]
+        if np.dot(before[[0, 2]], after[[0, 2]]) >= 0:
+            break
+        p = np.delete(p, -2, axis=0)
+    goal = np.asarray(goal, dtype=float)
+    line = sh.LineString(p[:, [0, 2]])
+    at = line.project(sh.Point(goal[0], goal[2]))
+    if 0.05 < at < line.length - 0.05:
+        p = cut(p, b=at)
+    # The end itself is replaced by the goal, so a stub of a metre or two before it goes too.
+    while len(p) > 3 and np.hypot(*(p[-1] - p[-2])[[0, 2]]) < 2.0:
+        p = p[:-1]
+    shift = goal[[0, 2]] - p[-1, [0, 2]]
+    gap = float(np.hypot(*shift))
+    if not gap <= EASE_GAP:
+        raise ValueError(
+            f"{name}: its {'end' if end else 'start'} is {gap:.2f} m from the lane it meets (limit {EASE_GAP} m)"
+        )
+    run = chain(p[:, [0, 2]])
+    if run[-1] < reach:
+        raise ValueError(
+            f"{name}: only {run[-1]:.1f} m long, it needs {reach} m to ease"
+        )
+    u = np.clip(1 - (run[-1] - run) / reach, 0, 1)
+    p[:, [0, 2]] += shift * (u * u * (3 - 2 * u))[:, None]
+    return p if end else p[::-1]
+
+
 def bend(a, b, control):
     t = np.linspace(0, 1, 17)[:, None]
     return a * (1 - t) ** 2 + 2 * t * (1 - t) * np.array(control) + b * t * t

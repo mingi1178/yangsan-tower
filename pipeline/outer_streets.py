@@ -369,7 +369,7 @@ def clear_piers(network, tree):
         if not piers:
             continue
 
-        def clear(d):
+        def clear(d, line=line, i=i):
             base = line.interpolate(d)
             return all(
                 k == i or network[k][1].distance(base) > network[k][0]["w"] / 2 + 1.55

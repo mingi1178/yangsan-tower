@@ -10,6 +10,16 @@ export const BARE = 0.05
 
 export const surveyed = (r: Street): r is SurveyedRoad => !!r.widths && !!r.marks
 
+/** Flags of the kerbs of one segment of a street (1 left, 2 right closed; 4 posts; 8 furniture).
+ * The scene lists them only for streets where one is open; a street without a list is closed all along,
+ * but a list that stops short of the segment is a mistake in the data. */
+export function edgeBits(r: Street, segment: number) {
+  if (!r.edge) return 15
+  const bits = r.edge[segment]
+  if (bits === undefined) throw new Error(`way ${r.id}: no kerb flags for segment ${segment}`)
+  return bits
+}
+
 /** Linear interpolation in rows that start with a distance. */
 export function read(rows: number[][], s: number, column = 1) {
   const k = rows.findIndex((row) => row[0] > s)

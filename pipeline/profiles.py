@@ -375,6 +375,7 @@ def profile_links(roads, t):
             [np.interp(distances, chain(q[:, [0, 2]]), c) for c in q.T], axis=1
         )
         s = chain(p[:, [0, 2]])
+        check_fork(i, j, float(np.linalg.norm(dest[0, [0, 2]] - p[0, [0, 2]])))
         p[:, [0, 2]] += np.clip(1 - s / 21, 0, 1)[:, None] * (
             dest[0, [0, 2]] - p[0, [0, 2]]
         )
@@ -399,6 +400,20 @@ def profile_links(roads, t):
             end = np.array([a[0, 0], end[1], a[0, 2]])
         a += (end - a[0]) * np.clip(1 - s / 32, 0, 1)[:, None]
         roads[i]["points"] = a.round(3).tolist()
+
+
+# The ramp end of a fork may start this far (plan) from the road it forks from. Today's largest is
+# 6.96 m (468186412 to 473814347); the ramp meets in mobility.py are held to 8 m too.
+FORK_GAP = 8.0
+
+
+def check_fork(ramp, parent, gap):
+    """Refuse a fork whose ramp starts too far from its parent road to blend over 21 m."""
+    if not gap <= FORK_GAP:
+        raise ValueError(
+            f"fork of {ramp} from {parent}: the ramp starts {gap:.2f} m from the road "
+            f"(limit {FORK_GAP} m); the 21 m blend would bend it"
+        )
 
 
 def mouth(r, line):

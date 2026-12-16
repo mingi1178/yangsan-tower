@@ -121,38 +121,127 @@ def test_cycleways_match_paint_and_exclude_pedestrians():
         assert np.allclose(centre, points, atol=0.001)
 
 
+def kinks(points, reach=1.0):
+    """Heading change (degrees) at each vertex between the chords of `reach` m on either side."""
+    q = np.array(points)[:, [0, -1]]
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    out = []
+    for i in range(1, len(q) - 1):
+        a, b = i, i
+        while a > 0 and s[i] - s[a] < reach:
+            a -= 1
+        while b < len(q) - 1 and s[b] - s[i] < reach:
+            b += 1
+        u, v = q[i] - q[a], q[b] - q[i]
+        if np.hypot(*u) > 1e-6 and np.hypot(*v) > 1e-6:
+            out.append(
+                (abs(np.degrees(np.arctan2(u[0] * v[1] - u[1] * v[0], u @ v))), s[i])
+            )
+    return out
+
+
 def test_cheongun_signals_and_turn_pockets():
     from pipeline.streets import road_line
 
     roads = {r["id"]: r for r in city["roads"]}
     r = roads[659444612]
     axis = road_line(r)
-    assert r["lanes"] == 6 and r["width"] == 22.2
+    # 청운로 west of the Y is surveyed: 3 + 3 lanes, kerb to kerb 24.6 to 32.7 m (the generic
+    # road was 22.2 m). `width` is the median of the measured widths.
+    assert r["lanes"] == 6 and abs(r["width"] - 27.71) < 0.01
+    assert min(r["widths"]) == 24.6 and max(r["widths"]) == 32.67
+    chain = np.r_[
+        0, np.cumsum(np.hypot(*np.diff(np.array(r["points"])[:, [0, 2]], axis=0).T))
+    ]
+    half = lambda s: np.interp(s, chain, r["widths"]) / 2
     movements = {
         j["id"]: j["movements"] for j in routes["junctions"] if j["kind"] == "signal"
     }
-    for key, s, stop in [
-        ("beomeo", 77.5, 21.1),
-        ("leaders", 155.3, 6.65),
-        ("beomgu", 236.6, 21.1),
+    # The 8 main gates stand at the painted stop lines (c034 s, measured: right-hand stops
+    # 54.6, 149.7 and 216.5, left-hand stops 99.3, 164.2 and 258), 0.6 to 1.1 m from them
+    # because a drive line crosses the slanted line away from the axis. clearM is twice the
+    # setback plus the shift to the painted line (-2.3 to +2.2 m, at most 3 m).
+    for key, west, east, stop in [
+        ("beomeo", 54.6, 99.3, 21.1),
+        ("leaders", 149.7, 164.2, 6.65),
+        ("beomgu", 216.5, 258.0, 21.1),
     ]:
         main = {"west-out", "east"}
         side = {"beomeo-se", "beomeo-nw"} if key == "beomeo" else set()
         assert {m["enter"] for m in movements[key]} == main | side
         for m in movements[key]:
             p = lines[m["enter"]].interpolate(m["sM"])
+            s = axis.project(p)
             if m["enter"] in side:
+                # The side arms keep their own setback (18.46 from the old axis, clearM 36.92);
+                # against the surveyed kerb they stop 0.2 m (nw) and 4.2 m (se) beyond it.
                 assert abs(road_line(roads[672601505]).distance(p) - 3.94) < 0.15
-                assert abs(axis.distance(p) - 18.46) < 0.44
-                assert m["clearM"] == 36.92
+                assert "kerbM" not in m and m["clearM"] == 36.92
+                assert 0 < axis.distance(p) - half(s) < 4.5
                 continue
-            assert abs(axis.distance(p) - 5.82) < 0.14
-            d = stop if m["enter"] == "east" else -stop
-            assert abs(axis.project(p) - (s + d)) < 0.49
-            assert m["clearM"] == stop * 2
+            want = west if m["enter"] == "west-out" else east
+            assert abs(s - want) < 1.5, (m["id"], s)
+            # Right drive line 6.1 to 8.8 m right of the axis (middle lane), left 9 to 11 m left.
+            d = axis.distance(p)
+            assert (6.0 < d < 8.9) if m["enter"] == "west-out" else (8.9 < d < 11), m[
+                "id"
+            ]
+            assert abs(m["clearM"] - 2 * stop) < 3, m["id"]
+            assert 1.5 < m["kerbM"] < 9 and abs(m["kerbM"] - (half(s) - d)) < 1.5, m[
+                "id"
+            ]
+    # 청운로 at the Y of 양산역로 (c017 stop 508.4, c016 stop 245): painted lines found, with kerbM.
+    gates = {m["id"]: m for m in movements["cheongun"]}
+    west_in, east = gates["cheongun-west-in"], gates["cheongun-east"]
+    assert abs(west_in["sM"] - 507.1) < 1.5 and abs(east["sM"] - 1523.0) < 1.5
+    assert 6.5 < west_in["kerbM"] < 8.5 and 1.5 < east["kerbM"] < 3.5
+    assert gates["cheongun-yangsan-s"]["clearM"] == 42
+    assert all("kerbM" not in m for m in routes_by_enter("yangsan-s", "yangsan-n"))
     for i in (672601505, 229543651):
         assert roads[i]["lanes"] == 4 and roads[i]["width"] == 12.9
         assert any(flag & 8 == 0 for flag in roads[i]["edge"])
+
+
+def routes_by_enter(*lanes):
+    return [
+        m
+        for j in routes["junctions"]
+        if j["id"] in ("sapyang", "cheongun")
+        for m in j["movements"]
+        if m["enter"] in lanes
+    ]
+
+
+def test_cheongun_lanes_are_smooth():
+    """The eight 청운로 lanes follow the drive lines, meet at the Y and bend without kinks."""
+    names = ["west-in", "west-mid", "west-out", "east", "yangsan-s", "yangsan-n"]
+    # Heading change at one vertex between 1 m chords: before this build the lanes held 27.2
+    # (east, 610 to c016), 25.1 (west-out, c017 to 609), 12.6 at the Y and 21.1 in turn-n.
+    for k in names:
+        assert max([a for a, _ in kinks(paths[k]["points"])], default=0) < 10, k
+        assert zigzag(paths[k]["points"])[0] < 15, k
+    # The Y: the two river lanes are eased onto 659444612's lane over 35 m (0 to 8 m apart).
+    for k, x, z in [("west-out", -663.0, -154.0), ("east", -650.8, -141.1)]:
+        pts = np.array(paths[k]["points"])
+        near = np.hypot(pts[:, 0] - x, pts[:, 2] - z) < 12
+        assert all(a < 6 for a, _ in kinks(pts[near])), k
+    # The turns leave and enter their lanes within 4 degrees and stay under 12 between.
+    for k in ("turn-w", "turn-n"):
+        assert max(a for a, _ in kinks(paths[k]["points"])) < 12, k
+
+    def heading(lane, end):
+        p = np.array(paths[lane]["points"])[:, [0, 2]]
+        u = p[-1] - p[-2] if end else p[1] - p[0]
+        return np.arctan2(u[1], u[0])
+
+    for lane, turn in [
+        ("west-in", "turn-n"),
+        ("turn-n", "yangsan-n"),
+        ("yangsan-s", "turn-w"),
+        ("turn-w", "west-out"),
+    ]:
+        d = heading(turn, False) - heading(lane, True)
+        assert abs(np.degrees((d + np.pi) % (2 * np.pi) - np.pi)) < 4, (lane, turn)
 
 
 def test_geumo_shop_frontage():
@@ -789,10 +878,6 @@ ZIGZAG = 15.0
 # Paths that wobble today, with the value measured on the scene of 2026-12-16 (the test
 # allows 0.5 degree more). Lower them when the cause is fixed; the last check below insists.
 ZIGZAG_TODAY = {
-    # The survey axis of 659444610 ends in a hook (0.9 m step, 26 degrees to the road): the end
-    # is snapped to the mapped node. Found with the axis hook scan of 2026-12-16; same cause below.
-    "east": 53.8,  # s 1282 of 청운로 동행 (road_ne)
-    "west-out": 25.1,  # s 247 of 청운로 서행 (road_sw): hook of 659444609's start, 12 degrees
     "village-s": 19.7,  # s 41 of 석산마을 방면 (village_flow link onto mapped lines)
     "village-n": 15.6,  # s 100 of 곡리 북행 (same village link, other direction)
     # Group 3: ramp lanes without a drive line ride the kerb middle of the surveyed ramp (the mainline lanes
@@ -854,12 +939,13 @@ def test_motorway_lanes_keep_off_the_lines():
         pts = sh.get_coordinates(
             sh.line_interpolate_point(line, np.arange(0, line.length, 2.0))
         )
-        gaps = []
+        gaps, seen = [], np.zeros(len(pts), bool)
         for way in paths[k]["sourceWayIds"]:
             axis, row = survey.AXES[way], survey.ROADS[way]
             s = sh.line_locate_point(axis, sh.points(pts))
             near = (sh.distance(axis, sh.points(pts)) < 12) & (s > 0.5)
             near &= s < axis.length - 0.5
+            seen |= near
             if near.sum() < 5:
                 continue
             s = s[near]
@@ -872,5 +958,25 @@ def test_motorway_lanes_keep_off_the_lines():
                 at = [np.interp(S, *v) for v in marks if v[0][0] <= S <= v[0][-1]]
                 gaps.append(min([abs(T - x) for x in at] + [H - abs(T)]))
         assert gaps, k
+        # Points more than 12 m from every surveyed axis are not checked above. They may only be
+        # the outer decks beyond the survey (the first and last run of the lane, each under 300 m,
+        # which edgeways.extend_traffic added). Inside the surveyed stretch a skipped point must
+        # lie within 12 m of an axis (it sits in the 0.5 m margin at a joint), never in a hole.
+        hit = np.flatnonzero(seen)
+        assert hit.size, k
+        assert 2.0 * hit[0] < 300 and 2.0 * (len(pts) - 1 - hit[-1]) < 300, (
+            k,
+            hit[0],
+            hit[-1],
+        )
+        inside = np.arange(hit[0], hit[-1] + 1)
+        nearest = np.min(
+            [
+                sh.distance(survey.AXES[w], sh.points(pts[inside]))
+                for w in paths[k]["sourceWayIds"]
+            ],
+            axis=0,
+        )
+        assert np.all(nearest[~seen[inside]] < 12), k
         low, five = min(gaps), np.percentile(gaps, 5)
         assert low > 0.5 and five > 0.9, (k, round(low, 2), round(float(five), 2))

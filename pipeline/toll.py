@@ -68,7 +68,8 @@ def crossing(roads, ways, u):
         for x, z in sh.get_coordinates(sh.intersection(line, cut)):
             v = float(local(x, z)[1])
             # A surveyed way is as wide here as its kerbs are, not as its median width.
-            half = float(road_survey.halves(r["id"], [[x, z]], r["width"])[0])
+            # (an unsurveyed way gives its half width as a plain number, not an array)
+            half = float(np.ravel(road_survey.halves(r["id"], [[x, z]], r["width"]))[0])
             limits += [v - half, v + half]
     return min(limits), max(limits)
 

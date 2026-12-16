@@ -41,6 +41,18 @@ SEAMS = {
 EASE = 160
 
 
+# Each of the twin outer decks moves apart by this much, at most, so that two surveyed carriageways
+# and 0.6 m of parapet stand 9.6 m apart in the seam. Today 2.59 m (decks 14.18 m wide on average).
+EASE_MAX = 3.5
+
+
+def check_ease(key, ease):
+    if not ease <= EASE_MAX:
+        raise ValueError(
+            f"Way {key}: the twin decks would move apart by {ease:.2f} m each (limit {EASE_MAX} m)"
+        )
+
+
 def deck_trace(route, road, span, controls):
     p = np.array(road["points"])
     if np.max(abs(p[0, ::2])) < np.max(abs(p[-1, ::2])):
@@ -57,7 +69,10 @@ def deck_trace(route, road, span, controls):
     if gap > 2 and "widths" in road:
         # A surveyed road ends beside the mapped line. Start the continuation
         # at the surveyed end and ease back onto the mapped one. Any other road must meet it.
-        assert gap < 5
+        if not gap < 5:
+            raise ValueError(
+                f"Way {road['id']}: the surveyed end is {gap:.2f} m from the mapped line (limit 5 m)"
+            )
         print(
             f"Way {road['id']}: continuation eased over {EASE} m from a gap of {gap:.2f} m"
         )
@@ -66,7 +81,11 @@ def deck_trace(route, road, span, controls):
         coords = coords + shift * (ease * ease * (3 - 2 * ease))[:, None]
         route = sh.LineString(coords)
         base = route.project(sh.Point(cut))
-    assert route.distance(sh.Point(cut)) < 2
+    if not route.distance(sh.Point(cut)) < 2:
+        raise ValueError(
+            f"Way {road['id']}: its continuation ends {route.distance(sh.Point(cut)):.2f} m from the "
+            "cut of the deck (limit 2 m)"
+        )
     cumulative = chain(coords) - base
     span = min(span, cumulative[-1])
     far = cumulative > 10
@@ -105,6 +124,7 @@ def outer_links(roads):
         if key in (1177509830, 1177509831):
             both = (lookup[1177509830]["width"] + lookup[1177509831]["width"]) / 2
             ease = max(0.91, (both + 0.6 - 9.6) / 2)
+            check_ease(key, ease)
             tangent = np.gradient(q[:, ::2], axis=0)
             normal = (
                 tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
@@ -227,15 +247,26 @@ def extend_traffic(network, decks):
         normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
         for name in incoming + outgoing:
             lane = lanes[name]
-            assert not lane["stops"] and name not in gated
+            if lane["stops"] or name in gated:
+                raise ValueError(
+                    f"Lane {name} cannot be extended over {key}: it has stops or a signal gate"
+                )
             flip = name in incoming
             raw = np.array(lane["points"])
             start = raw[0 if flip else -1]
             off = (start[::2] - p[0, ::2]) @ normal[0]
-            assert abs(off) < link["w"] / 2 - 1
+            if not abs(off) < link["w"] / 2 - 1:
+                raise ValueError(
+                    f"Lane {name} lies {off:.2f} m from the axis of {key}, outside its "
+                    f"{link['w'] / 2 - 1:.2f} m reach"
+                )
             stretch = p.copy()
             stretch[:, ::2] += off * normal
-            assert np.linalg.norm(start - stretch[0]) < 0.36
+            miss = float(np.linalg.norm(start - stretch[0]))
+            if not miss < 0.36:
+                raise ValueError(
+                    f"Lane {name} misses the extension of {key} by {miss:.2f} m (limit 0.36 m)"
+                )
             tail = stretch[1:].round(3)
             route = np.vstack([tail[::-1], raw]) if flip else np.vstack([raw, tail])
             lane["points"] = route.tolist()

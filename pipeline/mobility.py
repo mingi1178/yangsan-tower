@@ -18,7 +18,7 @@ from . import (
     village_flow,
 )
 from .city_flow import yangju_lane
-from .lanes import bend, clean, connect, corner, cut, project
+from .lanes import clean, connect, corner, cut, ease, project
 from .profiles import (
     BIKE_ROUTES,
     EAST,
@@ -33,6 +33,60 @@ from .profiles import (
 )
 from .walks import narrowest
 
+# A ramp may start this far (plan) from the end of the mainline lane that it meets, and may be
+# pulled this far sideways to keep right of its reference line. Today: gaps up to 7.55 m, the one
+# hug (join-e) up to 7.71 m.
+MEET_GAP, HUG_SHIFT = 8.0, 10.0
+
+
+def check_meet(key, lane, gap, run, reach):
+    """Refuse a ramp that cannot ease onto its mainline lane."""
+    if not gap <= MEET_GAP:
+        raise ValueError(
+            f"ramp {key}: its end is {gap:.2f} m from the end of lane {lane} (limit {MEET_GAP} m)"
+        )
+    if run < 2 * reach:
+        raise ValueError(
+            f"ramp {key}: only {run:.1f} m long, it needs {2 * reach} m to ease onto lane {lane}"
+        )
+
+
+def check_hug(key, shift):
+    """Refuse a ramp that is dragged far across the road to stay right of its reference."""
+    if not shift <= HUG_SHIFT:
+        raise ValueError(
+            f"ramp {key}: kept right of its reference line by moving it {shift:.2f} m (limit {HUG_SHIFT} m)"
+        )
+
+
+# A step at the end of a way this short is a stub, not road.
+STUB = 2.0
+
+
+def _step(two):
+    return float(np.hypot(*(two[1] - two[0])[[0, 2]]))
+
+
+# Most that a turn may change heading at either joint with the lane before or after it.
+BEND_JOINT = 4.0
+
+
+def check_bend(key, before, turn, after):
+    """Refuse a turn that leaves or enters its lanes at an angle."""
+
+    def heading(p, q):
+        return np.arctan2(q[2] - p[2], q[0] - p[0])
+
+    for where, a, b in [
+        ("start", heading(before[-2], before[-1]), heading(turn[0], turn[1])),
+        ("end", heading(turn[-2], turn[-1]), heading(after[0], after[1])),
+    ]:
+        turn_deg = abs(np.degrees((b - a + np.pi) % (2 * np.pi) - np.pi))
+        if turn_deg > BEND_JOINT:
+            raise ValueError(
+                f"turn {key}: it changes heading by {turn_deg:.1f} degrees at its {where} (limit {BEND_JOINT})"
+            )
+
 
 def build_network(d, rows, rail, height):
     roads = {r["id"]: r for r in rows}
@@ -44,7 +98,7 @@ def build_network(d, rows, rail, height):
     def point(i):
         return np.array(roads[i]["points"])
 
-    def route(ids, offset=0, rest=None, unhook=False):
+    def route(ids, offset=0, rest=None, unhook=False, joints=False):
         # Positive lateral offset is on the right in the east/south basis.
         # With `rest`, ways without a survey hold `offset` only beside a
         # surveyed way and ease to `rest` (their lane centre) within BLEND.
@@ -52,6 +106,14 @@ def build_network(d, rows, rail, height):
         ways = [abs(i) for i in ids]
         curves = [point(i)[::k] for i, k in zip(ways, signs, strict=True)]
         names = [f"way {i}" for i in ways]
+        if joints:
+            # A survey axis snapped to its mapped node can end in a stub of a metre or so that
+            # hooks the lane by 12 to 26 degrees. Where two ways of the route meet, drop it.
+            for j in range(len(curves) - 1):
+                if len(curves[j]) > 3 and _step(curves[j][-2:]) < STUB:
+                    curves[j] = curves[j][:-1]
+                if len(curves[j + 1]) > 3 and _step(curves[j + 1][:2]) < STUB:
+                    curves[j + 1] = curves[j + 1][1:]
         if not offset:
             return connect(*curves, names=names)
         # The end of a route can be a survey stub under 2 m that hooks the lane once
@@ -233,7 +295,7 @@ def build_network(d, rows, rail, height):
             entry("south1", 8.8)
 
     # Explicit ramp split references are from shared OSM nodes.
-    def hug(p, ref, floor, k=1.5):
+    def hug(p, ref, floor, k=1.5, name=""):
         # Keep a ramp to the right of `floor` metres beside the line `ref` (softly, over about
         # 3 k). The mapped line of a join crosses the surveyed carriageway towards its left
         # kerb, where the real ramp lane runs on beside the right one.
@@ -253,6 +315,7 @@ def build_network(d, rows, rail, height):
         t = floor + k * np.logaddexp(0, (t - floor) / k) - t
         out = p.copy()
         out[:, [0, 2]] += side * t[:, None]
+        check_hug(name, float(abs(t).max()))
         return out
 
     def ramp(
@@ -262,7 +325,7 @@ def build_network(d, rows, rail, height):
         if start is not None or end is not None:
             p = cut(p, start, end)
         if hold:
-            p = hug(p, route(hold[0]), hold[1])
+            p = hug(p, route(hold[0]), hold[1], name=key)
         if meet:
             # The first point of an exit takes the end of the mainline lane
             # before it and the last point of a join the start of the lane
@@ -272,8 +335,7 @@ def build_network(d, rows, rail, height):
             goal = np.array(lanes[lane]["points"][-1 if head else 0])
             q = p if head else p[::-1]
             gap = float(np.hypot(*(goal - q[0])[[0, 2]]))
-            if gap > 8 or chain(q[:, [0, 2]])[-1] < 2 * reach:
-                raise ValueError((key, lane, round(gap, 2)))
+            check_meet(key, lane, gap, float(chain(q[:, [0, 2]])[-1]), reach)
             print("ramp", key, "gap", round(gap, 2), "m")
             u = np.clip(1 - chain(q[:, [0, 2]]) / reach, 0, 1)
             q = q + (goal - q[0]) * (u * u * (3 - 2 * u))[:, None]
@@ -384,8 +446,24 @@ def build_network(d, rows, rail, height):
     entry_sw = (170417862, 800631678, 659444609)
     entry_ne = (659444610, 488866617, 275735653)
     western = 659444612
-    road_sw = connect(route(entry_sw, 0.9, 1.92), route((western,), 5.82))
-    road_ne = connect(route((-western,), 5.82), route(entry_ne, 3.3, 1.92))
+    # Every way of both corridors is surveyed, so the sign alone picks the drive line (right
+    # for the one-way carriageways, right and left of 659444612). The two river lanes and
+    # 659444612 end 4 to 5 m apart at the Y: 659444612's lane eases onto the river lane.
+    river_sw = route(entry_sw, 1, joints=True)
+    river_ne = route(entry_ne, 1, joints=True)
+    road_sw = connect(
+        river_sw,
+        ease(
+            route((western,), 1),
+            river_sw[-1],
+            False,
+            "west-out at the Y (way 659444612)",
+        ),
+    )
+    road_ne = connect(
+        ease(route((-western,), 1), river_ne[0], True, "east at the Y (way 659444612)"),
+        river_ne,
+    )
     toward = route((branch,), 4.92)
     away = route((-branch,), 4.92)
     a = project(road_sw, d.nodes[2804077693])
@@ -395,8 +473,11 @@ def build_network(d, rows, rail, height):
     SW3 = cut(road_sw, a + 20)
     toward = cut(toward, b=chain(toward[:, [0, 2]])[-1] - 16)
     away = cut(away, a=16)
-    right = bend(SW1[-1], away[0], [377, away[0, 1], -330.0])
-    left = bend(toward[-1], SW3[0], [367.6, toward[-1, 1], -328.4])
+    # Each turn is the quadratic whose control point is where the two tangents meet.
+    right = corner(SW1, away)
+    left = corner(toward, SW3)
+    check_bend("turn-n", SW1, right, away)
+    check_bend("turn-w", toward, left, SW3)
     for key, p, ids, to, v, name in [
         ("west-in", SW1, entry_sw, ["west-mid", "turn-n"], 13, "청운로 서행"),
         ("west-mid", SW2, entry_sw, ["west-out"], 13, "청운로 서행"),

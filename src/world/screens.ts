@@ -3,7 +3,7 @@ import type { City, Height, Point, Street } from '../model'
 import { Batch } from './batch'
 import type { Obstacles } from './collision'
 import { northWays, southWays } from './roadDeck'
-import { halfWidth, roadFrame, surveyed } from './surveyedRoad'
+import { halfWidth, read, roadFrame, surveyed } from './surveyedRoad'
 import { length, mix3, move, signedYaw } from './transport'
 
 /** Outer screens turn onto the ramp where the carriageways split. Use
@@ -16,7 +16,12 @@ export function screens(
   obs: Obstacles,
   height: Height,
 ) {
-  const half = (r: Street, k: number) => (r.widths?.[k] ?? r.width) / 2
+  const half = (r: Street, k: number) => {
+    if (!r.widths) return r.width / 2
+    const w = r.widths[k]
+    if (w === undefined) throw new Error(`way ${r.id}: no surveyed width at point ${k}`)
+    return w / 2
+  }
   const wall = (a: Point, b: Point, h: number, id: number, clear: boolean, green = false) => {
     const angle = signedYaw(a, b),
       len = length(a, b)
@@ -285,4 +290,170 @@ export function screens(
   divide(joined(westways), joined(eastways), true, false, ([x]) => x > -535 && x <= 173)
   divide(joined([659444609]), joined([659444610]), false)
   divide(joined(northWays), joined(southWays), false, true)
+
+  // c016 (south carriageway, one-way east) and c017 (north, one-way west), the surveyed pair
+  // of 청운로 east of 양산대로. The stretches run along c016, from the median limits read on the
+  // aerial and the street views; an open run of either left side (the 양산역로 junction, the U-turn
+  // gap, the white-block gap) breaks a stretch. The kerb faces are -0.7 to 6 m apart.
+  const MEDIAN_MAX = 6,
+    MEDIAN_MIN = -0.7
+  const orange = 0xd2472c,
+    amber = 0xe8b432,
+    black = 0x23282a
+  type Island = [from: number, to: number, kind: 'planted' | 'posts' | 'rail' | 'cut']
+  function island(west: Joined, east: Joined, stretches: Island[]) {
+    const path = new Path(east.points),
+      own = new Path(west.points)
+    for (const [from, to, kind] of stretches) {
+      const n = Math.max(1, Math.ceil((to - from) / 1.5))
+      let prior: Point[] = []
+      for (let i = 0; i <= n; i++) {
+        const s = from + ((to - from) * i) / n
+        const l = west.face(s)
+        const along = path.project(l[0], l[2])
+        const r = east.face(along)
+        if (west.open(s) || east.open(along)) {
+          prior = []
+          continue
+        }
+        // signed along the left normal of the west way: negative where the faces have crossed
+        const tan = own.tangent(s),
+          apart = (r[0] - l[0]) * tan[2] - (r[2] - l[2]) * tan[0]
+        if (apart < MEDIAN_MIN || apart > MEDIAN_MAX)
+          throw new Error(
+            `screens: ${kind} median between ways ${west.id} (s ${s.toFixed(1)}) and ${east.id} (s ${along.toFixed(1)}) has faces ${apart.toFixed(2)} m apart (${MEDIAN_MIN} to ${MEDIAN_MAX} m allowed) at (${l[0].toFixed(1)}, ${l[2].toFixed(1)})`,
+          )
+        const c = mix3(l, r, 0.5)
+        if (prior.length) {
+          const [pl, pr, pc] = prior
+          const top = kind === 'planted' ? 0.1 : 0.03
+          const lift = (p: Point): Point => [p[0], p[1] + top, p[2]]
+          if (apart > 0.05) {
+            // the median is on the left of c016, so the strip is wound as for the expressway rail
+            const color = kind === 'planted' ? 0x5d7a43 : kind === 'posts' ? 0xb9a888 : 0x747877
+            poles.quad(lift(pr), lift(pl), lift(l), lift(r), color)
+          }
+          if (kind === 'cut' && apart > 0.05) {
+            // a low yellow and black striped kerb band across the strip
+            const m = Math.max(1, Math.round(length(pc, c) / 0.57))
+            for (let k = 0; k < m; k++) {
+              const x0 = mix3(pl, l, k / m),
+                x1 = mix3(pl, l, (k + 1) / m),
+                y0 = mix3(pr, r, k / m),
+                y1 = mix3(pr, r, (k + 1) / m)
+              poles.quad(lift(y0), lift(x0), lift(x1), lift(y1), (i + k) % 2 ? black : amber)
+            }
+          }
+          if (kind === 'rail' || kind === 'cut') guardRail(pc, c, Math.max(apart, 0.3), false, i)
+        }
+        prior = [l, r, c]
+      }
+      if (kind !== 'posts') continue
+      // orange delineators on the flush yellow strip, every 3 m, with two white bands
+      const count = Math.max(1, Math.round((to - from) / 3))
+      for (let i = 0; i <= count; i++) {
+        const s = from + ((to - from) * i) / count
+        const l = west.face(s)
+        const r = east.face(path.project(l[0], l[2]))
+        if (west.open(s) || east.open(path.project(l[0], l[2]))) continue
+        const c = mix3(l, r, 0.5)
+        poles.cylinder(c[0], c[1], c[2], 0.11, 0.05, black, 8)
+        poles.cylinder(c[0], c[1] + 0.04, c[2], 0.045, 0.71, orange, 7, 0.038)
+        for (const h of [0.44, 0.6]) poles.cylinder(c[0], c[1] + h, c[2], 0.049, 0.075, 0xf4f1e6, 7)
+      }
+    }
+  }
+  const surveyedFrame = (way: number) => {
+    const r = byId(way)
+    if (!surveyed(r)) throw new Error(`screens: way ${way} has no surveyed kerbs`)
+    return roadFrame(r, r.raised ? undefined : height)
+  }
+  /** A retaining wall with a coping and a steel pipe rail along one side of a surveyed road that runs in a cut. */
+  function trench(way: number, side: -1 | 1, [from, to]: [number, number]) {
+    const f = surveyedFrame(way)
+    const n = Math.max(1, Math.ceil((to - from) / 2))
+    let prior: { foot: Point; top: Point; back: Point; rail: Point } | undefined
+    for (let i = 0; i <= n; i++) {
+      const s = from + ((to - from) * i) / n,
+        h = f.half(s)
+      const foot = f.at(s, side * (h + 0.32), -0.05),
+        out = f.at(s, side * (h + 2), 0)
+      // the wall stands as high as the ground behind it, where that is over half a metre above the road
+      const rise = Math.min(2.4, height(out[0], out[2]) - foot[1])
+      if (rise < 0.5) {
+        prior = undefined
+        continue
+      }
+      const top: Point = [foot[0], foot[1] + rise, foot[2]],
+        back = f.at(s, side * (h + 0.78), 0),
+        rail: Point = [foot[0], foot[1] + rise + 0.9, foot[2]]
+      back[1] = top[1]
+      if (prior) {
+        const [a, b] =
+          side > 0 ? [prior, { foot, top, back, rail }] : [{ foot, top, back, rail }, prior]
+        poles.quad(a.foot, a.top, b.top, b.foot, 0xa9a79b, 0.66)
+        poles.quad(a.top, a.back, b.back, b.top, 0xbdbab0)
+        for (const k of [1, 0.5]) {
+          const lift = (q: Point): Point => [q[0], q[1] - 0.9 * (1 - k), q[2]]
+          poles.beam(lift(prior.rail), lift(rail), 0.06, 0xaab2b1, 0.06)
+        }
+        obs.add('barrier', prior.top, top, 0.5, 0, 0.9)
+      }
+      prior = { foot, top, back, rail }
+    }
+    // posts of the pipe rail every 3 m
+    const posts = Math.max(1, Math.round((to - from) / 3))
+    for (let i = 0; i <= posts; i++) {
+      const s = from + ((to - from) * i) / posts,
+        h = f.half(s)
+      const foot = f.at(s, side * (h + 0.32), -0.05),
+        out = f.at(s, side * (h + 2), 0)
+      const rise = Math.min(2.4, height(out[0], out[2]) - foot[1])
+      if (rise < 0.5) continue
+      const q = f.at(s, side * (h + 0.55), rise - 0.05)
+      poles.cylinder(q[0], q[1], q[2], 0.04, 0.95, 0xaab2b1, 6)
+    }
+  }
+  /** Yellow and black bands across the top of a kerb. */
+  function stripeKerb(way: number, side: -1 | 1, [from, to]: [number, number]) {
+    const f = surveyedFrame(way)
+    const m = Math.max(1, Math.round((to - from) / 0.57))
+    for (let k = 0; k < m; k++) {
+      const a = from + ((to - from) * k) / m,
+        b = from + ((to - from) * (k + 1)) / m
+      const at = (u: number, t: number) => f.at(u, side * (f.half(u) + t), 0.141)
+      poles.quad(at(a, 0), at(a, 0.3), at(b, 0.3), at(b, 0), k % 2 ? black : amber)
+    }
+  }
+  /** Orange delineator posts along the double yellow line that parts c017 from the c063 ramp beside it. */
+  function delineators(way: number, [from, to]: [number, number]) {
+    const f = surveyedFrame(way)
+    const yellow = (f.marks.lines ?? []).filter(
+      ([kind, rows]) => kind === 'yellow' && rows[0][0] <= from + 20,
+    )
+    if (yellow.length !== 2)
+      throw new Error(`screens: way ${way} has ${yellow.length} yellow lines at its c063 pair`)
+    const n = Math.round((to - from) / 2.9)
+    for (let i = 0; i <= n; i++) {
+      const s = from + ((to - from) * i) / n
+      const t = (read(yellow[0][1], s) + read(yellow[1][1], s)) / 2
+      const c = f.at(s, t, 0)
+      poles.cylinder(c[0], c[1], c[2], 0.11, 0.05, black, 8)
+      poles.cylinder(c[0], c[1] + 0.04, c[2], 0.045, 0.71, orange, 7, 0.038)
+      for (const h of [0.44, 0.6]) poles.cylinder(c[0], c[1] + h, c[2], 0.049, 0.075, 0xf4f1e6, 7)
+    }
+  }
+  // the cut down to the 다방지하차도: the walls stand on the outer side of both carriageways
+  trench(275735653, 1, [381, 530])
+  trench(170417862, 1, [0, 90])
+  // yellow and black striped kerb beside the c055 ramp, where c016 meets the cut
+  stripeKerb(275735653, 1, [381, 432])
+  delineators(170417862, [100, 178])
+  island(joined([488866617, 275735653]), joined([170417862, 800631678]), [
+    [0, 148, 'planted'],
+    [150, 247.1, 'posts'],
+    [352.1, 598, 'planted'],
+    [598, 700, 'rail'],
+    [700, 798, 'cut'],
+  ])
 }

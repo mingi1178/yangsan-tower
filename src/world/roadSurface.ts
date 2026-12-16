@@ -27,10 +27,24 @@ export function move(p: Point, angle: number, dx: number, dy: number, dz: number
 export function mix3(a: Point, b: Point, t: number): Point {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 }
+/** An end stub shorter than this, from the axis of a surveyed road snapped to its mapped node, is no turn. */
+const STUB = 2
 export function sections(points: Point[]) {
+  const last = points.length - 1
+  const stub = (i: number, j: number) => points.length > 3 && length(points[i], points[j]) < STUB
   return points.map((p, i) => {
-    const a = i ? signedYaw(points[i - 1], p) : signedYaw(p, points[1])
-    const b = i < points.length - 1 ? signedYaw(p, points[i + 1]) : a
+    let a = i ? signedYaw(points[i - 1], p) : signedYaw(p, points[1])
+    let b = i < last ? signedYaw(p, points[i + 1]) : a
+    // The cap of a road whose last piece is a hook keeps the bearing of the road, so that it meets the
+    // next way without a wedge of bare ground between them.
+    if (stub(last - 1, last)) {
+      if (i === last) a = b = signedYaw(points[last - 2], points[last - 1])
+      if (i === last - 1) b = a
+    }
+    if (stub(0, 1)) {
+      if (i === 0) a = b = signedYaw(points[1], points[2])
+      if (i === 1) a = b
+    }
     const da = Math.atan2(Math.sin(b - a), Math.cos(b - a)) * 0.5
     return [a + da, 1 / Math.max(0.65, Math.cos(da))]
   })

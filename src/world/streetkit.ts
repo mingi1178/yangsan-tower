@@ -22,7 +22,7 @@ import type { Lamp } from './night'
 import { label, litSurface } from './signs'
 import { drop, express, onDeck } from './roadSurface'
 import { kerbside } from './roadDeck'
-import { halfWidth, surveyed } from './surveyedRoad'
+import { edgeBits, halfWidth, surveyed } from './surveyedRoad'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
 import type { Traffic, Gate } from '../sim/traffic'
@@ -148,7 +148,8 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
           const a = p[i - 1],
             b = p[i],
             lh = r.id === 275739730 && a[0] > 546
-          if (!((r.edge?.[i - 1] ?? 15) & 2) || !(a[0] < -592 || lh || (a[0] > 596 && b[0] < a[0])))
+          // The fence stands on the right kerb (bit 2) and, like the one below, not where furniture is kept off (bit 8).
+          if ((edgeBits(r, i - 1) & 10) !== 10 || !(a[0] < -592 || lh || (a[0] > 596 && b[0] < a[0])))
             continue
           const angle = signedYaw(a, b),
             at = (q: Point, k: number) => move(q, angle, 0, 0, (r.widths?.[k] ?? w) / 2 - 0.11)
@@ -245,7 +246,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       const a = p[i - 1],
         b = p[i],
         angle = signedYaw(a, b),
-        edge = r.edge?.[i - 1] ?? 15
+        edge = edgeBits(r, i - 1)
       const len = length(a, b)
       if (r.id === yangju && a[0] >= 229.3 && a[0] < 391.1) continue
       step -= len
@@ -466,7 +467,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   /** Distance from a lane point to the right kerb of the surveyed road under it, less the old inset of the mast. */
   const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
   const kerb = (key: string, p: Point, ang: number) => {
-    if (!['north1', 'south1', 'ne1', 'sw1', 'exit-w'].includes(key)) return undefined
+    if (!['north1', 'south1', 'ne1', 'sw1', 'exit-w', 'west-in'].includes(key)) return undefined
     let best:
       { r: (typeof surveyedRoads)[number]['r']; path: Path; along: number; d: number } | undefined
     for (const { r, path } of surveyedRoads) {
@@ -485,21 +486,23 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const lateral = (p[0] - a[0]) * (right[0] - p[0]) + (p[2] - a[2]) * (right[2] - p[2])
     return halfWidth(best.r, best.along) - lateral - 0.125
   }
-  const boards: [string, number, string, string][] = [
+  // A board stands at a station of its lane, or at the place nearest to a point where the lane has moved.
+  const boards: [string, number | [number, number], string, string][] = [
     ['ne1', 699, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['exit-w', 388, '양산   ·   물금   ↑', 'Yangsan      Mulgeum'],
     ['rivera', 790, '양산타워   ↑', 'Yangsan Tower'],
     ['riverb', 493.12, '양산천   ↑', 'Yangsancheon'],
     ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
-    ['east', 1045, '양산시청   ↑', 'City Hall'],
+    ['east', [-119.98, -310.48], '양산시청   ↑', 'City Hall'],
     ['sapa', 1052.3, '양산역   ↶', 'Yangsan Station'],
     ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
     ['north1', 142.5, '남양산IC   ↗', 'Nam-Yangsan'],
   ]
-  for (const [key, s, text, sub] of boards) {
+  for (const [key, at0, text, sub] of boards) {
     const lane = traffic.lanes.get(key)
     if (!lane) continue
+    const s = typeof at0 === 'number' ? at0 : lane.project(at0[0], at0[1])
     const p = lane.at(s),
       ang = signedYaw(p, lane.at(s + 1)),
       high = key === 'ne1' || key === 'sw1'

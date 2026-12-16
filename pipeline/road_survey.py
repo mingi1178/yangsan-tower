@@ -166,6 +166,15 @@ def check(way, row):
             or stations[-1] > row["width"][-1][0]
         ):
             fail(f"drive rows on the {side} must have increasing s inside the road")
+        # The lane is a path for cars: its centre must lie between the kerbs.
+        edge = np.transpose(row["width"])
+        for s, offset in rows:
+            half = float(np.interp(s, *edge)) / 2
+            if not abs(offset) < half:
+                fail(
+                    f"drive row on the {side} at s {s} is {offset} m off the axis, "
+                    f"outside the kerbs (half width {half:.2f} m)"
+                )
     return used
 
 
