@@ -2,6 +2,7 @@ import type { Height, Point } from '../model'
 import { type Batch, lerp } from './batch'
 import type { Obstacles } from './collision'
 import { onDeck } from './roadSurface'
+import { sinjuRoad } from './sinjuRoad'
 import { BARE, read, type RoadFrame, roadFrame, type SurveyedRoad } from './surveyedRoad'
 
 const amber = 0xe8b432,
@@ -397,6 +398,8 @@ export function kerbside(
       const kind = f.kind(mid, side)
       if ((kind !== 'walk' && kind !== 'kerb') || !f.closed(mid, side)) continue
       if (side < 0 && flushMedian.has(r.id)) continue
+      // Sinju-ro draws its own kerb and pavement (sinjuWalk).
+      if (r.id === sinjuRoad) continue
       curb.line(inner(a, 0.15, -0.35), inner(b, 0.15, -0.35), 0.3, 0.48, 0xb4b1a6)
       curb.quad(
         inner(a, -0.34, 0.012),

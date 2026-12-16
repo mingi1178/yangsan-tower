@@ -183,6 +183,8 @@ export interface Movement {
   clearM: number
   /** Distance from the lane to the kerb at a stop line that the survey paints. */
   kerbM?: number
+  /** Half width of the road at that stop line: the crossing spans it, centred on the axis. */
+  halfM?: number
   group: string
   conflicts: string[]
 }

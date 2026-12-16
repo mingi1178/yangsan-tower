@@ -42,6 +42,8 @@ SIDES = {-1: "left", 1: "right"}
 PAVEMENT = 0.2  # footway on a bridge above its carriageway, as in roadDeck.ts
 DASH_PERIOD = 1.8  # shortest accepted dash period, in paints
 DASH_LONGEST = 5.0  # longest accepted dash period, in paints
+# A drive row (the centre of a car lane) stays this far from the kerb on its side.
+DRIVE_MARGIN = 1.0
 BLEND = 40.0  # metres over which traffic leaves the measured lane before other roads
 # Kinds that roadDeck.ts and roadPaint.ts draw. Any other would be drawn wrong.
 KINDS = {
@@ -166,14 +168,15 @@ def check(way, row):
             or stations[-1] > row["width"][-1][0]
         ):
             fail(f"drive rows on the {side} must have increasing s inside the road")
-        # The lane is a path for cars: its centre must lie between the kerbs.
+        # The lane is a path for cars: its centre must lie between the kerbs, at least DRIVE_MARGIN
+        # from each (a car is 1.8 m wide). Today's closest row is 1.29 m from its kerb.
         edge = np.transpose(row["width"])
         for s, offset in rows:
             half = float(np.interp(s, *edge)) / 2
-            if not abs(offset) < half:
+            if not abs(offset) < half - DRIVE_MARGIN:
                 fail(
                     f"drive row on the {side} at s {s} is {offset} m off the axis, "
-                    f"outside the kerbs (half width {half:.2f} m)"
+                    f"outside the kerbs or closer than {DRIVE_MARGIN} m to one (half width {half:.2f} m)"
                 )
     return used
 
@@ -366,7 +369,13 @@ def drive(way, points, offset):
     takes the caller's offset.
     """
     if way not in ROADS:
-        # Only a way that was never surveyed keeps the even offset its caller asked for.
+        # Only a way that was never surveyed keeps the even offset its caller asked for. A bare 1 or -1
+        # means "the surveyed lane on that side" (route(ids, 1)); an unsurveyed way has none to give.
+        if not abs(offset) > 1.0:
+            raise ValueError(
+                f"drive line of way {way}: it has no survey and the offset {offset} is only a side "
+                f"(an unsurveyed way needs a lane offset of more than 1 m)"
+            )
         return np.full(len(points), float(offset))
     side = SIDES[int(np.sign(offset))]
     lane = ROADS[way].get("drive", {}).get(side)
@@ -400,7 +409,9 @@ def blend(curves, ways):
 def stop_line(path, ways, at, reach=26.0):
     """Painted stop line that a driving line crosses near the chainage `at`.
 
-    Returns its chainage and the distance from there to the kerb on the right.
+    Returns its chainage, the distance from there to the kerb on the right (kerbM) and the half
+    width of the road at the line (halfM): the crossing in front of the line spans the road
+    from kerb to kerb, centred on the axis, which lies halfM - kerbM from the driving line.
     """
     line = sh.LineString(path[:, [0, 2]])
     found = []
@@ -419,7 +430,8 @@ def stop_line(path, ways, at, reach=26.0):
             u, v = chainage(way, [a, b])
             if (v - u) * side > 0 and abs(s - at) < reach:
                 t = np.linalg.norm(p - spot(way, [(u + v) / 2], [0])[0])
-                found.append((abs(s - at), s, widths(way, [p])[0] / 2 - t))
+                half = widths(way, [p])[0] / 2
+                found.append((abs(s - at), s, half - t, half))
     return min(found)[1:] if found else None
 
 

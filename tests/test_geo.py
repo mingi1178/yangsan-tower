@@ -178,11 +178,22 @@ def test_survey_wants_drive_rows_between_the_kerbs():
     row = deepcopy(ROADS[way])
     s0 = row["drive"][side][0][0]
     half = float(np.interp(s0, *np.transpose(row["width"]))) / 2
-    for offset in (half + 0.5, -half - 0.5, half, float("nan")):
+    # inside the kerb but under the 1 m margin is refused as well; 1.2 m from it passes
+    for offset in (
+        half + 0.5,
+        -half - 0.5,
+        half,
+        half - 0.5,
+        -half + 0.9,
+        float("nan"),
+    ):
         row = deepcopy(ROADS[way])
         row["drive"][side][0] = [s0, offset]
         with pytest.raises(ValueError, match=f"{way}.*{side}.*outside the kerbs"):
             check(way, row)
+    row = deepcopy(ROADS[way])
+    row["drive"][side][0] = [s0, half - 1.2]
+    check(way, row)
 
 
 def test_toll_crossing_takes_an_unsurveyed_way_by_its_width():
@@ -295,3 +306,155 @@ def test_bend_joints_are_checked():
         check_bend("kink", before, line([10, 12, 20], [0, 5, 0]), after)
     with pytest.raises(ValueError, match=r"turn kink.*end"):
         check_bend("kink", before, line([10, 18, 20], [0, 0, 5]), after)
+
+
+def test_open_kerb_without_a_mouth_names_the_way():
+    from pipeline.profiles import check_openings, unbacked_openings
+
+    def road(way, points, edge=None):
+        row = {"id": way, "points": points, "lanes": 2, "tunnel": False, "width": 8.0}
+        return row if edge is None else {**row, "edge": edge}
+
+    flags = [15, 15, 15, 14, 15, 15]  # the left kerb is open at segment 3
+    main = road(11, [[x, 0.0, 0.0] for x in range(0, 70, 10)], flags)
+    assert unbacked_openings([main]) == {(11, 1): [3]}
+    with pytest.raises(
+        ValueError, match=r"way 11.*left kerb is open at 1 segments \[3\]"
+    ):
+        check_openings([main], {})
+    check_openings([main], {(11, 1): 1})
+    # a street that runs into the kerb there explains the opening
+    street = road(12, [[35.0, 0.0, -40.0], [35.0, 0.0, 0.0]])
+    assert unbacked_openings([main, street]) == {}
+    with pytest.raises(
+        ValueError, match=r"way 11.*listed as unexplained but are backed"
+    ):
+        check_openings([main, street], {(11, 1): 1})
+    # a bus stop on that side explains it as well
+    stop = {**main, "platforms": [{"side": -1, "sM": 35.0}]}
+    assert unbacked_openings([stop]) == {}
+
+
+def test_drive_line_of_an_unsurveyed_way_wants_a_lane_offset():
+    from pipeline.road_survey import ROADS, drive
+
+    way = max(ROADS) + 1
+    points = np.array([[0.0, 0.0], [10.0, 0.0]])
+    assert drive(way, points, -2.03) == pytest.approx([-2.03, -2.03])
+    for offset in (1, -1, 0.5, float("nan")):
+        with pytest.raises(ValueError, match=f"way {way}.*only a side"):
+            drive(way, points, offset)
+
+
+def test_corner_reach_is_bounded():
+    from pipeline.lanes import CORNER_REACH, corner
+
+    first = np.array([[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]])
+    bend = corner(first, np.array([[20.0, 0.0, 10.0], [20.0, 0.0, 20.0]]))
+    assert bend[0] == pytest.approx(first[-1]) and bend[-1] == pytest.approx(
+        [20, 0, 10]
+    )
+    # the control point 90 m on, behind the lane, and no point at all (parallel ends)
+    for second, why in [
+        (
+            [[100.0, 0.0, 10.0], [100.0, 0.0, 20.0]],
+            r"meet 90\.0 m along the first lane",
+        ),
+        ([[5.0, 0.0, 10.0], [5.0, 0.0, 20.0]], r"meet -5\.0 m along the first lane"),
+        ([[20.0, 0.0, 10.0], [30.0, 0.0, 10.0]], "run parallel"),
+    ]:
+        with pytest.raises(ValueError, match=rf"corner from \(10\.0, 0\.0\).*{why}"):
+            corner(first, np.array(second))
+    assert CORNER_REACH == 30.0
+
+
+def test_leaving_roads_skip_a_joint_between_990_and_999(monkeypatch):
+    # A short surveyed stub drawn from the border (the 신주로 start) ends at 992 m, where the next surveyed
+    # way begins. entries() takes only ends from 999 m, so that joint is no border end; a lone end at 995 m still is.
+    from pipeline import outer_streets
+
+    def way(i, *pts):
+        return {"id": i, "tunnel": False, "points": [[x, 0.0, z] for x, z in pts]}
+
+    roads = [
+        way(1, (-1000.0, -993.5), (-992.4, -987.2)),
+        way(2, (-992.4, -987.2), (-400.0, -370.0)),
+        way(3, (995.0, 0.0), (500.0, 0.0)),
+        way(4, (-500.0, 0.0), (0.0, 0.0)),
+    ]
+    monkeypatch.setattr(outer_streets, "ROADS", {1: 0, 2: 0, 3: 0})
+    assert outer_streets.leaving_roads(roads) == [1, 3]
+    # the joint is only forgiven below 999 m: two ways that meet on the border both leave
+    roads[1]["points"][0] = [-1000.0, 0.0, -993.0]
+    roads[0]["points"][1] = [-1000.0, 0.0, -993.0]
+    assert outer_streets.leaving_roads(roads) == [1, 1, 2, 3]
+
+
+def test_surveyed_megi_ro_is_not_shifted_again_and_beomeo_ro_meets_it(monkeypatch):
+    # align_approach moves the mapped 메기로 to the court kerb. Once 461217749 is surveyed its axis already is
+    # the road, so the points stay as they are and 범어로 only snaps its end onto that axis.
+    from pipeline import road_survey, station
+
+    axis = [[-20.0 + 10 * k, 1.0 + 0.1 * k, 0.4 * k] for k in range(9)]
+    side_end = [axis[4][0] + 0.3, 1.0, axis[4][2] + 0.5]
+    roads = {
+        461217749: {"points": [p.copy() for p in axis], "width": 13.4},
+        672601505: {
+            "points": [[axis[4][0] + 30, 1.0, axis[4][2] + 30], side_end],
+            "width": 6.0,
+        },
+    }
+    monkeypatch.setattr(road_survey, "ROADS", {461217749: 0})
+    station.align_approach(roads)
+    assert roads[461217749]["points"] == axis
+    end = np.array(roads[672601505]["points"][-1])
+    # the end lies on the axis polyline (within a millimetre) and keeps its direction
+    on = station.nearest_on(np.array(axis), end)
+    assert np.linalg.norm(on - end) < 0.002
+    assert np.linalg.norm(end[[0, 2]] - np.array(side_end)[[0, 2]]) < 0.6
+    # an end more than 1.5 m from the axis is an error, not a silent jump
+    roads[672601505]["points"][-1] = [axis[4][0], 1.0, axis[4][2] + 4.0]
+    with pytest.raises(ValueError, match="Beomeo-ro ends"):
+        station.align_approach(roads)
+
+
+def test_drive_lines_stay_inside_the_outer_line():
+    """A lane that begins at a border start must not run outside the solid line that bounds its side.
+
+    The unsigned clearance of lanecheck.py cannot see a drive line on the wrong side of a line.
+    The first solid line beyond the outermost dash divider is the edge; one sample may touch it
+    (a solid lane line), a stretch may not.
+    """
+    from pipeline.road_survey import ROADS
+
+    found = []
+    for way, row in ROADS.items():
+        widths = np.array(row["width"])
+        for side, sg in (("right", 1), ("left", -1)):
+            if side not in row.get("drive", {}):
+                continue
+            drive = np.array(row["drive"][side])
+            series = [(k, np.array(v)) for k, v in row.get("lines", [])]
+            bad = []
+            for s in np.arange(0.5, widths[-1, 0], 0.5):
+                lines = [
+                    (float(np.interp(s, v[:, 0], v[:, 1])), k)
+                    for k, v in series
+                    if v[0, 0] <= s <= v[-1, 0]
+                ]
+                dashes = [t * sg for t, k in lines if k == "dash" and t * sg > 0]
+                if not dashes:
+                    continue
+                edges = [
+                    t * sg
+                    for t, k in lines
+                    if k in ("yellow", "white") and t * sg > max(dashes) + 1.5
+                ]
+                if (
+                    edges
+                    and np.interp(s, drive[:, 0], drive[:, 1]) * sg > min(edges) - 0.9
+                ):
+                    bad.append(s)
+            if len(bad) > 1:
+                found.append((way, side, bad[0], bad[-1]))
+    assert not found

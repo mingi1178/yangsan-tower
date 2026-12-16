@@ -224,6 +224,8 @@ def test_cheongun_lanes_are_smooth():
     for k, x, z in [("west-out", -663.0, -154.0), ("east", -650.8, -141.1)]:
         pts = np.array(paths[k]["points"])
         near = np.hypot(pts[:, 0] - x, pts[:, 2] - z) < 12
+        # an empty or tiny window would pass the kink test without looking at anything (6 today)
+        assert near.sum() >= 5, (k, int(near.sum()))
         assert all(a < 6 for a, _ in kinks(pts[near])), k
     # The turns leave and enter their lanes within 4 degrees and stay under 12 between.
     for k in ("turn-w", "turn-n"):
@@ -242,6 +244,56 @@ def test_cheongun_lanes_are_smooth():
     ]:
         d = heading(turn, False) - heading(lane, True)
         assert abs(np.degrees((d + np.pi) % (2 * np.pi) - np.pi)) < 4, (lane, turn)
+
+
+def test_cheongun_lanes_keep_off_the_lines():
+    """The 청운로 car lanes keep their distance from the painted lines and kerbs of the surveyed ways.
+
+    Clearance as in work/lanes-tools/lanes/lanecheck.py: the lane sampled every 2 m, against every
+    painted line and the two kerbs of the way. The floors are the dev numbers (2026-12-16) less
+    0.1 m. West-out and east pass 0.86 m from the c034 kerb at its far end (s 470), by design.
+    """
+    from pipeline import road_survey as survey
+
+    floors = {
+        ("west-in", 170417862): 1.2,
+        ("west-mid", 170417862): 7.0,
+        ("west-mid", 800631678): 5.0,
+        ("west-out", 800631678): 1.4,
+        ("west-out", 659444609): 1.4,
+        ("west-out", 659444612): 0.75,
+        ("east", 659444612): 0.75,
+        ("east", 659444610): 1.1,
+        ("east", 488866617): 1.0,
+        ("east", 275735653): 1.1,
+    }
+    for lane in ("west-in", "west-mid", "west-out", "east"):
+        line = lines[lane]
+        pts = sh.get_coordinates(
+            sh.line_interpolate_point(line, np.arange(0, line.length, 2.0))
+        )
+        for way in paths[lane]["sourceWayIds"]:
+            axis, row = survey.AXES[way], survey.ROADS[way]
+            s = sh.line_locate_point(axis, sh.points(pts))
+            near = (sh.distance(axis, sh.points(pts)) < 16) & (s > 0.5)
+            near &= s < axis.length - 0.5
+            if near.sum() < 5:
+                continue
+            s = s[near]
+            base = survey.spot(way, s, np.zeros(len(s)))
+            right = survey.spot(way, s, np.ones(len(s))) - base
+            t = ((pts[near] - base) * right).sum(axis=1)
+            half = np.interp(s, *np.transpose(row["width"])) / 2
+            marks = [np.transpose(v) for _, v in row.get("lines", [])]
+            gaps = []
+            for S, T, H in zip(s, t, half):
+                at = [np.interp(S, *v) for v in marks if v[0][0] <= S <= v[0][-1]]
+                gaps.append(min([abs(T - x) for x in at] + [H - abs(T)]))
+            floor = floors.pop((lane, way))
+            assert min(gaps) > floor, (lane, way, round(min(gaps), 2), floor)
+            # at most 2 % of the samples of a stretch within 1 m of a line or kerb
+            assert np.mean(np.array(gaps) < 1.0) <= 0.02, (lane, way)
+    assert not floors, floors  # a stretch that no lane runs on any more
 
 
 def test_geumo_shop_frontage():
@@ -471,8 +523,17 @@ def test_sinju_shopping_street():
     roads = {r["id"]: r for r in city["roads"]}
     road = roads[site["way"]]
     line = road_line(road)
-    assert road["width"] == 17.8 and road["lanes"] == 6
-    assert shops.distance(line) > road["width"] / 2 + 5.8
+    # Group 6 surveyed 신주로 (aerial, 2+2 through lanes, 15-21.6 m between the kerbs). Before: the mapped
+    # 17.8 m and 6 lanes, shops more than half the width + 5.8 m from the axis (nearest 14.6 m).
+    # Now: the survey's median width and through lanes; the shops are measured from the local kerb
+    # (nearest 5.38 m from it; they stood 14.08 m from the axis, 0.5 m closer than the old axis).
+    assert road["width"] == 17.63 and road["lanes"] == 4
+    local = np.array(road["widths"]) / 2
+    nearest = [
+        shops.distance(sh.Point(x, z)) - h
+        for (x, _, z), h in zip(road["points"], local, strict=True)
+    ]
+    assert min(nearest) > 5.3
     assert shops.distance(road_line(roads[672510333])) > 1.62
     p = np.diff(np.array(road["points"]), axis=0)
     assert (abs(p[:, 1]) / np.linalg.norm(p[:, [0, 2]], axis=1)).max() < 0.041
@@ -487,13 +548,19 @@ def test_sinju_shopping_street():
     ]
     for s, way in zip(site["crossings"], paths, strict=True):
         path = road_line(roads[way])
-        assert path.distance(line.interpolate(s)) < 0.018
+        # was < 0.018 m from the mapped line; the surveyed axis lies up to 0.23 m beside it (0.17-0.23 m here),
+        # and each crossing path still ends on it
+        assert path.distance(line.interpolate(s)) < 0.25
     trees = np.frombuffer(
         gzip.decompress((scene / "trees.bin.gz").read_bytes()), dtype="<i2"
     ).reshape((-1, 5))
     grates = sh.points(trees[trees[:, 4] == 7][:, [0, 2]] * 0.1)
     assert len(grates) == len(site["beds"]) + len(site["school"]) == 30
-    assert min(sh.distance(grates, shops)) > 4.5
+    # was > 4.5 m: the surveyed axis moved toward the shops, the grates keep their chainage and offset from it
+    # (nearest 4.157 m now; tree positions are stored in 0.1 m steps). Street view (2026-01) found the shop-side
+    # trunks 0.45-0.8 m from the kerb at s 379-420 and trunk to wall 4.4-6.4 m at one storefront (s 405-411),
+    # which neither confirms nor refutes the old 4.5 m
+    assert min(sh.distance(grates, shops)) > 4.1
     near_shops = line.offset_curve(site["offset"])
     for point in grates:
         s = line.project(point)
@@ -549,7 +616,9 @@ def test_city_bus_stops():
             assert np.dot(np.array(ref["xz"]) - p, n) * side > 0
             shifts.append(np.linalg.norm(ref["xz"] - center))
             # Photographs put the shelter of 4314 10.6 m west of its BIS point.
-            assert shifts[-1] < (18 if code in (3393, 3396, 4314) else 7.0)
+            # 4484 stands 3 m behind its BIS point, ahead of which the survey paints the stop bar (c010 s 316).
+            limit = 18 if code in (3393, 3396, 4314) else 7.5 if code == 4484 else 7.0
+            assert shifts[-1] < limit
             gap = record["offset"] - half_width(r, s) - record["bay"]
             assert gap > (0.98 if record["post"] else 1.62)
             limit = 0.41 if record["post"] else 2.978
@@ -650,6 +719,7 @@ def test_gangbyeon_footway_and_motor_bridge_landings():
 
 
 def test_sinju_junction():
+    from pipeline import road_survey
     from pipeline.profiles import SINJU_SITE
     from pipeline.streets import road_line
 
@@ -663,11 +733,22 @@ def test_sinju_junction():
     road = next(r for r in city["roads"] if r["id"] == SINJU_SITE["way"])
     bar = lines["sinju-se"].interpolate(moves["sinju-se"]["sM"])
     location = road_line(road).project(bar)
-    assert abs(SINJU_SITE["crossings"][-2] - 4.826 - location) < 0.04
+    # Group 6 surveyed 신주로. The gate used to be 4.826 m before the mapped crossing node (439.12), at 434.30. It now
+    # snaps to the painted stop bar of the survey (c010 s 441.6, way chainage 431.7), 2.47 m earlier, with the
+    # painted kerb distance and road half width in the gate.
+    assert abs(location - (441.6 - 9.9)) < 0.3, location
+    assert abs(SINJU_SITE["crossings"][-2] - 4.826 - location - 2.47) < 0.3
+    assert moves["sinju-se"]["kerbM"] > 1 and moves["sinju-se"]["halfM"] > 6
     bay = next(p for p in road["platforms"] if p["id"] == 4484)
     # Include paint half-widths at the front of the bay and at the bar.
     outer = bay["sM"] + 6.85 + 0.056
-    assert SINJU_SITE["crossings"][3] - 4.826 - 0.212 > outer
+    # The painted stop bar of the survey that this bus must stay behind (right side, ahead of the bay).
+    ahead = [
+        row[0]
+        for row in road_survey.ROADS[SINJU_SITE["way"]]["stop"]
+        if row[1] + row[3] > 0 and row[0] > bay["sM"]
+    ]
+    assert min(ahead) - 0.2 > outer, (min(ahead), outer)
     for gate in moves.values():
         assert set(gate["conflicts"]) == {g["id"] for g in moves.values() if g != gate}
 
@@ -919,6 +1000,35 @@ def test_car_lane_zigzag():
     assert not bad, bad
     for k in ZIGZAG_TODAY:  # an entry that no longer wobbles must leave the list
         assert zigzag(paths[k]["points"])[0] >= ZIGZAG, k
+
+
+def test_motorway_lanes_turn_gently_at_the_joins():
+    """No motorway lane turns more than 0.06 rad per metre at a vertex (before the fillets: sw1 0.18).
+
+    The seams between a survey way and the extension beyond the border, and the joins of two
+    surveyed ways, used to leave corners of 4 to 29 degrees on segments of a metre or two.
+    """
+    from pipeline.lanes import turn_per_metre
+
+    bad = {}
+    for k, v in paths.items():
+        if v["mode"] != "car":
+            continue
+        if k in (
+            "sw1",
+            "sw2",
+            "sw3",
+            "ne1",
+            "ne2",
+            "ne3",
+            "sw-fast",
+            "ne-fast",
+            "join-n",
+        ):
+            worst = float(turn_per_metre(v["points"]).max())
+            if worst > 0.06:
+                bad[k] = round(worst, 3)
+    assert not bad, bad
 
 
 def test_motorway_lanes_keep_off_the_lines():

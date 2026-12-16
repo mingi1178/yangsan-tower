@@ -264,7 +264,14 @@ def test_namyangsan_station():
     edge = (u >= 67) & (u <= 93.5)
     court = SITE["northCourt"]
     assert edge.sum() >= 4
-    assert np.allclose(v[edge] + street["width"] / 2, court["kerb"], atol=0.02)
+    # Megi-ro is surveyed (group 6): its east kerb is the measured one, 15.06-15.36 m from the
+    # court's origin line (the old court kerb, -16.6, belonged to the mapped line). The court's front
+    # edge stands at the furthest of those, so no paving lies on the carriageway and the gap is under 0.35 m.
+    kerb = v[edge] + np.array(street["widths"])[edge] / 2
+    assert court["kerb"] == -15.05
+    assert np.all(court["kerb"] - kerb > -0.02) and np.all(
+        court["kerb"] - kerb < 0.35
+    ), kerb
     assert np.allclose(approach[edge, 1] + 0.128, court["height"], atol=0.03)
     paths = json.loads((root / "mobility.json").read_text())["paths"]
     for p in paths:
@@ -1731,3 +1738,26 @@ def test_surveyed_lamps_stand_on_a_drawn_kerb():
         f"OPEN_KERB_LAMPS entries that stand on a drawn kerb or at a platform now: "
         f"{sorted(OPEN_KERB_LAMPS.keys() - found.keys())}"
     )
+
+
+def test_open_kerbs_have_a_mouth_a_stop_or_a_reason():
+    """A kerb opens at a street, at a bus stop, or here with a reason; nothing opens unseen."""
+    from pipeline.profiles import HAND_OPENINGS, check_openings
+
+    # (way, bit): segments with no street within 4 m and no bus stop (bit 1 left, 2 right).
+    known = {
+        # 삽량로 segment 172, at its end on the east border: reason not found
+        (170472141, 2): 1,
+        # 금오13길 segments 100-101 near (11, 665): reason not found
+        (170472149, 1): 2,
+        # segments 12-18 are the HAND_OPENINGS rule (u 63-96). Group 6 surveyed this way (axis of 112 points): the
+        # old count was 9 (segments 11-18 and 99, "reason not found"); 99 is a mouth in the survey's `sides` now.
+        (461217749, 2): 7,
+        # (468198769, 2) had 2 (segments 213-214, reason not found); the survey's `sides` now say where that kerb is open (the right-hand path at s 854-864 and the station forecourt at s 975-992)
+        # HAND_OPENINGS: the other carriageway beyond the border
+        (664947823, 1): 5,
+        # 양산대로 segment 27 near (959, -797): reason not found
+        (664947823, 2): 1,
+    }
+    check_openings(city["roads"], known)
+    assert set(HAND_OPENINGS) <= set(known)

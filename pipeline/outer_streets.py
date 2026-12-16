@@ -25,6 +25,8 @@ REGIONS = [
     [-828, 2112, -239, 2430],
 ]
 PATCH = sh.union_all([sh.box(*p) for p in REGIONS])
+# Two surveyed ways that end this close to each other are one corridor, not two border ends.
+JOINT = 1.5
 CORE = sh.box(-999.971, -999.971, 999.971, 999.971)
 AREA = PATCH.difference(CORE)
 
@@ -403,6 +405,33 @@ def clear_piers(network, tree):
                 print(f"Outer street {r['id']}: footing at {before} moved to {after}")
 
 
+def leaving_roads(roads):
+    """The surveyed ways that leave the model, one id per border end.
+
+    An end counts from 990 m, not 999: an end that a survey shortened by a little must not
+    escape the check. entries() takes only ends from 999 m, so an end between 990 and 999 m
+    that another surveyed way's end meets within JOINT m is a joint of one corridor (a short
+    stub drawn from the border), not a border end, and is left out."""
+    ends = [
+        (r["id"], end)
+        for r in roads
+        if r["id"] in ROADS and not r["tunnel"] and r["id"] not in SEAMS
+        for end in (r["points"][0], r["points"][-1])
+    ]
+    leaving = []
+    for way, end in ends:
+        reach = max(abs(end[0]), abs(end[2]))
+        if reach < 990:
+            continue
+        if reach < 999 and any(
+            other != way and np.hypot(end[0] - q[0], end[2] - q[2]) <= JOINT
+            for other, q in ends
+        ):
+            continue
+        leaving.append(way)
+    return sorted(leaving)
+
+
 class Claims(dict):
     surveyed: dict
     ends: dict
@@ -424,14 +453,7 @@ def street_network(roads, extended, profiles):
                 f"outer street {street} piece {piece} ({gap:.2f} m away) left unattached"
             )
     # The guard checks exactly the surveyed roads that leave the model: a renamed key cannot empty it.
-    # 990, not 999: an end that a survey shortened by a little must not escape the check.
-    leaving = sorted(
-        r["id"]
-        for r in roads
-        if r["id"] in ROADS and not r["tunnel"] and r["id"] not in SEAMS
-        for end in (r["points"][0], r["points"][-1])
-        if max(abs(end[0]), abs(end[2])) >= 990
-    )
+    leaving = leaving_roads(roads)
     checked = sorted(way for way, _ in claims.surveyed.values())
     if not leaving or checked != leaving:
         raise ValueError(

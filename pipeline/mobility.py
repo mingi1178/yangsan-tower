@@ -18,7 +18,7 @@ from . import (
     village_flow,
 )
 from .city_flow import yangju_lane
-from .lanes import clean, connect, corner, cut, ease, project
+from .lanes import clean, connect, corner, cut, ease, project, soften
 from .profiles import (
     BIKE_ROUTES,
     EAST,
@@ -61,6 +61,19 @@ def check_hug(key, shift):
 
 # A step at the end of a way this short is a stub, not road.
 STUB = 2.0
+# Lanes from this speed (m/s) up are motorway lanes. Most that one turns per metre at a vertex
+# (rad/m): the motorway lanes and the ramps that ease onto them.
+MOTORWAY = 20
+TURN_MOTORWAY = 0.02
+TURN_RAMP = 0.03
+TURN_SURVEY = {
+    468198769: 0.008,
+    461217749: 0.008,
+    461217748: 0.008,
+    668874502: 0.004,
+    668874503: 0.004,
+}
+RAMP_EASE = 4.0  # a ramp rounds off its corners within twice this many metres of the lane it meets
 
 
 def _step(two):
@@ -148,6 +161,20 @@ def build_network(d, rows, rail, height):
 
     def add(k, p, ids, speed, next_ids=(), name="", mode="car"):
         p = clean(np.round(p, 3))
+        if mode == "car" and speed < MOTORWAY and chain(p[:, [0, 2]])[-1] > 100:
+            # The drive lines of 메기로 and 신주로 shift sideways where a lane widens or a line ends;
+            # a through lane rounds the few-degree jitter that this leaves between its vertices
+            # (the short turns between the roads keep their curves).
+            limit = min(
+                (TURN_SURVEY[abs(i)] for i in ids if abs(i) in TURN_SURVEY),
+                default=None,
+            )
+            if limit:
+                p = clean(np.round(soften(p, limit), 3))
+        if mode == "car" and speed >= MOTORWAY:
+            # Where two surveyed ways meet, the lane can carry a corner of a few degrees on
+            # segments of a metre or two. A motorway lane takes no more than TURN_MOTORWAY rad/m.
+            p = clean(np.round(soften(p, TURN_MOTORWAY), 3))
         s = chain(p[:, [0, 2]]).round(3)
         source = list(dict.fromkeys(abs(i) for i in ids))
         bridges = [roads[i]["raised"] for i in source]
@@ -207,7 +234,11 @@ def build_network(d, rows, rail, height):
                     "exit": lanes[lane]["next"] or [lane],
                     "sM": round(pos, 3),
                     "clearM": round(span, 3),
-                    **({"kerbM": round(painted[1], 2)} if painted else {}),
+                    **(
+                        {"kerbM": round(painted[1], 2), "halfM": round(painted[2], 2)}
+                        if painted
+                        else {}
+                    ),
                     "group": group,
                     "conflicts": [
                         key + "-" + other for other, *_, g in moves if g != group
@@ -339,6 +370,10 @@ def build_network(d, rows, rail, height):
             print("ramp", key, "gap", round(gap, 2), "m")
             u = np.clip(1 - chain(q[:, [0, 2]]) / reach, 0, 1)
             q = q + (goal - q[0]) * (u * u * (3 - 2 * u))[:, None]
+            # Only the stretch where it eases onto the mainline lane can hold a corner: the rest of a
+            # ramp rides the kerb middle and keeps its distance to the lines beside it.
+            near = chain(q[:, [0, 2]]) < 2 * RAMP_EASE
+            q = soften(q, TURN_RAMP, only=near)
             p = q if head else q[::-1]
         add(key, p, ids, speed, to, "남양산 나들목")
 

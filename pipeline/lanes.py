@@ -123,11 +123,107 @@ def bend(a, b, control):
     return a * (1 - t) ** 2 + 2 * t * (1 - t) * np.array(control) + b * t * t
 
 
+# A corner meets the end tangent of one lane with the start tangent of the next. The control point
+# may lie this far (plan) along the first tangent; today's largest is 22.6 m.
+CORNER_REACH = 30.0
+
+
 def corner(x, y):
     # Meet the two projected tangents while interpolating elevation.
     u, v = x[-1], y[0]
     t = x[-1] - x[-2]
-    a, _ = np.linalg.solve(np.column_stack([t, y[1] - v])[[0, 2]], (v - u)[[0, 2]])
+    where = f"from ({u[0]:.1f}, {u[2]:.1f}) to ({v[0]:.1f}, {v[2]:.1f})"
+    try:
+        a, _ = np.linalg.solve(np.column_stack([t, y[1] - v])[[0, 2]], (v - u)[[0, 2]])
+    except np.linalg.LinAlgError:
+        raise ValueError(f"corner {where}: the two lane ends run parallel") from None
+    reach = a * float(np.hypot(*t[[0, 2]]))
+    if not 0 < reach <= CORNER_REACH:
+        raise ValueError(
+            f"corner {where}: the tangents meet {reach:.1f} m along the first lane "
+            f"(0 to {CORNER_REACH} m allowed)"
+        )
     control = u + t * a
     control[1] = (u[1] + v[1]) * 0.5
     return bend(u, v, control)
+
+
+def turn_per_metre(p):
+    """Heading change (rad) at each inner vertex of a lane, per metre (mean of the two segments)."""
+    q = np.asarray(p, dtype=float)[:, [0, 2]]
+    step = np.diff(q, axis=0)
+    length = np.hypot(*step.T)
+    heading = np.arctan2(step[:, 1], step[:, 0])
+    turn = np.abs((np.diff(heading) + np.pi) % (2 * np.pi) - np.pi)
+    return turn / np.maximum((length[1:] + length[:-1]) / 2, 1e-6)
+
+
+def soften(p, limit, reach=8.0, rounds=400, only=None):
+    """Round off the vertices of a lane that turn more than `limit` rad per metre.
+
+    Each bad vertex and the vertices within `reach` metres of it move towards the middle of
+    their neighbours (strongest at the bad vertex), until none is left. The two ends stay, and
+    so does the height of every point. Lanes that already obey the limit come back unchanged.
+    With `only` (one flag per point), just the flagged vertices may move.
+    """
+    p = np.array(p, dtype=float)
+    if len(p) < 4:
+        return p
+    for _ in range(rounds):
+        bad = turn_per_metre(p) > limit
+        if only is not None:
+            bad &= np.asarray(only)[1:-1]
+        bad = np.flatnonzero(bad) + 1
+        if not len(bad):
+            break
+        s = chain(p[:, [0, 2]])
+        weight = np.zeros(len(p))
+        for i in bad:
+            near = np.abs(s - s[i]) < reach
+            weight = np.maximum(
+                weight,
+                np.where(near, np.cos(np.pi / 2 * np.abs(s - s[i]) / reach) ** 2, 0),
+            )
+        weight[[0, -1]] = 0
+        if only is not None:
+            weight = weight * np.asarray(only)
+        mid = (p[:-2, [0, 2]] + p[2:, [0, 2]]) / 2
+        p[1:-1, [0, 2]] += (mid - p[1:-1, [0, 2]]) * (0.5 * weight[1:-1])[:, None]
+    else:
+        raise ValueError(
+            f"soften: a lane still turns {turn_per_metre(p).max():.3f} rad/m after {rounds} rounds (limit {limit})"
+        )
+    return p
+
+
+def blend_in(tail, seam, heading, reach):
+    """Replace the first `reach` metres of `tail` by a curve that leaves `seam` along `heading`.
+
+    `tail` runs away from the seam (its first point is the seam). The curve is a cubic that starts
+    at the seam with the given heading (x, z unit vector) and ends on the old tail with the old
+    direction there, so the lane has no corner where it meets the lane on the other side.
+    """
+    tail = np.asarray(tail, dtype=float)
+    s = chain(tail[:, [0, 2]])
+    reach = min(reach, s[-1] * 0.8)
+    k = int(np.searchsorted(s, reach))
+    k = max(2, min(k, len(tail) - 2))
+    a = tail[0, [0, 2]]
+    b = tail[k, [0, 2]]
+    ta = np.asarray(heading, dtype=float)
+    tb = (tail[k + 1, [0, 2]] - tail[k - 1, [0, 2]]) / np.hypot(
+        *(tail[k + 1, [0, 2]] - tail[k - 1, [0, 2]])
+    )
+    run = float(s[k])
+    n = max(4, int(np.ceil(run / 1.5)))
+    u = np.linspace(0, 1, n + 1)[:, None]
+    h = [
+        2 * u**3 - 3 * u**2 + 1,
+        u**3 - 2 * u**2 + u,
+        -2 * u**3 + 3 * u**2,
+        u**3 - u**2,
+    ]
+    xz = h[0] * a + h[1] * ta * run + h[2] * b + h[3] * tb * run
+    y = np.interp(u[:, 0] * run, s, tail[:, 1])
+    out = np.column_stack([xz[:, 0], y, xz[:, 1]])
+    return np.vstack([out, tail[k + 1 :]])

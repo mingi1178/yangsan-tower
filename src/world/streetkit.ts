@@ -165,6 +165,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         (side, s) => dropped.push({ way: r.id, side, s, reason: refused }),
         () => void surveyedLamps.count++,
       )
+      if (r.id === sinjuRoad) sinjuWalk(curb, poles, r, data.height, obs, lamp)
       continue
     }
     if (walks.has(r.id) && r.id !== 471335246) {
@@ -417,15 +418,17 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
+    const foot = zebra ? -zebra.offset : city ? -3.95 : gok ? 0 : 1.92
+    const armEnd = commercial || gok ? -4.72 : sap || sinju ? -1.856 : centre - 2.55
     poles.beam(
       a(stand, 6.31, u),
-      a(stand, 6.31, commercial || gok ? -4.72 : sap || sinju ? -1.856 : centre - 2.55),
+      // The downlight hangs from the arm: with a zebra the arm reaches past its foot.
+      a(stand, 6.31, zebra ? Math.min(armEnd, foot - 0.3) : armEnd),
       0.144,
       steel,
     )
     if (zebra || sinjuSite || gok || gate.zone === 'city-hall') {
       // A downlight fixed to the arm throws a pool on the crossing.
-      const foot = zebra ? -zebra.offset : city ? -3.95 : gok ? 0 : 1.92
       const mount = eastArm ? stand + 0.13 : 3.77
       poles.beam(a(stand, 6.31, foot), a(mount - 0.03, 6.15, foot), 0.096, steel)
       poles.box(...a(mount, 6.12, foot), 0.754, 0.147, 0.442, ink, ang)
@@ -437,7 +440,8 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       : commercial || gok
         ? [-2.966, 2.86]
         : sinjuSite
-          ? [0.02, 4.91]
+          ? // The mast stands behind the surveyed kerb (kerbM + 0.65); the second head must not reach it.
+            [0.02, gate.kerbM === undefined ? 4.91 : Math.min(4.91, gate.kerbM - 0.9)]
           : sap
             ? [0.041, 6.25]
             : [centre]) {

@@ -26,7 +26,11 @@ def test_valley_at_boundary():
     # Group 5 (청운로) leaves 30 as it was: 659444612 is surveyed 24.6 to 32.7 m wide (22.2 m before) and its
     # end is fixed on the border node (-1000, 174.32), so it still crosses the square once, and it was
     # already above 8.4 m. The count of the trees below (16995) is the same before and after for the same reason.
-    assert len(crossings) == 30
+    # Group 6 (메기로·신주로): 31. 668874503, the 9.8 m stub that 신주로 starts with on the west border (-1000, -993.46),
+    # was mapped 6.2 m wide and is now surveyed 18.2 m wide (the mid-block width of 신주로), so it passes the 8.4 m
+    # filter and leaves the square as one more major road. The other two border ends of the group (메기로 at
+    # (-968, 1000) and (-292, -1000)) were already above 8.4 m (13.4 m).
+    assert len(crossings) == 31
     assert {229543651, 672601505, 170472149, 471832255, 229418544}.issubset(
         way for _, _, way in crossings
     )
@@ -275,7 +279,8 @@ def test_vector_extensions_and_riverside_surfaces():
     municipal = {170472141, 664947823, 664947824, 664947825}
     # 33 before group 3: 170417852, 915405620 and 915405641 are now 5.7-6.7 m wide (see above).
     # Group 5 (청운로): 30 before and after (659444612 is 27.7 m wide, was 22.2, and ends on the border).
-    assert len(major) == 30
+    # Group 6 (메기로·신주로): 31 (668874503 is 18.2 m wide, was 6.2; see the first test).
+    assert len(major) == 31
     assert {r["id"] for r in major} - endpoints == set(SEAMS) | municipal
     assert {p["seam"] for p in paths if "seam" in p} == set(SEAMS) - {1177509841}
     assert {p["id"] for p in paths if "crossings" in p} == set(CROSSINGS)

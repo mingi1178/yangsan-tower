@@ -58,6 +58,11 @@ export class Crossing {
     if (this.started) this.elapsed += dt
   }
 
+  /** The survey paints this zebra, so the world draws no stripes of its own. */
+  get surveyed() {
+    return this.gate.halfM !== undefined
+  }
+
   get walking() {
     return this.started && this.elapsed < this.duration
   }
@@ -93,15 +98,12 @@ export class Crossing {
 }
 
 export function stationCrossings(approaches: Gate[], lanes: Map<string, Lane>) {
-  return approaches.map(
-    (g, i) =>
-      new Crossing(
-        g,
-        approaches,
-        lanes.get(g.enter)!,
-        g.enter === 'megi-n' ? 3.98 : 2.08,
-        g.enter === 'megi-n' ? 6.7 : 6.45,
-        264 + i * 11,
-      ),
-  )
+  return approaches.map((g, i) => {
+    // A surveyed approach knows its road: the crossing spans it from kerb to kerb and is centred on
+    // the axis, halfM - kerbM beside the driving line. The unsurveyed approaches keep their measured sizes.
+    const surveyed = g.halfM !== undefined && g.kerbM !== undefined
+    const offset = surveyed ? g.halfM! - g.kerbM! : g.enter === 'megi-n' ? 3.98 : 2.08
+    const half = surveyed ? g.halfM! : g.enter === 'megi-n' ? 6.7 : 6.45
+    return new Crossing(g, approaches, lanes.get(g.enter)!, offset, half, 264 + i * 11)
+  })
 }

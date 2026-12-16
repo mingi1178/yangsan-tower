@@ -10,6 +10,7 @@ import shapely as sh
 from scipy.interpolate import CubicSpline
 
 from .geo import load
+from .lanes import blend_in
 from .profiles import chain
 from .road_survey import lanes_inward
 
@@ -267,7 +268,19 @@ def extend_traffic(network, decks):
                 raise ValueError(
                     f"Lane {name} misses the extension of {key} by {miss:.2f} m (limit 0.36 m)"
                 )
-            tail = stretch[1:].round(3)
+            # The deck follows the mapped line and the lane the survey, so the two can differ by
+            # tens of degrees at the seam. The extension leaves the lane along its own heading
+            # and turns onto the deck over a few tens of metres (no corner at the seam).
+            out = raw[0] - raw[1] if flip else raw[-1] - raw[-2]
+            out = out[[0, 2]] / np.hypot(*out[[0, 2]])
+            lead = stretch[1, [0, 2]] - start[[0, 2]]
+            lead /= np.hypot(*lead)
+            angle = float(np.arccos(np.clip(out @ lead, -1, 1)))
+            tail = start[None]
+            tail = np.vstack([tail, stretch[1:]])
+            tail = blend_in(tail, start, out, float(np.clip(80 * angle, 8, 40)))[
+                1:
+            ].round(3)
             route = np.vstack([tail[::-1], raw]) if flip else np.vstack([raw, tail])
             lane["points"] = route.tolist()
             ds = np.linalg.norm(np.diff(route[:, ::2], axis=0), axis=1)

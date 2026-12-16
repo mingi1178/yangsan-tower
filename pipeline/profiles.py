@@ -454,6 +454,85 @@ def minor(index, roads, lines, paths, steps, tree):
         roads[index]["edge"] = flags.tolist()
 
 
+# Kerbs that exclusions() opens by hand, not at the mouth of a street (a bus stop opens its own in
+# stops.py). Key: (way, bit) with bit 1 the left and 2 the right kerb.
+HAND_OPENINGS = {
+    # left kerb south of z -840: the other carriageway lies beside it, beyond the border
+    (664947823, 1): "border",
+    # right kerb at u 63 to 96 of the station frame: the station court side
+    (461217749, 2): "station court",
+}
+# An open kerb is backed by a street that runs within this distance of it, or by a bus stop this
+# far along the way (stops.py opens 19.2 m on a bay and 12.7 m on a deck).
+MOUTH_NEAR, STOP_REACH = 4.0, 19.3
+
+
+def unbacked_openings(roads):
+    """Open kerb segments that no street mouth, bus stop or hand opening explains, from the scene roads.
+
+    Returns {(way, bit): [segment, ...]} with bit 1 for the left and 2 for the right kerb. A
+    segment counts as backed when a motor road passes within MOUTH_NEAR of the kerb point beside it,
+    or when a bus stop of the way on that side lies within STOP_REACH. The HAND_OPENINGS are not
+    backed by either, so they are returned here like any other and a test lists them.
+    """
+    lines = [sh.LineString(np.array(r["points"])[:, [0, 2]]) for r in roads]
+    motor = [r["lanes"] > 0 and not r["tunnel"] for r in roads]
+    tree = sh.STRtree(lines)
+    found = {}
+    for index, r in enumerate(roads):
+        if "edge" not in r or not motor[index]:
+            continue
+        flags = np.array(r["edge"])
+        q = np.array(r["points"])[:, [0, 2]]
+        m = (q[1:] + q[:-1]) * 0.5
+        half = r["width"] / 2
+        if "widths" in r:
+            half = np.convolve(r["widths"], [0.25, 0.25], "valid")[:, None]
+        side = (normal(q)[1:] + normal(q)[:-1]) * (half / 2 - 0.05)
+        along = chain(q)
+        along = (along[1:] + along[:-1]) * 0.5
+        near = [
+            j
+            for j in tree.query(lines[index], predicate="dwithin", distance=40)
+            if j != index and motor[j]
+        ]
+        for sign, bit in [(-1, 1), (1, 2)]:
+            opened = np.flatnonzero(flags & bit == 0)
+            if not len(opened):
+                continue
+            where = sh.points(m + sign * side)
+            backed = np.zeros(len(m), bool)
+            for j in near:
+                backed |= sh.dwithin(where, mouth(roads[j], lines[j]), MOUTH_NEAR)
+            for stop in r.get("platforms", []):
+                if stop["side"] == sign:
+                    backed |= abs(along - stop["sM"]) < STOP_REACH
+            loose = [int(k) for k in opened if not backed[k]]
+            if loose:
+                found[(r["id"], bit)] = loose
+    return found
+
+
+def check_openings(roads, known):
+    """Refuse an open kerb with no street mouth, bus stop or listed reason.
+
+    `known` maps (way, bit) to the number of unexplained segments that are accepted today.
+    """
+    found = unbacked_openings(roads)
+    for (way, bit), loose in found.items():
+        if len(loose) != known.get((way, bit)):
+            raise ValueError(
+                f"way {way}: the {'left' if bit == 1 else 'right'} kerb is open at {len(loose)} "
+                f"segments {loose[:6]} that no street mouth or bus stop explains "
+                f"(accepted: {known.get((way, bit), 0)})"
+            )
+    for (way, bit), count in known.items():
+        if (way, bit) not in found:
+            raise ValueError(
+                f"way {way}: {count} open kerb segments (bit {bit}) are listed as unexplained but are backed now"
+            )
+
+
 def exclusions(roads, tracks, streets):
     """Mark what each road segment needs, one flag value per segment.
 
@@ -559,9 +638,9 @@ def exclusions(roads, tracks, streets):
         # The Yangsan-daero carriageways are surveyed: their `sides` rows open
         # the kerb at the left-turn pockets and the crossing.
         if key == 664947823:
-            # The other carriageway lies beside it, beyond the border.
+            # The other carriageway lies beside it, beyond the border (HAND_OPENINGS).
             flags[m[:, 1] < -840] &= ~1
-        if key == 461217749:
+        if key == 461217749:  # HAND_OPENINGS
             u, _ = station.frame(*m.T)
             flags[(u > 63) & (u < 96)] &= ~2
         if key == GEUMO:

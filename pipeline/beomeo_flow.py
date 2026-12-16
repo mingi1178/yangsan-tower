@@ -21,7 +21,7 @@ def station(d, route, add, entry):
     north = route(MEGI, 3.98)
     south = route(tuple(-i for i in MEGI[::-1]), 2.03)
     a = cut(east, b=project(east, node) - 12.15)
-    b = cut(south, a=project(south, node) + 12.15)
+    b = cut(south, a=project(south, node) + 10.0)
     c = cut(north, b=project(north, node) - 18.75)
     e = cut(west, a=project(west, node) + 18.75)
     add("beomeo-se", a, (BEOMEO,), 9.1, ["beomeo-turn"], "범어로 남양산역 방면")

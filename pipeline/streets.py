@@ -5,6 +5,7 @@ Structure profiles are approximate and identified by OSM way (not screen coordin
 import numpy as np
 import shapely as sh
 from scipy import ndimage as nd
+from shapely.ops import substring
 
 from . import levees, relief, road_survey, tower_site, walks
 from .geo import REGION, pieces
@@ -176,6 +177,11 @@ def street_data(d, t):
         if w.id == 663708119:
             # End at the south parking apron, before the angled tee deck.
             source = sh.LineString(list(source.coords)[:-1])
+        if w.id == 659444615 and w.id in road_survey.ROADS:
+            # Only the first 90 m (the lane beside Megi-ro, where it comes down to Megi-ro's level) are a road;
+            # the rest of the mapped line is Megi-ro's west kerb and pavement. The survey ends where the road does.
+            end = sh.Point(road_survey.AXES[w.id].coords[-1])
+            source = substring(source, 0, source.project(end))
         if w.id in (229543613, 916892470, 229543614):
             # One shared intersection, aligned between the shopfronts at
             # 23-24. A separate correction at each facade produced a sharp

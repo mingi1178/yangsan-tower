@@ -3,7 +3,7 @@ import type { City, Height, Point, Street } from '../model'
 import { Batch } from './batch'
 import type { Obstacles } from './collision'
 import { northWays, southWays } from './roadDeck'
-import { halfWidth, read, roadFrame, surveyed } from './surveyedRoad'
+import { halfWidth, insideRoad, read, roadFrame, surveyed } from './surveyedRoad'
 import { length, mix3, move, signedYaw } from './transport'
 
 /** Outer screens turn onto the ramp where the carriageways split. Use
@@ -279,8 +279,13 @@ export function screens(
       const [q, local] = at(s)
       if (!surveyed(q)) throw new Error(`screens: no surveyed kerb on way ${q.id} at s ${s.toFixed(1)}`)
       if (!frames.has(q)) frames.set(q, roadFrame(q, q.raised ? undefined : height))
-      const f = frames.get(q)!,
-        u = Math.min(Math.max(local, 0), f.end)
+      const f = frames.get(q)!
+      // a station off either end of the way would be clamped onto it; 0.01 m is rounding
+      if (!(local >= -0.01 && local <= f.end + 0.01))
+        throw new Error(
+          `screens: s ${s.toFixed(2)} is ${local.toFixed(2)} m along way ${q.id}, which is ${f.end.toFixed(2)} m long`,
+        )
+      const u = Math.min(Math.max(local, 0), f.end)
       return f.at(u, -f.half(u), 0)
     }
     return { ...parts[0], points, widths, station, leftKind, open, deck, face }
@@ -369,10 +374,14 @@ export function screens(
     return roadFrame(r, r.raised ? undefined : height)
   }
   /** A retaining wall with a coping and a steel pipe rail along one side of a surveyed road that runs in a cut. */
-  function trench(way: number, side: -1 | 1, [from, to]: [number, number]) {
+  function trench(way: number, side: -1 | 1, [from, to]: [number, number], minWall: number) {
     const f = surveyedFrame(way)
+    insideRoad(way, 'screens: trench', from, to, f.end)
     const n = Math.max(1, Math.ceil((to - from) / 2))
     let prior: { foot: Point; top: Point; back: Point; rail: Point } | undefined
+    // The wall stands only where the ground behind the road is over half a metre above it; the other
+    // stations draw nothing. Say how many may do so (`minWall` of the n + 1 must have a wall).
+    let walled = 0
     for (let i = 0; i <= n; i++) {
       const s = from + ((to - from) * i) / n,
         h = f.half(s)
@@ -400,7 +409,12 @@ export function screens(
         obs.add('barrier', prior.top, top, 0.5, 0, 0.9)
       }
       prior = { foot, top, back, rail }
+      walled++
     }
+    if (walled < minWall)
+      throw new Error(
+        `screens: trench on way ${way} side ${side} has a wall at ${walled} of ${n + 1} stations between s ${from} and ${to} (at least ${minWall} wanted)`,
+      )
     // posts of the pipe rail every 3 m
     const posts = Math.max(1, Math.round((to - from) / 3))
     for (let i = 0; i <= posts; i++) {
@@ -417,6 +431,15 @@ export function screens(
   /** Yellow and black bands across the top of a kerb. */
   function stripeKerb(way: number, side: -1 | 1, [from, to]: [number, number]) {
     const f = surveyedFrame(way)
+    insideRoad(way, 'screens: striped kerb', from, to, f.end)
+    // the bands lie on a kerb: every 2 m of the stretch must be a kerb side of the survey
+    for (let s = from; s <= to + 0.01; s += 2) {
+      const kind = f.kind(Math.min(s, to), side)
+      if (kind !== 'kerb')
+        throw new Error(
+          `screens: striped kerb on way ${way} at s ${s.toFixed(1)} has a ${kind} side, not a kerb`,
+        )
+    }
     const m = Math.max(1, Math.round((to - from) / 0.57))
     for (let k = 0; k < m; k++) {
       const a = from + ((to - from) * k) / m,
@@ -444,8 +467,9 @@ export function screens(
     }
   }
   // the cut down to the 다방지하차도: the walls stand on the outer side of both carriageways
-  trench(275735653, 1, [381, 530])
-  trench(170417862, 1, [0, 90])
+  // 18 of 76 stations and 19 of 46 have a wall today (the ground lies under 0.5 m above the road elsewhere)
+  trench(275735653, 1, [381, 530], 14)
+  trench(170417862, 1, [0, 90], 15)
   // yellow and black striped kerb beside the c055 ramp, where c016 meets the cut
   stripeKerb(275735653, 1, [381, 432])
   delineators(170417862, [100, 178])

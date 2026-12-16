@@ -20,6 +20,15 @@ export function edgeBits(r: Street, segment: number) {
   return bits
 }
 
+/** Refuse a stretch of a surveyed road that does not lie inside it (the frame clamps stations to the ends).
+ * `what` names the caller in the message. */
+export function insideRoad(way: number, what: string, from: number, to: number, end: number) {
+  if (!(from >= 0 && from < to && to <= end + 0.01))
+    throw new Error(
+      `${what} on way ${way}: s ${from} to ${to} is not inside the road (0 to ${end.toFixed(1)} m)`,
+    )
+}
+
 /** Linear interpolation in rows that start with a distance. */
 export function read(rows: number[][], s: number, column = 1) {
   const k = rows.findIndex((row) => row[0] > s)

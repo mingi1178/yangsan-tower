@@ -48,8 +48,9 @@ export function crossings(
     const half = walk.half
     const angle = Math.atan2(walk.dz, walk.dx)
     const at = (u: number, v: number, h = 0) => walk.at(u, v, h)
-    for (let i = -6; i <= 6; i++)
-      paint.line(at(-2.65, i * 0.963, 0.069), at(2.65, i * 0.963, 0.069), 0.492, 0, 0xf3f2e7)
+    if (!walk.surveyed)
+      for (let i = -6; i <= 6; i++)
+        paint.line(at(-2.65, i * 0.963, 0.069), at(2.65, i * 0.963, 0.069), 0.492, 0, 0xf3f2e7)
     for (const side of [-1, 1]) {
       const p = (u: number, v: number, h = 0) => at(u, (half + v) * side, h)
       const edge = (u: number, v: number) => p(u, v, 0.026 + Math.min(1, v / 1.02) * 0.115)
