@@ -62,6 +62,21 @@ try {
       await page.keyboard.press('Escape')
     }
   }
+  // A mouse turns the drone towards the drag (right and up here); walking still drags the scenery.
+  for (const [id, way] of [
+    ['drone', 1],
+    ['walk', -1],
+  ]) {
+    await page.evaluate((id) => ys.explorer.enter(id), id)
+    await page.waitForFunction(() => ys.c.active === ys.c.perspective)
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)))
+    const look = () => page.evaluate(() => [ys.explorer.rotation, ys.explorer.tilt])
+    const [r0, t0] = await look()
+    await drag('left', 80, -40)
+    const [r1, t1] = await look()
+    assert.ok(way * (r1 - r0) > 0.2 && way * (t1 - t0) > 0.1, JSON.stringify({ id, r0, r1, t0, t1 }))
+    await page.keyboard.press('Escape')
+  }
   const intercepted = await page.evaluate(() => window.defaults)
   assert.ok(
     intercepted.length > 10 && intercepted.every(([, blocked]) => blocked),

@@ -391,19 +391,22 @@ export class Explorer {
     const n = Math.ceil(dt / 0.1)
     for (let i = 0; i < n; i++) this.move(dy, -dx, 0, dt / n)
   }
-  orbit(dx: number, dy: number) {
+  orbit(dx: number, dy: number, mouse = false) {
     if (this.mode === 'tour') return this.exit()
     this.interrupt()
     if (!this.inside) return this.c.orbit(dx, dy)
     this.idle = 0
     // An orbit moves the eye around a subject. A look-around turns in place.
     const orbiting = this.mode === 'rail' || this.mode === 'drive' || this.pedestrian
+    // A mouse turns the drone towards the drag, as the arrow keys do. A finger and the walk
+    // still drag the scenery.
+    const steer = mouse && this.mode === 'drone' ? -1 : 1
     const speed =
       this.mode === 'deck' ? (2 * this.windowScale() * this.distance) / (this.c.h * 0.0049) : 1
-    this.rotation += dx * (orbiting ? 0.0049 : -0.0049) * speed
+    this.rotation += dx * (orbiting ? 0.0049 : -0.0049) * speed * steer
     if (dy !== 0) this.autoTilt = false
     this.tilt = clamp(
-      this.tilt + dy * 0.0045 * speed,
+      this.tilt + dy * 0.0045 * speed * steer,
       this.mode === 'drone' ? -Math.PI / 2 : -1.05,
       this.mode === 'drone' ? Math.PI / 2 : 1.08,
     )

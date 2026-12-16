@@ -73,7 +73,7 @@ export function inputs(
       if (touches.size === 2) c.pan((after.x - before.x) * panX(), after.y - before.y)
     } else if (panning && (!c.inside || c.mode === 'drone' || (c.mode === 'walk' && !c.pedestrian)))
       c.dragMove(dx * panX(), dy)
-    else c.orbit(dx * orbitX(), dy)
+    else c.orbit(dx * orbitX(), dy, e.pointerType === 'mouse')
   }
   canvas.onpointerup = (e) => {
     if (!touches.delete(e.pointerId)) return
