@@ -422,7 +422,11 @@ export class Traffic {
       const clearing =
         v.yielding === turn ||
         (g.signal && g.left < distance / Math.max(1, v.speed) + (canStop ? 0.36 : 0.07) && g.left < 4.8)
-      mayEnter = !blocked && !boxed && g.state !== 'red' && !clearing
+      // Once 4.6 m/s² can no longer stop the car at the 0.83 m margin, a late
+      // 'boxed' or 'clearing' verdict only clamps its step to zero: a stop at
+      // 16 to 50 m/s². Let it go on; the leader gap still holds it afterwards.
+      const pastStop = v.speed > 0.4 && v.speed * v.speed > 9.2 * (distance - 0.83)
+      mayEnter = !blocked && g.state !== 'red' && (pastStop || (!boxed && !clearing))
       if (!mayEnter) {
         target = Math.min(target, Math.sqrt(5.7 * Math.max(0, distance - 1.05)))
         bound = Math.min(bound, distance - 0.83)
