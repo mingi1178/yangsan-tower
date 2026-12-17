@@ -409,7 +409,7 @@ def test_toll_forecourt():
 def test_east_yards():
     """Keep student cars, freight, trees, traffic and buildings separate."""
     from pipeline.geo import District
-    from pipeline.streets import ground_line
+    from pipeline.streets import footprint
     from pipeline.survey import read_survey
     from pipeline.yard import FREIGHT
 
@@ -419,9 +419,9 @@ def test_east_yards():
     assert (counts >= [8, 6, 100]).all()
     field = sh.union_all([d.areas[i].shape for i in FREIGHT])
     geom = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
-    geom += [
-        ground_line(r).buffer(r["width"] * 0.5, quad_segs=2) for r in city["roads"]
-    ]
+    # The paved area is the surveyed footprint: a surveyed road's nominal width is its mean over mouths
+    # and junction stretches, wider than the carriageway beside the freight park (남양산길 s 160-250).
+    geom += [footprint(r, grounded=True, quad_segs=2) for r in city["roads"]]
     trees = np.frombuffer(
         gzip.decompress((root / "trees.bin.gz").read_bytes()), dtype="<i2"
     ).reshape((-1, 5))
@@ -924,7 +924,7 @@ def test_sinju_edges():
 
 def test_entrance_paths():
     from pipeline import courtwalks, housing, public_parks, quarters
-    from pipeline.streets import ground_line
+    from pipeline.streets import footprint
 
     footprints = [sh.Polygon(b["rings"][0], b["rings"][1:]) for b in city["buildings"]]
     walks = courtwalks.links(city["roads"], footprints)
@@ -934,9 +934,11 @@ def test_entrance_paths():
             assert walks.intersection(plot).area < 0.01, (park["name"], kind)
     # This checks local connections as far as the lane edge. It does not
     # assume private drives are continuous with public through routes.
+    # The walks end at the same lane edge that courtwalks cuts at: the surveyed footprint, which can be
+    # wider than the nominal width where a lane or a bus bay widens the road (금오15길 right kerb +10 m at s 349).
     targets = sh.STRtree(
         [
-            ground_line(r).buffer(r["width"] * 0.5, quad_segs=2)
+            footprint(r, grounded=True, quad_segs=2)
             for r in city["roads"]
             if not r["tunnel"]
         ]

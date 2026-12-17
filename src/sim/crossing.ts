@@ -100,7 +100,9 @@ export class Crossing {
 export function stationCrossings(approaches: Gate[], lanes: Map<string, Lane>) {
   return approaches.map((g, i) => {
     // A surveyed approach knows its road: the crossing spans it from kerb to kerb and is centred on
-    // the axis, halfM - kerbM beside the driving line. The unsurveyed approaches keep their measured sizes.
+    // the axis, halfM - kerbM beside the driving line. Both station approaches are surveyed now (범어로 carries
+    // the stop line at s 705.2). The fallback is re-derived from the survey and unchanged: the sim lane
+    // of 범어로 ends 2.08 m from its axis (its drive row, no extra swing) and the road is 12.9 m wide at its end.
     const surveyed = g.halfM !== undefined && g.kerbM !== undefined
     const offset = surveyed ? g.halfM! - g.kerbM! : g.enter === 'megi-n' ? 3.98 : 2.08
     const half = surveyed ? g.halfM! : g.enter === 'megi-n' ? 6.7 : 6.45

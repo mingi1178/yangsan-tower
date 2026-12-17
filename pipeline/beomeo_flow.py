@@ -3,7 +3,7 @@
 import numpy as np
 
 from .lanes import corner, cut, project
-from .profiles import chain, normal
+from .profiles import chain
 
 BEOMEO = 672601505
 MEGI = (468198769, 461217748, 461217749)
@@ -11,12 +11,9 @@ MEGI = (468198769, 461217748, 461217749)
 
 def station(d, route, add, entry):
     node = route((BEOMEO,))[-1]
+    # The survey's right drive line already leaves the kerb lane for the through lane well before the
+    # tight right turn (road-lanes.json 672601505, from s 498), so no swing is added on top of it.
     east = route((BEOMEO,), 3.94)
-    # Swing away from the inside corner before the tight right turn.
-    # Staying at the platform offset would cut across the pavement.
-    q = east[:, [0, 2]]
-    t = np.clip((77 - chain(q[::-1])[::-1]) / 50, 0, 1)
-    east[:, [0, 2]] -= normal(q) * (1.86 * t * t * (3 - 2 * t))[:, None]
     west = route((-BEOMEO,), 3.94)
     north = route(MEGI, 3.98)
     south = route(tuple(-i for i in MEGI[::-1]), 2.03)

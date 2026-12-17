@@ -157,6 +157,12 @@ def test_cheongun_signals_and_turn_pockets():
     movements = {
         j["id"]: j["movements"] for j in routes["junctions"] if j["kind"] == "signal"
     }
+    survey_drive = {
+        k: np.transpose(v)
+        for k, v in json.loads(
+            Path("data/overrides/road-lanes.json").read_text(encoding="utf-8")
+        )["ways"]["672601505"]["drive"].items()
+    }
     # The 8 main gates stand at the painted stop lines (c034 s, measured: right-hand stops
     # 54.6, 149.7 and 216.5, left-hand stops 99.3, 164.2 and 258), 0.6 to 1.1 m from them
     # because a drive line crosses the slanted line away from the axis. clearM is twice the
@@ -173,11 +179,27 @@ def test_cheongun_signals_and_turn_pockets():
             p = lines[m["enter"]].interpolate(m["sM"])
             s = axis.project(p)
             if m["enter"] in side:
-                # The side arms keep their own setback (18.46 from the old axis, clearM 36.92);
-                # against the surveyed kerb they stop 0.2 m (nw) and 4.2 m (se) beyond it.
-                assert abs(road_line(roads[672601505]).distance(p) - 3.94) < 0.15
-                assert "kerbM" not in m and m["clearM"] == 36.92
-                assert 0 < axis.distance(p) - half(s) < 4.5
+                # 범어로 is surveyed (c019): the side arms leave the sim lane on the survey's drive line, which
+                # is 5.9 m (right, kerb lane) and 1.9 m (left, through lane) from the axis at the stop lines, no
+                # longer the platform offset 3.94. The lines the survey painted at s 393.1 (se) and 445.6 (nw)
+                # carry the gates there (4.5 and 9.9 m before the old gate points, which stood on the zebras).
+                # Their setback keeps the old 18.46 plus that shift (clearM 36.92 + 5.0 and + 10.6).
+                beomeo = road_line(roads[672601505])
+                drive = survey_drive[m["enter"] == "beomeo-nw" and "left" or "right"]
+                assert (
+                    abs(beomeo.distance(p) - abs(np.interp(beomeo.project(p), *drive)))
+                    < 0.15
+                )
+                assert m["clearM"] > 36.92 and m["clearM"] - 36.92 < 12
+                # kerbM 2.29 (se) and 4.76 (nw), halfM 8.15 and 6.67 after the kerbs moved in 0.2 m (they were 2.39 and 4.95, 8.35 and 6.87).
+                assert 2 < m["kerbM"] < 5 and 6 < m["halfM"] < 8.5
+                assert (
+                    abs(
+                        beomeo.project(p)
+                        - (393.1 if m["enter"] == "beomeo-se" else 446.0)
+                    )
+                    < 1.5
+                )
                 continue
             want = west if m["enter"] == "west-out" else east
             assert abs(s - want) < 1.5, (m["id"], s)
@@ -197,8 +219,17 @@ def test_cheongun_signals_and_turn_pockets():
     assert 6.5 < west_in["kerbM"] < 8.5 and 1.5 < east["kerbM"] < 3.5
     assert gates["cheongun-yangsan-s"]["clearM"] == 42
     assert all("kerbM" not in m for m in routes_by_enter("yangsan-s", "yangsan-n"))
+    assert roads[229543651]["lanes"] == 4 and roads[229543651]["width"] == 12.9
+    # 범어로 is surveyed: 4 lanes, kerb to kerb 10.65 to 22.29 m (the border start is fixed at 12.9), median 13.07.
+    # Re-pinned from 13.47, 11.01 and 22.68: the first c019 build put the kerbs 0.2 m outside the read faces (the 0.2 m gap
+    # between the yellow edge line and the kerb was added to faces that were already kerbs). The faces are now moved 0.2 m
+    # inward as in c038, so the width equals the reading within 0.05 m (checked at s 80 to 690), 0.4 m less than before.
+    assert roads[672601505]["lanes"] == 4 and roads[672601505]["width"] == 13.07
+    assert (
+        min(roads[672601505]["widths"]) == 10.65
+        and max(roads[672601505]["widths"]) == 22.29
+    )
     for i in (672601505, 229543651):
-        assert roads[i]["lanes"] == 4 and roads[i]["width"] == 12.9
         assert any(flag & 8 == 0 for flag in roads[i]["edge"])
 
 
@@ -365,7 +396,9 @@ def test_yangju_school_frontage():
     axis = road_line(way)
     assert way["lanes"] == 4 and way["width"] == 11.8
     back = roads[471714701]
-    assert (back["lanes"], back["width"]) == (2, 6.2)
+    # c027 is surveyed lane by lane (user approved on 2026-12-17, with one kind-4 tree
+    # re-snapping 1 cm in y); the width is the surveyed carriageway, not the old 6.2.
+    assert (back["lanes"], back["width"]) == (2, 7.04)
     assert paths["yangju-w"]["next"] == paths["bank-school"]["next"] == ["bank-n"]
     assert paths["riverb"]["next"] == ["bank-school", "yangju-e"]
     assert abs(lines["yangju-in"].coords[0][1] + 1000) < 1

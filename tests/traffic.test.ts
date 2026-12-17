@@ -220,7 +220,10 @@ test('station crossing waits for both approaches and declines a late start', () 
   west.gate.left = 26
   for (let i = 0; i < 330; i++) west.tick(STEP)
   const finish = west.pose(0, 0)
-  assert.ok(Math.hypot(finish.x - start.x, finish.z - start.z) > 15)
+  // The walker crosses the kerb-to-kerb width and 1.39 m of pavement at each end. 범어로 is surveyed (c019), so the
+  // width comes from the survey (decision 8: re-base on `walk.half`). The gate is station-square-beomeo-se with halfM 6.2 m
+  // (the old fallback was 6.45 m): the walk is 15.18 m and the bound 14.98 m, no longer a fixed 15 m.
+  assert.ok(Math.hypot(finish.x - start.x, finish.z - start.z) > 2 * (west.half + 1.39) - 0.2)
   assert.equal(west.walking, false)
   west.gate.state = 'green'
   west.tick(STEP)

@@ -71,6 +71,10 @@ def align_approach(roads):
     road = roads[461217749]
     p = np.array(road["points"])
     side = roads[672601505]
+    if "widths" in side and len(side["widths"]) != len(side["points"]):
+        raise ValueError(
+            f"way 672601505 has {len(side['points'])} points but {len(side['widths'])} widths (one width per point is needed)"
+        )
     if 461217749 in road_survey.ROADS:
         # The surveyed axis is already the road and is not shifted a second time (the court kerb is
         # the survey's). 범어로 only has to keep meeting it, so its end moves onto the axis.
@@ -84,6 +88,12 @@ def align_approach(roads):
         last = np.array(side["points"][-2:])[:, [0, 2]]
         if np.linalg.norm(last[1] - last[0]) < 1.5:
             del side["points"][-2]
+            # A surveyed 범어로 carries one width per point (road_survey.record).
+            if "widths" in side:
+                del side["widths"][-2]
+                assert len(side["widths"]) == len(side["points"]), (
+                    "way 672601505: widths no longer match points"
+                )
         return
     u, v = frame(p[:, 0], p[:, 2])
     f = np.clip(np.minimum((u - 26) / 38, (140 - u) / 44), 0, 1)

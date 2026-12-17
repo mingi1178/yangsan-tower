@@ -63,7 +63,7 @@ OPEN_LAMPS = {
     # Moved from 148.0 to 146.0 (inside the c011 reading of ±3 m): 0.55 m clear of service road 471335248,
     # which crosses the lamp line at s 150.9; from s 153 to 159 the base would stand in residential road 659270475. Still an open run.
     (279969682, "left", 146.0),
-    # Inside residential 255562453 by 0.12 m (nominal half-width), the walk ends 11 m before. Unresolved.
+    # Inside the surveyed 금오15길 255562453 by 0.4 m (its half-width at the start is 6.4 m, the lamp stands 6.0 m from the old line), the walk ends 11 m before. Unresolved.
     (279969682, "left", 754.5),
     # Clear of every other carriageway; the walk ended 2.5 m before, so it stays where it was read.
     (612148952, "left", 138.5),

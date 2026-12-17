@@ -22,7 +22,8 @@ import type { Lamp } from './night'
 import { label, litSurface } from './signs'
 import { drop, express, onDeck } from './roadSurface'
 import { kerbside } from './roadDeck'
-import { edgeBits, halfWidth, surveyed } from './surveyedRoad'
+import { edgeBits, surveyed } from './surveyedRoad'
+import { gatePlan, rightKerbOf, zebraQuads } from './gateMarks'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
 import type { Traffic, Gate } from '../sim/traffic'
@@ -301,6 +302,19 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       if (step <= 0) step += hw ? 42 : 36.6
     }
   }
+  const rightKerb = (p: Point, ang: number, reach: number) => rightKerbOf(surveyedRoads, p, ang, reach)
+  const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
+  const kerb = (key: string, p: Point, ang: number) => {
+    if (!['north1', 'south1', 'ne1', 'sw1', 'exit-w', 'west-in'].includes(key)) return undefined
+    const d = rightKerb(p, ang, 12)
+    // the 5.1 m that stood in here once put the mast on a lane line
+    if (d === undefined)
+      throw new Error(
+        `${key}: no surveyed road within 12 m of the sign board at (${p[0].toFixed(1)}, ${p[2].toFixed(1)})`,
+      )
+    return d - 0.125
+  }
+  const quads = zebraQuads(data.city.roads)
   // Each mast and its stop bar are located on the same directed lane as the controller.
   leftPocket(mark, traffic)
   for (const gate of traffic.gates.values()) {
@@ -322,34 +336,14 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     const bank = gate.zone === 'into-bank' && lane.id !== 'geumo-n'
     const zebra = traffic.crossings.find((w) => w.gate === gate)
     // The survey has painted this stop line, the crossing and the arrows.
-    const painted = gate.kerbM !== undefined
-    const [span, centre] = city
-      ? [13.56, -5.24]
-      : gok
-        ? [9.74, 0]
-        : sinjuSite
-          ? sinju
-            ? [8.34, 2.345]
-            : [8.961, 2.435]
-          : zebra
-            ? [zebra.half - 0.5, zebra.half / 2 - zebra.offset]
-            : beomeo
-              ? [5.98, -0.819]
-              : schoolArm
-                ? [5.83, 1.045]
-                : bank
-                  ? [4.9, 0.135]
-                  : local
-                    ? [5.55, 1.36]
-                    : commercial
-                      ? [9.74, 0.12]
-                      : sap
-                        ? [9.43, 3.112]
-                        : [6.56, -1.64]
-    // The dedicated street models already paint these stop bars.
-    if (!sinju && !painted && (!beomeo || gate.zone !== 'beomeo'))
+    const plan = gatePlan(quads, surveyedRoads, traffic, gate, zebra)
+    const { painted, span, centre } = plan
+    // A measured zebra under the hand stop bar leaves the bar out; the queue then stands on the zebra (decision 11 in the street review).
+    if (plan.bar)
       mark.line(a(0, 0.073, centre - span / 2), a(0, 0.073, centre + span / 2), 0.54, 0, white)
-    if (beomeo && gate.zone === 'beomeo-sap')
+    // A surveyed road may paint a zebra beside this gate without a stop row of its own (범어로 at the 삽량로 box):
+    // the hand stripes would double the crossing, so a measured zebra at or before the stop turns them off.
+    if (beomeo && gate.zone === 'beomeo-sap' && !painted && !plan.stripesDropped)
       for (let j = -6; j <= 6; j++) {
         const t = j * 0.93 - 3.94
         mark.line(a(2.661, 0.091, t), a(6.15, 0.091, t), 0.465, 0, white)
@@ -368,53 +362,20 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         mark.line(a(3.07, 0.091, k), a(6.94, 0.091, k), 0.48, 0, white)
     }
     const shopping = gate.zone.startsWith('geumo-') || gate.zone === 'into-bank'
-    if (schoolArm || gate.zone === 'into-bank') {
-      const offset = schoolArm ? 2.03 : bank ? 2.44 : 4.72
+    // A measured zebra in front of the arm (금오15길 at s 377-385) is the crossing: the hand stripes stand 5 to 14 m beyond it
+    // and would double it. The arm has no measured stop row (the real line is 13 m before the gate), so `painted` is not enough.
+    const armOffset = schoolArm ? 2.03 : bank ? 2.44 : 4.72
+    if ((schoolArm || gate.zone === 'into-bank') && !plan.stripesDropped) {
       const stripes = bank ? 10 : 12
       for (let i = 0; i < stripes; i++) {
-        const t = i - (stripes - 1) * 0.5 - offset
+        const t = i - (stripes - 1) * 0.5 - armOffset
         mark.line(a(2.69, 0.089, t), a(6.17, 0.089, t), 0.475, 0, white)
       }
     }
     // The eastbound terminal bay is still tapering at the stop line.
     // The approach from the elevated line runs across the tunnel roof.
     // Mount the head over the far side so the post clears all turning lanes.
-    const u = gate.kerbM
-      ? gate.kerbM + 0.65
-      : eastArm
-        ? 14.1
-        : zebra
-          ? zebra.half - zebra.offset + 0.73
-          : beomeo
-            ? 3.18
-            : bank
-              ? 3.25
-              : schoolArm
-                ? 4.604
-                : gate.id === 'terminal-sapa'
-                  ? 10.774
-                  : local
-                    ? 4.65
-                    : gate.zone === 'yangju-station'
-                      ? 2.37
-                      : shopping
-                        ? 2.38
-                        : commercial
-                          ? 6.086
-                          : centre + span / 2 + 0.65
-    const stand = eastArm
-      ? 16.9
-      : commercial ||
-          beomeo ||
-          shopping ||
-          sap ||
-          sinju ||
-          gok ||
-          city ||
-          zebra ||
-          gate.zone.startsWith('yangju-')
-        ? 1.774
-        : 5.29
+    const { mastU: u, mastStand: stand } = plan
     const q = a(stand, 0, u)
     poles.cylinder(q[0], q[1] - 0.2, q[2], 0.15, 6.69, steel, 8, 0.105)
     obs.add('signal', a(stand - 0.12, 0, u), a(stand + 0.12, 0, u), 0.25, -0.2, 6.5)
@@ -467,28 +428,6 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       mark.line(at(4.5, 0), at(1, 0), 0.36, 0, white)
       mark.tri(at(0, 0), at(1.52, 0.83), at(1.52, -0.83), white)
     }
-  }
-  /** Distance from a lane point to the right kerb of the surveyed road under it, less the old inset of the mast. */
-  const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
-  const kerb = (key: string, p: Point, ang: number) => {
-    if (!['north1', 'south1', 'ne1', 'sw1', 'exit-w', 'west-in'].includes(key)) return undefined
-    let best:
-      { r: (typeof surveyedRoads)[number]['r']; path: Path; along: number; d: number } | undefined
-    for (const { r, path } of surveyedRoads) {
-      const along = path.project(p[0], p[2]),
-        a = path.at(along)
-      const d = Math.hypot(a[0] - p[0], a[2] - p[2])
-      if (d < 12 && (!best || d < best.d)) best = { r, path, along, d }
-    }
-    // the 5.1 m that stood in here once put the mast on a lane line
-    if (!best)
-      throw new Error(
-        `${key}: no surveyed road within 12 m of the sign board at (${p[0].toFixed(1)}, ${p[2].toFixed(1)})`,
-      )
-    const a = best.path.at(best.along),
-      right = move(p, ang, 0, 0, 1)
-    const lateral = (p[0] - a[0]) * (right[0] - p[0]) + (p[2] - a[2]) * (right[2] - p[2])
-    return halfWidth(best.r, best.along) - lateral - 0.125
   }
   // A board stands at a station of its lane, or at the place nearest to a point where the lane has moved.
   const boards: [string, number | [number, number], string, string][] = [

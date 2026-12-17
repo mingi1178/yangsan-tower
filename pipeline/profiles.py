@@ -646,6 +646,14 @@ def exclusions(roads, tracks, streets):
         if key == GEUMO:
             for x, z in GEUMO_SITE["junctions"]:
                 flags[np.linalg.norm(m - (x, z), axis=1) < 6.34] &= ~8
+        if key == 471832255:
+            # The c027 survey carries a wide corner flare, so its footprint opens this road's kerbs over about 31 m. The
+            # real crossroad mouth is about x 216.5-231.5 (aerial): the kerbs stay shut outside it, as in dev.
+            flags[
+                (m[:, 0] > 200)
+                & (m[:, 0] < 239)
+                & ((m[:, 0] < 216.5) | (m[:, 0] > 231.5))
+            ] = 15
         if key in (229543651, 672601505):
             centre = (-829.74, 12.09) if key == 229543651 else (-714.71, -97.83)
             flags[np.linalg.norm(m - centre, axis=1) < 16.41] &= ~8

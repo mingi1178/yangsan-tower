@@ -1,6 +1,7 @@
 import type { Height, Point } from '../model'
 import { type Batch, lerp } from './batch'
 import type { Obstacles } from './collision'
+import { loweredOf } from './loweredKerb'
 import { onDeck } from './roadSurface'
 import { sinjuRoad } from './sinjuRoad'
 import { BARE, read, type RoadFrame, roadFrame, type SurveyedRoad } from './surveyedRoad'
@@ -21,6 +22,9 @@ export const STONE = stone
 export const northWays = [1500204260, 170417855, 661085830, 892218811, 473814347]
 export const southWays = [1500221269, 1500221268, 1500221267, 1500221266, 1500204257]
 export const flushMedian = new Set([...northWays, ...southWays])
+/** Surveyed streets whose pavement was paved along its whole length before the survey (streetkit.ts drew a 2.35 m
+ * strip of paving beside every kerb). The survey keeps it paved: no soil strip with shrubs replaces it. */
+export const pavedStreets = new Set([672601505, 255562453])
 
 export type Kit = { works: Batch; rails: Batch; obstacles: Obstacles }
 
@@ -385,18 +389,22 @@ export function kerbside(
     // Pedestrians wait here. Trees and shrubs stand along the rest of the kerb.
     const paved = (s: number) =>
       !r.drive ||
+      pavedStreets.has(r.id) ||
       (marks.zebra ?? []).some((row) => near(s, Number(row[0]), Number(row[1]), 3)) ||
       [-9, -5, 5, 9].some((d) => s + d > 0 && s + d < f.end && !f.closed(s + d, side))
     const turns = (marks.sides?.[f.name(side)] ?? []).map(([s]) => s)
-    const cuts = [...f.stations, ...turns]
+    // Corner pavement that the survey reads as open but street view shows (loweredKerb.ts).
+    const lowered = loweredOf(r.id, side)
+    const cuts = [...f.stations, ...turns, ...lowered.flatMap((x) => [x.from, x.to])]
       .sort((a, b) => a - b)
       .filter((s, i, all) => !i || s - all[i - 1] > 0.05)
     for (let i = 1; i < cuts.length; i++) {
       const a = cuts[i - 1],
         b = cuts[i],
         mid = (a + b) / 2
-      const kind = f.kind(mid, side)
-      if ((kind !== 'walk' && kind !== 'kerb') || !f.closed(mid, side)) continue
+      const lift = lowered.some((x) => mid > x.from && mid < x.to)
+      const kind = lift ? 'walk' : f.kind(mid, side)
+      if ((kind !== 'walk' && kind !== 'kerb') || !(lift || f.closed(mid, side))) continue
       if (side < 0 && flushMedian.has(r.id)) continue
       // Sinju-ro draws its own kerb and pavement (sinjuWalk).
       if (r.id === sinjuRoad) continue
