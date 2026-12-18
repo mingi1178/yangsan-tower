@@ -38,9 +38,15 @@ SEAMS = {
     ),
 }
 
+# A step at the end of a way this short is a stub, not road.
+STUB = 2.0
+
 # Metres over which the continuation returns from a surveyed end to the mapped line.
 EASE = 160
 
+
+# The twin decks part from TWIN_FROM metres beyond the cut, over TWIN_RUN metres (smoothstep).
+TWIN_FROM, TWIN_RUN = 6.0, 150.0
 
 # Each of the twin outer decks moves apart by this much, at most, so that two surveyed carriageways
 # and 0.6 m of parapet stand 9.6 m apart in the seam. Today 2.59 m (decks 14.18 m wide on average).
@@ -59,8 +65,13 @@ def deck_trace(route, road, span, controls):
     if np.max(abs(p[0, ::2])) < np.max(abs(p[-1, ::2])):
         p = p[::-1]
     cut = p[0, ::2]
-    before = p[1, ::2]
-    length = np.linalg.norm(cut - before)
+    # A survey axis can start in a stub of a metre or so that points 30 degrees off the road (way
+    # 1177509830 at the map edge). The tangent at the cut is that of the first step of STUB or more.
+    step = np.linalg.norm(np.diff(p[:, ::2], axis=0), axis=1)
+    k = int(np.argmax(step >= STUB))
+    leave = (p[k, ::2] - p[k + 1, ::2]) / step[k]
+    length = float(np.linalg.norm(cut - p[k + 1, ::2]))
+    before = cut - leave * length
     coords = sh.get_coordinates(route)
     if np.linalg.norm(coords[0] - cut) > np.linalg.norm(coords[-1] - cut):
         coords = coords[::-1]
@@ -98,7 +109,7 @@ def deck_trace(route, road, span, controls):
     samples = np.linspace(0, span, int(np.ceil(span / 6)) + 1)
     xy = spline(samples)
     # Fillet the curves but constrain the seam itself to the clipped deck.
-    xy[1] = cut + samples[1] * (cut - before) / length
+    xy[1] = cut + samples[1] * leave
     heights = np.interp(
         samples, [0, *[s for s, _ in controls]], [p[0, 1], *[v for _, v in controls]]
     )
@@ -131,7 +142,8 @@ def outer_links(roads):
                 tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1)[:, None]
             )
             side = -1 if key == 1177509830 else 1
-            q[:, ::2] += normal * side * ease * np.clip((dist - 6) / 37, 0, 1)[:, None]
+            u = np.clip((dist - TWIN_FROM) / TWIN_RUN, 0, 1)
+            q[:, ::2] += normal * side * ease * (u * u * (3 - 2 * u))[:, None]
         links[key] = (q, dist, last)
     spans = []
     for key, (q, dist, last) in links.items():
@@ -227,6 +239,88 @@ def outer_links(roads):
     return spans
 
 
+# Largest heading change (degrees) allowed in one vertex at the seam where an extension joins a lane. The traffic model
+# smooths the heading over sigma = v / 2 (13 m at 26 m/s), so one vertex of 5 degrees is a curvature of
+# 0.087 / (13 sqrt(2 pi)) = 0.0027 / m and no car at 26 m/s needs to brake for it (sqrt(2.5 / 0.0027) = 30 m/s).
+SEAM_LIMIT_DEG = 5.0
+
+
+def vertex_jumps(route):
+    """Heading change in degrees at every interior vertex of a polyline (x, y, z rows), in travel order."""
+    d = np.diff(np.asarray(route)[:, ::2], axis=0)
+    h = np.degrees(np.arctan2(d[:, 0], d[:, 1]))
+    return (np.diff(h) + 180) % 360 - 180
+
+
+# The net heading change across the seam is measured between the chords from the nearest vertex at least SEAM_SPAN
+# metres behind the seam to it, and from it to the nearest vertex at least that far beyond (looking at most
+# SEAM_REACH metres out): a survey stub of a metre or two, or a corner a vertex or two in from the seam, turns the cars
+# for the whole stretch although no single vertex over SEAM_LIMIT_DEG shows it.
+SEAM_SPAN, SEAM_REACH = 2.0, 10.0
+
+
+def seam_turn(route, k):
+    """Net heading change (degrees, signed) across vertex k of a route, over chords of at least SEAM_SPAN m."""
+    q = np.asarray(route)[:, ::2]
+    chain = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+
+    def pick(order, dist):
+        # The farthest vertex within SEAM_REACH that is at least SEAM_SPAN away; none within: the nearest one beyond.
+        near = [i for i in order if SEAM_SPAN <= dist(i) <= SEAM_REACH]
+        far = [i for i in order if dist(i) > SEAM_REACH]
+        return near[-1] if near else (far[0] if far else None)
+
+    i = pick(range(k - 1, -1, -1), lambda i: chain[k] - chain[i])
+    j = pick(range(k + 1, len(q)), lambda i: chain[i] - chain[k])
+    if i is None or j is None:
+        return 0.0
+    h0 = np.arctan2(*(q[k] - q[i])[::-1])
+    h1 = np.arctan2(*(q[j] - q[k])[::-1])
+    return float((np.degrees(h1 - h0) + 180) % 360 - 180)
+
+
+def check_seam(name, key, route, k, ext):
+    """Vertex k of route is the seam of lane `name` and way `key`, vertex ext the first vertex on the extension's side.
+    Neither may turn more than SEAM_LIMIT_DEG. Returns the other jumps over the limit within 40 m of the seam, for the
+    log: a corner of the surveyed lane itself that lies a little way in from the seam is reported there, not refused
+    (it is survey data; the traffic model slows the cars for it)."""
+    jumps = vertex_jumps(route)  # jumps[i - 1] belongs to vertex i
+    for i in (k, ext):
+        if 1 <= i <= len(jumps) and abs(jumps[i - 1]) > SEAM_LIMIT_DEG:
+            raise ValueError(
+                f"Lane {name} turns {abs(jumps[i - 1]):.1f} degrees at its seam with way {key} "
+                f"(limit {SEAM_LIMIT_DEG:g}): the extension does not join with the heading of the lane"
+            )
+    net = seam_turn(route, k)
+    if abs(net) > SEAM_LIMIT_DEG:
+        raise ValueError(
+            f"Lane {name} turns {abs(net):.1f} degrees across its seam with way {key} "
+            f"(net heading change over {SEAM_SPAN:g} m or more each side, limit {SEAM_LIMIT_DEG:g}): "
+            "the extension does not join with the heading of the lane"
+        )
+    chain = np.r_[
+        0, np.cumsum(np.linalg.norm(np.diff(np.asarray(route)[:, ::2], axis=0), axis=1))
+    ]
+    return [
+        (i, round(float(jumps[i - 1]), 1))
+        for i in range(1, len(jumps) + 1)
+        if abs(jumps[i - 1]) > SEAM_LIMIT_DEG and abs(chain[i] - chain[k]) < 40
+    ]
+
+
+def join_extension(name, key, raw, tail, flip):
+    """The lane `raw` with the extension `tail` (the points beyond the seam, nearest first) put on before (flip) or after
+    it. The seam and the extension's first vertex are checked (a jump over SEAM_LIMIT_DEG raises, naming the way); the
+    other corners within 40 m are printed."""
+    route = np.vstack([tail[::-1], raw]) if flip else np.vstack([raw, tail])
+    k = len(tail) if flip else len(raw) - 1
+    for i, j in check_seam(name, key, route, k, k - 1 if flip else k + 1):
+        print(
+            f"Lane {name} at way {key}: {j} degrees at vertex {i} ({i - k:+d} from the seam), kept (surveyed corner)"
+        )
+    return route
+
+
 def extend_traffic(network, decks):
     """Keep vehicle identities across the seam. Only through lanes with
     no crossings, stops or signal offsets on the extended piece qualify."""
@@ -263,10 +357,16 @@ def extend_traffic(network, decks):
                 )
             stretch = p.copy()
             stretch[:, ::2] += off * normal
-            miss = float(np.linalg.norm(start - stretch[0]))
-            if not miss < 0.36:
+            # A lane that dropped a survey stub starts up to STUB metres inside the cut, on the axis.
+            ahead = tangent[0] / np.linalg.norm(tangent[0])
+            along = float((start[::2] - stretch[0, ::2]) @ ahead)
+            gap = start - stretch[0]
+            gap[::2] -= along * ahead
+            miss = float(np.linalg.norm(gap))
+            if not (miss < 0.36 and -STUB - 0.36 < along < 0.36):
                 raise ValueError(
-                    f"Lane {name} misses the extension of {key} by {miss:.2f} m (limit 0.36 m)"
+                    f"Lane {name} misses the extension of {key} by {miss:.2f} m across and {along:.2f} m "
+                    f"along (limit 0.36 m, and {STUB} m inside the cut)"
                 )
             # The deck follows the mapped line and the lane the survey, so the two can differ by
             # tens of degrees at the seam. The extension leaves the lane along its own heading
@@ -281,7 +381,7 @@ def extend_traffic(network, decks):
             tail = blend_in(tail, start, out, float(np.clip(80 * angle, 8, 40)))[
                 1:
             ].round(3)
-            route = np.vstack([tail[::-1], raw]) if flip else np.vstack([raw, tail])
+            route = join_extension(name, key, raw, tail, flip)
             lane["points"] = route.tolist()
             ds = np.linalg.norm(np.diff(route[:, ::2], axis=0), axis=1)
             lane["sM"] = np.r_[0, np.cumsum(ds)].round(3).tolist()

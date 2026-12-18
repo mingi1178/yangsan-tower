@@ -458,3 +458,119 @@ def test_drive_lines_stay_inside_the_outer_line():
             if len(bad) > 1:
                 found.append((way, side, bad[0], bad[-1]))
     assert not found
+
+
+def test_extension_seam_refuses_a_heading_jump_and_names_the_way():
+    from pipeline.edgeways import (
+        SEAM_LIMIT_DEG,
+        check_seam,
+        join_extension,
+        vertex_jumps,
+    )
+
+    def route(turn_deg):
+        # 30 m straight along +z, then the same length turned by turn_deg at vertex 5 (the seam).
+        a = np.radians(turn_deg)
+        head = [[0.0, 0.0, 6.0 * i] for i in range(6)]
+        tail = [
+            [6.0 * j * np.sin(a), 0.0, 30.0 + 6.0 * j * np.cos(a)] for j in range(1, 6)
+        ]
+        return np.array(head + tail)
+
+    assert np.allclose(vertex_jumps(route(0)), 0)
+    assert abs(vertex_jumps(route(24))[4]) == pytest.approx(24.0)
+    assert check_seam("sw1", 1177509830, route(SEAM_LIMIT_DEG - 0.1), 5, 6) == []
+    with pytest.raises(
+        ValueError, match=r"Lane sw1 turns 24\.0 degrees.*way 1177509830"
+    ):
+        check_seam("sw1", 1177509830, route(24), 5, 6)
+    # A corner two vertices in from the seam is the surveyed lane's: returned for the log, not refused.
+    r = np.vstack([route(0), [[0.0, 0.0, 66.0], [6.0, 0.0, 66.0]]])
+    found = check_seam("sw1", 1177509830, r, 5, 4)
+    assert [i for i, _ in found] == [11] and abs(found[0][1]) == pytest.approx(90.0)
+    # join_extension: an incoming lane (extension put in front) whose extension leaves 24 degrees off is refused,
+    # and one whose surveyed lane has the corner one vertex in from the seam is joined and logged.
+    raw = np.array([[0.0, 0.0, 6.0 * i] for i in range(10)])
+    off = np.radians(24)
+    tail = np.array(
+        [[6.0 * j * np.sin(off), 0.0, -6.0 * j * np.cos(off)] for j in range(1, 6)]
+    )
+    with pytest.raises(
+        ValueError, match=r"Lane sw-fast turns 24\.0 degrees.*way 1177509830"
+    ):
+        join_extension("sw-fast", 1177509830, raw, tail, True)
+    straight = np.array([[0.0, 0.0, -6.0 * j] for j in range(1, 6)])
+    # The loophole this replaces: a surveyed start stub (1 m, then a step of 3.6 m turned 37 degrees) one vertex in
+    # from the seam was "joined and logged" because no single vertex at the seam turned. The net heading change over
+    # the chords of 2 m or more on each side sees it.
+    bent = np.array(
+        [
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [3.0, 0.0, 4.0],
+            [3.0, 0.0, 10.0],
+            [3.0, 0.0, 16.0],
+        ]
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"Lane sw1 turns 3\d\.\d degrees across its seam.*way 1177509830",
+    ):
+        join_extension("sw1", 1177509830, bent, straight, True)
+    # With the stub dropped the surveyed lane starts along its own heading and joins with no net turn.
+    clean = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 6.0], [0.0, 0.0, 12.0]])
+    assert len(join_extension("sw1", 1177509830, clean, straight, True)) == 8
+
+
+# The first lane vertices of sw1 and sw-fast around the motorway seam at the north-east map edge before D4 (the
+# survey stub of way 1177509830 hooked the deck tangent and the lanes): x, z of the vertices 50..66 of each lane
+# (rounded to 0.01 m), seam at vertex 8 (the start of the surveyed lane).
+SEAM_BEFORE = {
+    "sw1": [
+        (1008.22, -527.27), (1007.48, -525.96), (1006.72, -524.66), (1005.94, -523.4),
+        (1005.13, -522.16), (1004.28, -520.95), (1003.38, -519.79), (1002.44, -518.68),
+        (1001.43, -517.62), (1000.36, -516.62), (999.22, -515.68), (997.2, -514.14),
+        (994.53, -512.32), (990.87, -510.07), (986.88, -507.66), (983.24, -505.45),
+        (979.61, -503.23),
+    ],
+    "sw-fast": [
+        (1011.06, -525.28), (1010.33, -524.0), (1009.58, -522.74), (1008.81, -521.5),
+        (1008.01, -520.28), (1007.18, -519.09), (1006.31, -517.94), (1005.4, -516.83),
+        (1004.43, -515.76), (1003.41, -514.75), (1002.32, -513.79), (999.75, -511.66),
+        (996.65, -509.38), (992.77, -506.95), (988.79, -504.53), (985.16, -502.32),
+        (981.54, -500.09),
+    ],
+}  # fmt: skip
+
+
+def test_seam_check_raises_on_the_motorway_edge_of_the_data_before_the_fix():
+    from pipeline.edgeways import SEAM_LIMIT_DEG, check_seam, seam_turn
+
+    for name, pts in SEAM_BEFORE.items():
+        route = np.array([[x, 0.0, z] for x, z in pts])
+        # sw1: the seam is the vertex where the 4.5 m step of the surveyed lane begins (index 10); sw-fast likewise.
+        k = 10
+        assert abs(seam_turn(route, k)) > SEAM_LIMIT_DEG, name
+        with pytest.raises(ValueError, match=rf"Lane {name} turns .* across its seam"):
+            check_seam(name, 1177509830, route, k, k - 1)
+
+
+def test_motorway_seams_of_the_scene_turn_less_than_the_limit():
+    import json
+    from pathlib import Path
+
+    from pipeline.edgeways import SEAM_LIMIT_DEG, seam_turn
+
+    net = json.loads(
+        (Path(__file__).resolve().parents[1] / "public/scene/mobility.json").read_text()
+    )
+    lanes = {p["id"]: np.array(p["points"]) for p in net["paths"]}
+    for name in ("sw1", "sw-fast"):
+        route = lanes[name]
+        chain = np.r_[
+            0, np.cumsum(np.linalg.norm(np.diff(route[:, ::2], axis=0), axis=1))
+        ]
+        # The seam lies 240 to 285 m from the start of the extension (the 261 m deck beyond the map edge).
+        ks = [i for i in range(1, len(route) - 1) if 240 < chain[i] < 285]
+        assert ks
+        assert max(abs(seam_turn(route, i)) for i in ks) <= SEAM_LIMIT_DEG, name

@@ -199,7 +199,7 @@ def soften(p, limit, reach=8.0, rounds=400, only=None):
 def blend_in(tail, seam, heading, reach):
     """Replace the first `reach` metres of `tail` by a curve that leaves `seam` along `heading`.
 
-    `tail` runs away from the seam (its first point is the seam). The curve is a cubic that starts
+    `tail` runs away from the seam (its first point is the seam). The curve is a quintic that starts
     at the seam with the given heading (x, z unit vector) and ends on the old tail with the old
     direction there, so the lane has no corner where it meets the lane on the other side.
     """
@@ -217,11 +217,13 @@ def blend_in(tail, seam, heading, reach):
     run = float(s[k])
     n = max(4, int(np.ceil(run / 1.5)))
     u = np.linspace(0, 1, n + 1)[:, None]
+    # Quintic Hermite with no curvature at either end: the lane leaves the seam straight along `heading`
+    # (a cubic bends hardest right there), and the slower traffic of a ramp does not hold the mainline.
     h = [
-        2 * u**3 - 3 * u**2 + 1,
-        u**3 - 2 * u**2 + u,
-        -2 * u**3 + 3 * u**2,
-        u**3 - u**2,
+        1 - 10 * u**3 + 15 * u**4 - 6 * u**5,
+        u - 6 * u**3 + 8 * u**4 - 3 * u**5,
+        10 * u**3 - 15 * u**4 + 6 * u**5,
+        -4 * u**3 + 7 * u**4 - 3 * u**5,
     ]
     xz = h[0] * a + h[1] * ta * run + h[2] * b + h[3] * tb * run
     y = np.interp(u[:, 0] * run, s, tail[:, 1])

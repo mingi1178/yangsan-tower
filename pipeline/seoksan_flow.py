@@ -122,18 +122,13 @@ def connect_district(d, route, add, entry, zone, river, after):
     zone(
         "into-bank",
         [
-            ("rivera", -5, 47, "from-city"),
+            ("rivera", -5, 47, "city-east"),
             ("bank-approach", -5, 47, "from-south"),
-            ("geumo-n", -29, 34, "from-east"),
+            ("geumo-n", -29, 34, "city-east"),
         ],
-        [
-            (21, "from-city"),
-            (3, ""),
-            (13, "from-south"),
-            (3, ""),
-            (24, "from-east"),
-            (3, ""),
-        ],
+        # Rivera and Geumo-n share a phase: their bodies never come within 1 m
+        # (tests/body-gaps.test.ts measures every such pair from this data).
+        [(24, "city-east"), (3, ""), (13, "from-south"), (3, "")],
         1816054385,
     )
     zone(
@@ -168,7 +163,7 @@ def connect_district(d, route, add, entry, zone, river, after):
                 "through",
             ),
         ],
-        [(46, "through"), (14, "")],
+        [(46, "through"), (14, "side")],
         4636909623,
     )
     zone(

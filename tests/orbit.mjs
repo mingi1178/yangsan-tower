@@ -20,7 +20,58 @@ try {
       else if (target === 'car') {
         // Follow the centre of the drawn vehicle's box, which the picker
         // grabs. The traffic decides which car this is.
-        const v = w.traffic.choices()[0].car
+        // A car that is hidden from the picker (under another lane's deck, a rail viaduct or a footbridge, or inside a
+        // building's footprint below its roof) cannot be followed: take the first choice that is not.
+        const picks = w.traffic.choices().filter((e) => e.car)
+        if (!picks.length) throw new Error('orbit car target: the traffic offers no car to follow')
+        const { city } = ys.data
+        const bridges = new Set([1381404489, 1381404488, 1381404487]) // footbridge.ts: river span, ramp, link
+        const over = (pts, x, y, z, step) => {
+          for (let i = 0; i + 1 < pts.length; i++) {
+            const [ax, ay, az] = pts[i],
+              [bx, by, bz] = pts[i + 1]
+            const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / step))
+            for (let k = 0; k <= n; k++) {
+              const f = k / n,
+                px = ax + (bx - ax) * f,
+                pz = az + (bz - az) * f
+              if (Math.abs(px - x) < 5 && Math.abs(pz - z) < 5 && ay + (by - ay) * f - y > 3)
+                return true
+            }
+          }
+          return false
+        }
+        const inside = (ring, x, z) => {
+          let c = false
+          for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const [xi, zi] = ring[i],
+              [xj, zj] = ring[j]
+            if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c
+          }
+          return c
+        }
+        const covered = (v) => {
+          const [x, y, z] = v.at(v.d)
+          for (const lane of w.traffic.lanes.values()) {
+            const pts = []
+            for (let s = 0; s <= lane.length; s += 4) pts.push(lane.at(s))
+            if (over(pts, x, y, z, 4)) return true
+          }
+          if (over(city.yangsanLine.points, x, y, z, 4)) return true
+          for (const r of city.roads) if (bridges.has(r.id) && over(r.points, x, y, z, 4)) return true
+          for (const b of city.buildings)
+            if (b.base + b.h > y + 3 && b.rings.some((ring) => inside(ring, x, z))) return true
+          return false
+        }
+        const clear = picks.find((e) => !covered(e.car))
+        if (!clear)
+          throw new Error(
+            'orbit car target: every choice (' +
+              picks.length +
+              ') is covered by a deck, viaduct, footbridge or building',
+          )
+        const v = clear.car
+        window.carPick = { name: clear.name, lane: v.lane.id }
         const at = v.at(v.sample(w.sim.alpha))
         const m = c.active.matrixWorld.clone()
         let best = Infinity
@@ -60,6 +111,8 @@ try {
       return [a.center.distanceTo(pt), pt.toArray()]
     }, target)
     await p.waitForTimeout(245)
+    if (target === 'car')
+      console.log('car target:', JSON.stringify(await p.evaluate(() => window.carPick)))
     await shot(p, target + '-start', prefix)
     const read = () =>
       p.evaluate(() => {

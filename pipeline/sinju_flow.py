@@ -42,7 +42,8 @@ def connect_district(d, route, add, entry, zone):
     ]:
         add(key, corner(a, b), SAPRYANG[:1] + SINJU, speed, [to], label)
 
-    entry("sap-in", 9.7)
+    # BASE delivered 14.3 s here; the nominal 9.7 s overfills the signal downstream.
+    entry("sap-in", 14.3)
     entry("sinju-se", 14.05)
 
     # Sinju-ro's zebra is set further back than the ones along Sapryang-ro.

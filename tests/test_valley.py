@@ -49,9 +49,11 @@ def test_valley_at_boundary():
         ).reshape(n // 2, n // 2)
         assert contact.max() > 200 and not contact[n // 4, n // 4]
         trees = np.frombuffer(buf, dtype="<i2", offset=n * n * 5 // 4).reshape(-1, 2)
+        # 17008 since the motorway deck beyond the map edge follows its surveyed heading (D4: the trees that stood
+        # under the old, bent deck are back, 13 more than the 16995 before). The user approved this change on 2026-12-17.
         # 17011 before the trees within the width of the edgeways decks were cleared (16 trees: the
         # surveyed EAST deck beyond the cut is 16.3 m wide, not 10.8 m).
-        assert len(trees) == (16995 + scale - 1) // scale
+        assert len(trees) == (17008 + scale - 1) // scale
         assert np.all(abs(trees).max(axis=1) > 10000)
         for x, z, way in crossings:
             i, j = int(z / (M * scale) + n / 2), int(x / (M * scale) + n / 2)

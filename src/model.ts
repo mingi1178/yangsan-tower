@@ -171,6 +171,8 @@ export interface Route {
   name: string
   speedMps: number
   next: string[]
+  /** Share of vehicles that take each successor; required with two or more. */
+  split?: number[]
   sM: number[]
   width?: number
   sourceWayIds: number[]
@@ -187,6 +189,8 @@ export interface Movement {
   halfM?: number
   group: string
   conflicts: string[]
+  /** Merge zones only: which approach has the right of way; without it the faster approach is major (src/sim/merges.ts). */
+  priority?: 'major' | 'minor'
 }
 export interface BusCall {
   id: number
@@ -204,7 +208,10 @@ export interface Network {
   buses?: BusService[]
   paths: Route[]
   junctions: { id: string; kind: 'merge' | 'signal'; movements: Movement[] }[]
-  signals: { id: string; phases: { seconds: number; allow: string[] }[] }[]
+  signals: {
+    id: string
+    phases: { seconds: number; kind: 'veh' | 'clear' | 'side' | 'walk'; allow: string[] }[]
+  }[]
   entries: { id: string; interval: number }[]
 }
 export interface Preset {
@@ -331,13 +338,20 @@ export async function loadData(progress: (s: string) => void): Promise<Data> {
             throw new Error('잘못된 교통 자료')
           return m
         })
-        .catch(() => null),
+        .catch((e) => {
+          // The scene still loads without traffic, but the reason must not vanish.
+          console.error('교통 자료를 불러오지 못함', e)
+          return null
+        }),
     ])
   const alignment =
     mobility?.paths ??
     (await unpack('alignment.json.gz')
       .then((b) => JSON.parse(new TextDecoder().decode(b)))
-      .catch(() => []))
+      .catch((e) => {
+        console.error('경로 대체 자료를 불러오지 못함', e)
+        return []
+      }))
   return {
     terrain: landscape.scene,
     alignment,

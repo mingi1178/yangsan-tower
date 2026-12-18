@@ -60,6 +60,65 @@ def test_mapped_building_clearance():
         assert not tree.query(lines[k], predicate="dwithin", distance=half).size, k
 
 
+def test_split_shares():
+    """A car lane with two or more successors carries one non-negative share each, summing to 1."""
+    for k, v in paths.items():
+        if v["mode"] != "car":
+            continue
+        if len(v["next"]) >= 2:
+            w = v.get("split")
+            assert (
+                w
+                and len(w) == len(v["next"])
+                and min(w) >= 0
+                and abs(sum(w) - 1) < 1e-9
+            ), (k, w)
+        else:
+            assert "split" not in v, (k, v.get("split"))
+    # The explicit shares are data, not the 0.6 / 0.4 default.
+    for k, want in (
+        ("toll-out", [0.5, 0.5]),
+        ("toll-in", [0.5, 0.5]),
+        ("west-in", [0.67, 0.33]),
+    ):
+        assert paths[k].get("split") == want, (k, paths[k].get("split"))
+
+
+def test_phase_kinds():
+    """Every phase has a kind; only veh phases move cars; clear is a short all-red."""
+    for sig in routes["signals"]:
+        kinds = [p["kind"] for p in sig["phases"]]
+        for p in sig["phases"]:
+            assert p["kind"] in {"veh", "clear", "side", "walk"}, (sig["id"], p)
+            assert (p["kind"] == "veh") == bool(p["allow"]), (sig["id"], p)
+            if p["kind"] == "clear":
+                assert p["seconds"] <= 6, (sig["id"], p)
+        assert "veh" in kinds, sig["id"]
+        assert kinds.count("walk") == (1 if sig["id"] == "station-square" else 0), sig[
+            "id"
+        ]
+    # Every phase that is not a vehicle phase, pinned by signal, kind and seconds.
+    long_phases = sorted(
+        (sig["id"], p["kind"], p["seconds"])
+        for sig in routes["signals"]
+        for p in sig["phases"]
+        if p["kind"] in {"side", "walk"}
+    )
+    assert long_phases == [
+        ("beomgu", "side", 24),
+        ("geumo-market", "side", 14),
+        ("leaders", "side", 15),
+        ("station-square", "walk", 28),
+        ("terminal", "side", 22),
+        ("yangju-school", "side", 12),
+    ]
+    # Any empty phase of six seconds or less is an all-red clearance.
+    for sig in routes["signals"]:
+        for p in sig["phases"]:
+            if not p["allow"] and p["seconds"] <= 6:
+                assert p["kind"] == "clear", (sig["id"], p)
+
+
 def test_conflicts():
     signals = {x["id"]: x for x in routes["signals"]}
     for j in routes["junctions"]:
@@ -119,6 +178,86 @@ def test_cycleways_match_paint_and_exclude_pedestrians():
             assert np.allclose(centre[-1], nxt[0], atol=0.001)
             centre = np.vstack([centre, nxt[1:]])
         assert np.allclose(centre, points, atol=0.001)
+
+
+def test_into_bank_shares_one_phase():
+    """Rivera and Geumo-n share one phase because their bodies never come within 1 m.
+
+    tests/body-gaps.test.ts measures that gap from this data. Geumo-school's Geumo-s
+    and Seoksan-n stay in conflict: a canary there measures 0.235 m.
+    """
+    signals = {x["id"]: x for x in routes["signals"]}
+    junctions = {x["id"]: x for x in routes["junctions"]}
+    moves = {m["id"]: m for m in junctions["into-bank"]["movements"]}
+    assert {k: (m["group"], sorted(m["conflicts"])) for k, m in moves.items()} == {
+        "into-bank-rivera": ("city-east", ["into-bank-bank-approach"]),
+        "into-bank-geumo-n": ("city-east", ["into-bank-bank-approach"]),
+        "into-bank-bank-approach": (
+            "from-south",
+            ["into-bank-geumo-n", "into-bank-rivera"],
+        ),
+    }
+    phases = [
+        (p["seconds"], p["kind"], sorted(p["allow"]))
+        for p in signals["into-bank"]["phases"]
+    ]
+    assert phases == [
+        (24, "veh", ["into-bank-geumo-n", "into-bank-rivera"]),
+        (3, "clear", []),
+        (13, "veh", ["into-bank-bank-approach"]),
+        (3, "clear", []),
+    ]
+    school = {m["id"]: m for m in junctions["geumo-school"]["movements"]}
+    assert "geumo-school-seoksan-n" in school["geumo-school-geumo-s"]["conflicts"]
+    assert "geumo-school-geumo-s" in school["geumo-school-seoksan-n"]["conflicts"]
+    # The deliberate empty phases: every phase with no allowed movement, by signal.
+    empty = sorted(
+        (sig["id"], p["kind"], p["seconds"])
+        for sig in routes["signals"]
+        for p in sig["phases"]
+        if not p["allow"]
+    )
+    assert empty == EMPTY_PHASES
+
+
+EMPTY_PHASES = [
+    ("beomeo", "clear", 3),
+    ("beomeo", "clear", 3),
+    ("beomeo-sap", "clear", 3),
+    ("beomeo-sap", "clear", 3),
+    ("beomgu", "side", 24),
+    ("cheongun", "clear", 4),
+    ("cheongun", "clear", 4),
+    ("city-hall", "clear", 3),
+    ("city-hall", "clear", 3),
+    ("geumo-market", "side", 14),
+    ("geumo-school", "clear", 3),
+    ("geumo-school", "clear", 3),
+    ("geumo-school", "clear", 4),
+    ("geumo-south", "clear", 3),
+    ("geumo-south", "clear", 3),
+    ("geumo-south", "clear", 3),
+    ("gok", "clear", 3),
+    ("gok", "clear", 3),
+    ("into-bank", "clear", 3),
+    ("into-bank", "clear", 3),
+    ("leaders", "side", 15),
+    ("sapyang", "clear", 4),
+    ("sapyang", "clear", 5),
+    ("sinju", "clear", 3),
+    ("sinju", "clear", 3),
+    ("sinju", "clear", 3),
+    ("station-square", "walk", 28),
+    ("terminal", "side", 22),
+    ("yangju-sap", "clear", 3),
+    ("yangju-sap", "clear", 3),
+    ("yangju-sap", "clear", 3),
+    ("yangju-school", "clear", 5),
+    ("yangju-school", "clear", 5),
+    ("yangju-school", "side", 12),
+    ("yangju-station", "clear", 5),
+    ("yangju-station", "clear", 5),
+]
 
 
 def kinks(points, reach=1.0):
@@ -997,8 +1136,6 @@ ZIGZAG_TODAY = {
     # Group 3: ramp lanes without a drive line ride the kerb middle of the surveyed ramp (the mainline lanes
     # follow drive lines since option B and are no longer near the limit):
     "join-w": 21.6,  # s 56: 468186414 where it takes over c040's lanes; its kerb middle swings 5 m in 25 m
-    "join-n": 16.0,  # s 501: 468186412 last 5 m; its end is snapped to the mapped node (hook) and the
-    # fork blend of profiles.py pulls the end 7 m onto the 양산대로 axis
 }
 
 
@@ -1123,3 +1260,110 @@ def test_motorway_lanes_keep_off_the_lines():
         assert np.all(nearest[~seen[inside]] < 12), k
         low, five = min(gaps), np.percentile(gaps, 5)
         assert low > 0.5 and five > 0.9, (k, round(low, 2), round(float(five), 2))
+
+
+def test_ramp_joints_leave_and_join_the_main_line_tangentially():
+    """D6: the sim lane of a ramp leaves or joins its main line along the main line's heading (no kink at the
+    joint, so exiting cars brake on the ramp and not on the main line). The heading change at the vertices of the joint stays under 4 degrees (it was 13 to 26 degrees before)."""
+    import json
+    from pathlib import Path
+
+    from pipeline.edgeways import vertex_jumps
+
+    net = json.loads(
+        (Path(__file__).resolve().parents[1] / "public/scene/mobility.json").read_text()
+    )
+    lanes = {p["id"]: p for p in net["paths"]}
+    joints = [
+        ("north1", "exit-n"),
+        ("south1", "exit-s"),
+        ("join-n", "north3"),
+        ("join-s", "south3"),
+        ("join-w", "sw3"),
+        ("exit-s", "toll-in"),
+        ("exit-e", "toll-out"),
+        ("toll-out", "join-s"),
+        ("toll-in", "join-e"),
+        ("sw1", "exit-w"),
+        ("ne1", "exit-e"),
+        ("join-e", "ne3"),
+    ]
+    worst = {}
+    for a, b in joints:
+        assert b in lanes[a]["next"], (a, b)
+        pa, pb = np.array(lanes[a]["points"]), np.array(lanes[b]["points"])
+        route = np.vstack([pa, pb[1:]])
+        k = len(pa) - 1
+        # The vertex nearest the joint on each side counts as the joint (the lanes may share or not share a point).
+        jumps = vertex_jumps(route)
+        worst[(a, b)] = max(abs(jumps[i - 1]) for i in (k - 1, k, k + 1))
+    bad = {k: round(v, 1) for k, v in worst.items() if v > 4.0}
+    assert not bad, bad
+
+
+MERGE_APPROACHES = {
+    "into-school": ("bank-school", "yangju-w"),
+    "ramp-out": ("exit-e", "exit-w"),
+    "ramp-in": ("exit-n", "exit-s"),
+    "into-sw": ("sw2", "join-w"),
+    "into-ne": ("ne2", "join-e"),
+    "into-n": ("north2", "join-n"),
+    "into-s": ("south2", "join-s"),
+}
+
+
+def test_merge_gates_stand_where_the_approaches_part():
+    """A merge gate stands as far before the lane ends as the two approaches are nearer than a body width apart."""
+    from pipeline.mobility import merge_reach
+
+    zones = {j["id"]: j for j in routes["junctions"] if j["kind"] == "merge"}
+    for key, (a, b) in MERGE_APPROACHES.items():
+        moves = {m["enter"]: m for m in zones[key]["movements"]}
+        assert set(moves) == {a, b}, key
+        margin = {k: paths[k]["sM"][-1] - moves[k]["sM"] for k in (a, b)}
+        assert abs(margin[a] - margin[b]) < 0.01, (key, margin)
+        for k in (a, b):
+            assert abs(moves[k]["clearM"] - (margin[a] + 5)) < 0.01, (key, k)
+        reach = merge_reach(paths[a]["points"], paths[b]["points"])
+        assert margin[a] >= reach - 0.01, (key, margin[a], reach)
+
+
+def _along(k, a, b):
+    p = np.asarray(paths[k]["points"], float)[:, [0, 2]]
+    s = np.asarray(paths[k]["sM"], float)
+    t = np.arange(max(0.0, a), min(s[-1], b) + 1e-9, 0.25)
+    return np.column_stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])])
+
+
+def _closest(own, other, a, b):
+    p, q = _along(own, a, b), _along(other, 0.0, 1e9)
+    return float(np.sqrt(((p[:, None] - q[None]) ** 2).sum(-1)).min())
+
+
+def test_merge_gates_keep_the_design_values_written_here():
+    """The gate rule with its design values spelled out (the test above asks the pipeline's own defaults).
+
+    3.6 m between centre lines from 60 m before each gate to 1 m past it, with the reach at 3.6 m and the 45 m cap. At
+    into-ne, which stands at the cap, the lines may be nearer than 3.6 m at the gate but never nearer than 3.1 m."""
+    from pipeline.mobility import merge_reach
+
+    apart, cap = 3.6, 45.0
+    zones = {j["id"]: j for j in routes["junctions"] if j["kind"] == "merge"}
+    bad = []
+    for key, (a, b) in MERGE_APPROACHES.items():
+        moves = {m["enter"]: m for m in zones[key]["movements"]}
+        margin = paths[a]["sM"][-1] - moves[a]["sM"]
+        reach = merge_reach(
+            paths[a]["points"], paths[b]["points"], apart=apart, cap=cap
+        )
+        if margin < reach - 0.01:
+            bad.append((key, "margin", margin, "reach", reach))
+        for own, other in ((a, b), (b, a)):
+            g = moves[own]["sM"]
+            if margin >= cap + 1 - 0.01:
+                d, need = _closest(own, other, g - 60, g), 3.1
+            else:
+                d, need = _closest(own, other, g - 60, g + 1), apart
+            if d < need:
+                bad.append((key, own, round(d, 3), "<", need))
+    assert not bad, bad

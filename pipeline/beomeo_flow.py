@@ -55,7 +55,8 @@ def station(d, route, add, entry):
         [],
         "범어로 북서행",
     )
-    entry("beomeo-se", 15.5)
+    # BASE delivered 23.8 s here (nominal 15.5 s). Demand stays at what BASE delivered.
+    entry("beomeo-se", 23.8)
     entry("megi-n", 15.5)
 
 
@@ -98,6 +99,6 @@ def junctions(d, lanes, zone):
             ("beomeo-se", -6.36, 33.06, "through"),
             ("megi-n", -2.41, 40.57, "through"),
         ],
-        [(34, "through"), (28, "")],
+        [(34, "through"), (28, "walk")],
         2380230145,
     )

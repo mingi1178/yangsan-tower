@@ -18,7 +18,7 @@ from . import (
     village_flow,
 )
 from .city_flow import yangju_lane
-from .lanes import clean, connect, corner, cut, ease, project, soften
+from .lanes import blend_in, clean, connect, corner, cut, ease, project, soften
 from .profiles import (
     BIKE_ROUTES,
     EAST,
@@ -61,6 +61,8 @@ def check_hug(key, shift):
 
 # A step at the end of a way this short is a stub, not road.
 STUB = 2.0
+# A start stub that turns the lane by more than this many degrees is dropped.
+STUB_HOOK = 10.0
 # Lanes from this speed (m/s) up are motorway lanes. Most that one turns per metre at a vertex
 # (rad/m): the motorway lanes and the ramps that ease onto them.
 MOTORWAY = 20
@@ -73,7 +75,42 @@ TURN_SURVEY = {
     668874502: 0.004,
     668874503: 0.004,
 }
+# Toll plaza joints: the lane named last in each triple is the one rebuilt to leave or arrive along its neighbour.
+TOLL_JOINTS = [
+    ("exit-s", "toll-in", "exit-s"),
+    ("exit-e", "toll-out", "exit-e"),
+    ("toll-out", "join-s", "join-s"),
+    ("toll-in", "join-e", "join-e"),
+]
+TAPER_TOLL = 45.0
+TAPER = (
+    80.0  # metres within which a ramp leaves or joins the mainline along its heading
+)
+MERGE_APART = 3.6  # m between centre lines at which two merging approaches cannot touch: the widest body is 2.6 m
 RAMP_EASE = 4.0  # a ramp rounds off its corners within twice this many metres of the lane it meets
+
+
+def merge_reach(pa, pb, apart=MERGE_APART, cap=45.0):
+    """Metres before the ends of two lanes of one merge from which their centre lines come nearer than `apart`.
+
+    The ramp now joins its main line tangentially, so the two lanes close up gently: a gate that stands only a few
+    metres before the lane ends would let the bodies of a bus and a truck touch before it. Never more than `cap`."""
+    far = 0.0
+    for p, q in ((pa, pb), (pb, pa)):
+        p = np.asarray(p, dtype=float)[:, [0, 2]]
+        q = np.asarray(q, dtype=float)[:, [0, 2]]
+        s = chain(p)
+        t = np.arange(0.0, chain(q)[-1], 0.25)
+        qs = chain(q)
+        qd = np.column_stack([np.interp(t, qs, q[:, 0]), np.interp(t, qs, q[:, 1])])
+        for i in range(len(p) - 1, -1, -1):
+            if s[-1] - s[i] > cap:
+                far = max(far, cap)
+                break
+            if np.hypot(*(qd - p[i]).T).min() >= apart:
+                far = max(far, s[-1] - s[i])
+                break
+    return float(np.ceil(far)) + 1.0
 
 
 def _step(two):
@@ -127,6 +164,18 @@ def build_network(d, rows, rail, height):
                     curves[j] = curves[j][:-1]
                 if len(curves[j + 1]) > 3 and _step(curves[j + 1][:2]) < STUB:
                     curves[j + 1] = curves[j + 1][1:]
+        # A survey axis can start in a stub of a metre or so that hooks the lane (way 1177509830 at the
+        # map edge: 27 degrees). Where the route starts on a surveyed way, drop a hooking stub, as at the
+        # joints and at the end of a route.
+        if (
+            ways[0] in road_survey.ROADS
+            and len(curves[0]) > 3
+            and _step(curves[0][:2]) < STUB
+        ):
+            a = np.diff(curves[0][:3, [0, 2]], axis=0)
+            hook = abs(np.degrees(np.arctan2(*a[1][::-1]) - np.arctan2(*a[0][::-1])))
+            if min(hook, 360 - hook) > STUB_HOOK:
+                curves[0] = curves[0][1:]
         if not offset:
             return connect(*curves, names=names)
         # The end of a route can be a survey stub under 2 m that hooks the lane once
@@ -159,7 +208,7 @@ def build_network(d, rows, rail, height):
         p[:, [0, 2]] += normal(p[:, [0, 2]]) * p[:, 3:]
         return p[:, :3]
 
-    def add(k, p, ids, speed, next_ids=(), name="", mode="car"):
+    def add(k, p, ids, speed, next_ids=(), name="", mode="car", shares=()):
         p = clean(np.round(p, 3))
         if mode == "car" and speed < MOTORWAY and chain(p[:, [0, 2]])[-1] > 100:
             # The drive lines of 메기로 and 신주로 shift sideways where a lane widens or a line ends;
@@ -196,9 +245,18 @@ def build_network(d, rows, rail, height):
             if bridges and all(bridges)
             else ("mixed" if any(bridges) else "ground"),
         }
+        if mode == "car" and len(next_ids) >= 2:
+            w = list(shares) if shares else ([0.6, 0.4] if len(next_ids) == 2 else None)
+            assert (
+                w and len(w) == len(next_ids) and abs(sum(w) - 1) < 1e-9 and min(w) >= 0
+            ), (k, next_ids, shares)
+            lanes[k]["split"] = w
+        else:
+            assert not shares, k
         return lanes[k]
 
     def entry(k, interval):
+        assert interval > 0, (k, interval)
         entries.append({"id": k, "interval": interval})
 
     def split(ids, key, off, on, branch, speed, label):
@@ -253,6 +311,17 @@ def build_network(d, rows, rail, height):
                 "kind": "signal" if phases else "merge",
             }
         )
+
+        def kind_of(g):
+            # "" is the all-red clearance. A group with no movement is time left for traffic
+            # the model does not run: pedestrians ("walk") or cross traffic ("side").
+            if g == "":
+                return "clear"
+            if any(m["group"] == g for m in items):
+                return "veh"
+            assert g != "walk" or key == "station-square", (key, g)
+            return "walk" if g == "walk" else "side"
+
         if phases:
             signals.append(
                 {
@@ -260,6 +329,7 @@ def build_network(d, rows, rail, height):
                     "phases": [
                         {
                             "seconds": sec,
+                            "kind": kind_of(g),
                             "allow": [m["id"] for m in items if m["group"] == g],
                         }
                         for sec, g in phases
@@ -350,7 +420,17 @@ def build_network(d, rows, rail, height):
         return out
 
     def ramp(
-        key, ids, to, start=None, end=None, speed=12, meet=None, reach=30, hold=None
+        key,
+        ids,
+        to,
+        start=None,
+        end=None,
+        speed=12,
+        meet=None,
+        reach=30,
+        hold=None,
+        shares=(),
+        taper=None,
     ):
         p = route(ids)
         if start is not None or end is not None:
@@ -374,10 +454,17 @@ def build_network(d, rows, rail, height):
             # ramp rides the kerb middle and keeps its distance to the lines beside it.
             near = chain(q[:, [0, 2]]) < 2 * RAMP_EASE
             q = soften(q, TURN_RAMP, only=near)
+            if taper:
+                # Real ramps leave and join tangentially. Leave (or join) along the heading of the mainline
+                # lane, and meet the surveyed ramp within `taper` metres: no corner on the mainline.
+                main = np.array(lanes[lane]["points"])
+                out = main[-1] - main[-2] if head else main[0] - main[1]
+                out = out[[0, 2]] / np.hypot(*out[[0, 2]])
+                q = blend_in(q, goal, out, taper)
             p = q if head else q[::-1]
-        add(key, p, ids, speed, to, "남양산 나들목")
+        add(key, p, ids, speed, to, "남양산 나들목", shares=shares)
 
-    ramp("exit-e", (37377948,), ["toll-out"], speed=14, meet=("ne1", True))
+    ramp("exit-e", (37377948,), ["toll-out"], speed=14, meet=("ne1", True), taper=TAPER)
     ramp(
         "exit-w",
         (37377941,),
@@ -385,6 +472,7 @@ def build_network(d, rows, rail, height):
         end=point(37377948)[-1],
         speed=15,
         meet=("sw1", True),
+        taper=TAPER,
     )
     ramp(
         "toll-out",
@@ -392,17 +480,25 @@ def build_network(d, rows, rail, height):
         ["join-n", "join-s"],
         point(37377948)[-1],
         speed=10,
+        shares=(0.5, 0.5),
     )
-    ramp("join-n", (468186412,), ["north3"], meet=("north3", False))
-    ramp("join-s", (892218808,), ["south3"], meet=("south3", False))
+    ramp("join-n", (468186412,), ["north3"], meet=("north3", False), taper=TAPER)
+    ramp("join-s", (892218808,), ["south3"], meet=("south3", False), taper=TAPER)
     ramp(
         "exit-n",
         (37377942,),
         ["toll-in"],
         end=point(229395187)[-1],
         meet=("north1", True),
+        taper=TAPER,
     )
-    ramp("exit-s", (892218809, 229395187), ["toll-in"], meet=("south1", True))
+    ramp(
+        "exit-s",
+        (892218809, 229395187),
+        ["toll-in"],
+        meet=("south1", True),
+        taper=TAPER,
+    )
     ramp(
         "toll-in",
         (37377942, 468186415, 468186414),
@@ -410,12 +506,19 @@ def build_network(d, rows, rail, height):
         point(229395187)[-1],
         point(37377943)[0],
         speed=10,
+        shares=(0.5, 0.5),
     )
     # The mapped line of c040 crosses the surveyed EAST carriageway to its left kerb (4.4 m
     # left of the axis at its worst); the lane runs 3 m or more to the right of the axis
     # until the merge and meets ne3 there.
     ramp(
-        "join-e", (37377943,), ["ne3"], speed=14, meet=("ne3", False), hold=(EAST, 3.0)
+        "join-e",
+        (37377943,),
+        ["ne3"],
+        speed=14,
+        meet=("ne3", False),
+        hold=(EAST, 3.0),
+        taper=TAPER,
     )
     ramp(
         "join-w",
@@ -424,7 +527,20 @@ def build_network(d, rows, rail, height):
         point(37377943)[0],
         speed=13,
         meet=("sw3", False),
+        taper=TAPER,
     )
+
+    for a, b, rebuild in TOLL_JOINTS:
+        A, B = (np.array(lanes[k]["points"]) for k in (a, b))
+        if rebuild == b:
+            out = (A[-1] - A[-2])[[0, 2]]
+            p = blend_in(B, B[0], out / np.hypot(*out), TAPER_TOLL)
+        else:
+            out = (B[0] - B[1])[[0, 2]]
+            p = blend_in(A[::-1], A[-1], out / np.hypot(*out), TAPER_TOLL)[::-1]
+        p = clean(np.round(p, 3))
+        lanes[rebuild]["points"] = p.tolist()
+        lanes[rebuild]["sM"] = chain(p[:, [0, 2]]).round(3).tolist()
 
     # Through corridors. Direction-specific offsets do not change the
     # reference elevation of a bridge or trigger a turn at a projection.
@@ -523,7 +639,7 @@ def build_network(d, rows, rail, height):
         ("turn-w", left, (branch, 800631678), ["west-out"], 7, "청운로 진입"),
         ("turn-n", right, (170417862, branch), ["yangsan-n"], 7, "양산역로 진입"),
     ]:
-        add(key, p, ids, v, to, name)
+        add(key, p, ids, v, to, name, shares=(0.67, 0.33) if key == "west-in" else ())
     for key, gap in [("west-in", 7.9), ("east", 7.4), ("yangsan-s", 10.5)]:
         entry(key, gap)
 
@@ -541,7 +657,7 @@ def build_network(d, rows, rail, height):
             )
             for key, node in [("sapa", 6877736774), ("sapb", 6877736775)]
         ],
-        [(38, "sap"), (22, "")],
+        [(38, "sap"), (22, "side")],
         2380204980,
     )
 
@@ -596,7 +712,7 @@ def build_network(d, rows, rail, height):
             lane = lanes[name]
             stop = project(np.asarray(lane["points"]), centre) - setback
             moves.append((name, stop - lane["sM"][-1], setback * 2, "through"))
-        zone(key, moves, [(seconds, "through"), (63 - seconds, "")], node)
+        zone(key, moves, [(seconds, "through"), (63 - seconds, "side")], node)
     # The school crossing reserves a phase for pedestrians and the
     # unmodelled side street. Other two nodes have through traffic on
     # both axes. Timing is illustrative, not a live traffic signal feed.
@@ -654,6 +770,8 @@ def build_network(d, rows, rail, height):
         ("into-n", "north2", "join-n", 20),
         ("into-s", "south2", "join-s", 18),
     ]:
+        margin = max(margin, merge_reach(lanes[a]["points"], lanes[b]["points"]))
+        print("merge", key, "gates", margin, "m before the lane ends")
         zone(key, [(a, -margin, margin + 5, "a"), (b, -margin, margin + 5, "b")])
 
     for i in WALKS:

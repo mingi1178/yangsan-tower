@@ -56,6 +56,16 @@ export function buildWorld(data: Data, low: boolean) {
   sun.shadow.bias = -0.00006
   sun.shadow.radius = 1.58
   scene.add(sky, sun, sun.target)
+  // A data error in the traffic model must not take the diorama down: start without traffic, as for a
+  // mobility file that cannot be read, and let the retry control reload the routes.
+  let traffic: Traffic
+  try {
+    traffic = new Traffic(data.mobility)
+  } catch (e) {
+    console.error('교통 모형을 만들지 못함', e)
+    data.mobility = { paths: [], junctions: [], signals: [], entries: [] }
+    traffic = new Traffic(data.mobility)
+  }
   const terrain = makeLand(scene, data)
   const obstacles = new Obstacles(data)
   reservePlaza(data.city)
@@ -75,7 +85,6 @@ export function buildWorld(data: Data, low: boolean) {
   const train = trains[0] ?? null
   const trial = yangsanLine(scene, data.city.yangsanLine, obstacles)
   const railVehicles = [...trains, trial]
-  const traffic = new Traffic(data.mobility)
   const crowd = pedestrians(scene, data.mobility, low, bikeLights, traffic, data.city.roads)
   const fleet = cars(scene, traffic, data)
   // Place permanent structures before furniture. The lamp clearance
