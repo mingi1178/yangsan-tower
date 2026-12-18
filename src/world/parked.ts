@@ -20,7 +20,7 @@ function distant(suv: boolean) {
   const l = suv ? 2.38 : 2.29,
     w = suv ? 0.96 : 0.915,
     h = suv ? 1.77 : 1.46,
-    y = suv ? 1.093 : 0.95
+    y = suv ? 1.094 : 0.947
   const rect = (x: number, a: number, v: number, r: number): Point[] => [
     [x, v, -r],
     [a, v, -r],
@@ -31,13 +31,16 @@ function distant(suv: boolean) {
     for (let i = 0; i < 4; i++) b.quad(a[i], c[i], c[(i + 1) % 4], a[(i + 1) % 4], col, 0.66)
     mark(flag)
   }
-  const base = rect(-l, l, 0.19, w - 0.07),
-    sill = rect(-l + 0.092, l - 0.12, y, w - 0.05)
-  const roof = rect(suv ? -1.79 : -1.17, 0.63, h, w - 0.19)
+  const base = rect(-l + 0.03, l - 0.04, 0.19, w - 0.04),
+    sill = rect(-l + 0.12, l - 0.12, y, w - 0.07)
   shell(base, sill, 0xffffff, 1)
   b.quad(sill[0], sill[3], sill[2], sill[1], 0xffffff)
   mark(1)
-  shell(rect(-l + 0.39, l - 1.06, y, w - 0.088), roof, 0x283949, 2)
+  // The glasshouse follows the near windscreen and backlight lines up to the roof.
+  const [glassFoot, roof] = suv
+    ? [rect(-2.077, 1.209, y, 0.865), rect(-1.7, 0.36, h, 0.738)]
+    : [rect(-1.52, 1.14, y, 0.818), rect(-0.78, 0.33, h, 0.693)]
+  shell(glassFoot, roof, 0x283949, 2)
   b.quad(roof[0], roof[3], roof[2], roof[1], 0xf9fafa)
   mark(1)
   for (const sign of [-1, 1]) {
@@ -51,18 +54,50 @@ function distant(suv: boolean) {
         0x1f2429,
       )
     }
-    for (const k of [-1, 1]) {
-      const x = (l - 0.05) * k
-      b.quad(
-        [x, 0.56, z * 0.37],
-        [x, 0.77, z * 0.37],
-        [x, 0.77, z * 0.91],
-        [x, 0.56, z * 0.91],
-        k < 0 ? 0xc92f36 : 0xd7e4ed,
-      )
-    }
   }
   mark(0)
+  // Lamps lie on the slanted nose and tail, 1 cm proud, with the decal bias.
+  const lampX = (front: boolean, v: number) => {
+    const t = (v - 0.19) / (y - 0.19)
+    return front ? l - 0.03 - 0.08 * t : -l + 0.02 + 0.09 * t
+  }
+  // Head lamps (part 3) and tail lamps (part 4): [front, y0, y1, z0, z1].
+  const lamps: [boolean, number, number, number, number][] = suv
+    ? [
+        [true, 0.87, 0.97, 0.52, 0.88],
+        [false, 0.87, 1.0, 0.62, 0.88],
+      ]
+    : [
+        [true, 0.745, 0.835, 0.42, 0.84],
+        [false, 0.745, 0.835, 0.04, 0.84],
+      ]
+  for (const [front, y0, y1, z0, z1] of lamps)
+    for (const sign of [-1, 1]) {
+      const x0 = lampX(front, y0),
+        x1 = lampX(front, y1),
+        col = front ? 0xd7e4ed : 0xc92f36
+      b.quad([x0, y0, sign * z0], [x1, y1, sign * z0], [x1, y1, sign * z1], [x0, y0, sign * z1], col)
+      mark(front ? 3.25 : 4.25)
+    }
+  // Rear indicators and the SUV roof rails, as on the near model.
+  const [v0, v1, z0, z1] = suv ? [0.975, 1.0, 0.58, 0.7] : [0.775, 0.805, 0.44, 0.6]
+  for (const sign of [-1, 1]) {
+    const x0 = lampX(false, v0) - 0.008,
+      x1 = lampX(false, v1) - 0.008
+    b.quad([x0, v0, sign * z0], [x1, v1, sign * z0], [x1, v1, sign * z1], [x0, v0, sign * z1], 0xffc080)
+    mark(5.25)
+    if (suv) {
+      const r = sign * 0.605
+      b.quad(
+        [-1.55, h + 0.02, r - 0.02],
+        [0.1, h + 0.02, r - 0.02],
+        [0.1, h + 0.02, r + 0.02],
+        [-1.55, h + 0.02, r + 0.02],
+        0x171d22,
+      )
+      mark(0)
+    }
+  }
   const g = b.geometry()
   g.setAttribute('part', new T.Float32BufferAttribute(flags, 1))
   return g

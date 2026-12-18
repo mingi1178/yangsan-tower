@@ -144,12 +144,39 @@ export function headlights(scene: T.Scene, night: { value: number }) {
     }
     const facing = ((cx - p[0]) * t[0] + (cz - p[2]) * t[2]) / (Math.hypot(cx - p[0], cz - p[2]) || 1)
     const front = facing > 0
-    const u = front ? v.half + 0.084 : -v.half - (v.kind === 3 ? 0.15 : 0.085)
-    const side = v.kind <= 1 ? (front ? 0.595 : 0.51) : v.model.width * 0.5 - 0.236
-    const y = p[1] + u * t[1] + (v.kind === 3 ? 0.929 : v.kind === 2 ? 0.74 : 0.83)
+    // Lamp pair seen from the camera: u along the heading from the body centre,
+    // side out from the centre line, lift above the road.
+    let u: number, side: number, lift: number
+    switch (v.kind) {
+      case 0:
+        u = front ? v.half - 0.1 : -v.half + 0.04
+        side = front ? 0.595 : 0.65
+        lift = 0.83
+        break
+      case 1:
+        u = front ? v.half - 0.09 : -v.half + 0.06
+        side = front ? 0.66 : 0.8
+        lift = front ? 0.969 : 1.018
+        break
+      default:
+        u = front ? v.half + 0.084 : -v.half - (v.kind === 3 ? 0.15 : 0.085)
+        side = v.model.width * 0.5 - 0.236
+        lift = v.kind === 3 ? 0.929 : 0.74
+    }
+    // Place the points in the body frame (the body tilts with the road slope):
+    // up = right x forward, measured from the body origin 0.049 m above the road.
+    const ux = -t[0] * t[1],
+      uy = t[0] * t[0] + t[2] * t[2],
+      uz = -t[2] * t[1]
+    const k = (lift - 0.049) / (Math.hypot(ux, uy, uz) || 1)
     const value = 0.24 + 0.68 * Math.abs(facing)
     for (let i = -1; i <= 1; i += 2) {
-      positions.setXYZ(n, p[0] + u * t[0] - side * i * t[2], y, p[2] + u * t[2] + side * i * t[0])
+      positions.setXYZ(
+        n,
+        p[0] + u * t[0] + k * ux - side * i * t[2],
+        p[1] + 0.049 + u * t[1] + k * uy,
+        p[2] + u * t[2] + k * uz + side * i * t[0],
+      )
       if (front) colors.setXYZ(n, value, 0.93 * value, 0.865 * value)
       else colors.setXYZ(n, value * (v.brake ? 0.92 : 0.5), value * 0.051, value * 0.025)
       n++

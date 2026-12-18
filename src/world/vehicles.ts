@@ -38,9 +38,42 @@ function buildBody(kind: number, near: boolean) {
     b.box(x, y, z, a, r, c, color)
     mark(id)
   }
-  function loft(levels: number[][], col: number, id: number, closed = true, omitRight = false) {
+  // Optional per-quad paint: row is the band between two rings; zone is 0 front
+  // face, 1 front corner, 2 side, 3 back corner, 4 back face; a counts the
+  // corner segments from the face (0) to the side (3). It returns [colour, part]
+  // for the quad, or undefined to keep the loft's own colour and part.
+  type Tint = (row: number, zone: number, a: number) => [number, number] | undefined
+  const farZone = [
+    [2, 0],
+    [1, 1],
+    [0, 0],
+    [1, 1],
+    [2, 0],
+    [3, 1],
+    [4, 0],
+    [3, 1],
+  ]
+  const zoneOf = (j: number) => {
+    if (!near) return farZone[j]
+    if (j === 19) return [0, 0]
+    if (j < 4) return [1, j]
+    if (j === 4 || j === 14) return [2, 0]
+    if (j < 9) return [3, 8 - j]
+    if (j === 9) return [4, 0]
+    return j < 14 ? [3, j - 10] : [1, 18 - j]
+  }
+  function loft(
+    levels: number[][],
+    col: number,
+    id: number,
+    closed = true,
+    omitRight = false,
+    tint?: Tint,
+  ) {
     let prev: Point[] = []
+    let row = -1
     for (const [height, back, front, width, trim] of levels) {
+      row++
       const poly: Point[] = near
         ? []
         : [
@@ -73,8 +106,12 @@ function buildBody(kind: number, near: boolean) {
       const count = poly.length
       if (prev.length)
         for (let j = 0; j < count; j++)
-          if (!omitRight || j !== 4)
-            b.quad(prev[j], poly[j], poly[(j + 1) % count], prev[(j + 1) % count], col, 0.92, 1)
+          if (!omitRight || j !== 4) {
+            const [zone, a] = zoneOf(j)
+            const [c, f] = tint?.(row - 1, zone, a) ?? [col, id]
+            b.quad(prev[j], poly[j], poly[(j + 1) % count], prev[(j + 1) % count], c, 0.92, 1)
+            mark(f)
+          }
       prev = poly
     }
     if (closed) for (let j = 2; j < prev.length; j++) b.tri(prev[0], prev[j], prev[j - 1], col)
@@ -84,7 +121,21 @@ function buildBody(kind: number, near: boolean) {
     const side = Math.sign(z)
     const start = b.pos.length / 3
     if (!near) {
-      box(x, rad, z * 0.902, rad * 1.8, rad * 1.84, 0.21, dark)
+      if (tall) {
+        box(x, rad, z * 0.902, rad * 1.8, rad * 1.84, 0.21, dark)
+        return
+      }
+      // Octagonal tyre with a lighter face, so the far wheel is not a black slab.
+      const edge = (i: number, j: number): Point => [
+        x + rad * 0.96 * Math.cos((TAU * (i + 0.5)) / 8),
+        rad + rad * 0.96 * Math.sin((TAU * (i + 0.5)) / 8),
+        z * 0.902 + side * j,
+      ]
+      for (let i = 0; i < 8; i++) {
+        b.quad(edge(i, -0.105), edge(i, 0.105), edge(i + 1, 0.105), edge(i + 1, -0.105), dark)
+        b.tri(edge(i, 0.107), edge(i + 1, 0.107), [x, rad, z * 0.902 + side * 0.107], 0x2c3236)
+      }
+      mark(0)
       return
     }
     const rim = (i: number, f: number, j: number): Point => [
@@ -158,185 +209,317 @@ function buildBody(kind: number, near: boolean) {
   if (!tall) {
     const suv = kind === 1,
       top = h - 0.083,
-      sill = suv ? 1.094 : 0.947,
-      back = suv ? -1.77 : -1.19
-    loft(
-      [
-        [0.195, -l + 0.166, l - 0.18, w - 0.095, 0.162],
-        [0.322, -l + 0.052, l - 0.074, w - 0.036, 0.149],
-        [0.458, -l - 0.017, l, w, 0.188],
-        [0.624, -l + 0.012, l - 0.023, w, 0.207],
-        [sill - 0.085, -l + 0.069, l - (suv ? 0.14 : 0.17), w - 0.034, 0.215],
-        [sill - 0.027, -l + 0.139, l - 0.39, w - 0.076, 0.22],
-        [sill, -l + 0.169, l - 0.81, w - 0.094, 0.225],
-      ],
-      0xffffff,
-      1,
-    )
-    loft(
-      [
-        [sill - 0.04, -l + 0.39, l - 1.02, w - 0.09, 0.185],
-        [top - 0.12, back - (suv ? 0.061 : 0.145), 0.756, w - 0.153, 0.193],
-        [top, back, 0.613, w - 0.195, 0.14],
-      ],
-      glass,
-      2,
-    )
-    loft(
-      [
-        [top, back - 0.015, 0.668, w - 0.161, 0.17],
-        [h - 0.025, back + 0.012, 0.595, w - 0.214, 0.18],
-        [h, back + 0.223, 0.414, w - 0.287, 0.166],
-      ],
-      0xfdfcfa,
-      1,
-    )
-    // Recessed plate surround and bumper, with the wrap-around rear light
-    // continuing over the bevel instead of projecting out of the body.
-    const rear = -l - 0.015
-    box(rear + 0.029, 0.534, 0, 0.096, 0.193, 0.711, 0x262c32)
-    box(rear + 0.06, 0.754, 0, 0.067, 0.036, 1.23, 0x68212a, 4)
-    if (near) {
-      box(rear + 0.09, 0.298, 0, 0.113, 0.099, 1.403, 0x292c2e)
-      box(rear + 0.051, 0.362, 0, 0.062, 0.015, 1.312, chrome)
-      box(rear + 0.048, 0.678, 0, 0.044, 0.022, 1.354, 0x1e2227)
-      for (const side of [-1, 1]) {
-        box(rear + 0.018, 0.328, 0.581 * side, 0.077, 0.049, 0.22, 0x22272a)
-        box(rear - 0.022, 0.328, 0.581 * side, 0.008, 0.041, 0.187, 0x68737a)
-        box(rear - 0.029, 0.328, 0.581 * side, 0.006, 0.029, 0.162, 0x070b0e)
-        box(rear + 0.024, 0.448, 0.611 * side, 0.044, 0.032, 0.135, 0xc42a28)
+      sill = suv ? 1.094 : 0.947
+    // Lower body rings, as before: [height, back, front, half width, corner trim].
+    const shape = [
+      [0.195, -l + 0.166, l - 0.18, w - 0.095, 0.162],
+      [0.322, -l + 0.052, l - 0.074, w - 0.036, 0.149],
+      [0.458, -l - 0.017, l, w, 0.188],
+      [0.624, -l + 0.012, l - 0.023, w, 0.207],
+      [sill - 0.085, -l + 0.069, l - (suv ? 0.14 : 0.17), w - 0.034, 0.215],
+      [sill - 0.027, -l + 0.139, l - 0.39, w - 0.076, 0.22],
+      [sill, -l + 0.169, l - 0.81, w - 0.094, 0.225],
+    ]
+    const section = (levels: number[][], y: number) => {
+      let i = 0
+      while (i < levels.length - 2 && levels[i + 1][0] < y) i++
+      const p = levels[i],
+        q = levels[i + 1],
+        t = Math.min(1, Math.max(0, (y - p[0]) / (q[0] - p[0])))
+      return [1, 2, 3, 4].map((k) => p[k] + (q[k] - p[k]) * t)
+    }
+    // Two extra rings frame the lamp row, so lamps are paint on the skin.
+    const lamp = suv ? [0.87, 0.97] : [0.745, 0.835]
+    const rows = [
+      ...shape.slice(0, 4),
+      [lamp[0], ...section(shape, lamp[0])],
+      [lamp[1], ...section(shape, lamp[1])],
+      ...shape.slice(4),
+    ]
+    const sedanBody: Tint = (row, zone, a) => {
+      if (row === 0 && zone === 2) return [0x353c41, 0]
+      if (row === 0 && zone === 4) return [0x292c2e, 0]
+      if (row >= 1 && row <= 3 && zone === 0) return [0x171b1d, 0]
+      if (row === 4 && zone === 1 && a <= 2) return [0xe5f5fc, 3]
+      if (row === 4 && zone === 3) return [0xd12b28, 4]
+      if (row === 4 && zone === 4) return [0x8c1c22, 4]
+      return undefined
+    }
+    const suvBody: Tint = (row, zone, a) => {
+      if (row === 0) return zone === 0 || zone === 4 ? [0xa9b3b7, 0] : [0x1d2226, 0]
+      if (zone === 0 && (row === 1 || row === 3 || row === 4)) return [0x171b1d, 0]
+      if (row === 4 && zone === 1 && a <= 2) return [0xe5f5fc, 3]
+      if (row >= 4 && row <= 6 && zone === 3) return [0xd12b28, 4]
+      return undefined
+    }
+    loft(rows, 0xffffff, 1, true, false, suv ? suvBody : sedanBody)
+    const glasshouse = suv
+      ? [
+          [sill - 0.04, -2.1, 1.255, w - 0.09, 0.16],
+          [top - 0.12, -1.8, 0.66, w - 0.153, 0.15],
+          [top, -1.7, 0.48, w - 0.195, 0.1],
+        ]
+      : [
+          [sill - 0.04, -1.576, 1.202, w - 0.09, 0.15],
+          [top - 0.12, -1.088, 0.66, w - 0.153, 0.14],
+          [top, -0.88, 0.45, w - 0.195, 0.1],
+        ]
+    const roof = suv
+      ? [
+          [h - 0.03, -1.76, 0.36, w - 0.222, 0.11],
+          [h, -1.65, 0.18, w - 0.287, 0.1],
+        ]
+      : [
+          [h - 0.03, -0.78, 0.33, w - 0.222, 0.11],
+          [h, -0.58, 0.11, w - 0.287, 0.1],
+        ]
+    // Pillars are body-coloured strips of the glass shell, not separate bars.
+    const pillars: Tint = (_row, zone, a) =>
+      (zone === 1 && (a === 1 || a === 2)) || zone === 3 ? [0xfdfcfa, 1] : undefined
+    loft(glasshouse, glass, 2, false, false, pillars)
+    loft([glasshouse[2], ...roof], 0xfdfcfa, 1)
+    // Flush decals sit 9 mm off the skin and get a depth bias in the shader
+    // (part + 0.25). u is z on the front/back and x on the sides: u0 is its
+    // range at y0 and u1 at y1, the same unless the decal is a trapezoid.
+    // s picks the side of a side decal; front and back decals take signed z.
+    const GAP = 0.009
+    function decal(
+      levels: number[][],
+      face: 'front' | 'back' | 'side',
+      s: number,
+      y0: number,
+      y1: number,
+      u0: [number, number],
+      color: number,
+      part = 0,
+      u1 = u0,
+    ) {
+      const cuts = [y0, ...levels.map((v) => v[0]).filter((y) => y > y0 + 1e-4 && y < y1 - 1e-4), y1]
+      const u = (y: number, i: 0 | 1) => u0[i] + ((u1[i] - u0[i]) * (y - y0)) / (y1 - y0)
+      const at = (y: number, i: 0 | 1): Point => {
+        const [bk, fr, wd] = section(levels, y)
+        if (face === 'front') return [fr + GAP, y, u(y, i)]
+        if (face === 'back') return [bk - GAP, y, u(y, i)]
+        return [u(y, i), y, s * (wd + GAP)]
       }
+      for (let k = 0; k + 1 < cuts.length; k++)
+        b.quad(at(cuts[k], 0), at(cuts[k + 1], 0), at(cuts[k + 1], 1), at(cuts[k], 1), color)
+      mark(part + 0.25)
     }
-    box(
-      l - 0.033,
-      suv ? 0.562 : 0.448,
-      0,
-      0.144,
-      suv ? 0.432 : 0.239,
-      w * (suv ? 1.36 : 1.13),
-      0x171b1d,
-    )
-    if (near) {
-      box(l + 0.015, suv ? 0.782 : 0.734, 0, 0.047, 0.032, 1.44, chrome)
-      box(l + 0.024, 0.34, 0, 0.05, 0.036, 1.42, 0x21262a)
-      for (let i = -5; i <= 5; i++)
-        box(l + 0.04, suv ? 0.561 : 0.448, i * 0.102, 0.017, suv ? 0.363 : 0.2, 0.015, 0x586063)
-      box(l + 0.05, 0.681, 0, 0.018, 0.063, 0.113, chrome)
-    }
-    for (const s of [-1, 1]) {
-      const a = rear + 0.048
-      box(a + 0.032, 0.773, s * 0.499, 0.113, 0.157, 0.435, 0x58212a)
-      box(a - 0.024, 0.798, s * 0.495, 0.022, 0.049, 0.439, 0xd12b28, 4)
-      box(a - 0.027, 0.743, s * 0.632, 0.021, 0.075, 0.181, 0xd82b29, 4)
-      b.beam([a, 0.796, 0.708 * s], [a + 0.185, 0.807, (w - 0.012) * s], 0.057, 0xbf2023, 0.072, true)
-      mark(4)
-      b.beam(
-        [a + 0.185, 0.807, (w - 0.012) * s],
-        [a + 0.414, 0.853, (w - 0.028) * s],
-        0.044,
-        0xb22225,
-        0.071,
-        true,
+    function flat(x0: number, x1: number, z0: number, z1: number, color: number) {
+      b.quad(
+        [x0, sill + GAP, z0],
+        [x1, sill + GAP, z0],
+        [x1, sill + GAP, z1],
+        [x0, sill + GAP, z1],
+        color,
       )
-      mark(4)
-      box(l - 0.02, 0.738, 0.542 * s, 0.052, 0.094, 0.409, 0xabc5d1, 3)
-      if (near) {
-        b.beam([l, 0.729, 0.674 * s], [l - 0.284, 0.787, (w - 0.058) * s], 0.13, 0x62777c, 0.123, true)
-        mark(2)
-        b.beam(
-          [l + 0.01, 0.774, 0.688 * s],
-          [l - 0.253, 0.838, (w - 0.057) * s],
-          0.063,
-          0xe5f5fc,
-          0.044,
-          true,
-        )
-        mark(3)
-        box(l - 0.013, 0.452, 0.724 * s, 0.051, 0.151, 0.151, dark)
-        box(l + 0.021, 0.458, 0.724 * s, 0.031, 0.036, 0.142, 0xd3dad7)
-        box(l - 0.006, 0.268, 0.635 * s, 0.052, 0.046, 0.358, chrome)
-      }
-      if (near) {
-        box(a - 0.036, 0.741, s * 0.412, 0.02, 0.02, 0.219, 0xffc080, 5)
-        box(a - 0.035, 0.805, s * 0.491, 0.018, 0.011, 0.413, 0xfd5452, 4)
-        for (let k = 0; k < 4; k++)
-          box(a - 0.039, 0.744, s * (0.592 + k * 0.032), 0.012, 0.046, 0.01, 0x8e272a)
-        for (const hinge of [-1.08, 0.11, 1.18]) {
-          b.beam(
-            [hinge, 0.367, s * (w - 0.003)],
-            [hinge - 0.02, sill - 0.09, s * (w - 0.031)],
-            0.013,
-            0x343c41,
-            0.008,
-          )
-          mark(0)
-        }
-        // Deep wheel wells and painted, faceted arches.
-        for (const axle of [-l * 0.613, l * 0.603]) {
-          for (let j = 0; j < 11; j++) {
-            const edge = (i: number, f: number): Point => [
-              axle + Math.cos((i * Math.PI) / 11) * 0.372,
-              0.321 + Math.sin((i * Math.PI) / 11) * 0.37,
-              (w + f - 0.027 * Math.sin((i * Math.PI) / 11)) * s,
-            ]
-            b.beam(edge(j, 0.003), edge(j + 1, 0.003), 0.042, dark, 0.053)
-            mark(0)
-            b.beam(edge(j, 0.012), edge(j + 1, 0.012), 0.033, 0xdddddf, 0.023)
-            mark(1)
-          }
-        }
-        box(l + 0.007, 0.75, 0.57 * s, 0.025, 0.039, 0.42, 0xf5fcff, 3)
-        box(0.939, sill + 0.116, (w + 0.062) * s, 0.216, 0.112, 0.212, 0xffffff, 1)
-        box(0.821, sill + 0.118, (w + 0.071) * s, 0.019, 0.084, 0.154, glass, 2)
-        box(0, 0.29, s * (w - 0.014), l * 1.74, 0.116, 0.068, 0x353c41)
-        for (const k of [-1.04, 0.165]) box(k, sill - 0.124, s * w, 0.179, 0.039, 0.033, chrome)
-        b.beam([-0.383, sill, (w - 0.026) * s], [-0.35, top, (w - 0.166) * s], 0.085, dark, 0.075)
-        b.beam(
-          [-l + 0.47, sill, (w - 0.04) * s],
-          [back + 0.113, top, (w - 0.169) * s],
-          0.078,
-          0xc4ccd0,
-          0.092,
-        )
-        b.beam([1.17, sill, (w - 0.037) * s], [0.533, top, (w - 0.161) * s], 0.085, chrome, 0.078)
-        b.beam([-l + 0.55, sill, (w - 0.02) * s], [1.22, sill, (w - 0.02) * s], 0.047, chrome)
-        mark(0)
-        if (suv) box(-0.62, h + 0.063, s * 0.61, 1.92, 0.073, 0.067, dark)
-      }
+      mark(0.25)
     }
-    if (near) {
-      const start = -l + 0.39,
-        span = top - sill + 0.04
-      for (let j = 0; j < 9; j++) {
-        const t = 0.09 + j * 0.096
+    function arch(xa: number, s: number, r0: number, r1: number, color: number, part = 0) {
+      const p = (r: number, k: number): Point => {
+        const t = (k * Math.PI) / 9,
+          y = 0.341 + r * Math.sin(t)
+        return [xa + r * Math.cos(t), y, s * (section(shape, y)[2] + GAP)]
+      }
+      for (let k = 0; k < 9; k++) b.quad(p(r0, k), p(r1, k), p(r1, k + 1), p(r0, k + 1), color)
+      mark(part + 0.25)
+    }
+    // Number plates, front and rear, on both models.
+    decal(shape, 'front', 1, 0.468, 0.614, [-0.26, 0.26], 0xffffff, 6)
+    decal(shape, 'back', 1, 0.468, 0.614, [0.26, -0.26], 0xffffff, 6)
+    // The far model keeps what shows at a distance: rear indicators, high stop
+    // lamp, door mirrors and the SUV roof rails.
+    // Rear indicator: [y0, y1, inner z, outer z].
+    const [indY0, indY1, indZ0, indZ1] = suv ? [0.975, 1.0, 0.58, 0.7] : [0.775, 0.805, 0.44, 0.6]
+    const indicator = (s: number) =>
+      decal(shape, 'back', s, indY0, indY1, [s * indZ0, s * indZ1], 0xffc080, 5)
+    const stopLamp = () =>
+      decal(glasshouse, 'back', 1, top - 0.04, top - 0.015, [-0.2, 0.2], 0xdb141b, 4)
+    // Door mirror position: [x, inner z, outer z].
+    const mx = suv ? [0.99, 0.915, 1.045] : [0.91, 0.875, 0.995]
+    const rail = (s: number) => box(-0.725, h + 0.019, s * 0.605, 1.65, 0.046, 0.04, dark)
+    // Door mirror: a short dark stalk on the door skin and a wedge-shaped housing
+    // whose glass face looks back and in. The far model keeps a plain block.
+    const mirror = (s: number) => {
+      const [x, u0, u1] = mx
+      if (!near) {
         box(
-          start * (1 - t) + back * t - 0.005,
-          sill - 0.04 + span * t,
-          0,
-          0.009,
-          0.005,
-          1.205 - 0.12 * t,
-          0x65757d,
+          x - 0.005,
+          sill + 0.085,
+          (s * (u0 - 0.075 + u1)) / 2,
+          0.12,
+          0.09,
+          u1 - u0 + 0.075,
+          0xffffff,
+          1,
         )
+        return
       }
-      box(back - 0.03, top + 0.023, 0, 0.137, 0.043, 1.206, 0xeeeef1, 1)
-      box(back - 0.061, top - 0.017, 0, 0.037, 0.033, 0.402, 0xdb141b, 4)
-      if (suv) {
-        b.beam(
-          [start - 0.052, sill + 0.091, 0.131],
-          [start - 0.02, sill + 0.039, -0.298],
-          0.032,
-          dark,
-          0.027,
-        )
-        mark(0)
-      }
-      box(rear + 0.018, 0.767, 0, 0.05, 0.067, 0.113, chrome)
-      box(rear - 0.012, 0.763, 0, 0.013, 0.021, 0.068, 0x253843)
-      box(rear + 0.087, sill - 0.033, 0, 0.098, 0.032, 1.374, 0xb4c1c4)
-      b.beam([-0.722, h + 0.013, 0], [-0.924, h + 0.103, 0], 0.058, 0x393f41, 0.077, true)
+      const plan = [
+        [-0.045, u0],
+        [0.065, u0],
+        [0.04, u1 - 0.025],
+        [0.005, u1],
+        [-0.075, u1],
+      ]
+      const uc = (u0 + u1) / 2
+      const ring = (k: number, y: number): Point[] =>
+        plan.map(([a, u]) => [x + a * k, sill + y, s * (uc + (u - uc) * k)])
+      const [r0, r1, r2] = [ring(0.78, 0.035), ring(1, 0.07), ring(0.86, 0.135)]
+      box(x - 0.01, sill + 0.05, (s * (u0 - 0.1 + u0 + 0.01)) / 2, 0.05, 0.035, 0.11, 0x22282c)
+      for (let j = 0; j < 5; j++) b.quad(r0[j], r1[j], r1[(j + 1) % 5], r0[(j + 1) % 5], 0x22282c)
+      for (let j = 2; j < 5; j++) b.tri(r0[0], r0[j], r0[j - 1], 0x22282c)
       mark(0)
-      for (const i of [-1, 0, 1]) box(l + 0.039, 0.48 + i * 0.084, 0, 0.017, 0.021, 0.886, chrome)
+      for (let j = 0; j < 5; j++) b.quad(r1[j], r2[j], r2[(j + 1) % 5], r1[(j + 1) % 5], 0xffffff)
+      for (let j = 2; j < 5; j++) b.tri(r2[0], r2[j], r2[j - 1], 0xffffff)
+      mark(1)
+      // Glass inset in the rear face (edge 4 to 0), pushed 2 mm back.
+      const at = (p: number, q: number): Point => {
+        const lo = r1[4].map((v, i) => v + (r1[0][i] - v) * p),
+          hi = r2[4].map((v, i) => v + (r2[0][i] - v) * p)
+        return [
+          lo[0] + (hi[0] - lo[0]) * q - 0.002,
+          lo[1] + (hi[1] - lo[1]) * q,
+          lo[2] + (hi[2] - lo[2]) * q,
+        ]
+      }
+      b.quad(at(0.1, 0.12), at(0.1, 0.88), at(0.9, 0.88), at(0.9, 0.12), glass)
+      mark(2.25)
+    }
+    if (!near) {
+      for (const s of [-1, 1]) {
+        indicator(s)
+        if (suv) rail(s)
+        mirror(s)
+      }
+      stopLamp()
+    } else {
+      const handleY = sill - 0.124,
+        handleZ = section(shape, handleY)[2] + 0.006
+      const handle = (x: number, s: number) =>
+        box(x, handleY, s * handleZ, 0.16, 0.03, 0.022, chrome, 0.25)
+      // Shark-fin antenna at the rear edge of the flat roof.
+      const fin = (x0: number, x1: number) => {
+        const A: Point = [x1, h, 0],
+          B: Point = [x0 + 0.03, h + 0.065, 0],
+          C: Point = [x0, h, 0],
+          L: Point = [(x0 + x1) / 2, h, -0.022],
+          R: Point = [(x0 + x1) / 2, h, 0.022]
+        b.tri(A, L, B, 0xfdfcfa)
+        b.tri(L, C, B, 0xfdfcfa)
+        b.tri(A, B, R, 0xfdfcfa)
+        b.tri(R, B, C, 0xfdfcfa)
+        mark(1)
+      }
+      const lip = () => {
+        const y1 = sill + 0.022
+        b.quad(
+          [-1.98, sill, -0.59],
+          [-2.105, y1, -0.59],
+          [-2.105, y1, 0.59],
+          [-1.98, sill, 0.59],
+          0xffffff,
+        )
+        b.quad(
+          [-2.105, y1, -0.59],
+          [-2.105, sill, -0.59],
+          [-2.105, sill, 0.59],
+          [-2.105, y1, 0.59],
+          0xffffff,
+        )
+        b.tri([-1.98, sill, -0.59], [-2.105, sill, -0.59], [-2.105, y1, -0.59], 0xffffff)
+        b.tri([-1.98, sill, 0.59], [-2.105, y1, 0.59], [-2.105, sill, 0.59], 0xffffff)
+        mark(1.25)
+      }
+      const tail = 0xb4c1c4,
+        slat = 0x586063,
+        line = 0x2a3034
+      const doorTop = sill - 0.03
+      // Inner headlamp part: z range at the bottom and at the top of the lamp row.
+      const [lampLow, lampHigh]: [number, number][] = suv
+        ? [
+            [0.52, 0.7262],
+            [0.52, 0.7153],
+          ]
+        : [
+            [0.42, 0.6866],
+            [0.42, 0.6708],
+          ]
+      for (const s of [-1, 1]) {
+        mirror(s)
+        handle(suv ? 0.03 : -0.02, s)
+        handle(suv ? -1.1 : -0.98, s)
+        if (suv) rail(s)
+        // Wheel arches: dark well and, on the sedan, a painted lip.
+        for (const axle of [-l * 0.613, l * 0.603]) {
+          arch(axle, s, 0.338, suv ? 0.44 : 0.395, 0x1d2226)
+          if (!suv) arch(axle, s, 0.395, 0.41, 0xdddddf, 1)
+        }
+        // Door and belt lines.
+        if (suv) {
+          decal(shape, 'side', s, 0.322, doorTop, [0.966, 0.974], line)
+          decal(shape, 'side', s, 0.322, doorTop, [-0.164, -0.156], line)
+          decal(shape, 'side', s, 0.664, doorTop, [-1.144, -1.136], line, 0, [-1.404, -1.396])
+          decal(shape, 'side', s, sill - 0.015, sill - 0.001, [-1.85, 1.0], chrome)
+          decal(glasshouse, 'side', s, sill, top, [-0.2025, -0.1175], 0x14191d)
+          decal(glasshouse, 'side', s, sill, top, [-1.48, -1.4], 0x14191d, 0, [-1.177, -1.097])
+        } else {
+          decal(shape, 'side', s, 0.322, doorTop, [0.946, 0.954], line)
+          decal(shape, 'side', s, 0.322, doorTop, [-0.204, -0.196], line)
+          decal(shape, 'side', s, 0.6, doorTop, [-1.074, -1.066], line, 0, [-1.204, -1.196])
+          decal(shape, 'side', s, sill - 0.015, sill - 0.001, [-1.3, 0.95], chrome)
+          decal(glasshouse, 'side', s, sill, top, [-0.24, -0.16], 0x14191d)
+        }
+        // Front: lamp inner part, fog lens, grille slats.
+        const sg = (r: [number, number]): [number, number] => [s * r[0], s * r[1]]
+        decal(shape, 'front', s, lamp[0], lamp[1], sg(lampLow), 0xe5f5fc, 3, sg(lampHigh))
+        decal(shape, 'front', s, 0.37, 0.41, sg([0.6, 0.71]), 0xd3dad7)
+        if (suv) {
+          for (const y of [0.66, 0.7, 0.74, 0.78, 0.82])
+            decal(shape, 'front', s, y, y + 0.012, [0, s * 0.7], slat)
+        } else {
+          for (const y of [0.5, 0.54, 0.58])
+            decal(shape, 'front', s, y, y + 0.012, sg([0.29, 0.7]), slat)
+          for (const y of [0.655, 0.7]) decal(shape, 'front', s, y, y + 0.012, sg([0.08, 0.66]), slat)
+        }
+        // Rear: indicator, plate frame, reflector, exhaust tip.
+        indicator(s)
+        decal(shape, 'back', s, 0.4, 0.43, sg([0.56, 0.7]), 0xc42a28)
+        decal(shape, 'back', s, 0.24, 0.29, sg([0.44, 0.62]), suv ? 0x22272a : 0x68737a)
+        decal(shape, 'back', s, 0.468, 0.614, [s * 0.26, s * 0.272], 0x262c32)
+      }
+      // Front centre: badge, the chrome strip linking the headlamps and, on the
+      // sedan, the lower grille.
+      const link = suv ? 0.52 : 0.42
+      decal(shape, 'front', 1, suv ? 0.895 : 0.645, suv ? 0.945 : 0.69, [-0.06, 0.06], chrome)
+      decal(shape, 'front', 1, suv ? 0.972 : 0.785, suv ? 0.982 : 0.797, [-link, link], chrome)
+      if (!suv) {
+        for (const y of [0.352, 0.392, 0.432])
+          decal(shape, 'front', 1, y, y + 0.012, [-0.55, 0.55], slat)
+        decal(shape, 'front', 1, 0.262, 0.276, [-0.55, 0.55], chrome)
+      }
+      // Rear centre.
+      decal(shape, 'back', 1, 0.459, 0.468, [-0.272, 0.272], 0x262c32)
+      decal(shape, 'back', 1, 0.614, 0.623, [-0.272, 0.272], 0x262c32)
+      decal(shape, 'back', 1, suv ? 0.905 : 0.84, suv ? 0.921 : 0.856, [-0.55, 0.55], tail)
+      decal(shape, 'back', 1, suv ? 0.935 : 0.69, suv ? 0.975 : 0.73, [-0.06, 0.06], chrome)
+      decal(shape, 'back', 1, 0.672, 0.68, [-0.62, 0.62], 0x1e2227)
+      decal(shape, 'back', 1, 0.355, 0.367, [-0.52, 0.52], chrome)
+      // Backlight: high stop lamp, defroster lines.
+      stopLamp()
+      for (let j = 0; j < 9; j++) {
+        const y = sill + (suv ? 0.06 + 0.045 * j : 0.035 + 0.033 * j),
+          z = (suv ? 0.62 : 0.6) - (0.05 * j) / 8
+        decal(glasshouse, 'back', 1, y, y + 0.005, [-z, z], 0x65757d)
+      }
+      if (suv) decal(glasshouse, 'back', 1, sill + 0.03, sill + 0.045, [-0.3, 0.13], dark)
+      else {
+        lip()
+        flat(-1.568, -1.56, -0.62, 0.62, line)
+        for (const s of [-1, 1]) flat(-2.1, -1.568, s * 0.616, s * 0.624, line)
+      }
+      fin(suv ? -1.55 : -0.55, suv ? -1.37 : -0.37)
     }
   } else {
     if (bus) {
@@ -344,7 +527,7 @@ function buildBody(kind: number, near: boolean) {
     } else {
       box(0, 0.538, 0, l * 1.98, 0.364, w * 1.77, 0x363f46)
       box(-0.96, 1.92, 0, 4.57, 2.248, 2.135, 0xdfdfd9)
-      box(2.29, 1.267, 0, 1.93, 1.72, 2.06, 0xffffff, 1)
+      box(2.29, 0.9525, 0, 1.93, 1.091, 2.06, 0xffffff, 1)
       box(2.23, 1.923, 0, 2.025, 0.85, 2.07, glass, 2)
       box(2.23, 2.398, 0, 1.98, 0.131, 2.09, 0xe6e9e9)
       box(2.06, 2.6, 0, 1.366, 0.29, 1.9, 0xdfe2dc)
@@ -388,14 +571,16 @@ function buildBody(kind: number, near: boolean) {
     wheel(-l * 0.613, w * s, tall ? 0.45 : 0.333)
     wheel(l * 0.603, w * s, tall ? 0.45 : 0.333)
   }
-  box(-l - 0.066, 0.549, 0, 0.03, 0.144, 0.522, tall ? 0xe4ae35 : 0xe0e3e3)
-  if (near) {
-    for (const side of [-1, 1]) {
-      const x = (l + 0.089) * side
-      const dz = -side * 0.268
-      b.quad([x, 0.476, dz], [x, 0.622, dz], [x, 0.622, -dz], [x, 0.476, -dz], 0xffffff)
-      mark(6)
-    }
+  // Trucks and buses: rear bar and, close up, number plates (car plates are decals).
+  if (tall) {
+    box(-l - 0.066, 0.549, 0, 0.03, 0.144, 0.522, 0xe4ae35)
+    if (near)
+      for (const side of [-1, 1]) {
+        const x = (l + 0.089) * side
+        const dz = -side * 0.268
+        b.quad([x, 0.476, dz], [x, 0.622, dz], [x, 0.622, -dz], [x, 0.476, -dz], 0xffffff)
+        mark(6)
+      }
   }
   const g = b.geometry()
   g.setAttribute('part', new T.Float32BufferAttribute(flags, 1))
@@ -455,6 +640,11 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
           transformed.xy=mat2(c,-t,t,c)*(position.xy-uv)+uv;
         }
       `,
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+        if(part<6.5&&fract(part)>.1) gl_Position.z-=4.8e-7*gl_Position.w;`,
         )
         .replace(
           '#include <color_vertex>',
