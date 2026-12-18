@@ -30,7 +30,13 @@ def test_valley_at_boundary():
     # was mapped 6.2 m wide and is now surveyed 18.2 m wide (the mid-block width of 신주로), so it passes the 8.4 m
     # filter and leaves the square as one more major road. The other two border ends of the group (메기로 at
     # (-968, 1000) and (-292, -1000)) were already above 8.4 m (13.4 m).
-    assert len(crossings) == 31
+    # Alley group (B3, c128 양산역5길): 229418564 is surveyed 10.8 m wide (median kerb to kerb, parked rows included), so it
+    # passes the 8.4 m filter and leaves the square on the north border (162, -1000) as one more road: 32. Its end is fixed
+    # at today's 6.2 m (valley.bin.gz and valley-low.bin.gz stay byte-identical, the tree count below is the same).
+    # Alley group (B4, c086 금오14길): 279969663 is surveyed 8.5 m wide (median kerb to kerb), so it passes the 8.4 m filter and
+    # leaves the square on the south border (284, 1000) as one more road: 33. Its end is fixed at today's 6.2 m (valley files
+    # byte-identical, the tree count below is the same).
+    assert len(crossings) == 33
     assert {229543651, 672601505, 170472149, 471832255, 229418544}.issubset(
         way for _, _, way in crossings
     )
@@ -280,7 +286,9 @@ def test_vector_extensions_and_riverside_surfaces():
     # 33 before group 3: 170417852, 915405620 and 915405641 are now 5.7-6.7 m wide (see above).
     # Group 5 (청운로): 30 before and after (659444612 is 27.7 m wide, was 22.2, and ends on the border).
     # Group 6 (메기로·신주로): 31 (668874503 is 18.2 m wide, was 6.2; see the first test).
-    assert len(major) == 31
+    # Alley group B3: c128 (229418564, 10.8 m wide) is the 32nd (the same crossing as in the first test; valley files unchanged).
+    # Alley group B4: c086 (279969663, 8.5 m wide) is the 33rd (the same crossing as in the first test; valley files unchanged).
+    assert len(major) == 33
     assert {r["id"] for r in major} - endpoints == set(SEAMS) | municipal
     assert {p["seam"] for p in paths if "seam" in p} == set(SEAMS) - {1177509841}
     assert {p["id"] for p in paths if "crossings" in p} == set(CROSSINGS)

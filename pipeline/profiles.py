@@ -646,6 +646,19 @@ def exclusions(roads, tracks, streets):
         if key == GEUMO:
             for x, z in GEUMO_SITE["junctions"]:
                 flags[np.linalg.norm(m - (x, z), axis=1) < 6.34] &= ~8
+        if key == 229418549:
+            # The second half of the street that c128 splits at its node: its north kerb at s 73.9-77.7 lies
+            # 0.4 m beside the c128 footprint, on the mouth asphalt (aerial), so it opens like the first half.
+            flags[np.linalg.norm(m - (163.6, -962.5), axis=1) < 1.0] &= ~2
+        if key == 473814347:
+            # c072's mouth footprint runs over the planted island beside the 양산대로 kerb: the pale kerb strip
+            # stays unbroken to s about 499 (aerial), so the kerb stays shut there (alley job 1 repair).
+            flags[np.linalg.norm(m - (805.8, 19.1), axis=1) < 2.0] |= 2
+        if key == 914949136:
+            # 금오16길 draws its pavement from fixed runs (shopWalk) that ignore these flags: the c119 mouth
+            # opens only the segments that were open before, so the white edge line keeps its length.
+            flags[np.linalg.norm(m - (162.6, 949.3), axis=1) < 1.0] |= 2
+            flags[np.linalg.norm(m - (174.2, 950.5), axis=1) < 1.0] |= 2
         if key == 471832255:
             # The c027 survey carries a wide corner flare, so its footprint opens this road's kerbs over about 31 m. The
             # real crossroad mouth is about x 216.5-231.5 (aerial): the kerbs stay shut outside it, as in dev.
