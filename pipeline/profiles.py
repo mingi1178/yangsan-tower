@@ -130,6 +130,9 @@ DRIVEN = set(EAST + WEST + NORTH + SOUTH + RAMPS + CHEONGUN + RIVER + SAPRYANG +
 def dim(i, width, n):
     if i in road_survey.ROADS:
         return road_survey.nominal(i)
+    if i == 275731393:
+        # the eastbound way out of the 다방지하차도 carries two lanes (street views); its width stays the generic one
+        return width, 2
     if i in EAST + WEST:
         return 10.8, 3
     if i in NORTH + SOUTH:

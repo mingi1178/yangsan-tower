@@ -13,7 +13,7 @@ export function streetscape(scene: Scene, c: Cameras) {
     'parking-lines',
     'overhead-lines',
   ])
-  const fine = elements(['permanent-way', 'cornices', 'road-hardware', 'pavement'])
+  const fine = elements(['permanent-way', 'cornices', 'road-hardware', 'pavement', 'portal-floor'])
   const piles = scene.getObjectByName('terminal-stacks')?.children ?? []
   let previous = -1
   return (lite: boolean) => {

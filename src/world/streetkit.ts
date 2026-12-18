@@ -15,7 +15,7 @@ import { cheongun, cheongunWalk } from './boulevard'
 import { footbridgeWays } from './footbridge'
 import { tollGate } from './toll'
 import { screens } from './screens'
-import { portalStructures } from './portals'
+import { addPortalFloor, portalStructures } from './portals'
 import * as T from 'three'
 import { Batch, surface, random, pick, WATER, ink as lensColor } from './batch'
 import { onStairs, stairways } from './leveeStairs'
@@ -450,11 +450,13 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   tollGate(signs, data.city, mark, lights, lamps, obs)
   const updateCrossings = crossings(parent, traffic, mark, poles, curb, obs)
   screens(data.city, poles, panels, mark, obs, data.height)
-  portalStructures(data.city, data.height, { poles, lights, mark, curb }, signs, obs)
+  const floor = new Batch()
+  portalStructures(data.city, data.height, { poles, lights, mark, curb, floor }, signs, obs)
   poles.add(parent, surface(), 'road-hardware')
   lights.add(parent, light, 'road-lights', false)
   park.add(parent, surface(), 'river-benches')
   curb.add(parent, pavers(true), 'pavement', false)
+  addPortalFloor(parent, floor)
   panels.add(
     parent,
     surface({ transparent: true, opacity: 0.59, depthWrite: false }),

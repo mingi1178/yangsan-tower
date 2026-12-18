@@ -317,6 +317,7 @@ class Terrain:
                 ridges.append(Ridge(line, at, q[:, 1] - 0.09, half, walls=walls))
         relief.clear(self.h, x, z, ridges, list(self.mouths(roads)))
         portals.pave(self.h, x, z, roads)
+        portals.section(self.h, x, z, roads)
         self.h = np.round(levees.dig(self.h, x, z), 2)
         self.h[N // 2, N // 2] = 0
 

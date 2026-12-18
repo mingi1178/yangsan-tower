@@ -3,8 +3,8 @@ import { unpack, type City, type Height, type Point } from '../model'
 import type { makeLand } from './land'
 import type { OuterStreets } from './valleyStreets'
 import type { riverbeds } from './riverbeds'
-import { orient, rings, seam, slopes } from './valleyGrid'
-import { pick, random } from './batch'
+import { orient, rings, seam, sealed, slopes } from './valleyGrid'
+import { pick, random, type Batch } from './batch'
 
 function skyDome() {
   const u = {
@@ -56,6 +56,11 @@ function skyDome() {
   dome.renderOrder = -999
   return { dome, u }
 }
+/** The grey wall of a sealed stretch of the edge: from the inner ground `c`, `d` up to the seal `a`, `b`. It faces
+ * west, into the trench (the backdrop material is front-sided, so the other winding would cull it from there). */
+export function sealWall(land: Batch, a: Point, b: Point, c: Point, d: Point) {
+  land.quad(d, b, a, c, 0x666b63)
+}
 function backdrop(
   height: Height,
   rivers: ReturnType<typeof riverbeds>,
@@ -69,6 +74,7 @@ function backdrop(
   low: boolean,
   night: { value: number },
   season: { value: number },
+  inner: Height,
 ) {
   const mesh = new T.Group()
   const rnd = random(901)
@@ -86,6 +92,10 @@ function backdrop(
     for (let i = 1; i < lines.length; i++) {
       const [a, b] = [lines[i - 1], lines[i]].map(({ u, near }) => pt(side, edge, u, near))
       land.quad([a[0], -12, a[2]], a, b, [b[0], -12, b[2]], 0x666b63)
+      // A sealed stretch of the edge (a trench ends there) stands as a grey wall from the real ground up to the seal,
+      // seen from the trench side.
+      const [c, d] = [a, b].map((p): Point => [p[0], inner(p[0], p[2]), p[2]])
+      if (side === 1 && (a[1] - c[1] > 0.01 || b[1] - d[1] > 0.01)) sealWall(land, a, b, c, d)
     }
   const apron = land.pos.length / 3
   for (const [side, lines] of border.entries()) {
@@ -306,7 +316,7 @@ export function horizon(
             contact.minFilter = T.LinearMipmapLinearFilter
             contact.generateMipmaps = true
             contact.needsUpdate = true
-            const level = slopes(new Int16Array(raw), height)
+            const level = slopes(new Int16Array(raw), sealed(height))
             const rivers = riverbeds(beds, level, low)
             const streets: OuterStreets = JSON.parse(new TextDecoder().decode(network))
             const { mesh: valley, material } = backdrop(
@@ -322,6 +332,7 @@ export function horizon(
               low,
               night,
               dry,
+              height,
             )
             rivers.add(valley, terrain.water)
             show = riverside(valley, low, terrain.waves, night, dry)

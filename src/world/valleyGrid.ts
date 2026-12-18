@@ -1,4 +1,5 @@
 import type { Height, XZ } from '../model'
+import portals from '../../data/overrides/underpass-portals.json'
 import { clamp, lerp } from './batch'
 
 export function rings(low: boolean) {
@@ -116,3 +117,26 @@ export function slopes(data: Int16Array, inner: Height) {
     return f >= 1 ? city : lerp(inner((x * 1000) / d, (z * 1000) / d), city, f)
   }
 }
+
+/** Where the model edge would open a trench into the outer ground. The 다방지하차도 east trench ends at the east edge
+ * (data `border` of `dabang-east`), and the outer ground carries the at-grade roads beside it, so over its width the
+ * outer ground is sealed: it starts at the level of the roads' kerbs, not in the notch of the trench. */
+export const seals = Object.values(portals.portals).flatMap((p) =>
+  'border' in p ? [p.border as { x: number; seal: [number, number]; levels: [number, number] }] : [],
+)
+
+/** The kerb level of the sealed edge at a place on it, or undefined if no seal lies there. */
+export function sealLevel(x: number, z: number) {
+  for (const { x: edge, seal, levels } of seals)
+    if (Math.abs(x - edge) < 1e-6 && z >= seal[0] && z <= seal[1])
+      return lerp(levels[0], levels[1], (z - seal[0]) / (seal[1] - seal[0]))
+}
+
+/** The inner ground with the seals closed: on a sealed edge never below the kerb level. */
+export const sealed =
+  (inner: Height): Height =>
+  (x, z) => {
+    const level = sealLevel(x, z)
+    const h = inner(x, z)
+    return level === undefined ? h : Math.max(h, level)
+  }

@@ -23,7 +23,7 @@ import { roadFrame, surveyed, type SurveyedRoad } from './surveyedRoad'
 import { paintSurvey } from './roadPaint'
 import { furnishRoad } from './roadDeck'
 import { walledBanks } from './trenches'
-import { portalRoofs } from './portals'
+import { portalRoofs, trenchWays } from './portals'
 import { sapnyangBridge, sapnyangWay } from './sapnyangBridge'
 
 export { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
@@ -296,7 +296,8 @@ export function streets(
     const walk = isWalk(r)
     const rangeAccess = r.id >= 663708116 && r.id <= 663708119
     const top = walk && r.id !== 892174895 ? paths : road
-    const ground = r.raised || r.drive ? undefined : height
+    // a plain strip in the open cut of a portal's trench is not draped over the ground around it
+    const ground = r.raised || r.drive || (trenchWays.has(r.id) && !surveyed(r)) ? undefined : height
     const color = walk
       ? r.id === 892174895
         ? 0x9a7255

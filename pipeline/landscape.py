@@ -316,9 +316,14 @@ def landscape(d, t, roads, buildings, dest, walks):
             approach = road_area(r, grounded=True, quad_segs=2)
             if not approach.is_empty:
                 dest_list.append((approach, 1))
-    trans.extend(portals.paved(roads))
+    # The paving of the east portal is kept apart for the trees: a tree it covers is dropped after the random draws
+    # (see `covered_by_portals`), so that its neighbours keep the kinds and sizes they had.
+    trans.extend(portals.paved(roads, "dabang-west"))
+    street_free = draw_grid(trans, n)
+    trans.extend(portals.paved(roads, "dabang-east"))
     walkmask = draw_grid(walk, n)
     street = draw_grid(trans, n)
+    near_free = nd.distance_transform_edt(street_free == 0).astype("float32")
     near = nd.distance_transform_edt(street == 0).astype("float32")
     # Ramps run between grass verges. The other streets have pavements.
     ramps = [
@@ -340,7 +345,7 @@ def landscape(d, t, roads, buildings, dest, walks):
     tones = np.array([[t >> 16, t >> 8 & 255, t & 255] for t in tones])
     color[paved] = tones[walkmask[paved] - 3]
     foliage = np.logical_and.reduce(
-        (shore > 5, bdist > 3, near > 2.1, walkmask == 0, (land < 5) | (land == 8))
+        (shore > 5, bdist > 3, near_free > 2.1, walkmask == 0, (land < 5) | (land == 8))
     )
     # No trees grow on the reed island, see `excluded`. Hold its candidates to
     # the same few cells, so that the random sequence of all others is unchanged.
@@ -451,7 +456,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             cx, cz = int(point.x + 1000), int(point.y + 1000)
             if (
                 verges[cz, cx]
-                and near[cz, cx] > 2.5
+                and near_free[cz, cx] > 2.5
                 and clear_walk[cz, cx] > 1.65
                 and bdist[cz, cx] > 3.64
                 and not corridor[cz, cx]
@@ -502,6 +507,14 @@ def landscape(d, t, roads, buildings, dest, walks):
     kind = np.where(a[:, 2], 2, evergreen.astype(int))
     sizes = rng.uniform(4, 10.5, len(cx)) * np.where(h[cz, cx] > 16, 1.35, 1.0)
     sizes = np.where(kind == 2, rng.uniform(6, 7.8, len(cx)), sizes)
+    # Trees the paving of a portal covers (what `near` and `near_free` differ on) go now, after every draw above.
+    covered_by_portals = (near[cz, cx] <= 2.1) & (near_free[cz, cx] > 2.1)
+    covered_by_portals |= (
+        (near[cz, cx] <= 2.5) & (near_free[cz, cx] > 2.5) & (a[:, 2] == 1)
+    )
+    if covered_by_portals.any():
+        live = ~covered_by_portals
+        a, cx, cz, kind, sizes = a[live], cx[live], cz[live], kind[live], sizes[live]
     # Dark stand along the southern freeway and behind the two on-ramps.
     ex = cx - 999.5
     ez = cz - 999.5

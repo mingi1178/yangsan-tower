@@ -94,6 +94,7 @@ export function lampField(parent: T.Scene, lamps: Lamp[], ground: T.Material) {
     'paths',
     'cycleways',
     'pavement',
+    'portal-floor',
     'paint',
     'directions',
     'river-benches',

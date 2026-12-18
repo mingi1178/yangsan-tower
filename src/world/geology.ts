@@ -11,6 +11,8 @@ export const FLOOR = UNDERSIDE
 const paint = (color: string) => parseInt(color.slice(1), 16)
 const [FILL, SAND, SOFT, GRAVEL, ROCK] = section.units.keys()
 const colors = section.units.map((unit) => paint(unit.color))
+/** Colours of the ground units (fill, sand, soft layer, gravel, rock) as the cut faces show them. */
+export const unitColors = colors
 
 /** Signs for the kinds of ground in the manner of a drawn section. Stones,
  * shells and cracks are larger than life. Single signs stand for nothing,
@@ -48,10 +50,12 @@ function signs(batch: Batch, side: Side, layers: (place: number) => number[]) {
     const l = (2 * Math.hypot(b - a, y2 - y)) / width,
       u = (y - y2) / l,
       v = (b - a) / l
-    // Corners are clipped at the floor so no sign hangs below the base.
-    const low = (h: number) => Math.max(FLOOR, h)
-    const [p, q] = [at(a - u, low(y - v), out), at(a + u, low(y + v), out)],
-      [r, s] = [at(b + u, low(y2 + v), out), at(b - u, low(y2 - v), out)]
+    // Corners are clipped at the floor so no sign hangs below the base, and at the ground so none stands above the face
+    // (beside a trench the face falls away steeply under a wide mark).
+    const low = (place: number, h: number) =>
+      Math.min(Math.max(FLOOR, h), layers(clamp(place, -HALF, HALF))[0])
+    const [p, q] = [at(a - u, low(a - u, y - v), out), at(a + u, low(a + u, y + v), out)],
+      [r, s] = [at(b + u, low(b + u, y2 + v), out), at(b - u, low(b - u, y2 - v), out)]
     batch.quad(p, q, r, s, color, shade, shade)
   }
   /** One mark in each cell of `wide` by `high` metres, clear of the edges. */
