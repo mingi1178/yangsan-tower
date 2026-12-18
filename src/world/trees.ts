@@ -3,6 +3,7 @@ import { branches } from './branches'
 import { entryFrame } from './towerSite'
 import { treeDetail } from './treeDetail'
 import { Batch, random, TAU, ink, pick, surface } from './batch'
+import { seasonLook, treeLook, valleyFir } from './treeLook'
 import type { Height, Point } from '../model'
 
 /** A seeded leaf cluster. The trunk and the placement of the sprays remain 3D. */
@@ -220,13 +221,13 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       row = Math.floor((source[i + 2] * 0.1 + 1000) / 500)
     buckets[2 * (row * 4 + col) + Number(source[i + 4] === 1)].push(i)
   }
-  const rand = random(152)
   const instances: T.InstancedMesh<T.BufferGeometry, T.Material>[] = []
   const types: number[] = []
   const summer: Float32Array[] = []
   const positions: number[][] = []
   const usesDetail: boolean[] = []
   const obj = new T.Object3D()
+  const paint = new T.Color()
   function populate(host: T.Object3D, n: number, bin: number[], ground?: Height) {
     if (!bin.length) return
     const kind = n % 2
@@ -234,32 +235,19 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     for (const [k, i] of bin.entries()) {
       const x = source[i] / 10,
         z = source[i + 2] / 10
-      // Keep the smaller, maintained crowns at the station forecourt
-      // within the planting beds, away from the entrance and the viaduct.
-      const atPlaza = ground && x > 1000 && x < 1101 && z > -1060 && z < -818
-      const h = ground ? (atPlaza ? 4.47 + rand() * 2.32 : 5 + rand() * 9.4) : source[i + 3] * 0.01,
-        r = h * (0.87 + rand() * 0.42)
+      // Each crown comes from its own record, so road work that reshuffles other trees leaves it alone.
+      const look = treeLook(source[i], source[i + 2], source[i + 4], source[i + 3], !!ground)
       obj.position.set(x, ground ? ground(x, z) - 0.72 : source[i + 1] / 100 - 0.21, z)
-      obj.rotation.y = rand() * TAU
+      obj.rotation.y = look.turn
       if (source[i + 4] >= 3) {
         // Pruned street trees share seasonal LODs with the forest. The
         // straight lower trunk belongs to the street furniture batch.
         obj.position.y += 1.965
-        obj.scale.set(0.63 * r, h - 1.965, 0.63 * r)
-      } else obj.scale.set(r, h, r)
+        obj.scale.set(0.63 * look.r, look.h - 1.965, 0.63 * look.r)
+      } else obj.scale.set(look.r, look.h, look.r)
       obj.updateMatrix()
       mesh.setMatrixAt(k, obj.matrix)
-      const pal = kind
-        ? [0x327357, 0x29654a, 0x386d46]
-        : source[i + 4] === 2
-          ? [0x629d45, 0x79ab3e, 0x72a137]
-          : [0x4f853c, 0x6b933b, 0x478543, 0x8ca745, 0x4c8946, 0x3d7737]
-      mesh.setColorAt(
-        k,
-        ink(pick(pal, rand()))
-          .clone()
-          .multiplyScalar(0.91 + rand() * 0.59),
-      )
+      mesh.setColorAt(k, paint.copy(ink(look.color)).multiplyScalar(look.shade))
     }
     mesh.name = 'canopy-' + n
     mesh.castShadow = !ground
@@ -288,7 +276,7 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       const x = coords[i],
         z = coords[i + 1],
         mark = offset + i * 2.5
-      const fir = Number(rand() < 0.28)
+      const fir = Number(valleyFir(x, z))
       source[mark] = x
       source[mark + 2] = z
       source[mark + 4] = fir
@@ -299,13 +287,6 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
     setSeason(active, start)
   }
   let active = 1
-  const spring = [
-    0x98bf54, 0x93b756, 0x88b15a, 0x7aab51, 0xc7ce72, 0x91ad45, 0x8eb548, 0xf4cbd0, 0xfbdddd,
-  ]
-  const autumn = [
-    0xb85b32, 0xc28a39, 0xe7bf3c, 0x909338, 0xbd4826, 0xe2842e, 0x9b7836, 0xcbad3d, 0xec9f47, 0x79802b,
-  ]
-  const leafless = [0xb7a088, 0xab9a80, 0x877762, 0xa3917d]
   function setSeason(s: number, from = 0) {
     if (s === active && !from) return
     active = s
@@ -323,19 +304,14 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       const colors = mesh.instanceColor!
       if (s === 1) colors.array.set(summer[i])
       else {
-        const tmp = new T.Color()
         for (const [k, offset] of positions[i].entries()) {
-          const rng = random(Math.imul(offset + 71, 374761393))
-          const hedge = source[offset + 4] === 2
           if (fir)
-            tmp.fromArray(summer[i], 3 * k).multiplyScalar(s === 3 ? 0.74 : s === 0 ? 1.18 : 0.96)
+            paint.fromArray(summer[i], 3 * k).multiplyScalar(s === 3 ? 0.74 : s === 0 ? 1.18 : 0.96)
           else {
-            const hues = s === 0 ? spring : s === 2 ? autumn : leafless
-            const color =
-              hedge && s === 2 ? pick([0xedc137, 0xedb13f, 0xe8ce4a], rng()) : pick(hues, rng())
-            tmp.copy(ink(color)).multiplyScalar(0.82 + rng() * 0.42)
+            const look = seasonLook(source[offset], source[offset + 2], source[offset + 4], s)
+            paint.copy(ink(look.color)).multiplyScalar(look.shade)
           }
-          mesh.setColorAt(k, tmp)
+          mesh.setColorAt(k, paint)
         }
       }
       colors.needsUpdate = true
