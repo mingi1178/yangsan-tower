@@ -1686,8 +1686,6 @@ def test_icd_warehouse_and_stacks():
 # walk there. Key (way, side, s to 0.1 m) as stored in road-lanes.json. Each needs a survey of the link
 # that opens the kerb before it can be moved; none was guessed.
 OPEN_KERB_LAMPS = {
-    # Link 707963317 (not surveyed) opens the kerb over s 202.1-272.6.
-    (170417863, "right", 210.0): "kerb opened by unsurveyed link 707963317",
     # Surveyed link 661090808 (c126) joins at s ~205-221 and its mouth opens the kerb; the pole stands at the corner.
     (275739726, "right", 206.2): "kerb opened by the mouth of link 661090808",
     # The mouth edge reaches one segment further since c055's start was refitted to c016 (axis 0.1 m longer); the pole stands at the same corner.

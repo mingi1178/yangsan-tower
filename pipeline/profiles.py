@@ -416,6 +416,21 @@ def check_fork(ramp, parent, gap):
         )
 
 
+# (parent, child): (child station from which the kerb opens although the child lies lower, largest height step,
+# reach in metres beyond the child's footprint within which the parent's kerb opens too, first and last parent
+# station (segment start, metres in plan) where the rule works).
+# 금오로 meets c037 flush on the street photos; 범구6길 meets c045 flush from its station 109 on (before that c045
+# lies inside the carriageway and the real kerb stays on 범구6길's face); 170417861 (the 금오대교 approach) has flush
+# hatched gores where c037 and c045 leave it, but its raised island deck starts at its station 46.9 and keeps its
+# edge shut (alley job 2a repairs). Pinned by tests/test_profile_hand_rules.py.
+FLUSH_JOINS = {
+    (170417863, 707963317): (86.0, 1.2, 0.0, 0.0, 1e9),
+    (229543627, 229543611): (300.0, 1.8, 2.7, 109.0, 1e9),
+    (170417861, 707963317): (0.0, 1.5, 2.7, 0.0, 46.9),
+    (170417861, 229543611): (0.0, 1.5, 2.7, 0.0, 46.9),
+}
+
+
 def mouth(r, line):
     """Carriageway that interrupts the kerb of a surveyed road."""
     if "widths" in r:
@@ -573,6 +588,7 @@ def exclusions(roads, tracks, streets):
         q = p[:, [0, 2]]
         m = (q[1:] + q[:-1]) * 0.5
         sy = (p[:-1, 1] + p[1:, 1]) * 0.5
+        pos = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
         half = r["width"] / 2
         if measured:
             half = np.convolve(r["widths"], [0.25, 0.25], "valid")[:, None]
@@ -615,13 +631,30 @@ def exclusions(roads, tracks, streets):
                         near = sh.dwithin(loc, mouth(roads[j], g), 1.25)
                     else:
                         near = sh.dwithin(loc, g, widths[j] / 2 + 1.25)
+                    join = FLUSH_JOINS.get((key, roads[j]["id"]))
+                    if join is not None:
+                        # The child's asphalt may touch the band that the kerb would draw beyond its face.
+                        span = (pos[:-1] >= join[3]) & (pos[:-1] < join[4])
+                        near = near | (
+                            span & sh.dwithin(loc, mouth(roads[j], g), join[2])
+                        )
                     hit = np.flatnonzero(near)
                     if len(hit):
                         y = np.interp(
                             sh.line_locate_point(g, loc[hit]), steps[j], paths[j][:, 1]
                         )
                         step = 0.6 if measured and "widths" in roads[j] else 1.75
-                        flags[hit[abs(y - sy[hit]) < step]] &= ~bit
+                        ok = abs(y - sy[hit]) < step
+                        if join is not None:
+                            # A measured child that runs level with its parent on the photos, though its own
+                            # levels sit lower: the kerb opens from the child's station `join[0]` on.
+                            at = sh.line_locate_point(g, loc[hit])
+                            ok |= (
+                                (at >= join[0])
+                                & span[hit]
+                                & (abs(y - sy[hit]) < join[1])
+                            )
+                        flags[hit[ok]] &= ~bit
                 gap = mouth(roads[j], g) if "widths" in roads[j] else None
                 if (
                     gap is not None

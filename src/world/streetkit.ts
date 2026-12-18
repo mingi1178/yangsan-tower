@@ -23,7 +23,7 @@ import type { Lamp } from './night'
 import { litSurface } from './signs'
 import { drop, express, onDeck } from './roadSurface'
 import { kerbside } from './roadDeck'
-import { edgeBits, surveyed } from './surveyedRoad'
+import { edgeBits, halfWidth, surveyed } from './surveyedRoad'
 import { gatePlan, zebraQuads } from './gateMarks'
 import { guideBoards } from './guideBoards'
 import { pavers, move, signedYaw, strip, length } from './transport'
@@ -104,6 +104,21 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     return true
   }
   const benches: Point[] = []
+  const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
+  /**
+   * Whether a pole at `p` on street `own` stands beside the mouth that opened its kerb: clear of that carriageway (0.5 m) but close to
+   * it (4 m). Only the 범구로 south kerb beside 범구6길 (c083) is listed: its lamp stood there before the survey and keeps its place.
+   * No other lamp comes back (the renderer adds nothing).
+   */
+  const MOUTH_LAMPS: Record<number, number> = { 229543651: 916892472 }
+  const besideMouth = (p: Point, own: number) =>
+    surveyedRoads.some(({ r, path }) => {
+      if (MOUTH_LAMPS[own] !== r.id) return false
+      const along = path.project(p[0], p[2]),
+        a = path.at(along)
+      const out = Math.hypot(a[0] - p[0], a[2] - p[2]) - halfWidth(r, along)
+      return out > 0.5 && out < 4
+    })
   /** The surveyed lamps that `lamp` refused (way, side, station, and what hit the pole or the arm). */
   const dropped: { way: number; side: string; s: number; reason: string }[] = []
   const surveyedLamps = { count: 0 }
@@ -256,7 +271,10 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       const deck = onDeck(r, i - 1)
       for (const s of [-1, 1]) {
         const flag = s < 0 ? 1 : 2
-        if (!(flag & edge) || !(edge & 8)) continue
+        const closed = !!(flag & edge)
+        if (!(edge & 8)) continue
+        // An opened kerb keeps the lamp that stands clear of the surveyed street that opened it.
+        if (!closed && !(step <= 0 && (s === 1 || !r.one))) continue
         // The westbound crossing spans the full paved roof at the north
         // portal. The outer footway on the apartment side remains.
         if (r.id === 664947823 && s < 0 && a[2] < -805) continue
@@ -264,7 +282,12 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         const A = move(a, angle, 0, 0, offset),
           B = move(b, angle, 0, 0, offset)
         const paved = !deck && !fast && drop(r, i - 1, s, data.height) < 0.9
-        if (paved && r.id !== cheongun && !(r.id === geumoStreet && a[2] >= 654 && a[2] <= 774)) {
+        if (
+          closed &&
+          paved &&
+          r.id !== cheongun &&
+          !(r.id === geumoStreet && a[2] >= 654 && a[2] <= 774)
+        ) {
           curb.line(move(A, 0, 0, -0.35, 0), move(B, 0, 0, -0.35, 0), 0.324, 0.481, 0xb1afa4)
           const half = w / 2 + 1.36
           const x = move(a, angle, 0, -0.26, half * s),
@@ -286,7 +309,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
         // Stop at the last unbroken segment before the merging lane.
         const lh = r.id === 275739730 && a[0] > 546
         const fence = freeway && s === 1 && (a[0] < -592 || lh || (a[0] > 596 && b[0] < a[0]))
-        if (fence) noiseFence(A, B, angle, lh)
+        if (closed && fence) noiseFence(A, B, angle, lh)
         if (step <= 0 && (s === 1 || !r.one)) {
           const safe = !(
             Math.abs(a[0] + 448) < 14 ||
@@ -294,7 +317,12 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
             (Math.abs(a[0] - 541) < 21 && a[2] > 410 && a[2] < 499)
           )
           const under = hw && a[0] > 65 && a[0] < 158 && a[2] > 83 && a[2] < 169 && a[1] < 4
-          if (safe && !under) {
+          if (
+            safe &&
+            !under &&
+            (closed ||
+              (!deck && !fast && !hw && besideMouth(move(A, angle, 0, 0, paved ? s * 0.4 : 0), r.id)))
+          ) {
             const base = move(A, angle, 0, 0, paved ? s * 0.4 : 0)
             lamp(base, angle, -s, hw ? 2.26 : 1.87, hw ? 8.6 : 7.81)
           }
@@ -303,7 +331,6 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       if (step <= 0) step += hw ? 42 : 36.6
     }
   }
-  const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
   const quads = zebraQuads(data.city.roads)
   // Each mast and its stop bar are located on the same directed lane as the controller.
   leftPocket(mark, traffic)
