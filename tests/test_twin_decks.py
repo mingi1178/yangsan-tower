@@ -1,4 +1,4 @@
-"""Twin decks, the fork of the outer decks and ramps that end on a mainline."""
+"""Twin decks, the fork of the outer decks, ramps that end on a mainline and carriageways at one level."""
 
 import gzip
 import json
@@ -75,7 +75,8 @@ def test_outer_fork_is_one_paved_surface():
 # Ramp ribbons that end on a mainline at the same level overlap it (the ramp starts on the
 # mainline's kerbs). The mainline is drawn on top by a polygon offset (transport.ts), so
 # the area may not grow: m2 where a motorway_link ribbon lies within 0.12 m of a motorway ribbon.
-SAME_LEVEL_LIMIT = 2400.0
+# 2,380 m² until the c043 merge repair; 838 and the end of c043 now lie on 275739730 at its level.
+SAME_LEVEL_LIMIT = 2800.0
 
 
 def test_ramp_over_mainline_overlap_does_not_grow():
@@ -112,3 +113,116 @@ def test_ramp_over_mainline_overlap_does_not_grow():
         main = [y for kind, y in v if kind == "motorway"]
         cells += any(abs(a - b) < 0.12 for a in ramp for b in main)
     assert cells * 0.25 <= SAME_LEVEL_LIMIT, cells * 0.25
+
+
+def scene_roads():
+    return json.loads(gzip.decompress((scene / "city.json.gz").read_bytes()))["roads"]
+
+
+def test_carriageways_at_one_level_meet_cleanly():
+    from pipeline import road_survey
+
+    assert road_survey.level_overlaps(scene_roads()) == []
+
+
+def test_merge_furniture_inside_the_ramp_is_found():
+    """853's right side back to a plain deck: its bands and railing cross c043 again."""
+    from pipeline import road_survey
+
+    roads = scene_roads()
+    for r in roads:
+        if r["id"] == 1177509853:
+            r["marks"] = {
+                **r["marks"],
+                "sides": {**r["marks"]["sides"], "right": [[0, "deck"]]},
+            }
+            r["edge"] = [15] * len(r["edge"])
+    found = road_survey.level_overlaps(roads)
+    assert any(
+        "1177509853 right" in f and "carriageway 1177509839" in f for f in found
+    ), found
+
+
+def test_merge_height_step_is_found():
+    """c043 0.7 m below 853, as it was drawn."""
+    from pipeline import road_survey
+
+    roads = scene_roads()
+    for r in roads:
+        if r["id"] == 1177509839:
+            r["points"] = [[x, y - 0.7, z] for x, y, z in r["points"]]
+    found = road_survey.level_overlaps(roads)
+    assert any(
+        f.startswith("1177509839 runs inside carriageway 1177509853") for f in found
+    ), found
+
+
+def test_merge_height_tail_is_found():
+    """Only the last 30 m of c043 0.7 m below 853: the median over the whole run stays flush."""
+    import numpy as np
+
+    from pipeline import road_survey
+
+    roads = scene_roads()
+    for r in roads:
+        if r["id"] == 1177509839:
+            p = np.asarray(r["points"], float)
+            s = np.r_[
+                0.0, np.cumsum(np.linalg.norm(np.diff(p[:, ::2], axis=0), axis=1))
+            ]
+            p[s >= s[-1] - 30, 1] -= 0.7
+            r["points"] = p.tolist()
+    found = road_survey.level_overlaps(roads)
+    assert any(
+        f.startswith("1177509839 runs inside carriageway 1177509853") for f in found
+    ), found
+
+
+def test_closed_kerb_inside_the_ramp_is_found():
+    """853's right edge closed again along the merge while its side stays a kerb."""
+    from pipeline import road_survey
+
+    roads = scene_roads()
+    for r in roads:
+        if r["id"] == 1177509853:
+            r["edge"] = [15] * len(r["edge"])
+    found = road_survey.level_overlaps(roads)
+    assert any(
+        "1177509853 right closed kerb" in f and "carriageway 1177509839" in f
+        for f in found
+    ), found
+
+
+def test_stale_allowances_are_reported():
+    from pipeline import road_survey
+
+    roads = [r for r in scene_roads() if r["id"] != 229543611]
+    found = road_survey.level_overlaps(roads)
+    assert any(
+        "LEVEL_ALLOWED (170417861, 'left', 'railing', 229543611)" in f for f in found
+    ), found
+
+
+def test_entry_found_beyond_its_limits_is_not_called_stale():
+    """37377941 0.05 m higher: its tail runs past the allowed s range, the entry is still found."""
+    from pipeline import road_survey
+
+    roads = scene_roads()
+    for r in roads:
+        if r["id"] == 37377941:
+            r["points"] = [[x, y + 0.05, z] for x, y, z in r["points"]]
+    found = road_survey.level_overlaps(roads)
+    assert any(
+        f.startswith("37377941 runs inside carriageway 275739729")
+        and "(allowed: s" in f
+        for f in found
+    ), found
+    assert not any("37377941" in f for f in road_survey.stale(found)), found
+
+
+def test_stale_lines_are_split_off():
+    from pipeline import road_survey
+
+    roads = [r for r in scene_roads() if r["id"] != 229543611]
+    old = road_survey.stale(road_survey.level_overlaps(roads))
+    assert old and all("no longer finds its pair" in f for f in old), old

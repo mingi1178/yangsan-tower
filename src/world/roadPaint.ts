@@ -1,6 +1,6 @@
 import type { Height, Point } from '../model'
-import { type Batch, lerp } from './batch'
-import { read, roadFrame, type SurveyedRoad } from './surveyedRoad'
+import { type Batch, clamp, lerp } from './batch'
+import { BARE, read, roadFrame, type SurveyedRoad } from './surveyedRoad'
 
 const white = 0xf6f3e6,
   yellow = 0xe9b63c,
@@ -23,6 +23,95 @@ const zero = [
   [0, 0, 1, 0],
 ]
 
+export type Red = [number, number, number, number, string?]
+// Statistics of marks.red (668 rows on 28 roads): between boxes of one line 531 of 537 joins overlap by 0.3 m (the rest
+// by 0.2 to 0.5 m); chained pieces are 0.3 to 0.5 m wide and 0.6 to 4.9 m long; the largest sideways step is 1.7 m and
+// two lines side by side are at least 2.6 m apart (2.71 m measured). Wide boxes (coloured areas) and long pieces stay boxes.
+const JOIN = 0.6,
+  STEP = 2.0,
+  THIN = 0.8,
+  SHORT = 6.0,
+  SAME_WIDTH = 0.3
+
+/** Red rows that read one slanted or bent line in short pieces of constant offset (stairs when drawn as boxes). */
+export function redChains(rows: Red[]): Red[][] {
+  const thin = (r: Red) => r[3] - r[2] <= THIN && r[1] - r[0] <= SHORT,
+    mid = (r: Red) => (r[2] + r[3]) / 2
+  const order = [...rows].sort((p, q) => p[0] - q[0] || p[2] - q[2])
+  const next = new Map<Red, Red>(),
+    prev = new Map<Red, Red>(),
+    taken = new Set<Red>()
+  const follows = (p: Red, q: Red) =>
+    q !== p &&
+    !taken.has(q) &&
+    thin(q) &&
+    (q[4] ?? '') === (p[4] ?? '') &&
+    q[0] > p[0] &&
+    Math.abs(q[0] - p[1]) <= JOIN &&
+    Math.abs(q[3] - q[2] - (p[3] - p[2])) <= SAME_WIDTH &&
+    Math.abs(mid(q) - mid(p)) <= STEP
+  // Two slanted lines side by side can be nearer across than along (a step above half their gap), so the nearest
+  // centre is not the next piece. A piece with a predecessor expects the same sideways step again; the first piece
+  // of a line takes the candidate whose own next step then changes the least.
+  const cost = (p: Red, q: Red) => {
+    const before = prev.get(p)
+    if (before) return Math.abs(mid(q) - (2 * mid(p) - mid(before)))
+    let ahead = Infinity
+    for (const r of order)
+      if (follows(q, r)) ahead = Math.min(ahead, Math.abs(mid(r) - (2 * mid(q) - mid(p))))
+    return Math.abs(mid(q) - mid(p)) + (ahead === Infinity ? 0 : ahead)
+  }
+  for (const p of order) {
+    if (!thin(p)) continue
+    let best: Red | undefined,
+      bestCost = Infinity
+    for (const q of order) {
+      if (!follows(p, q)) continue
+      const c = cost(p, q)
+      if (c < bestCost) [best, bestCost] = [q, c]
+    }
+    if (best) {
+      next.set(p, best)
+      prev.set(best, p)
+      taken.add(best)
+    }
+  }
+  return order
+    .filter((p) => !taken.has(p))
+    .map((p) => {
+      const c = [p]
+      for (let q = next.get(p); q; q = next.get(q)) c.push(q)
+      return c
+    })
+}
+
+/** The band through the centres of a chain: centre and width are linear between the pieces; the ends move on by at
+ * most half a step. */
+export function redBand(chain: Red[]) {
+  const k = chain.map(([a, b, t, u]) => [(a + b) / 2, (t + u) / 2, u - t]),
+    n = k.length
+  const end = (p: number[], q: number[], s: number) => {
+    const d = q[1] - p[1]
+    return p[1] + clamp((d / (q[0] - p[0])) * (s - p[0]), -Math.abs(d) / 2, Math.abs(d) / 2)
+  }
+  const centre = (s: number) =>
+    n < 2
+      ? k[0][1]
+      : s < k[0][0]
+        ? end(k[0], k[1], s)
+        : s > k[n - 1][0]
+          ? end(k[n - 1], k[n - 2], s)
+          : read(k, s, 1)
+  const width = (s: number) => read(k, s, 2)
+  return {
+    from: chain[0][0],
+    to: chain[n - 1][1],
+    knots: k.map((x) => x[0]),
+    lo: (s: number) => centre(s) - width(s) / 2,
+    hi: (s: number) => centre(s) + width(s) / 2,
+  }
+}
+
 /** Everything painted on a surveyed carriageway, where the survey found it. */
 export function paintSurvey(paint: Batch, r: SurveyedRoad, ground?: Height) {
   const f = roadFrame(r, ground)
@@ -37,21 +126,33 @@ export function paintSurvey(paint: Batch, r: SurveyedRoad, ground?: Height) {
     }
   }
   const tints: Record<string, number> = { green: 0x4f8a5b, grey: 0x9a9a96 }
-  for (const [a, b, t, u, tint] of (marks.red ?? []) as [number, number, number, number, string?][]) {
-    // On the pavement of a bridge the paint lies on the raised top, like the joints.
-    if (tint && !tints[tint]) throw new Error(`red tint ${tint}`)
-    const h = Math.min(Math.abs(t), Math.abs(u)) > f.half((a + b) / 2) + 0.4 && t * u > 0 ? 0.222 : 0.02
-    const cuts = f.cuts(a, b)
+  const rows = (marks.red ?? []) as Red[]
+  for (const row of rows) if (row[4] && !tints[row[4]]) throw new Error(`red tint ${row[4]}`)
+  // On the pavement of a bridge or a walk the paint lies on the raised top, like the joints.
+  const paved = (s: number, side: number) =>
+    f.closed(s, side) &&
+    (f.kind(s, side) === 'walk' ||
+      (f.kind(s, side) === 'deck' && Math.abs(f.rim(s, side)) - f.half(s) >= BARE))
+  const lift = (s: number, lo: number, hi: number) =>
+    lo * hi > 0 && Math.min(Math.abs(lo), Math.abs(hi)) > f.half(s) + 0.4 && paved(s, Math.sign(lo))
+      ? 0.222
+      : 0.02
+  for (const chain of redChains(rows)) {
+    const { from, to, knots, lo, hi } = redBand(chain)
+    const color = (chain[0][4] && tints[chain[0][4]]) || red
+    const cuts = [
+      ...new Set([
+        ...f.cuts(from, to),
+        ...(chain.length > 1 ? knots.filter((k) => k > from && k < to) : []),
+      ]),
+    ]
+    cuts.sort((p, q) => p - q)
+    const single = lift((from + to) / 2, lo(from), hi(from))
     for (let i = 1; i < cuts.length; i++) {
       const [p, q] = [cuts[i - 1], cuts[i]]
-      if (q - p > 0.01)
-        paint.quad(
-          f.at(p, t, h),
-          f.at(p, u, h),
-          f.at(q, u, h),
-          f.at(q, t, h),
-          (tint && tints[tint]) || red,
-        )
+      if (q - p <= 0.01) continue
+      const h = chain.length > 1 ? lift((p + q) / 2, lo((p + q) / 2), hi((p + q) / 2)) : single
+      paint.quad(f.at(p, lo(p), h), f.at(p, hi(p), h), f.at(q, hi(q), h), f.at(q, lo(q), h), color)
     }
   }
   for (const [a, t, b, u] of marks.joints ?? []) {

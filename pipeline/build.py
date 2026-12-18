@@ -15,6 +15,7 @@ from . import (
     housing,
     public_parks,
     quarters,
+    road_survey,
     stops,
     toll,
     tower_site,
@@ -251,6 +252,26 @@ def build():
     tracks = rail_data(d)
     emit("regional-rail.json.gz", regional_tracks(d, tracks))
     exclusions(roads, tracks, t.streets)
+    found = road_survey.level_overlaps(roads)
+    if old := road_survey.stale(found):
+        found = [x for x in found if x not in old]
+    if found or old:
+        parts = []
+        if found:
+            more = f"; and {len(found) - 6} more" if len(found) > 6 else ""
+            parts.append(
+                f"{len(found)} {'place' if len(found) == 1 else 'places'} where carriageways meet at one level: "
+                + "; ".join(found[:6])
+                + more
+            )
+        if old:
+            parts.append(
+                f"{len(old)} stale {'allowance' if len(old) == 1 else 'allowances'}: "
+                + "; ".join(old)
+            )
+        raise ValueError(". ".join(parts))
+    allowed = len(road_survey.LEVEL_ALLOWED) + len(road_survey.STEP_ALLOWED)
+    print(f"level check: 0 places, {allowed} allowed")
     t.settle(roads)
     checks = verify(d, t)
     terrain = terrain_glb(t, DEST / "overview.glb")
