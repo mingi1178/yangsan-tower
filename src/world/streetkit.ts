@@ -305,7 +305,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   const rightKerb = (p: Point, ang: number, reach: number) => rightKerbOf(surveyedRoads, p, ang, reach)
   const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
   const kerb = (key: string, p: Point, ang: number) => {
-    if (!['north1', 'south1', 'ne1', 'sw1', 'exit-w', 'west-in'].includes(key)) return undefined
+    if (!['north1', 'south1', 'ne1', 'sw1', 'west-in'].includes(key)) return undefined
     const d = rightKerb(p, ang, 12)
     // the 5.1 m that stood in here once put the mast on a lane line
     if (d === undefined)
@@ -433,10 +433,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
   const boards: [string, number | [number, number], string, string][] = [
     ['ne1', 699, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
-    ['exit-w', 388, '양산   ·   물금   ↑', 'Yangsan      Mulgeum'],
-    ['rivera', 790, '양산타워   ↑', 'Yangsan Tower'],
     ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
-    ['east', [-119.98, -310.48], '양산시청   ↑', 'City Hall'],
     ['sapa', 1052.3, '양산역   ↶', 'Yangsan Station'],
     ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
     ['north1', 142.5, '남양산IC   ↗', 'Nam-Yangsan'],
@@ -449,13 +446,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       ang = signedYaw(p, lane.at(s + 1)),
       high = key === 'ne1' || key === 'sw1'
     const at = (u: number, h: number, k: number) => move(p, ang, u, h, k)
-    const fallback = high
-      ? 5.19
-      : key.startsWith('river')
-        ? 2.56
-        : key.startsWith('toll') || key.startsWith('exit')
-          ? 3.23
-          : 2.58
+    const fallback = high ? 5.19 : 2.58
     // on a surveyed road the mast stands at the right kerb, not 5.1 m from the lane
     const side = kerb(key, p, ang) ?? fallback
     const w = high ? 7.75 : 5.82,
