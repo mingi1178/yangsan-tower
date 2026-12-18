@@ -22,6 +22,8 @@ import { footbridge, footbridgeWays } from './footbridge'
 import { roadFrame, surveyed } from './surveyedRoad'
 import { paintSurvey } from './roadPaint'
 import { furnishRoad } from './roadDeck'
+import { walledBanks } from './trenches'
+import { portalRoofs } from './portals'
 import { sapnyangBridge, sapnyangWay } from './sapnyangBridge'
 
 export { length, signedYaw, move, mix3, sections, strip } from './roadSurface'
@@ -275,6 +277,8 @@ export function streets(
   const mainlines = city.roads.filter(
     (r) => r.kind === 'motorway' && surveyed(r) && !r.tunnel && !r.carried,
   )
+  // the cuts that draw a wall of their own beside an at-grade road
+  const banks = walledBanks(city, height)
   for (const r of city.roads.filter((r) => !riverside(r))) {
     const w = r.width,
       p = r.id === rampId ? r.points.slice(0, 4) : r.points
@@ -311,7 +315,7 @@ export function streets(
       const own = r.id === sapnyangWay
       if (own) sapnyangBridge(parent, { works, rails, obstacles }, r, height)
       else if (r.raised) bridge(works, r, 1.25, height, obstacles)
-      furnishRoad(works, rails, r, height, obstacles, own)
+      furnishRoad(works, rails, r, height, obstacles, own, banks)
       continue
     }
     if (footbridgeWays.has(r.id)) {
@@ -514,6 +518,7 @@ export function streets(
       }
     }
   }
+  portalRoofs(city, height, road, paint)
   road.add(parent, asphalt(), 'streets', false)
   // A ramp that ends on the mainline lies at its level, and their two greys flickered. A stronger
   // polygon offset puts the mainline on top wherever they overlap, at any distance.

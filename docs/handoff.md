@@ -32,3 +32,5 @@
 2. 자료를 바꾸면 `npm run scene`으로 장면을 다시 만들고 `npm run build`, `npm run test:geo`, `npm run test:sim`을 실행한다. 주행선이 바뀌면 `npm run test:traffic`도 실행한다. 지면 높이가 바뀌면 `tests/facility.mjs` 카메라의 발밑 지면을 이전 장면과 비교해 같은 눈높이로 옮긴다. 이번 지형 단계에서 503개를 옮겼다.
 3. 개발 서버가 없으면 `npm run dev -- --port 5187`로 시작한다. `PREFIX=after- node tests/facility.mjs <카메라>`의 `work/shots` 이미지를 직접 확인하고 필요한 것만 `docs/verification`에 webp로 남긴다.
 4. 보행 공간을 바꾸면 `node tests/footpaths.mjs && node tests/stroll.mjs`도 실행한다. 전체 회귀 검사는 개발 서버를 켠 상태에서 `npm test`와 `npm run test:routes`다.
+
+- 다방지하차도 서쪽 입구(`portal/dabang`): 지붕 포장·교통섬, 트렌치 깊이(해발 1.6 m), 문틀을 `underpass-portals.json` 자료로 그린다. 동쪽 입구와 남부지하차도는 같은 파일에 입구를 더하면 된다(지붕 위 가구와 타일 색은 입구마다 다르다). 열린 항목은 [거리 목록](street-review.md#다방지하차도-서쪽-입구에서-넘긴-항목)에 있다.

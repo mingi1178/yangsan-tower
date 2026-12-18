@@ -15,6 +15,7 @@ from . import (
     fountain,
     levees,
     playfields,
+    portals,
     public_parks,
     resident,
     road_survey,
@@ -315,6 +316,7 @@ def landscape(d, t, roads, buildings, dest, walks):
             approach = road_area(r, grounded=True, quad_segs=2)
             if not approach.is_empty:
                 dest_list.append((approach, 1))
+    trans.extend(portals.paved(roads))
     walkmask = draw_grid(walk, n)
     street = draw_grid(trans, n)
     near = nd.distance_transform_edt(street == 0).astype("float32")

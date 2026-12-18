@@ -11,6 +11,7 @@ from . import (
     fountain,
     levees,
     playfields,
+    portals,
     relief,
     resident,
     road_survey,
@@ -304,8 +305,18 @@ class Terrain:
                 half = r["width"] / 2
                 if "widths" in r:
                     half = np.array(r["widths"][part[0] : part[-1] + 2]) / 2
-                ridges.append(Ridge(line, at, q[:, 1] - 0.09, half))
+                # A retaining wall holds the ground behind it: the bank does not run on past the wall.
+                walls = [
+                    (*ends, wall[4])
+                    for ends, wall in zip(
+                        relief.stretches(relief.WALLS, r["id"], line),
+                        relief.WALLS.get(r["id"], []),
+                        strict=True,
+                    )
+                ]
+                ridges.append(Ridge(line, at, q[:, 1] - 0.09, half, walls=walls))
         relief.clear(self.h, x, z, ridges, list(self.mouths(roads)))
+        portals.pave(self.h, x, z, roads)
         self.h = np.round(levees.dig(self.h, x, z), 2)
         self.h[N // 2, N // 2] = 0
 
@@ -321,7 +332,7 @@ class Terrain:
         reach = 4.9 + S * np.sqrt(2)
         # A surveyed road is as wide at its end as the survey says.
         ends = [
-            (r["points"][k], r.get("widths", [r["width"]] * 2)[k] / 2)
+            (r["points"][k], r.get("widths", [r["width"]] * 2)[k] / 2, r["id"], k)
             for r in streets
             if not r["tunnel"]
             for k in (0, -1)
@@ -331,9 +342,16 @@ class Terrain:
                 continue
             p = np.array(r["points"])[:, [0, 2]]
             for inward in (p, p[::-1]):
-                for (x, y, z), core in ends:
+                for (x, y, z), core, way, k in ends:
                     if np.hypot(*(inward[0] - (x, z))) < 1:
                         floor = substring(sh.LineString(inward), 0, reach)
+                        # The walls of a trench go on into the tunnel. A road that starts at the mouth runs out of it,
+                        # so its right is the left of the way in.
+                        turn = {"right": "left", "left": "right"} if k == 0 else {}
+                        walls = tuple(
+                            (0, floor.length, turn.get(wall[4], wall[4]))
+                            for wall in relief.WALLS.get(way, [])
+                        )
                         # The cut ends with the floor, not in a ring around it.
                         yield Ridge(
                             floor,
@@ -341,6 +359,7 @@ class Terrain:
                             np.full(2, y - 0.09),
                             core,
                             ends=(False, True),
+                            walls=walls,
                         )
 
     def height(self, x, z):

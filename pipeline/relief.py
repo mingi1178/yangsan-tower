@@ -33,6 +33,8 @@ COUNT = 201
 BED = 0.17  # road surface above the ground grid
 FLAT, EASE = 20.0, 46.0  # radius of a level crossing and of its approaches
 WALL = 0.35  # metres out for one metre down beside a retaining wall
+# A cell touching the kerb of a walled carriageway has a corner this far from it, at most (a cell of 2.5 m, diagonally).
+WALL_ROOM = 3.6
 # The slope begins beside Yangsan-daero. Follow its east kerb.
 HILL = sh.Polygon(
     [
@@ -635,9 +637,10 @@ def clear(bank, x, z, ridges, mouths=()):
 
     Further out, the bank of a lower road stops at the level of a carriageway
     that rests on the cell, the lowest where two overlap, so it never leaves
-    its neighbour over a pit. Within a cell and a half of the kerb that sets the
-    cut the lower road keeps it, or the ground would rise through its edge
-    between the grid points. Only the floor inside the mouth of an underpass
+    its neighbour over a pit. Beside a retaining wall it rises as steeply as
+    the wall does in `beds`, from a cell diagonal out. Within a cell and a half
+    of the kerb that sets the cut the lower road keeps it, or the ground would
+    rise through its edge between the grid points. Only the floor inside the mouth of an underpass
     goes below a road above it.
     """
     floor = np.full(bank.shape, np.inf)
@@ -651,8 +654,13 @@ def clear(bank, x, z, ridges, mouths=()):
     cut = bank.copy()
     near = np.zeros(bank.shape, dtype=bool)
     for r in (*ridges, *mouths):
-        i, j, gap, y, _ = around(r, x, z, np.max(r.core) + 9)
-        level = y + np.maximum(0, gap - 1.2)
+        i, j, gap, y, pitch = around(r, x, z, np.max(r.core) + 9)
+        # one metre up for each metre out from 1.2 m. Beside a retaining wall the ground rises as steeply as it does in
+        # `beds`, but only from `WALL_ROOM` out: grid points nearer than that stay at the level of the asphalt, or
+        # the ground would rise through the drawn road between two grid points.
+        wall = pitch == WALL
+        room, slope = np.where(wall, WALL_ROOM, 1.2), np.where(wall, 1 / WALL, 1.0)
+        level = y + np.maximum(0, gap - room) * slope
         lower = level < cut[i, j]
         i, j, gap, level = i[lower], j[lower], gap[lower], level[lower]
         cut[i, j] = level

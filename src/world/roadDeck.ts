@@ -234,6 +234,7 @@ export function furnishRoad(
   height: Height,
   obstacles: Obstacles,
   ownEdge = false,
+  banks: readonly { way: number; side: number; from: number; to: number }[] = [],
 ) {
   const f = roadFrame(r, r.raised ? undefined : height)
   const k = { works, rails, obstacles }
@@ -246,7 +247,11 @@ export function furnishRoad(
   for (const [kind, rows] of medians) median(k, f, kind, rows, free)
   for (const side of [-1, 1]) {
     const gaps = r.marks.gaps?.[f.name(side)] ?? []
-    const cuts = edgeCuts(f, side)
+    // Where a cut beside this side has a wall of its own, the retaining wall would stand in front of its tile.
+    const cut = banks.filter((b) => b.way === r.id && b.side === side)
+    const cuts = [...edgeCuts(f, side), ...cut.flatMap((b) => [b.from, b.to])]
+      .sort((x, y) => x - y)
+      .filter((s, i, all) => s <= f.end && (!i || s - all[i - 1] > 0.05))
     for (let i = 1; i < cuts.length; i++) {
       const a = cuts[i - 1],
         b = cuts[i],
@@ -309,7 +314,8 @@ export function furnishRoad(
         return p
       }
       const coping = carried ? 0 : -0.18
-      if (!(ownEdge && carried))
+      const tiled = cut.some((b) => mid > b.from && mid < b.to)
+      if (!(ownEdge && carried) && !tiled)
         works.quad(lip(a, coping), outer(a, top), outer(b, top), lip(b, coping), stone, 0.82)
       // Close the step to the edge of the next stretch.
       const next = f.kind(b, side)
@@ -329,7 +335,7 @@ export function furnishRoad(
           0.72,
         )
       }
-      if (carried) continue
+      if (carried || tiled) continue
       // Patterned blocks below the coping, pale panels below them.
       const band = deep > 1.4 ? -1.15 : -9
       works.quad(lip(a, band), lip(a, -0.18), lip(b, -0.18), lip(b, band), 0x85837a, 0.8, 0.9)

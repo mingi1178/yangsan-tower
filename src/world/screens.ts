@@ -5,6 +5,7 @@ import type { Obstacles } from './collision'
 import { northWays, southWays } from './roadDeck'
 import { halfWidth, insideRoad, read, roadFrame, surveyed } from './surveyedRoad'
 import { length, mix3, move, signedYaw } from './transport'
+import { trenchRise, trenchStations, trenches } from './trenches'
 
 /** The outer noise screens of the expressway: the four surveyed ways, the stretch they cover, and the leaning top. */
 export const OUTER_SCREEN = {
@@ -367,6 +368,7 @@ export function screens(
           const [pl, pr, pc] = prior
           const top = kind === 'planted' ? 0.1 : 0.03
           const lift = (p: Point): Point => [p[0], p[1] + top, p[2]]
+          const up = (p: Point): Point => [p[0], p[1] + top + 0.012, p[2]]
           if (apart > 0.05) {
             // the median is on the left of c016, so the strip is wound as for the expressway rail
             const color = kind === 'planted' ? 0x5d7a43 : kind === 'posts' ? 0xb9a888 : 0x747877
@@ -380,7 +382,8 @@ export function screens(
                 x1 = mix3(pl, l, (k + 1) / m),
                 y0 = mix3(pr, r, k / m),
                 y1 = mix3(pr, r, (k + 1) / m)
-              poles.quad(lift(y0), lift(x0), lift(x1), lift(y1), (i + k) % 2 ? black : amber)
+              // 1.2 cm over the strip: on a slope the two triangulations of the strip would cut through the bands
+              poles.quad(up(y0), up(x0), up(x1), up(y1), (i + k) % 2 ? black : amber)
             }
           }
           if (kind === 'rail' || kind === 'cut') guardRail(pc, c, Math.max(apart, 0.3), false, i)
@@ -407,42 +410,68 @@ export function screens(
     if (!surveyed(r)) throw new Error(`screens: way ${way} has no surveyed kerbs`)
     return roadFrame(r, r.raised ? undefined : height)
   }
-  /** A retaining wall with a coping and a steel pipe rail along one side of a surveyed road that runs in a cut. */
-  function trench(way: number, side: -1 | 1, [from, to]: [number, number], minWall: number) {
+  /** A retaining wall with a coping and a steel pipe rail along one side of a surveyed road that runs in a cut.
+   * The wall stands up to the kerb of the at-grade road `beside` it (its edge on `beside[1]`) or to the ground behind it,
+   * whichever is higher, and the coping runs back to that kerb so no slot opens over the cut. */
+  function trench(
+    way: number,
+    side: -1 | 1,
+    [from, to]: [number, number],
+    minWall: number,
+    beside: readonly [number, -1 | 1],
+  ) {
     const f = surveyedFrame(way)
     insideRoad(way, 'screens: trench', from, to, f.end)
-    const n = Math.max(1, Math.ceil((to - from) / 2))
-    let prior: { foot: Point; top: Point; back: Point; rail: Point } | undefined
-    // The wall stands only where the ground behind the road is over half a metre above it; the other
-    // stations draw nothing. Say how many may do so (`minWall` of the n + 1 must have a wall).
+    const g = surveyedFrame(beside[0]),
+      gp = new Path(g.r.points)
+    const n = trenchStations(from, to).length - 1
+    type Station = {
+      foot: Point
+      top: Point
+      back: Point
+      rail: Point
+      rise: number
+      s: number
+      h: number
+    }
+    let prior: Station | undefined
+    // The kerb of the road beside the cut at the foot of a station, and how high the wall stands there.
+    const rising = trenchRise(f, g, gp, side, beside, height)
+    // The wall stands only where the higher of the ground behind the road and the kerb of the at-grade road beside it is
+    // over half a metre above the road; the other stations draw nothing. Say how many may do so (`minWall` of the n + 1 must have a wall).
     let walled = 0
     for (let i = 0; i <= n; i++) {
-      const s = from + ((to - from) * i) / n,
-        h = f.half(s)
-      const foot = f.at(s, side * (h + 0.32), -0.05),
-        out = f.at(s, side * (h + 2), 0)
-      // the wall stands as high as the ground behind it, where that is over half a metre above the road
-      const rise = Math.min(2.4, height(out[0], out[2]) - foot[1])
+      const s = from + ((to - from) * i) / n
+      const { h, foot, e, near, rise } = rising(s)
       if (rise < 0.5) {
         prior = undefined
         continue
       }
-      const top: Point = [foot[0], foot[1] + rise, foot[2]],
-        back = f.at(s, side * (h + 0.78), 0),
-        rail: Point = [foot[0], foot[1] + rise + 0.9, foot[2]]
+      const top: Point = [foot[0], foot[1] + rise, foot[2]]
+      const back = near ? ([e[0], top[1], e[2]] as Point) : f.at(s, side * (h + 0.78), 0)
       back[1] = top[1]
+      const rail: Point = [foot[0], foot[1] + rise + 0.9, foot[2]]
+      const here = { foot, top, back, rail, rise, s, h }
       if (prior) {
-        const [a, b] =
-          side > 0 ? [prior, { foot, top, back, rail }] : [{ foot, top, back, rail }, prior]
-        poles.quad(a.foot, a.top, b.top, b.foot, 0xa9a79b, 0.66)
+        const [a, b] = side > 0 ? [prior, here] : [here, prior]
+        poles.quad(a.foot, a.top, b.top, b.foot, 0xf1e9d6, 0.66)
         poles.quad(a.top, a.back, b.back, b.top, 0xbdbab0)
         for (const k of [1, 0.5]) {
           const lift = (q: Point): Point => [q[0], q[1] - 0.9 * (1 - k), q[2]]
           poles.beam(lift(prior.rail), lift(rail), 0.06, 0xaab2b1, 0.06)
         }
+        // three yellow pipes 8 cm in front of the tile, where the wall is tall enough
+        for (const row of [1.2, 2.4, 3.6]) {
+          if (prior.rise < row + 0.3 || rise < row + 0.3) continue
+          const pipe = (st: Station): Point => {
+            const q = f.at(st.s, side * (st.h + 0.24), 0)
+            return [q[0], st.foot[1] + row, q[2]]
+          }
+          poles.beam(pipe(prior), pipe(here), 0.09, 0xe8b432, 0.09)
+        }
         obs.add('barrier', prior.top, top, 0.5, 0, 0.9)
       }
-      prior = { foot, top, back, rail }
+      prior = here
       walled++
     }
     if (walled < minWall)
@@ -452,11 +481,8 @@ export function screens(
     // posts of the pipe rail every 3 m
     const posts = Math.max(1, Math.round((to - from) / 3))
     for (let i = 0; i <= posts; i++) {
-      const s = from + ((to - from) * i) / posts,
-        h = f.half(s)
-      const foot = f.at(s, side * (h + 0.32), -0.05),
-        out = f.at(s, side * (h + 2), 0)
-      const rise = Math.min(2.4, height(out[0], out[2]) - foot[1])
+      const s = from + ((to - from) * i) / posts
+      const { h, rise } = rising(s)
       if (rise < 0.5) continue
       const q = f.at(s, side * (h + 0.55), rise - 0.05)
       poles.cylinder(q[0], q[1], q[2], 0.04, 0.95, 0xaab2b1, 6)
@@ -501,11 +527,13 @@ export function screens(
     }
   }
   // the cut down to the 다방지하차도: the walls stand on the outer side of both carriageways
-  // 18 of 76 stations and 19 of 46 have a wall today (the ground lies under 0.5 m above the road elsewhere)
-  trench(275735653, 1, [381, 530], 14)
-  trench(170417862, 1, [0, 90], 15)
-  // yellow and black striped kerb beside the c055 ramp, where c016 meets the cut
-  stripeKerb(275735653, 1, [381, 432])
+  // 44 of 76 stations and 42 of 46 have a wall today: it stands up to the at-grade road beside the cut, and the
+  // stations at the shallow west end of the cut (the ground under 0.5 m above the road) have none
+  for (const { way, side, span, minWall, beside } of trenches)
+    trench(way, side, [...span], minWall, beside)
+  // yellow and black striped kerb along the right kerb of both full cuts
+  stripeKerb(275735653, 1, [381, 530])
+  stripeKerb(170417862, 1, [0, 90])
   delineators(170417862, [100, 178])
   island(joined([488866617, 275735653]), joined([170417862, 800631678]), [
     [0, 148, 'planted'],
