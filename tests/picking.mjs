@@ -70,8 +70,11 @@ async function trial(touch) {
         await p.evaluate((line) => {
           const { world: w } = ys
           w.sim.paused = true
-          const t = w.trains.find((t) => t.run.route.id === line).run
-          t.previous = t.current = t.stop - 162
+          const train = w.trains.find((t) => t.run.route.id === line)
+          train.run.previous = train.run.current = train.run.stop - 162
+          // a paused scene is not redrawn, so refresh the matrices the picker reads
+          train.update(w.sim.alpha)
+          train.group.updateMatrixWorld(true)
         }, line)
       await show(id)
       const candidates = (await inspect(mode)).filter((h) => !line || h.label === line)
