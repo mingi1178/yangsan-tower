@@ -200,7 +200,9 @@ export class Cameras {
     b.aspect = aspect
     b.fov = (2 * Math.atan(width / (2 * distance * aspect))) / radians
     b.position.multiplyScalar(distance).add(center)
-    b.near = Math.max(0.14, distance / 480, distance - 3240)
+    // distance / 480 left glazing and the frame plate 2.8 cm behind it
+    // flickering on facades beyond the pivot while orbiting (z-fighting).
+    b.near = Math.max(0.14, distance / 100, distance - 3240)
     b.far = distance + 3250
     b.updateProjectionMatrix()
     b.updateMatrixWorld()
