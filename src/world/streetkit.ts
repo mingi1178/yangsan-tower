@@ -19,11 +19,12 @@ import * as T from 'three'
 import { Batch, surface, random, pick, WATER, ink as lensColor } from './batch'
 import { onStairs, stairways } from './leveeStairs'
 import type { Lamp } from './night'
-import { label, litSurface } from './signs'
+import { litSurface } from './signs'
 import { drop, express, onDeck } from './roadSurface'
 import { kerbside } from './roadDeck'
 import { edgeBits, surveyed } from './surveyedRoad'
-import { gatePlan, rightKerbOf, zebraQuads } from './gateMarks'
+import { gatePlan, zebraQuads } from './gateMarks'
+import { guideBoards } from './guideBoards'
 import { pavers, move, signedYaw, strip, length } from './transport'
 import { Path } from '../sim/path'
 import type { Traffic, Gate } from '../sim/traffic'
@@ -31,8 +32,7 @@ import type { Data, Point } from '../model'
 import type { Obstacles } from './collision'
 const steel = 0x6a7479,
   white = 0xf4f1db,
-  ink = 0x273033,
-  al = 0xacaea7
+  ink = 0x273033
 
 export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Obstacles, low: boolean) {
   const poles = new Batch(),
@@ -302,18 +302,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       if (step <= 0) step += hw ? 42 : 36.6
     }
   }
-  const rightKerb = (p: Point, ang: number, reach: number) => rightKerbOf(surveyedRoads, p, ang, reach)
   const surveyedRoads = data.city.roads.filter(surveyed).map((r) => ({ r, path: new Path(r.points) }))
-  const kerb = (key: string, p: Point, ang: number) => {
-    if (!['north1', 'south1', 'ne1', 'sw1', 'west-in'].includes(key)) return undefined
-    const d = rightKerb(p, ang, 12)
-    // the 5.1 m that stood in here once put the mast on a lane line
-    if (d === undefined)
-      throw new Error(
-        `${key}: no surveyed road within 12 m of the sign board at (${p[0].toFixed(1)}, ${p[2].toFixed(1)})`,
-      )
-    return d - 0.125
-  }
   const quads = zebraQuads(data.city.roads)
   // Each mast and its stop bar are located on the same directed lane as the controller.
   leftPocket(mark, traffic)
@@ -429,37 +418,7 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
       mark.tri(at(0, 0), at(1.52, 0.83), at(1.52, -0.83), white)
     }
   }
-  // A board stands at a station of its lane, or at the place nearest to a point where the lane has moved.
-  const boards: [string, number | [number, number], string, string][] = [
-    ['ne1', 699, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
-    ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
-    ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
-    ['sapa', 1052.3, '양산역   ↶', 'Yangsan Station'],
-    ['south1', 754, '남양산IC   ↗', 'Nam-Yangsan'],
-    ['north1', 142.5, '남양산IC   ↗', 'Nam-Yangsan'],
-  ]
-  for (const [key, at0, text, sub] of boards) {
-    const lane = traffic.lanes.get(key)
-    if (!lane) continue
-    const s = typeof at0 === 'number' ? at0 : lane.project(at0[0], at0[1])
-    const p = lane.at(s),
-      ang = signedYaw(p, lane.at(s + 1)),
-      high = key === 'ne1' || key === 'sw1'
-    const at = (u: number, h: number, k: number) => move(p, ang, u, h, k)
-    const fallback = high ? 5.19 : 2.58
-    // on a surveyed road the mast stands at the right kerb, not 5.1 m from the lane
-    const side = kerb(key, p, ang) ?? fallback
-    const w = high ? 7.75 : 5.82,
-      h = high ? 2.84 : 2.04
-    const q = at(0, 0, side)
-    poles.cylinder(q[0], q[1] - 0.46, q[2], 0.19, 8.35, steel, 9, 0.123)
-    obs.add('guide', at(-0.15, 0, side), at(0.15, 0, side), 0.34, -0.27, 8.11)
-    for (const y of [6.56, 7.53]) poles.beam(at(0, y, side), at(0, y, -w / 2), 0.127, al)
-    const c = at(-0.17, 7, 0)
-    poles.box(...c, 0.16, h + 0.09, w + 0.09, 0xcbd4cc, ang)
-    obs.add('sign', at(-0.17, 0, w / 2), at(-0.17, 0, -w / 2), 0.217, 7 - h / 2, 7 + h / 2)
-    label(signs, at(-0.259, 7, 0), w, h, ang + Math.PI / 2, text, sub, '#19634e', '#ffffee', 0.31)
-  }
+  const boards = guideBoards(signs, poles, obs, data, traffic)
   tollGate(signs, data.city, mark, lights, lamps, obs)
   const updateCrossings = crossings(parent, traffic, mark, poles, curb, obs)
   screens(data.city, poles, panels, mark, obs, data.height)
@@ -507,5 +466,5 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     }
   }
   update()
-  return { light, bulbs, lamps, benches, update, dropped, surveyedLamps }
+  return { light, bulbs, lamps, benches, update, dropped, surveyedLamps, boards }
 }

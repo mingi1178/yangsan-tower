@@ -11,11 +11,12 @@ type Atlas = {
 
 /** Keep lettering legible on small screens without one texture per shop.
  * Spill additional labels onto a fresh sheet instead of raising texture size. */
-export function signAtlas(size = 1024): Atlas {
+export function signAtlas(size = 1024, tall = size): Atlas {
   let next: Atlas | undefined
   const b = new Batch()
   const sheet = document.createElement('canvas')
-  sheet.width = sheet.height = size
+  sheet.width = size
+  sheet.height = tall
   const ctx = sheet.getContext('2d')!
   let left = 0,
     top = 0,
@@ -25,9 +26,9 @@ export function signAtlas(size = 1024): Atlas {
       top = bottom
       left = 0
     }
-    if (height + 8 > size || width + 8 > size) throw new Error('안내판 크기 초과')
-    if (top + height + 8 > size) {
-      next ??= signAtlas(size)
+    if (height + 8 > tall || width + 8 > size) throw new Error('안내판 크기 초과')
+    if (top + height + 8 > tall) {
+      next ??= signAtlas(size, tall)
       return next.panel(width, height, paint)
     }
     const x = left + 4,
@@ -53,9 +54,9 @@ export function signAtlas(size = 1024): Atlas {
         1,
         1,
         (width - 1) / size,
-        (height - 1) / size,
+        (height - 1) / tall,
         (x + 0.5) / size,
-        1 - (y + height - 0.5) / size,
+        1 - (y + height - 0.5) / tall,
       )
   }
   function finish(host: T.Object3D, name: string, brightness = 0.19) {

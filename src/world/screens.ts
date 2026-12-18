@@ -6,6 +6,38 @@ import { northWays, southWays } from './roadDeck'
 import { halfWidth, insideRoad, read, roadFrame, surveyed } from './surveyedRoad'
 import { length, mix3, move, signedYaw } from './transport'
 
+/** The outer noise screens of the expressway: the four surveyed ways, the stretch they cover, and the leaning top. */
+export const OUTER_SCREEN = {
+  ways: [305952988, 305952974, 305952991, 305952980],
+  from: -253,
+  to: 175,
+  inset: 0.124,
+  height: 7.93,
+  rise: 0.94,
+  lean: 1.018,
+}
+const halfOf = (r: Street, k: number) => {
+  if (!r.widths) return r.width / 2
+  const w = r.widths[k]
+  if (w === undefined) throw new Error(`way ${r.id}: no surveyed width at point ${k}`)
+  return w / 2
+}
+/** Whether segment j of an outer expressway way carries the outer screen. */
+export function outerScreened(r: Street, j: number) {
+  const x = r.points[j][0]
+  if (!OUTER_SCREEN.ways.includes(r.id) || x < OUTER_SCREEN.from || x >= OUTER_SCREEN.to) return false
+  // The right kerb of the surveyed EAST is 10.4 m from its axis and then falls to 5.8 m at the c042 exit nose (x -17 to 10): the
+  // exit lane runs through that gore, and the ramp's own screen (37377948) stands on its far side.
+  if (r.id === 305952974 && x > -17 && x < 10) return false
+  return ((r.edge?.[j] ?? 15) & 2) !== 0 || (x > 88 && x < 132)
+}
+/** The foot line (a, b) of the outer screen on segment j of a surveyed way. */
+export function outerScreenLine(r: Street, j: number): [Point, Point] {
+  const theta = signedYaw(r.points[j], r.points[j + 1])
+  const offset = (v: Point, k: number) => move(v, theta, 0, 0, halfOf(r, k) - OUTER_SCREEN.inset)
+  return [offset(r.points[j], j), offset(r.points[j + 1], j + 1)]
+}
+
 /** Outer screens turn onto the ramp where the carriageways split. Use
  * drive-edge masks for every side except the divider between parallel ways. */
 export function screens(
@@ -16,12 +48,7 @@ export function screens(
   obs: Obstacles,
   height: Height,
 ) {
-  const half = (r: Street, k: number) => {
-    if (!r.widths) return r.width / 2
-    const w = r.widths[k]
-    if (w === undefined) throw new Error(`way ${r.id}: no surveyed width at point ${k}`)
-    return w / 2
-  }
+  const half = halfOf
   const wall = (a: Point, b: Point, h: number, id: number, clear: boolean, green = false) => {
     const angle = signedYaw(a, b),
       len = length(a, b)
@@ -61,7 +88,7 @@ export function screens(
     edge(h, 0.132, 0.24, 0xa2aeab)
     if (h > 6) {
       const foot = (q: Point) => move(q, angle, 0, h, 0)
-      const top = (q: Point) => move(q, angle, 0, h + 0.94, -1.018)
+      const top = (q: Point) => move(q, angle, 0, h + OUTER_SCREEN.rise, -OUTER_SCREEN.lean)
       poles.quad(foot(a), top(a), top(b), foot(b), tinted ? 0x627876 : 0xd4d5c9, 0.59, 1)
       poles.beam(top(a), top(b), 0.114, 0xc1c6c2, 0.144)
       for (let i = 0; i < n; i++) {
@@ -73,7 +100,7 @@ export function screens(
 
   // The aerial shows both rows continuing across the portal. It is an
   // underpass, so a break in the projected road edges is not an opening here.
-  const outer = [305952988, 305952974, 305952991, 305952980]
+  const outer = OUTER_SCREEN.ways
   // every surveyed way of the two carriageways, in travel order (EAST towards the north-east, WEST back)
   const eastways = [305952968, ...outer, 275739734, 1177509825, 1177509854, 1177509831]
   const westways = [
@@ -88,16 +115,23 @@ export function screens(
     for (let j = 0; j < r.points.length - 1; j++) {
       const p = r.points[j],
         q = r.points[j + 1]
-      if ((express && (p[0] < -253 || p[0] >= 175)) || (avenue && p[0] < -137) || (ramp && p[0] > 71))
+      if (
+        express
+          ? !outerScreened(r, j)
+          : (avenue && p[0] < -137) || (ramp && p[0] > 71) || !((r.edge?.[j] ?? 15) & 2)
+      )
         continue
-      if (!((r.edge?.[j] ?? 15) & 2) && !(express && p[0] > 88 && p[0] < 132)) continue
-      // The right kerb of the surveyed EAST is 10.4 m from its axis and then falls to 5.8 m at the c042 exit nose (x -17 to 10): the
-      // exit lane runs through that gore, and the ramp's own screen (37377948) stands on its far side.
-      if (r.id === 305952974 && p[0] > -17 && p[0] < 10) continue
       const theta = signedYaw(p, q)
       // the surveyed kerb, not the nominal width, and the wall ends at x -137 (street views)
-      const offset = (v: Point, k: number) => move(v, theta, 0, 0, half(r, k) - 0.124)
-      wall(offset(p, j), offset(q, j + 1), avenue ? 4.49 : ramp ? 5.84 : 7.93, j, avenue, avenue)
+      const offset = (v: Point, k: number) => move(v, theta, 0, 0, half(r, k) - OUTER_SCREEN.inset)
+      wall(
+        offset(p, j),
+        offset(q, j + 1),
+        avenue ? 4.49 : ramp ? 5.84 : OUTER_SCREEN.height,
+        j,
+        avenue,
+        avenue,
+      )
     }
   }
   const deckWays = new Set([892218811, 1500221268])

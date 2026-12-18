@@ -259,3 +259,5 @@ export function sideStreet(curb: Batch, r: Street, height: Height) {
         curb.line(surface(s + 0.52, v, 0.022), surface(s + 0.836, v, 0.021), 0.282, 0, 0xc8b598)
   }
 }
+
+export { edge as sapEdge, pad as sapPad }
