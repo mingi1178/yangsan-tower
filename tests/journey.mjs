@@ -47,6 +47,7 @@ async function flow(mobile) {
       await p.mouse.move(672, 395, { steps: 4 })
       await p.mouse.up()
     }
+    await p.waitForFunction(() => ys.c.pendingDepth < 0 && !ys.c.tween)
     const before = await pose(p),
       previousTime = await p.evaluate(() => ys.world.sim.elapsed)
     await mode('rail')
