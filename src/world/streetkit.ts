@@ -435,7 +435,6 @@ export function streetKit(parent: T.Scene, data: Data, traffic: Traffic, obs: Ob
     ['sw1', 322, '남양산IC   ↗', 'Nam-Yangsan    300 m'],
     ['exit-w', 388, '양산   ·   물금   ↑', 'Yangsan      Mulgeum'],
     ['rivera', 790, '양산타워   ↑', 'Yangsan Tower'],
-    ['riverb', 493.12, '양산천   ↑', 'Yangsancheon'],
     ['west-in', 415, '양산역    ↗', 'Yangsan Station'],
     ['east', [-119.98, -310.48], '양산시청   ↑', 'City Hall'],
     ['sapa', 1052.3, '양산역   ↶', 'Yangsan Station'],
