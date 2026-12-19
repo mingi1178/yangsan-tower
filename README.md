@@ -6,6 +6,8 @@
 
 [바로 보기](https://miniyangsan.kr) · [제작 기록과 진행 단계](docs/progress.md) · [공간자료와 이용 조건](data/README.md)
 
+오른쪽의 지도 레이어 버튼으로 도로망, 행정구역(행정동), 대중교통을 켜고 끌 수 있다(기본 꺼짐, 행정동 경계는 통계청 SGIS 원자료(공공누리 제1유형)를 vuski/admdongkor가 가공한 CC BY 4.0 판).
+
 ## 실행 방법
 
 Node.js 22.13 이상에서 다음 명령을 실행한다. 장면 자료는 `public/scene`에 포함되어 있다. 키나 외부 지도 서버가 필요하지 않다.

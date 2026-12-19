@@ -38,7 +38,8 @@ export function guide() {
       panel.close()
   }
   el('#info').onclick = () => panel.showModal()
-  for (const [title, url] of credits) {
+  for (const [title, url, tag] of credits) {
+    if (tag === 'map-layers') continue
     const link = document.createElement('a')
     link.textContent = title
     link.href = url

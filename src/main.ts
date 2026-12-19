@@ -18,6 +18,7 @@ import { climate } from './ui/climate'
 import { fieldUI } from './ui/field'
 import { chrome, el, guide } from './ui/chrome'
 import { startPoster } from './ui/poster'
+import { layersUI, mapLayers } from './ui/layers'
 
 const canvas = el<HTMLCanvasElement>('#view')
 const poster = (() => {
@@ -128,6 +129,7 @@ async function start() {
   const update = chrome(c, select, explorer)
   const syncUI = fieldUI(explorer)
   const syncStatus = status(world)
+  const layers = layersUI({ renderer, world, c, data, canvas, explorer, day, reflections })
   const paint = new Repaint()
   let lite = false
   const resize = () => {
@@ -158,9 +160,10 @@ async function start() {
     document.body.toggleAttribute('data-lite', enabled)
   }
   const syncDay = climate(day, setQuality, () => {
-    void saveView(renderer, explorer, day).catch(() =>
-      explorer.notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.'),
-    )
+    void saveView(renderer, explorer, day).catch((e) => {
+      console.error('이미지를 저장하지 못함', e)
+      explorer.notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.')
+    })
   })
   renderer.shadowMap.enabled = true
   if (constrained) setQuality(true)
@@ -195,6 +198,7 @@ async function start() {
       syncUI()
       syncDay()
       syncStatus()
+      layers.sync()
       world.tiles.update(c.detailCamera, c.state.center, c.state.width)
       if (sceneDetail(lite)) renderer.shadowMap.needsUpdate = true
       const moving =
@@ -206,7 +210,7 @@ async function start() {
           c.active,
           world.tiles.cells.size,
           day.minute,
-          moving || renderer.shadowMap.needsUpdate || !ready,
+          moving || renderer.shadowMap.needsUpdate || !ready || layers.busy(),
         )
       )
         return
@@ -243,6 +247,7 @@ async function start() {
       world.fleet.update(world.sim.alpha, c.detailCamera, c.state.center, c.state.width)
       reflections.update(now, lite)
       renderer.render(world.scene, c.active)
+      layers.draw(renderer, c.active)
       if (!renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = false
       if (gpu.isContextLost() || lost) return
       if (invalid) {
@@ -293,6 +298,8 @@ async function start() {
         reflections,
         setQuality,
         picker,
+        layers,
+        mapLayers,
       },
     })
   await frame()

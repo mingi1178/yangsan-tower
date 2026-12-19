@@ -68,6 +68,19 @@
 - [방향과 도로](overrides/platforms.json)는 정류장 번호를 OSM 선형에 결합하는 설정이다. `chainage`는 도로 시작점부터의 수평 거리, `inset`은 차도 끝부터 대기공간 중심까지의 거리다. `walks`는 정차대에 겹친 보행로를 각 방향 보도로 옮긴다. [터미널 앞 두 곳](overrides/sapnyang-road.json)은 기존 지도 승강장 위치를 따른다.
 - `npm run scene` 후 `uv run python -m pipeline.review`로 [정류장 대장](../docs/review/bus-stops.md)을 갱신한다. 실시간 정보가 아니며 실제 운행을 확인할 때는 [양산시 버스정보시스템](https://bus.yangsan.go.kr/)을 쓴다.
 
+## 행정구역 경계
+
+지도 레이어의 행정동 경계다. [통계청 SGIS 행정동 경계](https://sgis.kostat.go.kr) 2026-10-01 판(공공누리 제1유형)을 [vuski/admdongkor](https://github.com/vuski/admdongkor)가 가공해 CC BY 4.0으로 배포한 `ver20261001/HangJeongDong_ver20261001.geojson`(GeoJSON, EPSG:4326, 로그인 없는 공개 링크)을 받아 썼다. 원본은 저장소에 넣지 않는다.
+
+- [`snapshot/boundaries.json`](snapshot/boundaries.json): 모형에서 ±1300 m 안에 드는 양산시 행정동 4개(동면 4833031000, 물금읍 4833025300, 양주동 4833051500, 중앙동 4833051000)의 고리를 모형 좌표(x = E−E0, z = N0−N, EPSG:5187, 0.1 m 반올림)로 뽑은 선별본이다. 출처, 판 날짜, 원본 SHA-256, 출처 문구가 `source`에 있다.
+- 새로 뽑기: 받은 폴더를 절대 경로로 주고 저장소 루트에서 `.venv/bin/python -I pipeline/boundary_import.py 폴더`를 실행한다. 받은 폴더 안에서는 실행하지 않는다.
+- [`public/scene/boundaries.json`](../public/scene/boundaries.json)은 `pipeline/boundaries.py`가 선별본을 판(±1000 m)에 맞춰 자르고 안쪽 경계선, 이름 놓을 자리를 더한 장면 파일이다. 행정구역 레이어를 처음 켤 때만 내려받는다. 같은 변을 두 번 그리지 않도록 안쪽 경계선은 한 번씩만 담는다.
+- 법정동·리 경계는 쓸 수 있는 공개 자료(로그인 없이 받고 가공본 재배포가 허락되는 것)를 얻지 못해 비어 있다(`legal`, `legalLines`). 자료가 생기면 선별본과 장면 파일만 바뀐다. 사용자가 2026-12-19에 정했다: 지금은 행정동만 두고 법정동·리 가는 선은 나중에 더한다.
+- 법정동·리 후보와 쓰지 않은 까닭(2026-12-19 조사): 브이월드 행정구역_리는 CC BY-NC-ND(비영리·변경 금지)라 가공본 재배포가 안 된다. 국토교통부 센서스 행정동 SHP(data.go.kr 15125055)는 공공누리 제4유형(비영리·변경 금지)이다. 공공데이터포털과 한국지역정보개발원 읍면동·리 OpenAPI는 인증키가 필요하다. 국가공간정보포털(국토교통부 법정구역 읍면동 15029173)과 도로명주소 전자지도(juso.go.kr)는 로그인이나 신청이 필요하다. 한국국토정보공사 법정구역경계_리는 이용 조건이 적혀 있지 않았다. 경계 GeoJSON 사본(hoinnovation/Korea-area-map 등)은 이용 조건이 없거나 행정동 자료였다. 사용자가 국가공간정보포털에서 직접 받아 주거나(공공누리 제1유형일 때만) 로그인 없는 다른 공개 링크를 알려 주면 선별본과 장면 파일만 바뀐다.
+- 가져오기 스크립트는 파일 SHA-256이 고정값과 다르거나, 양산시 행정동이 0개거나, 구멍·다각형이 아닌 조각이 있으면 멈춘다. 법정리 자료를 넣을 때는 떨어진 구역(enclave)을 위해 `interiors`를 보존하도록 고친다.
+- 행정동은 OSM `admin_level=8`과 가장자리 약 2.5 %, 선 위치 대부분 15 m 안(한 구간은 약 70 m)에서 다르다. 공식 자료를 우선한다.
+- 출처 두 줄은 [`credits.json`](credits.json)에 `map-layers` 꼬리표로 들어 있고 행정구역 레이어를 켰을 때만 안내창 출처 목록과 내보낸 그림에 나온다.
+
 ## 원경 도시철도와 종합운동장
 
 - 2026년 12월 14일 [OpenStreetMap의 북쪽 추가 구역](https://api.openstreetmap.org/api/0.6/map.json?bbox=129.0217,35.3339,129.0364,35.3469)에서 2호선과 양산선, 양산역·양산중앙역, 종합운동장·실내체육관과 양주근린공원 일대 도형 19개를 골랐다. [수집 코드](../pipeline/ingest.py)의 `northern_rail`은 원본 ID와 경·위도 좌표만 [고정 자료](snapshot/northern-rail.json.gz)에 저장한다. 북쪽 자료와 최초 2 km 영역의 수집일이 다르므로 [출처 목록](snapshot/sources.json)에 따로 기록했다. © OpenStreetMap contributors · ODbL 1.0.

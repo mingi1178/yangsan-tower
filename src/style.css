@@ -1584,3 +1584,27 @@ body[data-stroll] :is(#keys, #joystick) {
     width: clamp(29px, calc((100vw - 224px) / 5), 44px);
   }
 }
+#map-layers {
+  position: absolute;
+  z-index: 1;
+}
+#map-layers[aria-expanded='true'] {
+  background: var(--teal);
+  color: #fff;
+}
+#map-layers[data-n]:not([aria-expanded='true'])::after {
+  content: attr(data-n);
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font: 700 11px/18px system-ui;
+  text-align: center;
+}
+#map-layers[aria-busy] svg {
+  animation: spin 1s linear infinite;
+}

@@ -21,6 +21,7 @@ from . import (
     tower_site,
 )
 from .blocks import building_data
+from .boundaries import boundary_layer
 from .edgeways import extend_traffic, outer_links
 from .geo import REGION, District, pieces
 from .glb import terrain_glb, tower_glb
@@ -236,6 +237,17 @@ def detail_tiles(t, buildings, walks, terrain):
     return manifest
 
 
+def scene_credits(rows):
+    """Rows of two stay in the scene; only the 'map-layers' tag keeps a row out (it ships with its layer)."""
+    out = []
+    for r in rows:
+        if len(r) == 2:
+            out.append(r)
+        elif not (len(r) == 3 and r[2] == "map-layers"):
+            raise ValueError(f"출처 줄 모양이 맞지 않다: {r}")
+    return out
+
+
 def build():
     DEST.mkdir(parents=True, exist_ok=True)
     d = District()
@@ -374,7 +386,14 @@ def build():
             },
         },
     )
-    emit("credits.json", json.loads(Path("data/credits.json").read_text()))
+    emit(
+        "credits.json",
+        scene_credits(json.loads(Path("data/credits.json").read_text())),
+    )
+    emit(
+        "boundaries.json",
+        boundary_layer(json.loads(Path("data/snapshot/boundaries.json").read_text())),
+    )
     stats = {
         "groundTriangles": triangles,
         "buildings": len(bldgs),

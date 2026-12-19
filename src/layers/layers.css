@@ -1,0 +1,292 @@
+#map-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  transition: opacity 0.16s ease-out;
+}
+#map-labels .ml {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.12s;
+  color: #10282c;
+  line-height: 1.4;
+  paint-order: stroke;
+  -webkit-text-stroke: 0;
+}
+#map-labels .ml.on {
+  opacity: 1;
+}
+#map-labels .ml[data-k='admin'] {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow:
+    -2px -2px 0 #ffffffeb,
+    2px -2px 0 #ffffffeb,
+    -2px 2px 0 #ffffffeb,
+    2px 2px 0 #ffffffeb,
+    0 -2.4px 0 #ffffffeb,
+    0 2.4px 0 #ffffffeb,
+    -2.4px 0 0 #ffffffeb,
+    2.4px 0 0 #ffffffeb;
+}
+#map-labels .ml[data-k='legal'] {
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: #2c4a4f;
+  text-shadow:
+    -1.5px 0 0 #ffffffeb,
+    1.5px 0 0 #ffffffeb,
+    0 -1.5px 0 #ffffffeb,
+    0 1.5px 0 #ffffffeb;
+}
+#map-labels .ml[data-k='stop'] {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1a3f8f;
+  text-shadow:
+    -1.3px 0 0 #ffffffeb,
+    1.3px 0 0 #ffffffeb,
+    0 -1.3px 0 #ffffffeb,
+    0 1.3px 0 #ffffffeb;
+}
+#map-labels .ml[data-k='station'] {
+  font-size: 12.5px;
+  font-weight: 750;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: #ffffffef;
+  box-shadow: inset 3px 0 0 var(--line, #17803f);
+  padding-left: 10px;
+}
+:root[data-night] #map-labels .ml[data-k='admin'],
+:root[data-night] #map-labels .ml[data-k='legal'],
+:root[data-night] #map-labels .ml[data-k='stop'] {
+  --halo: #0b1624eb;
+  text-shadow:
+    -2px -2px 0 var(--halo),
+    2px -2px 0 var(--halo),
+    -2px 2px 0 var(--halo),
+    2px 2px 0 var(--halo),
+    0 -2.4px 0 var(--halo),
+    0 2.4px 0 var(--halo),
+    -2.4px 0 0 var(--halo),
+    2.4px 0 0 var(--halo);
+}
+:root[data-night] #map-labels .ml[data-k='admin'] {
+  color: #f3f6f2;
+}
+:root[data-night] #map-labels .ml[data-k='legal'] {
+  color: #c9d6d4;
+}
+:root[data-night] #map-labels .ml[data-k='stop'] {
+  color: #b9d2ff;
+}
+:root[data-night] #map-labels .ml[data-k='station'] {
+  background: #0b1624ef;
+  color: #f3f6f2;
+}
+@media (max-width: 700px) {
+  #map-labels .ml[data-k='admin'] {
+    font-size: 15px;
+  }
+  #map-labels .ml[data-k='legal'],
+  #map-labels .ml[data-k='station'] {
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #map-labels,
+  #map-labels .ml {
+    transition: none;
+  }
+}
+#map-layers-panel {
+  position: fixed;
+  z-index: 6;
+  width: min(320px, calc(100vw - 16px));
+  padding: 0 20px 4px;
+  border-radius: 22px;
+  overflow: auto;
+  font-size: 14px;
+}
+#map-layers-panel[data-sheet] {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-height: calc(100dvh - 24px);
+  border-radius: 26px 26px 0 0;
+  padding-bottom: max(21px, env(safe-area-inset-bottom));
+}
+.ml-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62px;
+}
+.ml-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.ml-close {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+}
+.ml-row {
+  display: grid;
+  grid-template-columns: 22px 1fr 34px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid #16343520;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+.ml-row svg {
+  color: #48636a;
+}
+.ml-row[data-on='1'] svg {
+  color: var(--teal);
+}
+.ml-label {
+  display: grid;
+  gap: 2px;
+}
+.ml-label b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ml-label small {
+  font-size: 13px;
+  font-weight: 500;
+  color: #48636a;
+}
+.ml-label small[data-error] {
+  color: #a8321a;
+}
+.ml-row[data-on='1'] small {
+  display: none;
+}
+.ml-legend {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.ml-row[data-on='1'] .ml-legend {
+  display: flex;
+}
+.ml-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #48636a;
+}
+.ml-chip i {
+  /* The lines blend from day to night colours as the lamps come on: the swatches follow that blend
+     (--ml-night, set by the panel), not a switch at one hour. */
+  --c: color-mix(in srgb, var(--cn) var(--ml-night, 0%), var(--cd));
+  --e: color-mix(in srgb, var(--en) var(--ml-night, 0%), var(--ed));
+  width: 24px;
+  height: calc(var(--w) + 3px);
+  border-radius: 99px;
+  background: var(--c);
+  box-shadow: 0 0 0 1px var(--e);
+}
+.ml-chip i[data-dash] {
+  background: repeating-linear-gradient(90deg, var(--c) 0 3px, transparent 3px 6px);
+  box-shadow: none;
+}
+.ml-chip i[data-dot] {
+  width: calc(var(--w) + 2px);
+  height: calc(var(--w) + 2px);
+  border-radius: 50%;
+  margin: 0 8px;
+}
+.ml-row > i {
+  position: relative;
+  width: 34px;
+  height: 21px;
+  border-radius: 99px;
+  background: #6f8788;
+  transition: background 0.16s;
+}
+.ml-row > i:after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.16s;
+}
+.ml-row[data-on='1'] > i {
+  background: var(--teal);
+}
+.ml-row[data-on='1'] > i:after {
+  transform: translateX(13px);
+}
+.ml-row[aria-busy] > i:after {
+  background: none;
+  border: 2px solid #fff;
+  border-top-color: transparent;
+  width: 13px;
+  height: 13px;
+  animation: spin 1s linear infinite;
+}
+.ml-off {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-top: 1px solid #16343520;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ml-credit {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: #48636a;
+}
+.ml-credit a {
+  color: inherit;
+}
+.ml-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-row > i,
+  .ml-row > i:after {
+    transition: none;
+  }
+}
