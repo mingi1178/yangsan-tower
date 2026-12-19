@@ -210,6 +210,17 @@ export function buildingKit(height: Height, obstacles: Obstacles, lightThreshold
       }
     }
     normal.side = lit.side = T.DoubleSide
+    // Panes sit 2.8 cm in front of the frame plate. A perspective camera
+    // with a short near plane (drive 0.14 m, deck 0.29 m, drone 0.33 m)
+    // has coarser depth than that a few hundred metres away, so the plate
+    // flickered through the glass. A constant bias in depth-buffer steps
+    // grows with distance and keeps the glass in front. No slope bias:
+    // that advances the panes over the surrounds at grazing angles.
+    for (const m of [normal, lit]) {
+      m.polygonOffset = true
+      m.polygonOffsetFactor = 0
+      m.polygonOffsetUnits = -2
+    }
     if (occupied.idx.length) materials.push(lit)
     push(solid, exterior, 'shells', true)
     if (brick.idx.length) push(brick, masonry(), 'brick-walls', true)
