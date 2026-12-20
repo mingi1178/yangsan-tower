@@ -106,7 +106,11 @@ export class Environment extends Day {
     this.w.resident(night)
     this.w.sports.glass.emissiveIntensity = 0.132 + night * 0.953
     lamps.glow.visible = night > 0.01
-    for (const f of facades) f.emissiveIntensity = night * 1.03
+    for (const f of facades) {
+      f.emissiveIntensity = night * 1.03
+      // Window light pools are black, additive and depth-write free by day.
+      if (f.blending === T.AdditiveBlending) f.visible = night > 0
+    }
     const sheet = [
       [0x122038, 0xb5bbc9, 0xd9e7eb],
       [0x293c54, 0xead1bd, 0xedf0eb],
@@ -175,7 +179,7 @@ export class Environment extends Day {
     sh.radius = lerp(1.92, 1.58, scale)
     this.r.shadowMap.needsUpdate = true
   }
-  update(dt: number) {
+  update(dt: number, holdShadow = false) {
     this.tick(dt)
     if (this.season !== this.seasonApplied) {
       const s = (this.seasonApplied = this.season)
@@ -189,6 +193,6 @@ export class Environment extends Day {
       this.sceneLight()
     }
     this.w.lamps.resolution.value = this.r.domElement.height
-    this.shadow()
+    if (!holdShadow) this.shadow()
   }
 }

@@ -8,6 +8,7 @@ import { Repaint } from './view/repaint'
 import { loadData } from './model'
 import { riverReflection } from './world/reflection'
 import { Environment } from './world/environment'
+import { mobileBoard } from './world/mobileBoard'
 import { streetscape } from './world/detail'
 import { buildWorld } from './world'
 import { Cameras, reduced } from './view/camera'
@@ -90,6 +91,8 @@ async function start() {
   const world = buildWorld(data, low)
   const c = new Cameras(data)
   const sceneDetail = streetscape(world.scene, c)
+  // Partition before building the picker's index into the static triangles.
+  const boardDraw = low ? mobileBoard(world.scene) : undefined
   c.findPivot = orbitPivot(world, c)
   c.clearance = boardClearance(world.obstacles)
   let invalid = false
@@ -132,18 +135,21 @@ async function start() {
   const layers = layersUI({ renderer, world, c, data, canvas, explorer, day, reflections })
   const paint = new Repaint()
   let lite = false
+  let gesture = false
+  let fullRatio = 1
+  // Keep HUD text at native resolution. Only the WebGL buffer changes.
+  const motionScale = () =>
+    Math.min(fullRatio, lite ? 0.83 : 1, Math.sqrt(540000 / (innerWidth * innerHeight)))
   const resize = () => {
     const w = innerWidth,
       h = innerHeight
     renderer.shadowMap.needsUpdate = true
-    renderer.setPixelRatio(
-      Math.min(
-        Math.max(devicePixelRatio, low ? 1 : 1.35),
-        lite ? 1 : low ? 1.55 : 1.75,
-        Math.sqrt((lite ? 1.25e6 : low ? 1.5e6 : 5e6) / (w * h)),
-      ),
+    fullRatio = Math.min(
+      Math.max(devicePixelRatio, low ? 1 : 1.35),
+      lite ? 1 : low ? 1.55 : 1.75,
+      Math.sqrt((lite ? 1.25e6 : low ? 1.5e6 : 5e6) / (w * h)),
     )
-    renderer.setSize(w, h, false)
+    renderer.setDrawingBufferSize(w, h, gesture ? motionScale() : fullRatio)
     if (w !== c.w || h !== c.h) c.resize(w, h)
   }
   const setQuality = (enabled: boolean) => {
@@ -160,6 +166,12 @@ async function start() {
     document.body.toggleAttribute('data-lite', enabled)
   }
   const syncDay = climate(day, setQuality, () => {
+    if (gesture) {
+      gesture = false
+      renderer.setPixelRatio(fullRatio)
+      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite)
+      day.update(0)
+    }
     void saveView(renderer, explorer, day).catch((e) => {
       console.error('이미지를 저장하지 못함', e)
       explorer.notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.')
@@ -192,14 +204,23 @@ async function start() {
       for (const train of world.railVehicles) train.update(world.sim.alpha)
       controls.tick(dt)
       explorer.tick(dt)
-      day.update(dt)
+      const previousGesture = gesture
+      gesture =
+        !!boardDraw &&
+        c.onBoard &&
+        (c.drag || !!c.tween) &&
+        ready &&
+        (!renderer.shadowMap.enabled || !!world.sun.shadow.map)
+      if (gesture !== previousGesture) renderer.setPixelRatio(gesture ? motionScale() : fullRatio)
+      day.update(dt, gesture)
       picker.hover(now)
       update()
       syncUI()
       syncDay()
       syncStatus()
       layers.sync()
-      world.tiles.update(c.detailCamera, c.state.center, c.state.width)
+      // Don't schedule intermediate terrain tiles on the way to the target.
+      if (!gesture) world.tiles.update(c.detailCamera, c.state.center, c.state.width)
       if (sceneDetail(lite)) renderer.shadowMap.needsUpdate = true
       const moving =
         (!world.sim.paused && !!world.traffic.lanes.size) ||
@@ -210,14 +231,18 @@ async function start() {
           c.active,
           world.tiles.cells.size,
           day.minute,
-          moving || renderer.shadowMap.needsUpdate || !ready || layers.busy(),
+          previousGesture !== gesture ||
+            moving ||
+            (!gesture && renderer.shadowMap.needsUpdate) ||
+            !ready ||
+            layers.busy(),
         )
       )
         return
       if (!reduced() && moving) world.terrain.waves.value += dt
       world.meadow(c.active, lite)
       world.waterside(c.active, lite)
-      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite)
+      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite || gesture)
       world.furniture.update()
       world.fountain.update(
         c.detailCamera,
@@ -246,7 +271,8 @@ async function start() {
       )
       world.fleet.update(world.sim.alpha, c.detailCamera, c.state.center, c.state.width)
       reflections.update(now, lite)
-      renderer.render(world.scene, c.active)
+      if (boardDraw && c.onBoard) boardDraw(renderer, c.active, c.w, gesture)
+      else renderer.render(world.scene, c.active)
       layers.draw(renderer, c.active)
       if (!renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = false
       if (gpu.isContextLost() || lost) return

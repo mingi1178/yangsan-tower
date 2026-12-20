@@ -48,6 +48,56 @@ async function main() {
     button('#lite')
     button('#sky-close')
   }
+  // Replay the same camera path in mobile browsers without CDP. This
+  // isolates frame submission from touch processing (mobile-gestures.mjs).
+  if (options.has('gestures')) {
+    w.sim.paused = false
+    await send('ready')
+    for (const mode of ['overview', 'pinch', 'orbit', 'pan', 'close']) {
+      c.go(mode === 'overview' || mode === 'pinch' ? 'all' : 'tower', true)
+      if (mode === 'close') c.zoom(0.26)
+      await wait(420)
+      c.grab(innerWidth * 0.5, innerHeight * 0.5)
+      c.drag = true
+      const start = performance.now(),
+        ts = [],
+        ns = [],
+        cs = []
+      let last = 0,
+        prev = 0
+      while (performance.now() - start < 3700 || (ts.length < 5 && performance.now() - start < 30000)) {
+        const now = await frame()
+        const t = (now - start) / 1e3
+        const k = Math.sin(t * 1.72)
+        if (mode === 'pinch') c.zoom(Math.exp((k - prev) * 1.42))
+        else if (mode === 'pan') c.pan((k - prev) * 118, (k - prev) * 42)
+        else c.orbit((k - prev) * 133, 0)
+        prev = k
+        if (last > 0 && t > 0.35) {
+          ts.push(now - last)
+          ns.push(r.info.render.triangles)
+          cs.push(r.info.render.calls)
+        }
+        last = now
+      }
+      const q = (v, t = 0.5) => v.sort((a, b) => a - b)[Math.floor((v.length - 1) * t)]
+      result.cases[mode] = {
+        n: ts.length,
+        meanFPS: +((1e3 * ts.length) / ts.reduce((a, b) => a + b, 0)).toFixed(1),
+        p95: q(ts, 0.95),
+        tri: q(ns),
+        calls: q(cs),
+        scale: r.getPixelRatio(),
+      }
+      c.drag = false
+      c.release()
+      await frame()
+      await wait(300)
+      if (r.getPixelRatio() !== result.ratio) throw Error('resolution')
+      await send(mode)
+    }
+    return send('done')
+  }
   const sample = document.createElement('canvas')
   sample.width = 64
   sample.height = 48

@@ -38,6 +38,19 @@ export function inputs(
     const [a, b] = [...touches.values()]
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }
   }
+  // A two-finger pan sends one pointermove per finger. Applying each
+  // independently zooms in and out around the same grip on every frame.
+  let pending: ReturnType<typeof pair> | undefined
+  const flushPair = () => {
+    if (!pending) return
+    const before = pending
+    pending = undefined
+    const after = pair()
+    if (after.d > 2 && before.d > 2 && before.d !== after.d)
+      c.zoom(before.d / after.d, before.x, before.y)
+    if (after.x !== before.x || after.y !== before.y)
+      c.pan((after.x - before.x) * panX(), after.y - before.y)
+  }
   canvas.onpointerdown = (e) => {
     if (e.button < 0 || e.button > 2) return
     const secondary = e.button === 1 || e.button === 2 || (e.pointerType === 'mouse' && e.ctrlKey)
@@ -45,6 +58,7 @@ export function inputs(
     if (secondary) e.preventDefault()
     canvas.focus({ preventScroll: true })
     canvas.setPointerCapture(e.pointerId)
+    flushPair()
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
     dist = touches.size === 1 ? 0 : 20
     panning = secondary || e.shiftKey
@@ -62,21 +76,21 @@ export function inputs(
       dy = e.clientY - t.y
     if (!dx && !dy) return
     dist += Math.hypot(dx, dy)
-    const before = touches.size === 2 ? pair() : null
+    if (touches.size === 2) pending ??= pair()
     t.x = e.clientX
     t.y = e.clientY
     if (dist < 3) return
     c.drag = true
-    if (before) {
-      const after = pair()
-      if (after.d > 2 && before.d > 2) c.zoom(before.d / after.d, before.x, before.y)
-      if (touches.size === 2) c.pan((after.x - before.x) * panX(), after.y - before.y)
+    if (pending) {
+      if (c.inside || e.pointerType !== 'touch') flushPair()
     } else if (panning && (!c.inside || c.mode === 'drone' || (c.mode === 'walk' && !c.pedestrian)))
       c.dragMove(dx * panX(), dy)
     else c.orbit(dx * orbitX(), dy, e.pointerType === 'mouse')
   }
   canvas.onpointerup = (e) => {
-    if (!touches.delete(e.pointerId)) return
+    if (!touches.has(e.pointerId)) return
+    flushPair()
+    touches.delete(e.pointerId)
     board.release()
     const run = follow
     follow = undefined
@@ -92,6 +106,8 @@ export function inputs(
     if (!touches.size) c.drag = false
   }
   canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+    if (!touches.has(e.pointerId)) return
+    flushPair()
     touches.delete(e.pointerId)
     board.release()
     if (!touches.size) c.drag = false
@@ -167,6 +183,7 @@ export function inputs(
     prevTap = -1e6
     held.clear()
     board.release()
+    pending = undefined
     touches.clear()
     c.drag = false
   }
@@ -192,6 +209,7 @@ export function inputs(
     held,
     reset,
     tick: (dt: number) => {
+      flushPair()
       const key = (s: string) => Number(held.has(s))
       const x = key('ArrowRight') - key('ArrowLeft'),
         y = key('ArrowUp') - key('ArrowDown')
