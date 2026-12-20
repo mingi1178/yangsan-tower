@@ -2,6 +2,33 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // The published GTM container already configures GA4 and sends the first page view.
+      if (location.origin === 'https://miniyangsan.kr' && !navigator.globalPrivacyControl) {
+        window.dataLayer = window.dataLayer || []
+        window.gtag = function () {
+          window.dataLayer.push(arguments)
+        }
+        let referrer = ''
+        try {
+          if (document.referrer) referrer = new URL(document.referrer).origin
+        } catch {
+          // Omit malformed referrers.
+        }
+        window.gtag('set', {
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+          page_location: location.origin + location.pathname,
+          page_referrer: referrer,
+        })
+        window.gtag('js', new Date())
+        const tag = document.createElement('script')
+        tag.async = true
+        tag.fetchPriority = 'low'
+        tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TWSR6P4K'
+        document.head.append(tag)
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#e1edf0" />
     <title>양산타워 · 양산천과 도시를 거닐다</title>
@@ -258,6 +285,17 @@
         원경의 산은 고도 자료로, 시가지는 건물 윤곽을 단순화해 만들었습니다. 도시철도와 차량 운행, 신호
         주기, 자전거와 보행자 동선, 실내 배치, 밤 조명과 계절별 식생은 모형용 설정입니다.
         양산대로 동쪽 고가교에서는 양산선의 개통 전 시운전을 표현했습니다.
+      </p>
+      <h3>방문 통계</h3>
+      <p>
+        미니양산은 방문 수와 유입 경로, 기기 유형을 파악하기 위해 Google 애널리틱스를 사용합니다.
+        이용 정보가 Google로 전송되며 브라우저에 쿠키가 저장될 수 있습니다.
+        <a
+          href="https://policies.google.com/technologies/partner-sites?hl=ko"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Google의 데이터 사용 안내</a
+        >
       </p>
       <div id="credits"></div>
     </dialog>
