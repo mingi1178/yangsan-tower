@@ -14,7 +14,8 @@ import homes from '../../data/overrides/home-plans.json'
 import perimeter from '../../data/overrides/outer-homes.json'
 import type { Building, Data, Point, Height, XZ } from '../model'
 import type { Obstacles } from './collision'
-import { local, random } from './batch'
+import { local, random, surface } from './batch'
+import { profile } from '../phone'
 import { buildingKit, patch, wallAt, type Kit, type Wall } from './buildingKit'
 import { doorPair, shopfront } from './commerce'
 import { dwellingGlass, type Dwellings } from './dwellingGlass'
@@ -416,6 +417,10 @@ export function residences(
 ) {
   const k = buildingKit(data.height, obstacles),
     g = dwellingGlass()
+  // Release the construction arrays between blocks. Most sections then
+  // fit 16-bit indices, without cutting a building or changing its faces.
+  const walls = surface()
+  const trim = profile.compact ? surface() : undefined
   for (const b of data.city.buildings) {
     if (b.home) {
       if (b.group === 11) courtBlock(k, g, b)
@@ -424,6 +429,10 @@ export function residences(
     } else if (b.group === 13 && b.finish) neighbourhoodWing(k, b.outer ? { ...b, rings: b.outer } : b)
     else if (b.group === 12 && b.finish) southernFacilities(k, b)
     else if (b.group === 11 && b.finish) residentsHall(k, b)
+    if (trim) {
+      if (k.solid.pos.length >= 150000) k.solid.add(parent, walls, 'housing-shells')
+      if (k.detail.pos.length >= 150000) k.detail.add(parent, trim, 'housing-details', false)
+    }
   }
   nambuPark(k)
   publicParks(k)
@@ -435,7 +444,7 @@ export function residences(
   wolriFence(k)
   wolriLane(k, data.city.roads)
   const skin = g.finish(parent, materials, low)
-  k.finish(parent, 'housing', materials)
+  k.finish(parent, 'housing', materials, walls)
   // The orthographic cut ends at the square. These wings are built only
   // when visiting the outer valley, with exactly the inner window atlas.
   return function outerHomes(valley: T.Group, height: Height) {

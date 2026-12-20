@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mobileView as low, profile, staticImage } from './phone'
 import { playing as fountainPlaying } from './world/musicSite'
 import { status } from './ui/status'
 import { boardClearance } from './view/board'
@@ -54,14 +55,8 @@ function fallback(reason: string) {
 }
 guide()
 async function start() {
-  const low = innerWidth < 740 || matchMedia('(pointer:coarse)').matches
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-  const ua = navigator.userAgent
-  // The model may be reduced to "K". In that case watch frame times before
-  // enabling lite, but avoid allocating a multisampled buffer at startup.
-  const phone = low && /Android/i.test(ua)
-  const budget = low && ((memory !== undefined && memory <= 4) || /SM-A32[56]/i.test(ua))
-  const antialias = !budget && !(phone && /SamsungBrowser/i.test(ua) && !/SM-/i.test(ua))
+  const { android: phone, compact } = profile
+  const antialias = !compact
   const gpu = canvas.getContext('webgl2', {
     antialias,
     alpha: true,
@@ -94,13 +89,14 @@ async function start() {
   const software =
     info &&
     /SwiftShader|llvmpipe|software renderer/i.test(gpu.getParameter(info.UNMASKED_RENDERER_WEBGL))
-  const constrained = !!software || budget
+  const constrained = !!software || compact
+  if (compact) data.soil.image = staticImage(data.soil.image as HTMLImageElement)
   const world = buildWorld(data, low)
   const c = new Cameras(data)
   const sceneDetail = streetscape(world.scene, c)
   // Partition before building the picker's index into the static triangles.
   const boardDraw = low ? mobileBoard(world.scene) : undefined
-  const cache = low ? boardCache(world) : undefined
+  let cache = low ? boardCache(world) : undefined
   c.findPivot = orbitPivot(world, c)
   c.clearance = boardClearance(world.obstacles)
   let invalid = false
@@ -152,8 +148,14 @@ async function start() {
       lite ? 0.68 : 1,
       Math.sqrt((lite ? 180000 : 540000) / (innerWidth * innerHeight)),
     )
+  // On memory-limited phones changing the canvas at each pointer boundary
+  // can allocate new back buffers while old frames are still in flight.
   const buffer = () => {
-    renderer.setDrawingBufferSize(innerWidth, innerHeight, gesture ? motionScale() : fullRatio)
+    renderer.setDrawingBufferSize(
+      innerWidth,
+      innerHeight,
+      gesture && !compact ? motionScale() : fullRatio,
+    )
     // Three rounds setViewport but floors the actual buffer and the viewport
     // restored after a render target. Use the same pixel grid for both passes.
     if (low && lite) renderer.setRenderTarget(null)
@@ -162,10 +164,11 @@ async function start() {
     const w = innerWidth,
       h = innerHeight
     renderer.shadowMap.needsUpdate = true
+    const pixels = lite ? (compact ? 240000 : low ? 320000 : 1.25e6) : low ? 1.5e6 : 5e6
     fullRatio = Math.min(
       Math.max(devicePixelRatio, low ? 1 : 1.35),
-      lite ? 1 : low ? 1.55 : 1.75,
-      Math.sqrt((lite && low ? 320000 : lite ? 1.25e6 : low ? 1.5e6 : 5e6) / (w * h)),
+      lite ? (compact ? 0.85 : 1) : low ? 1.55 : 1.75,
+      Math.sqrt(pixels / (w * h)),
     )
     buffer()
     if (w !== c.w || h !== c.h) c.resize(w, h)
@@ -189,7 +192,7 @@ async function start() {
   const syncDay = climate(day, setQuality, () => {
     if (gesture) {
       gesture = false
-      buffer()
+      if (!compact) buffer()
       world.trees.update(c.detailCamera, c.state.center, c.state.width, lite, low && lite)
       day.update(0)
     }
@@ -201,7 +204,9 @@ async function start() {
   renderer.shadowMap.enabled = true
   if (constrained) setQuality(true)
   else resize()
-  window.addEventListener('resize', resize)
+  window.addEventListener('resize', () => {
+    if (!compact || c.w !== innerWidth || c.h !== innerHeight) resize()
+  })
   renderer.shadowMap.type = constrained ? T.BasicShadowMap : T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
@@ -238,7 +243,7 @@ async function start() {
         (c.drag || !!c.tween) &&
         ready &&
         (!renderer.shadowMap.enabled || !!world.sun.shadow.map)
-      if (gesture !== previousGesture) buffer()
+      if (!compact && gesture !== previousGesture) buffer()
       day.update(dt, gesture)
       picker.hover(now)
       update()
@@ -335,6 +340,8 @@ async function start() {
   resume = () => {
     cancelAnimationFrame(frameID)
     invalid = false
+    // After a driver reset stay on the default framebuffer.
+    cache = undefined
     if (low && !lite) setQuality(true)
     controls.reset()
     resetClock()

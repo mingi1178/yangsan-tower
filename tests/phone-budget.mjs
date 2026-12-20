@@ -14,7 +14,7 @@ try {
       document.querySelector('#lite').getAttribute('aria-checked'),
       ys.renderer.getContext().getContextAttributes().antialias,
       ys.renderer.shadowMap.enabled,
-      ys.renderer.domElement.width * ys.renderer.domElement.height <= 320000,
+      ys.renderer.domElement.width * ys.renderer.domElement.height <= 240000,
     ]),
     ['true', false, false, true],
   )
@@ -105,6 +105,69 @@ try {
     await shot(page, id, 'a32-')
   }
   await compare('all')
+  // Reported failure: Samsung Internet exits during repeated drags and
+  // pinches. Even a same-size write to canvas.width reallocates the buffer.
+  const session = await page.context().newCDPSession(page)
+  const send = (type, points) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+    })
+  const yaw = await page.evaluate(() => {
+    window.resizeCount = 0
+    const canvas = ys.renderer.domElement
+    window.changes = new MutationObserver((entries) => (window.resizeCount += entries.length))
+    window.changes.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] })
+    return ys.c.state.yaw
+  })
+  for (let i = 0; i < 4; i++) {
+    for (const [start, end] of [
+      [[[105, 340]], [[200, 355]]],
+      [
+        [
+          [155, 365],
+          [230, 365],
+        ],
+        [
+          [120, 365],
+          [265, 365],
+        ],
+      ],
+      [
+        [
+          [80, 360],
+          [195, 415],
+        ],
+        [
+          [140, 365],
+          [255, 420],
+        ],
+      ],
+      [
+        [
+          [120, 365],
+          [265, 365],
+        ],
+        [
+          [155, 365],
+          [230, 365],
+        ],
+      ],
+    ]) {
+      await send('touchStart', start)
+      await send('touchMove', end)
+      await page.waitForFunction(() => ys.c.drag)
+      await send('touchEnd', [])
+      await page.waitForFunction(() => !ys.c.drag)
+    }
+  }
+  const result = await page.evaluate(() => {
+    window.changes.disconnect()
+    return [window.resizeCount, ys.c.state.yaw, ys.renderer.getContext().isContextLost()]
+  })
+  assert.equal(result[0], 0)
+  assert.notEqual(result[1], yaw)
+  assert.equal(result[2], false)
   await compare('tower')
   await compare('night')
   await page.setViewportSize({ width: 844, height: 390 })

@@ -1,11 +1,12 @@
 import { paleBlock, volumes, stationBays } from './frontage'
 import * as T from 'three'
+import { staticImage } from '../phone'
 import { hasCustomShell } from './plantLayout'
 import { Batch, ink, local, pick, random, surface } from './batch'
 import type { Building, Point } from '../model'
 
 export function canvasMap(canvas: HTMLCanvasElement, repeat = true) {
-  const tex = new T.CanvasTexture(canvas)
+  const tex = new T.CanvasTexture(staticImage(canvas))
   tex.colorSpace = T.SRGBColorSpace
   if (repeat) tex.wrapS = tex.wrapT = T.RepeatWrapping
   tex.anisotropy = 6
