@@ -4,7 +4,7 @@ import { qualityPreference } from './quality'
 // change drawing detail, but should not rebuild the city's asset buffers.
 export function phoneProfile(low: boolean, ua: string, memory?: number) {
   const android = low && /Android/i.test(ua)
-  const budget = low && ((memory !== undefined && memory <= 4) || /SM-A32[56]/i.test(ua))
+  const budget = low && memory !== undefined && memory <= 4
   const masked = android && /SamsungBrowser/i.test(ua) && !/SM-/i.test(ua)
   return { android, compact: budget || masked }
 }
@@ -41,7 +41,7 @@ export function defaultQuality(ua: string, touchDevice: boolean, shortSide: numb
   const phone =
     touchDevice &&
     !/iPad|Tablet/i.test(ua) &&
-    (shortSide < 740 || /iPhone|iPod|Windows Phone|Android.*Mobile|SM-A32[56]/i.test(ua))
+    (shortSide < 740 || /iPhone|iPod|Windows Phone|Android.*Mobile/i.test(ua))
   return phone ? 2 : compact ? 3 : 5
 }
 export const automaticQuality =

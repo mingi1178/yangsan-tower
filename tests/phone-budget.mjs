@@ -6,6 +6,7 @@ const browser = await launch()
 try {
   const { page, errors } = await open(browser, 390, 844, true, {
     deviceScaleFactor: 3,
+    deviceMemory: 4,
     userAgent:
       'Mozilla/5.0 (Linux; Android 13; SM-A325N) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36',
   })

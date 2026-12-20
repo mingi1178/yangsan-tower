@@ -3,11 +3,13 @@ import { launch, open, shot } from './browser.mjs'
 
 const browser = await launch()
 try {
-  const { page, errors } = await open(browser, 390, 844, true, {
+  const device = {
     deviceScaleFactor: 3,
+    deviceMemory: 4,
     userAgent:
       'Mozilla/5.0 (Linux; Android 13; SM-A325N) AppleWebKit/537.36 SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36',
-  })
+  }
+  const { page, errors } = await open(browser, 390, 844, true, device)
   const slider = page.getByRole('slider', { name: '그래픽 품질' })
   const auto = page.locator('#quality-auto')
   const state = () =>
@@ -69,6 +71,17 @@ try {
   assert.deepEqual(await state(), [2, 'true', 271, false])
   assert.equal(await page.evaluate(() => ys.data.soil.image.width), 750)
   assert.deepEqual(errors, [])
+  await page.close()
+
+  // Keep the exact same model and vary only the reported memory.
+  const regular = await open(browser, 390, 844, true, { ...device, deviceMemory: 8 })
+  await regular.page.tap('#climate')
+  assert.equal(await regular.page.inputValue('#quality'), '2')
+  assert.equal(await regular.page.evaluate(() => ys.renderer.domElement.width), 384)
+  await regular.page.locator('#quality').press('End')
+  assert.equal(await regular.page.evaluate(() => ys.renderer.shadowMap.enabled), true)
+  await shot(regular.page, 'quality-regular')
+  assert.deepEqual(regular.errors, [])
   console.log('A32 slider touch, release, all five levels, persistence and auto reset passed')
 } finally {
   await browser.close()

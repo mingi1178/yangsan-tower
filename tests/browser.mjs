@@ -9,14 +9,20 @@ export const launch = () =>
     args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
   })
 export async function open(browser, w = 1440, h = 900, touch = false, extra = {}) {
+  const { deviceMemory, ...options } = extra
   const page = await browser.newPage({
     viewport: { width: w, height: h },
     deviceScaleFactor: Number(process.env.DPR || 1),
     hasTouch: touch,
     isMobile: touch,
     locale: 'ko-KR',
-    ...extra,
+    ...options,
   })
+  if (deviceMemory !== undefined) {
+    await page.addInitScript((gb) => {
+      Object.defineProperty(navigator, 'deviceMemory', { get: () => gb })
+    }, deviceMemory)
+  }
   const errors = []
   page.on('console', (m) => {
     if (['warning', 'error'].includes(m.type())) {
