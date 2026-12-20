@@ -739,14 +739,21 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
     up = new T.Vector3(),
     scale = new T.Vector3()
   let selected = ''
-  const update = (a: number, c: T.Camera, center: T.Vector3, span: number) => {
+  const frustum = new T.Frustum(),
+    vp = new T.Matrix4(),
+    body = new T.Sphere()
+  const update = (a: number, c: T.Camera, center: T.Vector3, span: number, view?: T.Camera) => {
+    if (view)
+      frustum.setFromProjectionMatrix(
+        vp.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse),
+      )
     for (const fleet of groups) {
       fleet.mesh.count = 0
       fleet.ids.length = 0
     }
     const field = c instanceof T.PerspectiveCamera
     const eye = field ? c.position : center
-    parked(eye, field ? 0 : span)
+    parked(eye, field ? 0 : span, !!view)
     contacts.count = 0
     lights.start(c, span)
     for (const v of traffic.active) {
@@ -754,9 +761,20 @@ export function cars(parent: T.Scene, traffic: Traffic, data: Data) {
         point = v.at(s),
         t = v.direction(s)
       if (!field && Math.max(Math.abs(point[0]), Math.abs(point[2])) > 1000) continue
+      if (view && selected !== v.id) {
+        body.center.fromArray(point)
+        body.radius = v.model.length + 3
+        if (!frustum.intersectsSphere(body)) continue
+      }
       const dist = (eye.x - point[0]) ** 2 + (eye.z - point[2]) ** 2
       lights.add(v, point, t, dist)
-      const near = selected === v.id || (field ? dist < 170 * 170 : span < 480 && dist < 310 * 310)
+      const near =
+        selected === v.id ||
+        (view
+          ? (field || span < 160) && dist < 85 * 85
+          : field
+            ? dist < 170 * 170
+            : span < 480 && dist < 310 * 310)
       const g = groups[v.kind + (near ? 4 : 0)]
       const i = g.mesh.count++
       g.ids.push(v.id)

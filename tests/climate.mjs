@@ -79,10 +79,10 @@ async function journey(touch) {
     assert.deepEqual(
       await p.evaluate(() => [
         ys.renderer.getPixelRatio() <= 1,
-        ys.world.sun.shadow.map.width,
+        ys.world.sun.shadow.map?.width ?? 0,
         ys.world.terrain.mirror.reflectStrength.value,
       ]),
-      [true, 1024, 0],
+      [true, touch ? 0 : 1024, 0],
     )
     await hit('#lite')
     await wait(160)

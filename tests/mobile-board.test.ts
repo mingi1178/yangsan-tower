@@ -43,15 +43,16 @@ test('board draw keeps crossing faces, restores fine detail and renders complete
         }
       },
     }
-    const run = (moving: boolean) => {
+    const run = (moving: boolean, lite = false) => {
       submissions.length = 0
-      draw(renderer as unknown as T.WebGLRenderer, camera, 390, moving)
+      draw(renderer as unknown as T.WebGLRenderer, camera, 390, moving, lite)
       assert.equal(mesh.material, mat)
       assert.equal(g.groups.length, 0)
       return new Set(submissions)
     }
     assert.deepEqual(run(true), new Set([6]))
     assert.equal(submissions.length, 4000)
+    assert.deepEqual(run(false, true), new Set([6]))
     assert.deepEqual(run(false), new Set([6, 0]))
     assert.equal(submissions.length, 8000)
     renderer.shadowMap.needsUpdate = true

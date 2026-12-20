@@ -164,6 +164,7 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
     lastX = Infinity,
     lastZ = Infinity,
     lastRange = -1
+  const gravelMeshes: T.Object3D[] = []
   const request = (entry: Tile) => {
     const k = entry.id
     if (cells.has(k) || loading.has(k) || failed.has(k)) return
@@ -176,6 +177,8 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
         entrances(tile, data, obj, low)
         if (tile.paving) pave(obj, tile.id, tile.paving)
         shoreline(tile.id, tile.shore, obj)
+        const stones = obj.getObjectByName('river-gravel')
+        if (stones) gravelMeshes.push(stones)
         obj.visible = active.has(k)
         scene.add(obj)
         cells.set(k, obj)
@@ -188,9 +191,11 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
       })
     loading.set(k, task)
   }
-  const update = (camera: T.Camera, focus: T.Vector3, width: number) => {
+  const update = (camera: T.Camera, focus: T.Vector3, width: number, simple = false) => {
     const field = camera instanceof T.PerspectiveCamera
     const { x, z } = field ? camera.position : focus
+    const gravel = !simple || (field ? camera.position.y < 58 : width < 80)
+    for (const stones of gravelMeshes) stones.visible = gravel
     const range = field ? (low ? 182 : 341) : width < 980 ? Math.max(255, width * 0.57) : 0
     if (Math.abs(range - lastRange) < 6 && Math.abs(x - lastX) + Math.abs(z - lastZ) < 24) return
     lastRange = range

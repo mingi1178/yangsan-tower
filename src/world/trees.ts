@@ -84,7 +84,7 @@ function treeGeometry(fir: boolean, level: number, bare = false) {
   const b = new Batch(),
     rand = random(192 + Number(fir) * 202)
   const sides = level === 0 ? 3 : level === 1 ? 5 : 7
-  b.cylinder(0, 0, 0, 0.022, 0.66, 0x8f8061, sides, 0.009, false)
+  if (level >= 0) b.cylinder(0, 0, 0, 0.022, 0.66, 0x8f8061, sides, 0.009, false)
   if (level === 2) {
     for (let j = 0; j < 9; j++) {
       const a = j * 2.4,
@@ -118,7 +118,7 @@ function treeGeometry(fir: boolean, level: number, bare = false) {
       z + u * i * s + v * j * a * f,
     ]
     b.quad(pt(-1, -1), pt(-1, 1), pt(1, 1), pt(1, -1), 0xf9ffe8, 0.62 * shade, 1.32 * shade)
-    if (level === 0 || bare) return
+    if (level <= 0 || bare) return
     // Bow the foliage outward. In profile a planar clump turns into a straight
     // line; four sloped faces retain irregular shaded volume as the eye orbits.
     const n = b.pos.length / 3,
@@ -130,7 +130,10 @@ function treeGeometry(fir: boolean, level: number, bare = false) {
     for (let i = 0; i < 4; i++) b.idx.push(n - 4 + i, n - 4 + ((i + 1) % 4), n)
   }
   const w = fir ? 0.276 : 0.437
-  if (bare) {
+  if (level < 0) {
+    // Two tilted leaf cards retain a silhouette from above and from the side.
+    for (const angle of [0, Math.PI / 2]) spray(0, 0.59, 0, w, 0.53, angle, 0.59, 1.07)
+  } else if (bare) {
     for (let i = 0; i < 3; i++) spray(0, 0.609, 0, 0.462, 0.467, (i * Math.PI) / 3, 0.09, 1.01)
     if (level > 0)
       for (let i = 0; i < 6; i++) {
@@ -318,11 +321,20 @@ export function forest(parent: T.Scene, source: Int16Array, low: boolean) {
       detail.recolor(i)
     }
   }
-  function update(camera: T.Camera, focus: T.Vector3, span: number, lite = false) {
+  const cards = low ? [treeGeometry(false, -1), treeGeometry(true, -1)] : []
+  function update(camera: T.Camera, focus: T.Vector3, span: number, lite = false, simple = false) {
     const field = camera instanceof T.PerspectiveCamera
     const origin = field ? camera.position : focus
     const shape = (t: number) => (active === 3 && !t ? bare : shapes[t])
     detail.update(camera, focus, span, lite, shape)
+    // Regions compact their instance lists only when the camera moves.
+    // Switch the shared far geometry even on a stationary quality change.
+    if (low)
+      for (let i = 0; i < instances.length; i++) {
+        if (i === borderIndex && usesDetail[i]) continue
+        const t = types[i]
+        instances[i].geometry = simple ? cards[t] : shape(t)[0]
+      }
     const court = instances[borderIndex]
     if (!court || !usesDetail[borderIndex]) return
     const dist = Math.hypot(origin.x - 35, origin.z + 20)

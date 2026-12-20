@@ -257,9 +257,9 @@ export function parkingFleet(
   scene.add(group)
   const prev = new T.Vector3(Infinity, 0, 0)
   let last = -1
-  return (eye: T.Vector3, span: number) => {
+  return (eye: T.Vector3, span: number, simple = false) => {
     contact.visible = span < 1650
-    const close = span > 485 ? 0 : span > 0 ? 166 : 104
+    const close = simple ? (span > 150 ? 0 : 52) : span > 485 ? 0 : span > 0 ? 166 : 104
     if (last === close && (!close || prev.distanceToSquared(eye) < 36)) return
     last = close
     prev.copy(eye)

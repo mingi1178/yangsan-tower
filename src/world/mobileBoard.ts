@@ -169,13 +169,19 @@ export function mobileBoard(scene: Scene) {
   const frustum = new Frustum(),
     vp = new Matrix4(),
     m = new Matrix4()
-  return function draw(renderer: WebGLRenderer, camera: Camera, width: number, drag: boolean) {
+  return function draw(
+    renderer: WebGLRenderer,
+    camera: Camera,
+    width: number,
+    drag: boolean,
+    lite = false,
+  ) {
     const shadows = renderer.shadowMap
     // A shadow refresh needs even objects behind the eye. During a gesture
     // retain the last complete atlas. The next settled frame services it.
     const pending = shadows.needsUpdate
     if (pending && !drag) return renderer.render(scene, camera)
-    const pixel = 2 / (width * camera.projectionMatrix.elements[0])
+    const pixel = (lite ? 5 : 2) / (width * camera.projectionMatrix.elements[0])
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     try {
       if (pending) shadows.needsUpdate = false
@@ -186,10 +192,11 @@ export function mobileBoard(scene: Scene) {
         let start = -1,
           end = 0
         for (const range of ranges) {
-          if (drag && range.tier && nearDepth(m, range.box) * pixel > cutoff[range.tier]) continue
+          if ((drag || lite) && range.tier && nearDepth(m, range.box) * pixel > cutoff[range.tier])
+            continue
           if (!frustum.intersectsBox(range.box)) continue
           // A few extra triangles cost less than many tiny draw calls.
-          if (start >= 0 && range.start - end > 9000) {
+          if (start >= 0 && range.start - end > (lite ? 3000 : 9000)) {
             g.addGroup(start, end - start, 0)
             start = -1
           }

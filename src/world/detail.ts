@@ -14,11 +14,22 @@ export function streetscape(scene: Scene, c: Cameras) {
     'overhead-lines',
   ])
   const fine = elements(['permanent-way', 'cornices', 'road-hardware', 'pavement', 'portal-floor'])
+  const small = elements(['station-parked-bikes', 'courtyard-bicycles', 'junction-signals'])
+  const distant = elements(['parked-cars'])
+  // The outer valley is loaded on first entry into a perspective view.
+  let trim: ReturnType<typeof elements> | undefined
   const piles = scene.getObjectByName('terminal-stacks')?.children ?? []
   let previous = -1
-  return (lite: boolean) => {
+  return (lite: boolean, phone = false) => {
     const m = c.onBoard ? c.state.width / c.w : Math.max(0, c.perspective.position.y - 155) / c.h
     const stage = m > (lite ? 0.96 : 3.1) ? 0 : m > (lite ? 0.52 : 1.75) ? 1 : 2
+    // Avoid city-wide instance draws for objects smaller than a pixel.
+    const scale = c.onBoard ? m : Math.max(0, c.perspective.position.y - 10) / c.h
+    for (const o of small) o.visible = !phone || scale < 0.23
+    for (const o of distant) o.visible = !phone || scale < 2
+    if (!c.onBoard && phone && !trim)
+      trim = elements(['원경 · 전차선과 지붕 트러스', 'outer-deck-trim'])
+    if (trim) for (const o of trim) o.visible = !phone || scale < 0.1
     let changed = false
     for (const pile of piles) {
       const d = c.onBoard

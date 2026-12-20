@@ -8,6 +8,7 @@ import { Repaint } from './view/repaint'
 import { loadData } from './model'
 import { riverReflection } from './world/reflection'
 import { Environment } from './world/environment'
+import { boardCache } from './world/boardCache'
 import { mobileBoard } from './world/mobileBoard'
 import { streetscape } from './world/detail'
 import { buildWorld } from './world'
@@ -53,13 +54,21 @@ function fallback(reason: string) {
 }
 guide()
 async function start() {
+  const low = innerWidth < 740 || matchMedia('(pointer:coarse)').matches
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  const ua = navigator.userAgent
+  // The model may be reduced to "K". In that case watch frame times before
+  // enabling lite, but avoid allocating a multisampled buffer at startup.
+  const phone = low && /Android/i.test(ua)
+  const budget = low && ((memory !== undefined && memory <= 4) || /SM-A32[56]/i.test(ua))
+  const antialias = !budget && !(phone && /SamsungBrowser/i.test(ua) && !/SM-/i.test(ua))
   const gpu = canvas.getContext('webgl2', {
-    antialias: true,
+    antialias,
     alpha: true,
     powerPreference: 'high-performance',
   })
   if (!gpu) return fallback('3D 화면을 보려면 WebGL 2가 필요합니다.')
-  const renderer = new T.WebGLRenderer({ canvas, context: gpu, antialias: true, alpha: true })
+  const renderer = new T.WebGLRenderer({ canvas, context: gpu, antialias, alpha: true })
   let lost = false,
     resume: (() => void) | undefined
   const recover = () => {
@@ -81,18 +90,17 @@ async function start() {
   const data = await loadData(note)
   note('지형과 건물 구성 중')
   await frame()
-  const low = innerWidth < 740 || matchMedia('(pointer:coarse)').matches
   const info = gpu.getExtension('WEBGL_debug_renderer_info')
   const software =
     info &&
     /SwiftShader|llvmpipe|software renderer/i.test(gpu.getParameter(info.UNMASKED_RENDERER_WEBGL))
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-  const constrained = !!software || (low && memory !== undefined && memory <= 4)
+  const constrained = !!software || budget
   const world = buildWorld(data, low)
   const c = new Cameras(data)
   const sceneDetail = streetscape(world.scene, c)
   // Partition before building the picker's index into the static triangles.
   const boardDraw = low ? mobileBoard(world.scene) : undefined
+  const cache = low ? boardCache(world) : undefined
   c.findPivot = orbitPivot(world, c)
   c.clearance = boardClearance(world.obstacles)
   let invalid = false
@@ -139,7 +147,17 @@ async function start() {
   let fullRatio = 1
   // Keep HUD text at native resolution. Only the WebGL buffer changes.
   const motionScale = () =>
-    Math.min(fullRatio, lite ? 0.83 : 1, Math.sqrt(540000 / (innerWidth * innerHeight)))
+    Math.min(
+      fullRatio,
+      lite ? 0.68 : 1,
+      Math.sqrt((lite ? 180000 : 540000) / (innerWidth * innerHeight)),
+    )
+  const buffer = () => {
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, gesture ? motionScale() : fullRatio)
+    // Three rounds setViewport but floors the actual buffer and the viewport
+    // restored after a render target. Use the same pixel grid for both passes.
+    if (low && lite) renderer.setRenderTarget(null)
+  }
   const resize = () => {
     const w = innerWidth,
       h = innerHeight
@@ -147,15 +165,18 @@ async function start() {
     fullRatio = Math.min(
       Math.max(devicePixelRatio, low ? 1 : 1.35),
       lite ? 1 : low ? 1.55 : 1.75,
-      Math.sqrt((lite ? 1.25e6 : low ? 1.5e6 : 5e6) / (w * h)),
+      Math.sqrt((lite && low ? 320000 : lite ? 1.25e6 : low ? 1.5e6 : 5e6) / (w * h)),
     )
-    renderer.setDrawingBufferSize(w, h, gesture ? motionScale() : fullRatio)
+    buffer()
     if (w !== c.w || h !== c.h) c.resize(w, h)
   }
+  let adaptive = phone && !constrained
+  let slowFrames = 0
   const setQuality = (enabled: boolean) => {
+    adaptive = false
     lite = enabled
     el('#lite').setAttribute('aria-checked', String(lite))
-    renderer.shadowMap.enabled = !(software && lite)
+    renderer.shadowMap.enabled = !((low || software) && lite)
     const shadow = world.sun.shadow
     shadow.mapSize.setScalar(lite ? 1024 : low ? 2048 : 4096)
     shadow.map?.dispose()
@@ -168,8 +189,8 @@ async function start() {
   const syncDay = climate(day, setQuality, () => {
     if (gesture) {
       gesture = false
-      renderer.setPixelRatio(fullRatio)
-      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite)
+      buffer()
+      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite, low && lite)
       day.update(0)
     }
     void saveView(renderer, explorer, day).catch((e) => {
@@ -194,12 +215,18 @@ async function start() {
   window.addEventListener('blur', resetClock)
   document.addEventListener('visibilitychange', resetClock)
   let frameID = 0
+  let lastPaint = 0
   const draw = (now: number) => {
     if (lost) return
     frameID = requestAnimationFrame(draw)
     const dt = last ? Math.min(0.1, Math.max(0, now - last) / 1000) : 0
     last = now
     if (!document.hidden) {
+      if (adaptive && ready && !world.sim.paused) {
+        // Ignore isolated stalls from loading and shader compilation.
+        slowFrames = dt > 0.05 ? slowFrames + 1 : Math.max(0, slowFrames - 2)
+        if (slowFrames >= 8) setQuality(true)
+      }
       world.sim.tick(dt)
       for (const train of world.railVehicles) train.update(world.sim.alpha)
       controls.tick(dt)
@@ -211,7 +238,7 @@ async function start() {
         (c.drag || !!c.tween) &&
         ready &&
         (!renderer.shadowMap.enabled || !!world.sun.shadow.map)
-      if (gesture !== previousGesture) renderer.setPixelRatio(gesture ? motionScale() : fullRatio)
+      if (gesture !== previousGesture) buffer()
       day.update(dt, gesture)
       picker.hover(now)
       update()
@@ -220,29 +247,38 @@ async function start() {
       syncStatus()
       layers.sync()
       // Don't schedule intermediate terrain tiles on the way to the target.
-      if (!gesture) world.tiles.update(c.detailCamera, c.state.center, c.state.width)
-      if (sceneDetail(lite)) renderer.shadowMap.needsUpdate = true
+      if (!gesture) world.tiles.update(c.detailCamera, c.state.center, c.state.width, low && lite)
+      if (sceneDetail(lite, low && lite)) renderer.shadowMap.needsUpdate = true
       const moving =
         (!world.sim.paused && !!world.traffic.lanes.size) ||
         day.running ||
         (explorer.mode === 'tour' && !explorer.tour.paused)
-      if (
-        !paint.test(
-          c.active,
-          world.tiles.cells.size,
-          day.minute,
-          previousGesture !== gesture ||
-            moving ||
-            (!gesture && renderer.shadowMap.needsUpdate) ||
-            !ready ||
-            layers.busy(),
-        )
+      const changed = paint.test(
+        c.active,
+        world.tiles.cells.size,
+        day.minute,
+        previousGesture !== gesture ||
+          (!gesture && renderer.shadowMap.needsUpdate) ||
+          !ready ||
+          layers.busy(),
       )
-        return
-      if (!reduced() && moving) world.terrain.waves.value += dt
+      const steady =
+        low &&
+        lite &&
+        (c.onBoard || explorer.mode === 'deck') &&
+        !gesture &&
+        !day.running &&
+        !mapLayers.runtime?.any()
+      if (changed || !steady) cache?.invalidate()
+      // Limit only the background animation. Input, changes to the sun,
+      // streamed geometry and camera motion are never queued behind this.
+      if (!changed && (!moving || (steady && now - lastPaint < 48))) return
+      if (!reduced() && moving)
+        world.terrain.waves.value += steady && !changed ? Math.min(0.1, (now - lastPaint) / 1000) : dt
+      lastPaint = now
       world.meadow(c.active, lite)
       world.waterside(c.active, lite)
-      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite || gesture)
+      world.trees.update(c.detailCamera, c.state.center, c.state.width, lite || gesture, low && lite)
       world.furniture.update()
       world.fountain.update(
         c.detailCamera,
@@ -269,12 +305,20 @@ async function start() {
         c.state.center,
         c.state.width,
       )
-      world.fleet.update(world.sim.alpha, c.detailCamera, c.state.center, c.state.width)
+      world.fleet.update(
+        world.sim.alpha,
+        c.detailCamera,
+        c.state.center,
+        c.state.width,
+        low && lite ? c.active : undefined,
+      )
       reflections.update(now, lite)
-      if (boardDraw && c.onBoard) boardDraw(renderer, c.active, c.w, gesture)
+      if (!renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = false
+      if (cache && boardDraw && steady && !changed) {
+        cache.draw(renderer, c.active, () => boardDraw(renderer, c.active, c.w, false, true))
+      } else if (boardDraw && (c.onBoard || lite)) boardDraw(renderer, c.active, c.w, gesture, lite)
       else renderer.render(world.scene, c.active)
       layers.draw(renderer, c.active)
-      if (!renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = false
       if (gpu.isContextLost() || lost) return
       if (invalid) {
         cancelAnimationFrame(frameID)

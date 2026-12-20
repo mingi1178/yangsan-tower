@@ -11,6 +11,7 @@ try {
   const { page: p, errors } = await open(browser, wide ? 844 : 390, wide ? 390 : 844, true, {
     deviceScaleFactor: 3,
   })
+  if (process.env.LITE) await p.evaluate(() => ys.setQuality(true))
   const session = await p.context().newCDPSession(p)
   const send = (type, points) =>
     session.send('Input.dispatchTouchEvent', {
@@ -148,6 +149,9 @@ try {
         rec.tri < (['overview', 'pinch'].includes(name) ? 3400000 : 2300000),
         name + ' triangle budget',
       )
+    if (process.env.LITE && !wide && !baseline) {
+      assert(rec.tri < 1700000 && rec.rest < 350000, name + ' lite geometry')
+    }
     assert(rows.length >= 5)
     if (name === 'pan')
       assert(
