@@ -11,7 +11,7 @@ try {
   const { page: p, errors } = await open(browser, wide ? 844 : 390, wide ? 390 : 844, true, {
     deviceScaleFactor: 3,
   })
-  if (process.env.LITE) await p.evaluate(() => ys.setQuality(true))
+  if (process.env.LITE) await p.evaluate(() => ys.setQuality(2))
   const session = await p.context().newCDPSession(p)
   const send = (type, points) =>
     session.send('Input.dispatchTouchEvent', {
@@ -167,7 +167,7 @@ try {
     await p.evaluate(() => {
       ys.world.sim.paused = true
       ys.day.running = false
-      ys.setQuality(true)
+      ys.setQuality(2)
       ys.c.go('tower', true)
     })
     await frames()

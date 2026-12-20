@@ -94,7 +94,7 @@
         <div id="follow-target" hidden aria-hidden="true"><span></span></div>
         <button id="issue" class="glass" hidden></button>
         <div id="skybar">
-          <button id="climate" class="glass" aria-haspopup="dialog" title="시간과 계절">
+          <button id="climate" class="glass" aria-haspopup="dialog" title="시간과 계절, 그래픽 품질">
             <i></i><span></span><small></small>
           </button>
           <button id="photo" class="round glass" title="화면 저장" aria-label="화면 저장"></button>
@@ -190,7 +190,18 @@
         ><button data-hour="evening">노을</button><button data-hour="21">야경</button>
       </div>
       <div id="sky-extras">
-        <button id="lite" role="switch" aria-checked="false">저사양 모드<i></i></button>
+        <div class="graphics">
+          <div class="quality-heading">
+            <label for="quality">그래픽 품질</label>
+            <output id="quality-label" for="quality"></output>
+            <button id="quality-auto" aria-pressed="true">자동</button>
+          </div>
+          <div class="quality-scale">
+            <span>성능</span>
+            <input type="range" id="quality" min="1" max="5" step="1" value="3" />
+            <span>화질</span>
+          </div>
+        </div>
         <button id="save"></button>
       </div>
     </dialog>
@@ -240,11 +251,14 @@
         <dd>재생 버튼 또는 스페이스바, 숫자를 눌러 0.5·1·2배속 전환</dd>
         <dt>시간과 계절</dt>
         <dd>시계를 눌러 계절과 한국 표준시를 선택합니다. 하루 재생은 3분 동안 24시간을 보여 줍니다.</dd>
-        <dt>화면 저장</dt>
+        <dt>그래픽 품질</dt>
         <dd>
-          카메라 또는 시간 패널에서 출처가 포함된 PNG 파일을 저장합니다. 저사양 모드는 수면 반사와 화면
-          해상도를 줄입니다. 모바일에서는 실시간 그림자를 끄고 먼 물체를 간략하게 표시합니다.
+          시계 메뉴에서 왼쪽으로 밀면 부담이 줄고 오른쪽으로 밀면 화면이 선명해집니다. 선택한 단계를
+          기억하며, 자동을 누르면 기기에 맞게 조절합니다. 메모리가 제한된 휴대폰에서는 모든 단계에서
+          실시간 그림자와 수면 반사를 끕니다.
         </dd>
+        <dt>화면 저장</dt>
+        <dd>카메라 또는 시간 패널에서 출처가 포함된 PNG 파일을 저장합니다.</dd>
         <dt>현장 탐색</dt>
         <dd>
           양산타워에서 전망대나 입구로 이동하고, 남양산역에서 도시철도를 따라갑니다. 전망대에서는

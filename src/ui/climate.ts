@@ -16,7 +16,11 @@ import { clockText, seasons, solar } from '../sim/sun'
 import { el, icon } from './chrome'
 import type { Environment } from '../world/environment'
 
-export function climate(day: Environment, quality: (enabled: boolean) => void, snapshot: () => void) {
+export function climate(
+  day: Environment,
+  selectQuality: (level: number | null) => void,
+  snapshot: () => void,
+) {
   const panel = el<HTMLDialogElement>('#sky-panel'),
     trigger = el('#climate')
   const clock = el('#clock'),
@@ -25,7 +29,9 @@ export function climate(day: Environment, quality: (enabled: boolean) => void, s
     month = el('#climate small')
   const slider = el<HTMLInputElement>('#hours'),
     cycle = el('#cycle'),
-    lite = el('#lite')
+    quality = el<HTMLInputElement>('#quality'),
+    label = el('#quality-label'),
+    auto = el('#quality-auto')
   const seasonsBox = el('#seasons')
   icon('#photo', Camera)
   icon('#sky-close', X)
@@ -43,11 +49,30 @@ export function climate(day: Environment, quality: (enabled: boolean) => void, s
     )
       panel.close()
   }
-  lite.onclick = () => {
-    const enable = lite.getAttribute('aria-checked') !== 'true'
-    quality(enable)
-    lite.setAttribute('aria-checked', String(enable))
+  const names = ['최저', '낮음', '균형', '높음', '최고']
+  const preview = () => {
+    const value = quality.valueAsNumber
+    label.textContent = value + '단계 · ' + names[value - 1]
+    quality.setAttribute('aria-valuetext', label.textContent)
+    quality.style.setProperty('--fill', (value - 1) * 25 + '%')
   }
+  let committed = 3
+  const syncQuality = (level: number, automatic: boolean) => {
+    committed = level
+    auto.setAttribute('aria-pressed', String(automatic))
+    if (!quality.matches(':active')) {
+      quality.valueAsNumber = level
+      preview()
+    }
+  }
+  // Show the label while scrubbing. Only allocate buffers on release.
+  quality.oninput = preview
+  quality.onchange = () => selectQuality(quality.valueAsNumber)
+  quality.onpointercancel = () => {
+    quality.valueAsNumber = committed
+    preview()
+  }
+  auto.onclick = () => selectQuality(null)
   const setTime = (value: number) => {
     day.minute = value
     day.running = false
@@ -104,7 +129,7 @@ export function climate(day: Environment, quality: (enabled: boolean) => void, s
       slider.value = String(minute)
       slider.setAttribute('aria-valuetext', str)
       face.textContent = clock.textContent = str
-      trigger.setAttribute('aria-label', '시간과 계절, ' + season.name + ' ' + str)
+      trigger.setAttribute('aria-label', '시간과 계절, 그래픽 품질, ' + season.name + ' ' + str)
     }
     if (lastRunning !== day.running) {
       lastRunning = day.running
@@ -115,5 +140,5 @@ export function climate(day: Environment, quality: (enabled: boolean) => void, s
     }
   }
   sync()
-  return sync
+  return { sync, syncQuality }
 }

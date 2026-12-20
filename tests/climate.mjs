@@ -74,7 +74,9 @@ async function journey(touch) {
     await wait(212)
     await shot(p, 'night-panel', prefix)
     await save('night')
-    await hit('#lite')
+    await p.focus('#quality')
+    await p.keyboard.press('Home')
+    await p.keyboard.press('ArrowRight')
     await wait(185)
     assert.deepEqual(
       await p.evaluate(() => [
@@ -84,7 +86,7 @@ async function journey(touch) {
       ]),
       [true, touch ? 0 : 1024, 0],
     )
-    await hit('#lite')
+    await p.locator('#quality').press('End')
     await wait(160)
     assert.equal(await p.evaluate(() => ys.world.sun.shadow.map.width), touch ? 2048 : 4096)
     await hit('#cycle')

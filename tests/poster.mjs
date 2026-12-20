@@ -86,7 +86,7 @@ try {
       const gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
       check(gpu.trim() !== '' && !/unknown/i.test(gpu), 'renderer unknown: "' + gpu + '"')
       check(!/SwiftShader|llvmpipe|software/i.test(gpu), 'software renderer: ' + gpu)
-      setQuality(false)
+      setQuality(5)
       const frames = (n) =>
         new Promise((r) => {
           const f = () => (--n > 0 ? requestAnimationFrame(f) : r())

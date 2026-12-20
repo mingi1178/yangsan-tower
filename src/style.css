@@ -1169,6 +1169,7 @@ body[data-mode='drone'] #keys small {
   background: #174f52;
   color: white;
 }
+#quality,
 #hours {
   cursor: pointer;
   width: 100%;
@@ -1193,6 +1194,7 @@ body[data-mode='drone'] #keys small {
     #2f4073
   );
 }
+#quality::-webkit-slider-thumb,
 #hours::-webkit-slider-thumb {
   appearance: none;
   width: 22px;
@@ -1218,6 +1220,7 @@ body[data-mode='drone'] #keys small {
     #2f4073
   );
 }
+#quality::-moz-range-thumb,
 #hours::-moz-range-thumb {
   width: 18px;
   height: 18px;
@@ -1232,36 +1235,61 @@ body[data-mode='drone'] #keys small {
 #sky-extras {
   border-top: 1px solid #1634351b;
   margin-top: 9px;
-  padding-top: 13px;
+  padding-top: 9px;
+  flex-wrap: wrap;
 }
-#lite {
+.graphics {
+  flex: 1 0 min(260px, 100%);
+}
+.quality-heading,
+.quality-scale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 13px;
-  font-weight: 600;
-  gap: 9px;
-  padding: 0 5px;
+  font-weight: 650;
 }
-#lite i {
-  position: relative;
-  background: #becac9;
-  width: 34px;
-  height: 21px;
-  border-radius: 20px;
+#quality-label {
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
 }
-#lite i:after {
-  content: '';
-  width: 15px;
-  height: 15px;
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  background: #fff;
-  border-radius: 19px;
+#quality-auto {
+  margin-left: auto;
+  font-weight: 650;
+  min-width: 56px;
+  color: var(--teal);
+  border: 1px solid #bdd3ce;
 }
-#lite[aria-checked='true'] i {
+#quality-auto[aria-pressed='true'] {
   background: var(--teal);
+  border-color: transparent;
+  color: white;
 }
-#lite[aria-checked='true'] i:after {
-  left: 16px;
+.quality-scale {
+  color: #537178;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#quality {
+  min-width: 0;
+  margin: 0;
+  --track:
+    radial-gradient(circle at 11px, #ffffffcc 2px, transparent 2.5px),
+    radial-gradient(circle at calc(25% + 5.5px), #ffffffcc 2px, transparent 2.5px),
+    radial-gradient(circle at 50%, #ffffffcc 2px, transparent 2.5px),
+    radial-gradient(circle at calc(75% - 5.5px), #ffffffcc 2px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 11px), #ffffffcc 2px, transparent 2.5px),
+    linear-gradient(to right, var(--teal) var(--fill), #c4d8d3 var(--fill));
+}
+#quality::-webkit-slider-runnable-track {
+  height: 9px;
+  border-radius: 20px;
+  background: var(--track);
+}
+#quality::-moz-range-track {
+  height: 9px;
+  border-radius: 20px;
+  background: var(--track);
 }
 #save {
   background: var(--teal);

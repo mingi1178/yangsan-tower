@@ -11,12 +11,13 @@ try {
   })
   assert.deepEqual(
     await page.evaluate(() => [
-      document.querySelector('#lite').getAttribute('aria-checked'),
+      document.querySelector('#quality').valueAsNumber,
+      document.querySelector('#quality-auto').getAttribute('aria-pressed'),
       ys.renderer.getContext().getContextAttributes().antialias,
       ys.renderer.shadowMap.enabled,
       ys.renderer.domElement.width * ys.renderer.domElement.height <= 240000,
     ]),
-    ['true', false, false, true],
+    [3, 'true', false, false, true],
   )
 
   async function compare(id) {
@@ -60,7 +61,8 @@ try {
         }
       }
       try {
-        if (id === 'all' || id === 'deck') ys.setQuality(true)
+        // Invalidate the stationary cache without changing the device's default level.
+        if (id === 'all' || id === 'deck') day.minute += 1
         if (id === 'tower') c.go('tower', true)
         if (id === 'night') {
           day.minute = 1260
@@ -177,9 +179,14 @@ try {
   await page.waitForFunction(() => ys.explorer.mode === 'deck' && !ys.c.onBoard)
   await page.waitForTimeout(650)
   await compare('deck')
-  await page.evaluate(() => ys.setQuality(false))
-  await page.waitForFunction(
-    () => ys.renderer.shadowMap.enabled && ys.world.sun.shadow.map?.width === 2048,
+  await page.evaluate(() => ys.setQuality(5))
+  assert.deepEqual(
+    await page.evaluate(() => [
+      ys.renderer.shadowMap.enabled,
+      ys.renderer.domElement.height,
+      ys.renderer.domElement.width * ys.renderer.domElement.height <= 420000,
+    ]),
+    [false, 440, true],
   )
   assert.deepEqual(errors, [])
 } finally {

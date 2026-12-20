@@ -45,7 +45,7 @@ async function main() {
   result.ratio = r.getPixelRatio()
   if (options.has('lite')) {
     button('#climate')
-    button('#lite')
+    window.ys.setQuality(2)
     button('#sky-close')
   }
   // Replay the same camera path in mobile browsers without CDP. This

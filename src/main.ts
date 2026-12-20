@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { graphics, qualityPreference } from './quality'
 import { mobileView as low, profile, staticImage } from './phone'
 import { playing as fountainPlaying } from './world/musicSite'
 import { status } from './ui/status'
@@ -138,7 +139,12 @@ async function start() {
   const syncStatus = status(world)
   const layers = layersUI({ renderer, world, c, data, canvas, explorer, day, reflections })
   const paint = new Repaint()
-  let lite = false
+  const preference = qualityPreference(low, compact)
+  const initialLevel = compact ? 3 : software ? 2 : 5
+  let manual = preference.read()
+  let level = manual ?? initialLevel
+  let budget = graphics(level, low, compact, !!software)
+  let lite = budget.lite
   let gesture = false
   let fullRatio = 1
   // Keep HUD text at native resolution. Only the WebGL buffer changes.
@@ -164,32 +170,37 @@ async function start() {
     const w = innerWidth,
       h = innerHeight
     renderer.shadowMap.needsUpdate = true
-    const pixels = lite ? (compact ? 240000 : low ? 320000 : 1.25e6) : low ? 1.5e6 : 5e6
-    fullRatio = Math.min(
-      Math.max(devicePixelRatio, low ? 1 : 1.35),
-      lite ? (compact ? 0.85 : 1) : low ? 1.55 : 1.75,
-      Math.sqrt(pixels / (w * h)),
-    )
+    const { pixels, ratio } = budget
+    fullRatio = Math.min(Math.max(devicePixelRatio, low ? 1 : 1.35), ratio, Math.sqrt(pixels / (w * h)))
     buffer()
     if (w !== c.w || h !== c.h) c.resize(w, h)
   }
-  let adaptive = phone && !constrained
   let slowFrames = 0
-  const setQuality = (enabled: boolean) => {
-    adaptive = false
-    lite = enabled
-    el('#lite').setAttribute('aria-checked', String(lite))
-    renderer.shadowMap.enabled = !((low || software) && lite)
+  const applyQuality = (next: number) => {
+    level = next
+    budget = graphics(level, low, compact, !!software)
+    lite = budget.lite
+    renderer.shadowMap.enabled = budget.shadow > 0
     const shadow = world.sun.shadow
-    shadow.mapSize.setScalar(lite ? 1024 : low ? 2048 : 4096)
-    shadow.map?.dispose()
-    shadow.map = null
+    if (!budget.shadow || shadow.mapSize.x !== budget.shadow) {
+      shadow.map?.dispose()
+      shadow.map = null
+      if (budget.shadow) shadow.mapSize.setScalar(budget.shadow)
+    }
     day.invalidate()
     reflections.invalidate()
     resize()
-    document.body.toggleAttribute('data-lite', enabled)
+    document.body.toggleAttribute('data-lite', lite)
   }
-  const syncDay = climate(day, setQuality, () => {
+  const selectQuality = (choice: number | null) => {
+    manual = choice
+    preference.write(choice)
+    slowFrames = 0
+    const next = choice ?? initialLevel
+    if (next !== level) applyQuality(next)
+    syncQuality(level, manual === null)
+  }
+  const { sync: syncDay, syncQuality } = climate(day, selectQuality, () => {
     if (gesture) {
       gesture = false
       if (!compact) buffer()
@@ -201,9 +212,8 @@ async function start() {
       explorer.notice('이미지를 저장하지 못했습니다. 다시 시도해 주세요.')
     })
   })
-  renderer.shadowMap.enabled = true
-  if (constrained) setQuality(true)
-  else resize()
+  applyQuality(level)
+  syncQuality(level, manual === null)
   window.addEventListener('resize', () => {
     if (!compact || c.w !== innerWidth || c.h !== innerHeight) resize()
   })
@@ -227,10 +237,13 @@ async function start() {
     const dt = last ? Math.min(0.1, Math.max(0, now - last) / 1000) : 0
     last = now
     if (!document.hidden) {
-      if (adaptive && ready && !world.sim.paused) {
+      if (phone && !constrained && manual === null && level > 2 && ready && !world.sim.paused) {
         // Ignore isolated stalls from loading and shader compilation.
         slowFrames = dt > 0.05 ? slowFrames + 1 : Math.max(0, slowFrames - 2)
-        if (slowFrames >= 8) setQuality(true)
+        if (slowFrames >= 8) {
+          applyQuality(2)
+          syncQuality(level, true)
+        }
       }
       world.sim.tick(dt)
       for (const train of world.railVehicles) train.update(world.sim.alpha)
@@ -342,7 +355,12 @@ async function start() {
     invalid = false
     // After a driver reset stay on the default framebuffer.
     cache = undefined
-    if (low && !lite) setQuality(true)
+    if (low && level > 2) {
+      manual = null
+      preference.write(null)
+      applyQuality(2)
+      syncQuality(level, true)
+    }
     controls.reset()
     resetClock()
     day.invalidate()
@@ -373,7 +391,7 @@ async function start() {
         explorer,
         day,
         reflections,
-        setQuality,
+        setQuality: selectQuality,
         picker,
         layers,
         mapLayers,
