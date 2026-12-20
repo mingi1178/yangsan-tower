@@ -18,7 +18,7 @@ try {
       ys.renderer.shadowMap.enabled,
     ])
   await page.tap('#climate')
-  assert.deepEqual(await state(), [3, 'true', 331, false])
+  assert.deepEqual(await state(), [2, 'true', 271, false])
   await shot(page, 'quality-auto')
   await page.evaluate(() => {
     window.writes = 0
@@ -40,7 +40,7 @@ try {
           ? []
           : [{ x: box.x + box.width * fraction, y: box.y + box.height / 2, id: 0 }],
     })
-  await touch('touchStart', 0.5)
+  await touch('touchStart', 0.25)
   for (const f of [0.7, 0.98, 0.6, 0.25, 0.01]) await touch('touchMove', f)
   await page.waitForFunction(() => document.querySelector('#quality').value === '1')
   assert.match(await slider.getAttribute('aria-valuetext'), /1단계/)
@@ -63,11 +63,11 @@ try {
     assert.deepEqual(await state(), [i + 2, 'false', width, false])
   }
   await auto.tap()
-  assert.deepEqual(await state(), [3, 'true', 331, false])
+  assert.deepEqual(await state(), [2, 'true', 271, false])
   await page.reload()
   await page.waitForSelector('body[data-ready]')
-  assert.deepEqual(await state(), [3, 'true', 331, false])
-  assert.equal(await page.evaluate(() => ys.data.soil.image.width), 1000)
+  assert.deepEqual(await state(), [2, 'true', 271, false])
+  assert.equal(await page.evaluate(() => ys.data.soil.image.width), 750)
   assert.deepEqual(errors, [])
   console.log('A32 slider touch, release, all five levels, persistence and auto reset passed')
 } finally {

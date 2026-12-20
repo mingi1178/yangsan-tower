@@ -15,9 +15,9 @@ try {
       document.querySelector('#quality-auto').getAttribute('aria-pressed'),
       ys.renderer.getContext().getContextAttributes().antialias,
       ys.renderer.shadowMap.enabled,
-      ys.renderer.domElement.width * ys.renderer.domElement.height <= 240000,
+      ys.renderer.domElement.width * ys.renderer.domElement.height <= 160000,
     ]),
-    [3, 'true', false, false, true],
+    [2, 'true', false, false, true],
   )
 
   async function compare(id) {

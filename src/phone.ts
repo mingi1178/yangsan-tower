@@ -35,17 +35,37 @@ export const profile = mobileView
     )
   : phoneProfile(false, '')
 
+// Use the device screen rather than the current viewport so rotating the
+// phone or narrowing a desktop window doesn't change the default.
+export function defaultQuality(ua: string, touchDevice: boolean, shortSide: number, compact: boolean) {
+  const phone =
+    touchDevice &&
+    !/iPad|Tablet/i.test(ua) &&
+    (shortSide < 740 || /iPhone|iPod|Windows Phone|Android.*Mobile|SM-A32[56]/i.test(ua))
+  return phone ? 2 : compact ? 3 : 5
+}
+export const automaticQuality =
+  typeof window === 'undefined'
+    ? 5
+    : defaultQuality(
+        navigator.userAgent,
+        handheld,
+        Math.min(screen.width, screen.height),
+        profile.compact,
+      )
+
 // The atlas scale is fixed for this scene. Never allocate two complete
 // versions of the city while the user is moving the quality slider.
 export const preference = qualityPreference(mobileView, profile.compact)
 export const savedQuality = typeof window !== 'undefined' ? preference.read() : null
-export function artworkScale(level: number | null, compact: boolean) {
-  const scale = [0.3125, 0.375, 0.5, 0.625, 0.75][(level ?? 5) - 1]
+export const startupQuality = savedQuality ?? automaticQuality
+export function artworkScale(level: number, compact: boolean) {
+  const scale = [0.3125, 0.375, 0.5, 0.625, 0.75][level - 1]
   return compact ? Math.min(0.5, scale) : scale
 }
 export function imageScale(width: number, height: number) {
   if ((!handheld && !profile.compact) || width * height < 512 * 512) return 1
-  return artworkScale(savedQuality, profile.compact)
+  return artworkScale(startupQuality, profile.compact)
 }
 
 // Keep UVs unchanged. Downsample only finished artwork, never live canvases.

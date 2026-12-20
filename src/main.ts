@@ -1,6 +1,15 @@
 import * as T from 'three'
 import { graphics } from './quality'
-import { mobileView as low, profile, staticImage, preference, savedQuality, handheld } from './phone'
+import {
+  mobileView as low,
+  profile,
+  staticImage,
+  preference,
+  savedQuality,
+  handheld,
+  automaticQuality,
+  startupQuality,
+} from './phone'
 import { playing as fountainPlaying } from './world/musicSite'
 import { status } from './ui/status'
 import { boardClearance } from './view/board'
@@ -57,7 +66,7 @@ function fallback(reason: string) {
 guide()
 async function start() {
   const { compact } = profile
-  const antialias = !compact && !(handheld && savedQuality !== null && savedQuality <= 3)
+  const antialias = !compact && !(handheld && startupQuality <= 3)
   const gpu = canvas.getContext('webgl2', {
     antialias,
     alpha: true,
@@ -139,7 +148,7 @@ async function start() {
   const syncStatus = status(world)
   const layers = layersUI({ renderer, world, c, data, canvas, explorer, day, reflections })
   const paint = new Repaint()
-  const initialLevel = compact ? 3 : software ? 2 : 5
+  const initialLevel = software && !compact ? 2 : automaticQuality
   let manual = savedQuality
   let level = manual ?? initialLevel
   let budget = graphics(level, low, compact, !!software)

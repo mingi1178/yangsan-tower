@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { artworkScale, isHandheld, phoneProfile } from '../src/phone'
+import { defaultQuality, artworkScale, isHandheld, phoneProfile } from '../src/phone'
 
 test('phone assets do not depend on portrait orientation or a memory hint', () => {
   for (const ua of ['iPhone; CPU iPhone OS', 'Android 15; Pixel', 'Mobile Safari']) {
@@ -11,8 +11,8 @@ test('phone assets do not depend on portrait orientation or a memory hint', () =
   assert.equal(isHandheld('Macintosh', false, 0, 640), false)
 })
 test('regular phones save texture memory at every quality and constrained ones keep the tighter cap', () => {
-  assert.equal(artworkScale(null, false), 0.75)
-  assert.equal(artworkScale(null, true), 0.5)
+  assert.equal(artworkScale(2, false), 0.375)
+  assert.equal(artworkScale(2, true), 0.375)
   for (let i = 1; i <= 5; i++) {
     const normal = artworkScale(i, false)
     assert(normal > 0 && normal < 1)
@@ -24,4 +24,14 @@ test('regular phones save texture memory at every quality and constrained ones k
   assert(phoneProfile(true, 'Android', 4).compact)
   assert(!phoneProfile(true, 'Android', 8).compact)
   assert(!phoneProfile(true, 'iPhone').compact)
+})
+
+test('phones start at level 2 while tablets and desktops keep their defaults', () => {
+  assert.equal(defaultQuality('iPhone', true, 390, false), 2)
+  assert.equal(defaultQuality('Android SM-A325N', true, 390, true), 2)
+  assert.equal(defaultQuality('Android Fold Mobile', true, 800, false), 2)
+  assert.equal(defaultQuality('Desktop mode', true, 412, false), 2)
+  assert.equal(defaultQuality('iPad', true, 768, false), 5)
+  assert.equal(defaultQuality('Android Tablet', true, 800, true), 3)
+  assert.equal(defaultQuality('Macintosh', false, 640, false), 5)
 })

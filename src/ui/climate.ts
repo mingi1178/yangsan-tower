@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide'
 import { clockText, seasons, solar } from '../sim/sun'
-import { artworkScale, handheld, profile, savedQuality } from '../phone'
+import { artworkScale, handheld, profile, startupQuality, automaticQuality } from '../phone'
 import { el, icon } from './chrome'
 import type { Environment } from '../world/environment'
 
@@ -63,8 +63,8 @@ export function climate(
     auto.setAttribute('aria-pressed', String(automatic))
     el('#quality-note').hidden =
       !handheld ||
-      artworkScale(automatic ? null : level, profile.compact) ===
-        artworkScale(savedQuality, profile.compact)
+      artworkScale(automatic ? automaticQuality : level, profile.compact) ===
+        artworkScale(startupQuality, profile.compact)
     if (!quality.matches(':active')) {
       quality.valueAsNumber = level
       preview()
