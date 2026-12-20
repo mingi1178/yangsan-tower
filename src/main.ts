@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { graphics, qualityPreference } from './quality'
-import { mobileView as low, profile, staticImage } from './phone'
+import { graphics } from './quality'
+import { mobileView as low, profile, staticImage, preference, savedQuality, handheld } from './phone'
 import { playing as fountainPlaying } from './world/musicSite'
 import { status } from './ui/status'
 import { boardClearance } from './view/board'
@@ -56,8 +56,8 @@ function fallback(reason: string) {
 }
 guide()
 async function start() {
-  const { android: phone, compact } = profile
-  const antialias = !compact
+  const { compact } = profile
+  const antialias = !compact && !(handheld && savedQuality !== null && savedQuality <= 3)
   const gpu = canvas.getContext('webgl2', {
     antialias,
     alpha: true,
@@ -91,7 +91,7 @@ async function start() {
     info &&
     /SwiftShader|llvmpipe|software renderer/i.test(gpu.getParameter(info.UNMASKED_RENDERER_WEBGL))
   const constrained = !!software || compact
-  if (compact) data.soil.image = staticImage(data.soil.image as HTMLImageElement)
+  if (handheld || compact) data.soil.image = staticImage(data.soil.image as HTMLImageElement)
   const world = buildWorld(data, low)
   const c = new Cameras(data)
   const sceneDetail = streetscape(world.scene, c)
@@ -139,9 +139,8 @@ async function start() {
   const syncStatus = status(world)
   const layers = layersUI({ renderer, world, c, data, canvas, explorer, day, reflections })
   const paint = new Repaint()
-  const preference = qualityPreference(low, compact)
   const initialLevel = compact ? 3 : software ? 2 : 5
-  let manual = preference.read()
+  let manual = savedQuality
   let level = manual ?? initialLevel
   let budget = graphics(level, low, compact, !!software)
   let lite = budget.lite
@@ -189,6 +188,8 @@ async function start() {
     }
     day.invalidate()
     reflections.invalidate()
+    if (lite) reflections.release()
+    else cache?.release()
     resize()
     document.body.toggleAttribute('data-lite', lite)
   }
@@ -237,7 +238,7 @@ async function start() {
     const dt = last ? Math.min(0.1, Math.max(0, now - last) / 1000) : 0
     last = now
     if (!document.hidden) {
-      if (phone && !constrained && manual === null && level > 2 && ready && !world.sim.paused) {
+      if (handheld && !constrained && manual === null && level > 2 && ready && !world.sim.paused) {
         // Ignore isolated stalls from loading and shader compilation.
         slowFrames = dt > 0.05 ? slowFrames + 1 : Math.max(0, slowFrames - 2)
         if (slowFrames >= 8) {
@@ -265,7 +266,8 @@ async function start() {
       syncStatus()
       layers.sync()
       // Don't schedule intermediate terrain tiles on the way to the target.
-      if (!gesture) world.tiles.update(c.detailCamera, c.state.center, c.state.width, low && lite)
+      if (!gesture)
+        world.tiles.update(c.detailCamera, c.state.center, c.state.width, low && lite, level)
       if (sceneDetail(lite, low && lite)) renderer.shadowMap.needsUpdate = true
       const moving =
         (!world.sim.paused && !!world.traffic.lanes.size) ||
@@ -273,7 +275,7 @@ async function start() {
         (explorer.mode === 'tour' && !explorer.tour.paused)
       const changed = paint.test(
         c.active,
-        world.tiles.cells.size,
+        world.tiles.revision,
         day.minute,
         previousGesture !== gesture ||
           (!gesture && renderer.shadowMap.needsUpdate) ||

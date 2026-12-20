@@ -117,5 +117,15 @@ export function riverReflection(
       r.shadowMap.needsUpdate = shadow
     }
   }
-  return { update, metrics, invalidate: () => (stamp = -1) }
+  return {
+    update,
+    metrics,
+    invalidate: () => (stamp = -1),
+    release() {
+      mirror.reflectMap.value = null
+      mirror.reflectStrength.value = 0
+      target.setSize(1, 1)
+      stamp = -1
+    },
+  }
 }

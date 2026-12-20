@@ -15,7 +15,7 @@ import perimeter from '../../data/overrides/outer-homes.json'
 import type { Building, Data, Point, Height, XZ } from '../model'
 import type { Obstacles } from './collision'
 import { local, random, surface } from './batch'
-import { profile } from '../phone'
+import { handheld } from '../phone'
 import { buildingKit, patch, wallAt, type Kit, type Wall } from './buildingKit'
 import { doorPair, shopfront } from './commerce'
 import { dwellingGlass, type Dwellings } from './dwellingGlass'
@@ -420,7 +420,7 @@ export function residences(
   // Release the construction arrays between blocks. Most sections then
   // fit 16-bit indices, without cutting a building or changing its faces.
   const walls = surface()
-  const trim = profile.compact ? surface() : undefined
+  const trim = handheld ? surface() : undefined
   for (const b of data.city.buildings) {
     if (b.home) {
       if (b.group === 11) courtBlock(k, g, b)

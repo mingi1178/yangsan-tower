@@ -78,13 +78,19 @@ export function boardCache(world: World) {
     hidden.length = 0
   }
   const size = new T.Vector2()
+  function invalidate() {
+    valid = false
+    // Drop stale references even when the next mode never uses this cache.
+    fixed.length = moving.length = 0
+  }
   return {
-    invalidate() {
-      valid = false
+    invalidate,
+    release() {
+      invalidate()
+      target.setSize(1, 1)
     },
     draw(renderer: T.WebGLRenderer, camera: T.Camera, drawStatic: () => void) {
       if (!valid) {
-        fixed.length = moving.length = 0
         collect(scene)
         renderer.getDrawingBufferSize(size)
         target.setSize(size.x, size.y)

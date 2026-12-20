@@ -1249,6 +1249,11 @@ body[data-mode='drone'] #keys small {
   font-size: 13px;
   font-weight: 650;
 }
+#quality-note {
+  font-size: 12px;
+  color: #466469;
+  margin: 0 0 4px;
+}
 #quality-label {
   color: var(--teal);
   font-variant-numeric: tabular-nums;

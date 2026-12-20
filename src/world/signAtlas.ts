@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import type { Point } from '../model'
+import { imageScale } from '../phone'
 import { canvasMap } from './architecture'
 import { Batch, surface } from './batch'
 
@@ -15,9 +16,12 @@ export function signAtlas(size = 1024, tall = size): Atlas {
   let next: Atlas | undefined
   const b = new Batch()
   const sheet = document.createElement('canvas')
-  sheet.width = size
-  sheet.height = tall
+  // Paint in logical pixels directly onto the smaller backing store.
+  const scale = imageScale(size, tall)
+  sheet.width = Math.ceil(size * scale)
+  sheet.height = Math.ceil(tall * scale)
   const ctx = sheet.getContext('2d')!
+  ctx.scale(sheet.width / size, sheet.height / tall)
   let left = 0,
     top = 0,
     bottom = 0
@@ -62,7 +66,7 @@ export function signAtlas(size = 1024, tall = size): Atlas {
   function finish(host: T.Object3D, name: string, brightness = 0.19) {
     next?.finish(host, name + '-more', brightness)
     if (!b.idx.length) return
-    const map = canvasMap(sheet, false)
+    const map = canvasMap(sheet, false, true)
     const material = surface({
       map,
       emissiveMap: map,

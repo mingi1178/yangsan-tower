@@ -50,11 +50,14 @@ try {
   assert.deepEqual(await state(), [1, 'false', 214, false])
   assert.equal(await page.evaluate(() => window.writes), 2)
   await page.waitForTimeout(200)
+  assert(await page.isVisible('#quality-note'))
   await shot(page, 'quality-manual')
   await page.reload()
   await page.waitForSelector('body[data-ready]')
   await page.tap('#climate')
   assert.deepEqual(await state(), [1, 'false', 214, false])
+  assert(await page.isHidden('#quality-note'))
+  assert.equal(await page.evaluate(() => ys.data.soil.image.width), 625)
   for (const [i, width] of [271, 331, 384, 440].entries()) {
     await slider.press('ArrowRight')
     assert.deepEqual(await state(), [i + 2, 'false', width, false])
@@ -64,6 +67,7 @@ try {
   await page.reload()
   await page.waitForSelector('body[data-ready]')
   assert.deepEqual(await state(), [3, 'true', 331, false])
+  assert.equal(await page.evaluate(() => ys.data.soil.image.width), 1000)
   assert.deepEqual(errors, [])
   console.log('A32 slider touch, release, all five levels, persistence and auto reset passed')
 } finally {

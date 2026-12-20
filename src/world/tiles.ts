@@ -153,7 +153,25 @@ function entrances(tile: Cell, data: Data, parent: T.Group, low: boolean) {
   }
 }
 
-/** Bound cache of sixteen independently optional detail layers. No tile owns a camera. */
+// Entrances own their geometry, materials and lettering. Paving shares its
+// material across the city. Gravel shares both its geometry and material.
+function releaseTile(group: T.Group) {
+  group.removeFromParent()
+  for (const mesh of group.children) {
+    if (mesh instanceof T.InstancedMesh) {
+      mesh.dispose()
+    } else if (mesh instanceof T.Mesh) {
+      mesh.geometry.dispose()
+      if (mesh.name === 'residential-walks') continue
+      mesh.material.map?.dispose()
+      mesh.material.dispose()
+    }
+  }
+  group.clear()
+}
+
+/** Map insertion order doubles as recency order. Active neighbours on a
+ * seam always stay together, even when they exceed the retention budget. */
 export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
   const shoreline = riverbank(data, low)
   const pave = courtPaving()
@@ -164,12 +182,27 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
     lastX = Infinity,
     lastZ = Infinity,
     lastRange = -1
-  const gravelMeshes: T.Object3D[] = []
+  let revision = 0
+  let limit = 16
+  let gravel = true
+  const gravelMeshes = new Map<number, T.Object3D>()
+  const trim = () => {
+    for (const [id, group] of cells) {
+      if (cells.size <= limit) break
+      if (active.has(id)) continue
+      gravelMeshes.delete(id)
+      cells.delete(id)
+      releaseTile(group)
+      revision++
+    }
+  }
   const request = (entry: Tile) => {
     const k = entry.id
     if (cells.has(k) || loading.has(k) || failed.has(k)) return
     const task = unpack(entry.url)
       .then((raw) => {
+        // The user may already have crossed another tile while loading.
+        if (low && !active.has(k)) return
         const tile: Cell = JSON.parse(new TextDecoder().decode(raw))
         if (tile.id !== k) throw new Error('상세 구역 번호 오류')
         const obj = new T.Group()
@@ -178,10 +211,15 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
         if (tile.paving) pave(obj, tile.id, tile.paving)
         shoreline(tile.id, tile.shore, obj)
         const stones = obj.getObjectByName('river-gravel')
-        if (stones) gravelMeshes.push(stones)
+        if (stones) {
+          stones.visible = gravel
+          gravelMeshes.set(k, stones)
+        }
         obj.visible = active.has(k)
         scene.add(obj)
         cells.set(k, obj)
+        revision++
+        trim()
       })
       .catch(() => {
         failed.add(k)
@@ -191,12 +229,21 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
       })
     loading.set(k, task)
   }
-  const update = (camera: T.Camera, focus: T.Vector3, width: number, simple = false) => {
+  const update = (camera: T.Camera, focus: T.Vector3, width: number, simple = false, level = 5) => {
     const field = camera instanceof T.PerspectiveCamera
     const { x, z } = field ? camera.position : focus
-    const gravel = !simple || (field ? camera.position.y < 58 : width < 80)
-    for (const stones of gravelMeshes) stones.visible = gravel
-    const range = field ? (low ? 182 : 341) : width < 980 ? Math.max(255, width * 0.57) : 0
+    gravel = !simple || (field ? camera.position.y < 58 : width < 80)
+    for (const stones of gravelMeshes.values()) stones.visible = gravel
+    const nextLimit = low ? [2, 4, 6, 10, 12][level - 1] : 16
+    if (nextLimit !== limit) {
+      limit = nextLimit
+      lastX = Infinity
+    }
+    const radius = low ? [85, 125, 160, 182, 182][level - 1] : 341
+    // At a close board zoom the old 255 m minimum always loaded all four
+    // neighbours, even when looking straight at the centre of a 500 m tile.
+    const minimum = low && level <= 3 ? radius : 255
+    const range = field ? radius : width < 980 ? Math.max(minimum, width * 0.57) : 0
     if (Math.abs(range - lastRange) < 6 && Math.abs(x - lastX) + Math.abs(z - lastZ) < 24) return
     lastRange = range
     lastX = x
@@ -207,13 +254,25 @@ export function detailTiles(scene: T.Scene, data: Data, low: boolean) {
       const d = Math.hypot(Math.max(x1 - x, 0, x - x2), Math.max(z1 - z, 0, z - z2))
       if (range && d < range) {
         active.add(tile.id)
-        request(tile)
+        const existing = cells.get(tile.id)
+        if (low && existing) {
+          cells.delete(tile.id)
+          cells.set(tile.id, existing)
+        } else request(tile)
       }
     }
-    for (const [id, group] of cells) group.visible = active.has(id)
+    trim()
+    for (const [id, group] of cells) {
+      const visible = active.has(id)
+      if (visible !== group.visible) revision++
+      group.visible = visible
+    }
   }
   return {
     cells,
+    get revision() {
+      return revision
+    },
     loading,
     failed,
     update,

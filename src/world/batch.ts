@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { profile } from '../phone'
+import { handheld } from '../phone'
 import type { Point } from '../model'
 
 const inkCache = new Map<number, T.Color>()
@@ -241,14 +241,18 @@ export class Batch {
     // colours and normals. Preserve floating-point HDR colours on lit assets.
     const compact = this.pos.length > 9000
     if (compact && this.col.every((c) => c >= 0 && c <= 1)) {
-      const packed = profile.compact
-        ? new Uint8Array(this.col.length)
-        : new Uint16Array(this.col.length)
-      const max = profile.compact ? 255 : 65535
+      const packed = handheld ? new Uint8Array(this.col.length) : new Uint16Array(this.col.length)
+      const max = handheld ? 255 : 65535
       for (let i = 0; i < packed.length; i++) packed[i] = Math.round(this.col[i] * max)
       g.setAttribute('color', new T.BufferAttribute(packed, 3, true))
     } else g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3))
-    if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    // Repeating world coordinates must retain their range. Unit-square
+    // atlas coordinates fit normalized 16-bit values even on large sheets.
+    if (uv && handheld && compact && this.uv.every((v) => v >= 0 && v <= 1)) {
+      const packed = new Uint16Array(this.uv.length)
+      for (let i = 0; i < packed.length; i++) packed[i] = Math.round(this.uv[i] * 65535)
+      g.setAttribute('uv', new T.BufferAttribute(packed, 2, true))
+    } else if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     g.setIndex(this.idx)
     g.computeVertexNormals()
     if (compact) {
